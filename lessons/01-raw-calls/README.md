@@ -61,9 +61,12 @@ The whole lesson costs well under a cent on Haiku 5.5.
 - `b-anatomy.ts --effort extreme`. Find where the validation error comes from.
 - `MODEL=claude-haiku-4-5 ./run lessons/01-raw-calls/b-anatomy.ts`. Which parts
   of the request depend on the model?
-- Hand-edit an early user message in a trace file, then `--load` it and send
-  something. Depending on how old your account is you'll get a 400 or nothing
-  at all. `d` shows why.
+- Hand-edit the first user message in the **last line** of a trace file, then
+  `--load` it and send something. (Every line is a full snapshot, and `--load`
+  reads only the last one, so editing earlier lines changes nothing.) Accounts
+  created on or after 2026-08-31 get a 400. Older accounts go through: the API
+  notes the mismatch but still shows the model the outdated thinking. `d`
+  turns on strict mode so you see the 400 on any account.
 
 ## Persist vs. iterate in this lesson
 
