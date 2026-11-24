@@ -11,7 +11,8 @@ See the table in README.md. The rules that matter when you change things:
 - `lessons/NN-name/` are reference lessons. Each one is self-contained: a README
   (concept, scripts, Try, Break it, Persist vs. iterate, Journal prompts) plus
   small scripts named `a-*.ts`, `b-*.ts`, and so on, each runnable on its own.
-  Lessons never import from other lessons or experiments.
+  Lessons never import from other lessons or experiments, but they may import
+  from `kit/` once code has graduated there.
 - `experiments/` belongs to the user and is disposable. Don't tidy it, and
   don't delete anything there unless asked.
 - `kit/` only takes code that has already been written twice. Don't pre-build

@@ -54,7 +54,7 @@ the commit you'd use to get it back.
 **Phase 1: fundamentals.** One small, self-contained lesson each.
 
 - [x] **01 Raw calls**: statelessness, the transcript, response anatomy, append-only history
-- [ ] **02 Agent loop**: tool calls, `stop_reason`, `tool_result`, a hand-written loop in about 50 lines
+- [x] **02 Agent loop**: tool calls, `stop_reason`, `tool_result`, a hand-written loop in about 50 lines
 - [ ] **03 Fake model**: scripted and replayed models, so you can test harness logic for free
 - [ ] **04 Tool design**: schemas, errors the model can recover from, one `bash` tool vs. many narrow ones
 - [ ] **05 Context**: structured outputs, prompt caching, compaction, memory files
