@@ -27,16 +27,22 @@ The whole lesson costs well under a cent on Haiku 5.5.
 1. **a:** Make `INTRO` long (paste a few paragraphs). Watch `in=` on call 3. Every
    turn re-sends everything, so the cost per turn grows with the conversation.
    That growth is why context management exists (lesson 05).
-2. **b:** Run `--effort low` and then `--effort max` on the same prompt. Compare
-   `out=`, latency and the answer. Was the extra spend worth it here?
-3. **b:** Run `--display omitted` and then `summarized`. Does `out=` change? (It
-   shouldn't. `display` only controls whether you see the thinking. You pay for
-   it either way.)
+2. **b:** Run `--effort low`, the default (`medium`), `high` and `max` on the
+   same prompt. Compare `out=`, `thinking=`, latency and the answer. Thinking
+   is adaptive: on Haiku the default effort usually answers the bat-and-ball
+   puzzle without thinking, and `high` usually thinks. Was the extra spend
+   worth it here?
+3. **b:** Run `--effort high --display omitted` and then `--effort high`. Does
+   `thinking=` change? (It shouldn't. `display` only controls whether you see
+   the thinking. You pay for it either way.)
 4. **b:** Run `--max-tokens 30`. What's the `stop_reason`, and what does a cut-off
    reply look like? Your harness has to check for this.
-5. **c:** Tell it a fact. `/forge` a reply where it agreed to something absurd,
-   then ask about it. The model can't tell history you saved from history you
-   made up.
+5. **c:** Forge a consistent exchange: `/user What's your favorite planet?`,
+   `/forge Neptune, for its supersonic winds.`, then send `Why that one?`. It
+   defends a choice it never made. Next, `/forge` a line that contradicts the
+   rest of the transcript, such as a promise nobody asked for, and ask about
+   it. The model can't see where a message came from, but it can notice when
+   the story doesn't add up.
 6. **c:** Chat a bit, `/quit`, then start again with `--load <trace>`. What
    survived and what didn't? (Hint: a queued `/system` and anything after the
    last successful call.)
@@ -49,8 +55,9 @@ The whole lesson costs well under a cent on Haiku 5.5.
 
 ## Break it
 
-- `/forget`, then `/forge hello`, then send a message. What does the API say about
-  who has to speak first?
+- `/forget`, then `/forge hello`, then send a message. The API accepts a
+  conversation that starts with the assistant. It checks message shapes, not
+  whether the transcript is a real conversation. That's the harness's job.
 - `b-anatomy.ts --effort extreme`. Find where the validation error comes from.
 - `MODEL=claude-haiku-4-5 ./run lessons/01-raw-calls/b-anatomy.ts`. Which parts
   of the request depend on the model?

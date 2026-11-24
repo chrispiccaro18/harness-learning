@@ -28,6 +28,7 @@ const HELP = `commands:
   /tokens          tokens and cost of every call so far
   /forget          wipe the transcript and start a new trace file
   /undo            drop the last exchange from the END of the transcript
+  /user <text>     append a user message WITHOUT sending it (pair with /forge)
   /forge <text>    append an assistant reply the model never wrote
   /system <text>   attach an operator instruction to your next message
   /load <file>     resume a conversation from a trace file
@@ -129,10 +130,15 @@ function command(input: string): boolean {
       else console.log(`dropped ${messages.splice(lastUser).length} messages from the end`);
       break;
     }
+    case "/user":
+      if (!arg) return usage("/user <text>");
+      messages.push({ role: "user", content: arg });
+      console.log("appended, not sent. Now /forge the reply you want it to have given.");
+      break;
     case "/forge":
       if (!arg) return usage("/forge <text>");
       messages.push({ role: "assistant", content: arg });
-      console.log("forged. The model will believe it said that.");
+      console.log("forged. It's in the transcript now. Will the model own it?");
       break;
     case "/system":
       if (!arg) return usage("/system <text>");
@@ -164,7 +170,13 @@ main(async () => {
   console.log(`model: ${MODEL}\ntrace: ${traceFile}\n/help for commands`);
 
   const rl = createInterface({ input: process.stdin, output: process.stdout, prompt: "\nyou> " });
-  rl.prompt();
+  // Piped input (or Ctrl+D) can close readline while a request is in flight.
+  // The buffered lines still arrive below; just stop prompting.
+  let closed = false;
+  rl.on("close", () => (closed = true));
+  const prompt = () => closed || rl.prompt();
+
+  prompt();
   for await (const line of rl) {
     const input = line.trim();
     if (input.startsWith("/")) {
@@ -176,7 +188,7 @@ main(async () => {
     } else if (input) {
       await say(input);
     }
-    rl.prompt();
+    prompt();
   }
   rl.close();
 });

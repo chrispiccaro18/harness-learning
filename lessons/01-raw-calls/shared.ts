@@ -42,9 +42,11 @@ export function cost(usage: Anthropic.Usage, model: string = MODEL): number | un
 
 export function usageLine(msg: Anthropic.Message, ms?: number): string {
   const c = cost(msg.usage, msg.model);
+  const thinking = msg.usage.output_tokens_details?.thinking_tokens ?? 0;
   const parts = [
     `in=${msg.usage.input_tokens}`,
     `out=${msg.usage.output_tokens}`,
+    thinking ? `(thinking=${thinking})` : "",
     `stop=${msg.stop_reason}`,
     ms === undefined ? "" : `${ms}ms`,
     c === undefined ? "" : `$${c.toFixed(5)}`,
