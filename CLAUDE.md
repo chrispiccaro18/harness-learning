@@ -1,0 +1,43 @@
+# Harness Lab: notes for agents working here
+
+This is a learning repo. The user is learning to build LLM harnesses by running,
+reading and breaking small examples. Optimize for "runnable, small, and easy to
+play with", not for production polish.
+
+## Layout and what persists
+
+See the table in README.md. The rules that matter when you change things:
+
+- `lessons/NN-name/` are reference lessons. Each one is self-contained: a README
+  (concept, scripts, Try, Break it, Persist vs. iterate, Journal prompts) plus
+  small scripts named `a-*.ts`, `b-*.ts`, and so on, each runnable on its own.
+  Lessons never import from other lessons or experiments.
+- `experiments/` belongs to the user and is disposable. Don't tidy it, and
+  don't delete anything there unless asked.
+- `kit/` only takes code that has already been written twice. Don't pre-build
+  abstractions there.
+- `traces/raw/` is gitignored and `traces/golden/` is committed. Trace format:
+  one JSON object per line, `{ ts, ms, request, response? , error? }`.
+
+## Code conventions
+
+- TypeScript run directly by Node 26 (`./run file.ts`, which loads `.env`).
+  There's no build step, so use only erasable syntax: no `enum`, `namespace` or
+  constructor parameter properties, and `import type` for type-only imports.
+  Relative imports end in `.ts`. Type-check with `npm run check`.
+- Use `@anthropic-ai/sdk` and its types (`Anthropic.MessageParam`, etc.). Don't
+  redefine API shapes.
+- Model: `process.env.MODEL ?? "claude-haiku-5-5"`. The user chose Haiku for
+  experiments. Don't switch the default.
+- Hand-write a mechanism before showing the SDK helper that does it for you
+  (for example, the manual tool loop before the tool runner).
+
+## Current API facts the lessons rely on
+
+- Append `response.content` (all blocks), not just the text. Thinking blocks
+  have to come back unchanged.
+- Keep history append-only. Editing earlier messages, the top-level `system`
+  or the `tools` list invalidates later thinking blocks. Use mid-conversation
+  `role: "system"` messages for instructions added partway through.
+- There's no `temperature`/`top_p` and no assistant prefill. Use `effort` and
+  structured outputs or `strict` tools instead.

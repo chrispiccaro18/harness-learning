@@ -1,0 +1,71 @@
+# Harness Lab
+
+Learning to build custom LLM harnesses: the loop, tools, context, control and
+evals that wrap a model and turn it into something that does work.
+
+The model is the easy part to swap. Everything around it is the harness, and
+that's what this repo is for.
+
+## Setup
+
+```bash
+npm install
+cp .env.example .env      # then add your ANTHROPIC_API_KEY
+./run lessons/01-raw-calls/a-stateless.ts
+```
+
+`./run` is just `node` with `.env` loaded. Node runs `.ts` files directly,
+without a build step or type checking, so run `npm run check` when you want
+types checked.
+
+Every script uses `MODEL` from the environment and defaults to
+`claude-haiku-5-5`. To swap models without editing code:
+`MODEL=claude-sonnet-5-5 ./run ...`
+
+## Persist vs. iterate
+
+Harness *code* is cheap. Rewrite it and throw it away often. *Data* and
+*lessons* are what last. The layout makes that explicit:
+
+| path | lifetime | rule |
+|---|---|---|
+| `lessons/` | reference | Read, run and fork these. Don't edit them in place. |
+| `experiments/` | **disposable** | Yours to wreck. Start with `npm run new`, delete with `npm run retire`. |
+| `kit/` | durable | Shared code, but only code you've written twice in experiments. |
+| `traces/raw/` | disposable, gitignored | Every API call, as JSONL. |
+| `traces/golden/` | durable | Traces worth replaying and testing against. |
+| `evals/` | durable | Test cases. They outlive every harness they judge. |
+| `JOURNAL.md` | most durable | What you learned. Write it before you delete the code. |
+| `scratch/` | gitignored | Anything you never want to keep. |
+
+The loop:
+
+```bash
+npm run new -- louder-chat --from 01   # fork lesson 01 into experiments/NN-louder-chat
+# ...hack on it, break it, learn something...
+npm run retire -- NN                   # write the lesson to JOURNAL.md, delete the code
+```
+
+Git keeps everything you've committed, so deleting is cheap. `retire` records
+the commit you'd use to get it back.
+
+## Roadmap
+
+**Phase 1: fundamentals.** One small, self-contained lesson each.
+
+- [x] **01 Raw calls**: statelessness, the transcript, response anatomy, append-only history
+- [ ] **02 Agent loop**: tool calls, `stop_reason`, `tool_result`, a hand-written loop in about 50 lines
+- [ ] **03 Fake model**: scripted and replayed models, so you can test harness logic for free
+- [ ] **04 Tool design**: schemas, errors the model can recover from, one `bash` tool vs. many narrow ones
+- [ ] **05 Context**: structured outputs, prompt caching, compaction, memory files
+- [ ] **06 Control**: approval gates, hooks, budgets, interrupts
+- [ ] **07 Traces & evals**: how you know a change actually helped
+- [ ] **08 Composition**: subagents and orchestration
+
+**Phase 2: spygame player.** A harness that plays `~/projects/love/spygame` like
+a person and reports design, balance and bug findings that future agents
+building the game can use.
+
+**Phase 3: customer-ops orchestrator.** A toy version of a multi-layer harness:
+a top-level orchestrator, per-customer knowledge, a shared glossary, and a
+reviewer that improves future agents.

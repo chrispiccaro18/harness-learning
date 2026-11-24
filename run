@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Run any experiment file with .env loaded:  ./run experiments/01-raw-calls/a-stateless.ts
+exec node --env-file-if-exists="$(dirname "$0")/.env" "$@"

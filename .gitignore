@@ -1,0 +1,8 @@
+node_modules/
+.env
+
+# Raw traces are cheap and plentiful. Copy the good ones to traces/golden/.
+traces/raw/
+
+# Anything you never want to keep.
+scratch/

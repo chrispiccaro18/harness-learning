@@ -1,0 +1,22 @@
+{
+  // Node runs .ts files directly by stripping types; it never type-checks.
+  // `npm run check` is the type-checker. Nothing is ever compiled to .js.
+  "compilerOptions": {
+    "target": "esnext",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": ["node"],
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+
+    // Only syntax Node can strip: no enums, namespaces or constructor
+    // parameter properties. Type-only imports must say `import type`.
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true
+  },
+  "include": ["lessons", "experiments", "kit", "scripts", "capstones"]
+}
