@@ -17,6 +17,9 @@ See the table in README.md. The rules that matter when you change things:
   don't delete anything there unless asked.
 - `kit/` only takes code that has already been written twice. Don't pre-build
   abstractions there.
+- `templates/` holds whole harness shapes to fork. A shape is promoted from
+  `templates/CANDIDATES.md` only once it has been built twice and has
+  fake-model tests.
 - `traces/raw/` is gitignored and `traces/golden/` is committed. Trace format:
   one JSON object per line, `{ ts, ms, request, response? , error? }`.
 
