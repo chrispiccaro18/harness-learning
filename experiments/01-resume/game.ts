@@ -42,7 +42,7 @@ export function createGame(seed: number, max: number) {
 
 export const task = (max: number) =>
   `I'm thinking of a whole number from 1 to ${max}. Find it with the guess tool, ` +
-  `using as few guesses as you can, then tell me the number.`;
+  `using as few turns as you can, then tell me the number. You may guess several numbers per turn.`;
 
 /** `--seed 7` for a repeatable game; otherwise a fresh one each run. */
 export const pickSeed = (arg: string | undefined) => (arg ? Number(arg) : Math.floor(Math.random() * 1e9));
