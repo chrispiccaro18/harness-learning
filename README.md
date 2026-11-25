@@ -12,6 +12,7 @@ that's what this repo is for.
 npm ci                    # installs exactly what package-lock.json pins
 cp .env.example .env      # then add your ANTHROPIC_API_KEY
 ./run lessons/01-raw-calls/a-stateless.ts
+npm test                  # fake-model tests: free, no API key needed
 ```
 
 `./run` is just `node` with `.env` loaded. Node runs `.ts` files directly,
@@ -57,7 +58,7 @@ the commit you'd use to get it back.
 
 - [x] **01 Raw calls**: statelessness, the transcript, response anatomy, append-only history
 - [x] **02 Agent loop**: tool calls, `stop_reason`, `tool_result`, a hand-written loop in about 50 lines
-- [ ] **03 Fake model**: scripted and replayed models, so you can test harness logic for free
+- [x] **03 Fake model**: scripted and replayed models, so you can test harness logic for free
 - [ ] **04 Tool design**: schemas, errors the model can recover from, one `bash` tool vs. many narrow ones
 - [ ] **05 Context**: structured outputs, prompt caching, compaction, memory files
 - [ ] **06 Control**: approval gates, hooks, budgets, interrupts

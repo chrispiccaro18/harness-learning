@@ -21,14 +21,17 @@ See the table in README.md. The rules that matter when you change things:
   `templates/CANDIDATES.md` only once it has been built twice and has
   fake-model tests.
 - `traces/raw/` is gitignored and `traces/golden/` is committed. Trace format:
-  one JSON object per line, `{ ts, ms, request, response? , error? }`.
+  one JSON object per line, `{ ts, ms, env?, request, response?, error? }`.
+  Golden traces are test fixtures. Never re-record one unless the user asks.
 
 ## Code conventions
 
 - TypeScript run directly by Node 26 (`./run file.ts`, which loads `.env`).
   There's no build step, so use only erasable syntax: no `enum`, `namespace` or
   constructor parameter properties, and `import type` for type-only imports.
-  Relative imports end in `.ts`. Type-check with `npm run check`.
+  Relative imports end in `.ts`. Type-check with `npm run check`. Tests are
+  `*.test.ts` files using `node:test`; `npm test` runs them all. They must
+  never call the API: use the fakes from lesson 03 (scripted, replay).
 - Use `@anthropic-ai/sdk` and its types (`Anthropic.MessageParam`, etc.). Don't
   redefine API shapes.
 - Dependency stance (`docs/dependency-layers.md`): the SDK handles transport

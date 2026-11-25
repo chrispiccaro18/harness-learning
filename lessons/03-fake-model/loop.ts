@@ -1,0 +1,53 @@
+// The agent loop from lesson 02 (b-loop.ts), with one change: the model is a
+// parameter instead of a hardwired `client.messages.create`. The loop has no
+// way to tell whether it's talking to the API, a script or a replay.
+import type Anthropic from "@anthropic-ai/sdk";
+import type { Model } from "./models.ts";
+import { isToolUse, MODEL } from "./shared.ts";
+
+/** Run one tool call. It may throw: the loop turns a throw into an error result. */
+export type Execute = (call: Anthropic.ToolUseBlock) => string;
+
+export type Turn = { turn: number; response: Anthropic.Message; results: Anthropic.ToolResultBlockParam[] };
+
+export type Outcome = {
+  reason: string;
+  turns: number;
+  messages: Anthropic.MessageParam[];
+};
+
+export async function runAgent(opts: {
+  model: Model;
+  prompt: string;
+  tools: Anthropic.Tool[];
+  execute: Execute;
+  maxTurns?: number;
+  modelId?: string;
+  onTurn?: (turn: Turn) => void;
+}): Promise<Outcome> {
+  const { model, tools, execute, maxTurns = 20, modelId = MODEL } = opts;
+  const messages: Anthropic.MessageParam[] = [{ role: "user", content: opts.prompt }];
+
+  for (let turn = 1; turn <= maxTurns; turn++) {
+    const response = await model({ model: modelId, max_tokens: 16000, tools, messages: [...messages] });
+    messages.push({ role: "assistant", content: response.content });
+
+    // Anything but "tool_use" ends the loop, including max_tokens (the call may
+    // be cut off) and refusal. Tools from those turns never run.
+    if (response.stop_reason !== "tool_use") {
+      opts.onTurn?.({ turn, response, results: [] });
+      return { reason: response.stop_reason ?? "unknown", turns: turn, messages };
+    }
+
+    const results = response.content.filter(isToolUse).map((call): Anthropic.ToolResultBlockParam => {
+      try {
+        return { type: "tool_result", tool_use_id: call.id, content: execute(call) };
+      } catch (err) {
+        return { type: "tool_result", tool_use_id: call.id, content: (err as Error).message, is_error: true };
+      }
+    });
+    opts.onTurn?.({ turn, response, results });
+    messages.push({ role: "user", content: results });
+  }
+  return { reason: "max_turns", turns: maxTurns, messages };
+}
