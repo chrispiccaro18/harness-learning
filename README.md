@@ -9,7 +9,7 @@ that's what this repo is for.
 ## Setup
 
 ```bash
-npm install
+npm ci                    # installs exactly what package-lock.json pins
 cp .env.example .env      # then add your ANTHROPIC_API_KEY
 ./run lessons/01-raw-calls/a-stateless.ts
 ```
@@ -33,6 +33,7 @@ Harness *code* is cheap. Rewrite it and throw it away often. *Data* and
 | `experiments/` | **disposable** | Yours to wreck. Start with `npm run new`, delete with `npm run retire`. |
 | `kit/` | durable | Shared code, but only code you've written twice in experiments. |
 | `templates/` | durable | Whole harness shapes to fork, each with its tradeoffs written up. Candidates are in `templates/CANDIDATES.md`. |
+| `docs/` | durable | Ideas that span lessons, e.g. [dependency layers](docs/dependency-layers.md): what to own vs. pin, from your harness down to the model. |
 | `traces/raw/` | disposable, gitignored | Every API call, as JSONL. |
 | `traces/golden/` | durable | Traces worth replaying and testing against. |
 | `evals/` | durable | Test cases. They outlive every harness they judge. |

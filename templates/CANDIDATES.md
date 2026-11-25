@@ -19,6 +19,7 @@ for API calls.
 - the loop's shape
 - what it persists, what it derives, what's ephemeral
 - a tradeoffs table, known failure modes, and how to run its tests
+- which layers it owns and which it pins (see `docs/dependency-layers.md`)
 
 ---
 

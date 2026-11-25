@@ -31,6 +31,9 @@ See the table in README.md. The rules that matter when you change things:
   Relative imports end in `.ts`. Type-check with `npm run check`.
 - Use `@anthropic-ai/sdk` and its types (`Anthropic.MessageParam`, etc.). Don't
   redefine API shapes.
+- Dependency stance (`docs/dependency-layers.md`): the SDK handles transport
+  and types; the harness owns its behavior (the loop, tool execution, traces,
+  resume). SDK helpers like the tool runner appear only in comparison scripts.
 - Model: `process.env.MODEL ?? "claude-haiku-5-5"`. The user chose Haiku for
   experiments. Don't switch the default.
 - Hand-write a mechanism before showing the SDK helper that does it for you
