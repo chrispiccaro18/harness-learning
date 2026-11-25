@@ -12,7 +12,7 @@ harness takes that function as a parameter instead of calling
 | a fake `fetch` (d) | recorded HTTP responses | the same, plus the SDK and its tool runner | nothing |
 
 `loop.ts` is lesson 02's loop with one change: the model is a parameter. The
-fakes are in `models.ts`.
+fakes are in `kit/anthropic/fakes.ts`.
 
 | file | shows |
 |---|---|
@@ -127,10 +127,14 @@ the stack really runs. See `docs/dependency-layers.md`.
 
 ## Graduate it
 
-`shared.ts` is on its third copy now. `models.ts` (the `Model` type,
-`scripted`, `replay`, `firstDifference`) is a strong `kit/` candidate too,
-since `templates/CANDIDATES.md` requires fake-model tests for every template.
-The loop shape is on its third build as well (02b, 02d, 03), now with tests.
+Done. The lesson's `shared.ts` (third copy) and `models.ts` graduated into
+`kit/`:
+- the fakes are `kit/anthropic/fakes.ts`
+- `firstDifference` is `kit/diff.ts`, since it's provider-neutral
+
+The loop shape is on its third build too (02b, 02d, 03), now with tests.
+That's why `templates/CANDIDATES.md` says the tool loop meets the bar for a
+template.
 
 ## Journal prompts
 

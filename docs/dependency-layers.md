@@ -107,6 +107,24 @@ Lesson 03 fakes the model at two heights:
 The lower you fake, the more layers the test covers. It also gets more
 fragile, because the recording is tied to the SDK's request format.
 
+## The kit: neutral, plus one folder per provider
+
+`kit/` is split by what each file depends on, not by an abstraction over
+providers:
+
+- **The top level** (`jsonl.ts`, `diff.ts`, `term.ts`) is provider-neutral and
+  never imports an SDK. `kit/kit.test.ts` fails if one does.
+- **`kit/anthropic/`** holds everything shaped by the Anthropic API: client,
+  content blocks, usage, traces, fakes. It's built on the SDK at the version
+  in the lockfile.
+
+We chose this over a provider-agnostic message format on purpose. A format
+like that is a new layer to own, and it risks the two things that require
+byte-exact round trips: thinking signatures (01d) and prompt-cache prefixes.
+It would also be designed before a second provider exists to learn from. The
+`Model` function type in `kit/anthropic/fakes.ts` is the seam a second
+provider would plug into, as `kit/<provider>/`, when there is one.
+
 ## This repo's stance
 
 - **Owned:** the loop, tool execution, traces, sessions and resume, context

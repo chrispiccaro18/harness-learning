@@ -74,10 +74,11 @@ The whole lesson costs well under a cent on Haiku 5.5.
 |---|---|
 | `traces/raw/*.jsonl` | **persisted**: an append-only record of every request and response |
 | the `messages` array | **derived**: `/load` rebuilds it from the last trace record |
-| `pendingSystem`, the cost counter, `shared.ts` | **ephemeral**: gone when the process exits |
+| `pendingSystem`, the cost counter | **ephemeral**: gone when the process exits |
 
-Candidates for `kit/`: writing traces and the usage/cost line. Leave them here
-for now. They graduate when you catch yourself writing them a second time.
+The helpers these scripts import (tracing, the usage/cost line, printing)
+started out as a `shared.ts` in this folder. They were copied into lessons 02
+and 03, then graduated into `kit/` (see `kit/README.md`).
 
 ## Journal prompts
 

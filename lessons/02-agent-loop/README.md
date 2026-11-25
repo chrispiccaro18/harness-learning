@@ -102,19 +102,13 @@ trace file reproduces a run completely? Lesson 03 depends on the answer.
 
 ## Graduate it
 
-`shared.ts` here is a copy of lesson 01's, which means it has now been written
-twice. That's the trigger in the kit rule. Move tracing and the cost/usage
-line into `kit/`, and import them from both lessons. (Lessons may import from
-`kit/`, just not from each other.)
+This lesson used to have its own `shared.ts`, a copy of lesson 01's. Writing
+it a second time was the kit rule's trigger. After a third copy in lesson 03,
+it graduated: the scripts here now import from `kit/` (see `kit/README.md`).
 
-Things to decide before you move it:
-- What should the API look like? A `createTracer(label)` that returns
-  `{ file, append }`? Something else?
-- This is the place to add `trace_id`, `seq` and `request_id`, the fields we
-  talked about after lesson 01.
-
-Try it in an experiment first (`npm run new -- kit-trace --from 02`), and move
-it once you're happy with it.
+Still open, and a good experiment: `trace_id`, `seq` and `request_id`, the
+fields we talked about after lesson 01. They belong in
+`kit/anthropic/trace.ts`.
 
 ## Journal prompts
 

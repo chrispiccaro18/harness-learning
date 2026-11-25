@@ -15,8 +15,12 @@ See the table in README.md. The rules that matter when you change things:
   from `kit/` once code has graduated there.
 - `experiments/` belongs to the user and is disposable. Don't tidy it, and
   don't delete anything there unless asked.
-- `kit/` only takes code that has already been written twice. Don't pre-build
-  abstractions there.
+- `kit/` only takes code that has already been written once and is needed
+  again. Don't pre-build abstractions there. Files at the top of `kit/` are
+  provider-neutral and never import an SDK (`kit/kit.test.ts` enforces
+  this). Anthropic-shaped code goes in `kit/anthropic/`. Don't build a
+  provider-agnostic layer: add `kit/<provider>/` when a second provider is
+  actually used.
 - `templates/` holds whole harness shapes to fork. A shape is promoted from
   `templates/CANDIDATES.md` only once it has been built twice and has
   fake-model tests.

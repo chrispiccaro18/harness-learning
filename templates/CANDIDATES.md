@@ -107,6 +107,7 @@ These need lessons that haven't happened yet.
 
 ## When the first template lands
 
-- [ ] Graduate the kit pieces it needs first (tracer, session log).
+- [x] Graduate the tracer and fakes into `kit/` (`kit/anthropic/trace.ts`, `kit/anthropic/fakes.ts`).
+- [ ] Graduate the session log (needed by the resumable agent, not by the tool loop).
 - [ ] Add `templates` to `include` in `tsconfig.json`.
 - [ ] Make `npm run new -- x --from <name>` look in `templates/` too.
