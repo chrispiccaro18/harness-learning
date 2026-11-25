@@ -7,8 +7,12 @@
 //   recording(model)    any model, with every call appended to a trace file.
 //   scripted(steps)     replies you write yourself, for testing edge cases.
 //   replay(file)        a trace's recorded replies, checking that every request still matches.
+//
+// `Model` is the seam where another provider would plug in later. See
+// lessons/03-fake-model/ for how these are used.
 import type Anthropic from "@anthropic-ai/sdk";
-import { appendTrace, readTrace, type TraceRecord } from "./shared.ts";
+import { firstDifference } from "../diff.ts";
+import { appendTrace, readTrace, type TraceEnv } from "./trace.ts";
 
 export type Request = Anthropic.MessageCreateParamsNonStreaming;
 export type Model = (request: Request) => Promise<Anthropic.Message>;
@@ -20,8 +24,8 @@ export const realModel =
   (request) =>
     client.messages.create(request);
 
-/** Wrap any model so each call is appended to a trace, with `extra` fields (like `env`) on every record. */
-export function recording(model: Model, file: string, extra: Pick<TraceRecord, "env"> = {}): Model {
+/** Wrap any model so each call is appended to a trace, with `env` on every record. */
+export function recording(model: Model, file: string, extra: { env?: TraceEnv } = {}): Model {
   return async (request) => {
     const started = Date.now();
     const response = await model(request);
@@ -113,24 +117,4 @@ export function replay(file: string): Model & { used: () => number; total: numbe
     return record.response!;
   };
   return Object.assign(model, { used: () => i, total: records.length });
-}
-
-/** The first place two JSON values differ, ignoring key order. null when they match. */
-export function firstDifference(
-  recorded: unknown,
-  now: unknown,
-  path = "request",
-): { path: string; recorded: string; now: string } | null {
-  const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
-  if (isObject(recorded) && isObject(now) && Array.isArray(recorded) === Array.isArray(now)) {
-    for (const key of new Set([...Object.keys(recorded), ...Object.keys(now)])) {
-      const child = Array.isArray(recorded) ? `${path}[${key}]` : `${path}.${key}`;
-      const diff = firstDifference(recorded[key], now[key], child);
-      if (diff) return diff;
-    }
-    return null;
-  }
-  if (recorded === now) return null;
-  const show = (v: unknown) => (v === undefined ? "(missing)" : JSON.stringify(v).slice(0, 200));
-  return { path, recorded: show(recorded), now: show(now) };
 }

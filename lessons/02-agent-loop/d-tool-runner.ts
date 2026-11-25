@@ -9,7 +9,9 @@ import { betaZodTool } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { parseArgs } from "node:util";
 import { z } from "zod";
 import { createGame, pickSeed, task } from "./game.ts";
-import { client, cost, dim, MODEL, main } from "./shared.ts";
+import { client, MODEL, main } from "../../kit/anthropic/client.ts";
+import { cost } from "../../kit/anthropic/usage.ts";
+import { dim } from "../../kit/term.ts";
 
 const { values } = parseArgs({ options: { seed: { type: "string" }, max: { type: "string", default: "1000" } } });
 const seed = pickSeed(values.seed);

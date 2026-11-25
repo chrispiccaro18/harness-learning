@@ -15,16 +15,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { createGame, task } from "./game.ts";
+import { createGame, task, type GuessEnv } from "./game.ts";
 import { executeGuess, GUESS_TOOLS } from "./guess.ts";
 import { runAgent } from "./loop.ts";
-import { replay } from "./models.ts";
-import { readTrace } from "./shared.ts";
+import { replay } from "../../kit/anthropic/fakes.ts";
+import { readTrace } from "../../kit/anthropic/trace.ts";
 
 const GOLDEN = fileURLToPath(new URL("../../traces/golden/guess-seed7.jsonl", import.meta.url));
 
 test("the golden guess-game run still replays exactly", async () => {
-  const first = readTrace(GOLDEN)[0]!;
+  const first = readTrace<GuessEnv>(GOLDEN)[0]!;
   const env = first.env!;
   const game = createGame(env.seed, env.max);
   const model = replay(GOLDEN);

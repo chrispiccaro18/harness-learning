@@ -2,8 +2,9 @@
 // parameter instead of a hardwired `client.messages.create`. The loop has no
 // way to tell whether it's talking to the API, a script or a replay.
 import type Anthropic from "@anthropic-ai/sdk";
-import type { Model } from "./models.ts";
-import { isToolUse, MODEL } from "./shared.ts";
+import { isToolUse } from "../../kit/anthropic/blocks.ts";
+import { MODEL } from "../../kit/anthropic/client.ts";
+import type { Model } from "../../kit/anthropic/fakes.ts";
 
 /** Run one tool call. It may throw: the loop turns a throw into an error result. */
 export type Execute = (call: Anthropic.ToolUseBlock) => string;

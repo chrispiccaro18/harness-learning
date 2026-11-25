@@ -48,3 +48,6 @@ export const task = (max: number) =>
 export const pickSeed = (arg: string | undefined) => (arg ? Number(arg) : Math.floor(Math.random() * 1e9));
 
 export type Game = ReturnType<typeof createGame>;
+
+/** The `env` this lesson writes on every trace record: all a replay needs to rebuild the game. */
+export type GuessEnv = { kind: "guess-game"; seed: number; max: number };

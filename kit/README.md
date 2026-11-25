@@ -1,8 +1,45 @@
 # kit
 
-Shared code, but only code that has earned its place: you wrote it in one
-experiment, then caught yourself writing it again in a second. Then it
-graduates.
+Shared building blocks that lessons, experiments and templates import. Code
+only gets in once it has earned its place: it was written once, then needed
+again somewhere else. An abstraction built before its second use is a guess
+about a design you haven't explored yet.
 
-Empty on purpose. An abstraction built before you've needed it twice is a
-guess about a design you haven't explored yet.
+## Two halves
+
+```
+kit/
+  term.ts      terminal colors
+  jsonl.ts     append and read JSON Lines
+  diff.ts      firstDifference: where two JSON values first differ
+  anthropic/   everything shaped by the Anthropic API, built on @anthropic-ai/sdk
+    client.ts    MODEL, client, main()
+    blocks.ts    printBlocks, isToolUse, describeCall, textOf
+    usage.ts     prices, cost, usageLine
+    trace.ts     TraceRecord, newTraceFile, appendTrace, readTrace, loadTrace
+    fakes.ts     the Model seam: realModel, recording, reply, scripted, replay
+```
+
+- **Top level: provider-neutral.** These files never import an SDK or anything
+  under a provider folder. `kit.test.ts` enforces this, and `npm test` fails if
+  one does.
+- **`anthropic/`: Anthropic-specific, and named that way.** These files are
+  built on `@anthropic-ai/sdk` at the exact version in `package-lock.json`
+  (1.13.0, which sends `anthropic-version: 2026-10-21`). An SDK upgrade is a
+  change to this folder, and the fake-model tests are how you'd check it.
+
+**Why not provider-agnostic?** A shared message format would be a new layer we
+own, and it can break things. Thinking signatures have to come back exactly
+as sent, and the prompt cache needs byte-identical prefixes. It would also be
+a guess, since a second provider's needs aren't known yet. When the lesson on
+swapping providers arrives, add `kit/<provider>/` next to `anthropic/`, build
+on the `Model` seam in `fakes.ts`, and let the two concrete providers show
+what (if anything) should become neutral. See `docs/dependency-layers.md`.
+
+## Still waiting to graduate
+
+- **The session log** (`experiments/01-resume/session.ts`): `started`,
+  `resumed` and `stopped` events. Written once so far. Its second use will be
+  the spygame player.
+- **Trace IDs** (`trace_id`, `seq`, `request_id`): discussed after lesson 01,
+  but not built yet. They'd go in `anthropic/trace.ts`.

@@ -12,19 +12,11 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { parseArgs } from "node:util";
 import { createGame, pickSeed, task } from "./game.ts";
-import {
-  appendTrace,
-  cost,
-  client,
-  describeCall,
-  dim,
-  isToolUse,
-  MODEL,
-  main,
-  newTraceFile,
-  textOf,
-  usageLine,
-} from "./shared.ts";
+import { describeCall, isToolUse, textOf } from "../../kit/anthropic/blocks.ts";
+import { client, MODEL, main } from "../../kit/anthropic/client.ts";
+import { appendTrace, newTraceFile } from "../../kit/anthropic/trace.ts";
+import { cost, usageLine } from "../../kit/anthropic/usage.ts";
+import { dim } from "../../kit/term.ts";
 
 const { values } = parseArgs({
   options: {

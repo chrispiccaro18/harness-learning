@@ -11,17 +11,10 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
-import {
-  appendTrace,
-  client,
-  cost,
-  MODEL,
-  main,
-  newTraceFile,
-  printBlocks,
-  usageLine,
-  type TraceRecord,
-} from "./shared.ts";
+import { printBlocks } from "../../kit/anthropic/blocks.ts";
+import { client, MODEL, main } from "../../kit/anthropic/client.ts";
+import { appendTrace, newTraceFile, type TraceRecord } from "../../kit/anthropic/trace.ts";
+import { cost, usageLine } from "../../kit/anthropic/usage.ts";
 
 const HELP = `commands:
   /show            the exact system + messages the next request will send

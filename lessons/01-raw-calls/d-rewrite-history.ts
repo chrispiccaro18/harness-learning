@@ -15,7 +15,7 @@
 // `prefix_mismatch_behavior` is set on every request so you see the same result
 // whatever your account's age. (Newer accounts get "error" by default.)
 import Anthropic from "@anthropic-ai/sdk";
-import { client, MODEL, main } from "./shared.ts";
+import { client, MODEL, main } from "../../kit/anthropic/client.ts";
 
 type Messages = Anthropic.Beta.BetaMessageParam[];
 

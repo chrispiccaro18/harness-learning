@@ -7,7 +7,10 @@
 // the tool and sends the answer back as a `tool_result`. Then the model
 // carries on. No loop yet, just the round trip written out step by step.
 import type Anthropic from "@anthropic-ai/sdk";
-import { client, dim, isToolUse, MODEL, main, printBlocks, usageLine } from "./shared.ts";
+import { isToolUse, printBlocks } from "../../kit/anthropic/blocks.ts";
+import { client, MODEL, main } from "../../kit/anthropic/client.ts";
+import { usageLine } from "../../kit/anthropic/usage.ts";
+import { dim } from "../../kit/term.ts";
 
 const rollDice: Anthropic.Tool = {
   name: "roll_dice",

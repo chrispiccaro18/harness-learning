@@ -10,11 +10,15 @@
 // every result the game gave back) is already in the recorded requests.
 import Anthropic from "@anthropic-ai/sdk";
 import { parseArgs } from "node:util";
-import { createGame, pickSeed, task } from "./game.ts";
+import { createGame, pickSeed, task, type GuessEnv } from "./game.ts";
 import { executeGuess, GUESS_TOOLS } from "./guess.ts";
 import { runAgent } from "./loop.ts";
-import { realModel, recording, replay, ReplayError, type Model } from "./models.ts";
-import { cost, describeCall, dim, main, MODEL, newTraceFile, readTrace, textOf } from "./shared.ts";
+import { describeCall, textOf } from "../../kit/anthropic/blocks.ts";
+import { main, MODEL } from "../../kit/anthropic/client.ts";
+import { realModel, recording, replay, ReplayError, type Model } from "../../kit/anthropic/fakes.ts";
+import { newTraceFile, readTrace } from "../../kit/anthropic/trace.ts";
+import { cost } from "../../kit/anthropic/usage.ts";
+import { dim } from "../../kit/term.ts";
 
 const { values } = parseArgs({
   options: {
@@ -34,12 +38,12 @@ main(async () => {
   }
 
   // The environment comes from the CLI when recording, and from the trace when replaying.
-  let env = { kind: "guess-game", seed: pickSeed(values.seed), max: Number(values.max) };
+  let env: GuessEnv = { kind: "guess-game", seed: pickSeed(values.seed), max: Number(values.max) };
   let modelId = MODEL;
   let model: Model;
   let traceFile: string | undefined;
   if (values.replay) {
-    const first = readTrace(values.replay)[0];
+    const first = readTrace<GuessEnv>(values.replay)[0];
     if (!first?.env) throw new Error(`${values.replay} has no env on its records. Was it recorded by this script?`);
     env = first.env;
     modelId = first.request.model; // replay as the model it was recorded with

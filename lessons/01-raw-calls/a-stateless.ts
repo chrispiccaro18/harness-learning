@@ -5,7 +5,9 @@
 // Three requests. Watch `in=` (input tokens): the third one is bigger because
 // you re-send the whole conversation, and that is the ONLY reason it knows you.
 import type Anthropic from "@anthropic-ai/sdk";
-import { client, MODEL, main, printBlocks, usageLine } from "./shared.ts";
+import { printBlocks } from "../../kit/anthropic/blocks.ts";
+import { client, MODEL, main } from "../../kit/anthropic/client.ts";
+import { usageLine } from "../../kit/anthropic/usage.ts";
 
 const INTRO = "Hi! My name is Ada and my favorite number is 42.";
 const QUESTION = "What's my name, and what's my favorite number?";

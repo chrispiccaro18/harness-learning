@@ -11,7 +11,9 @@
 // Prints the exact JSON sent and received, then a one-line summary.
 import type Anthropic from "@anthropic-ai/sdk";
 import { parseArgs } from "node:util";
-import { client, MODEL, main, printBlocks, usageLine } from "./shared.ts";
+import { printBlocks } from "../../kit/anthropic/blocks.ts";
+import { client, MODEL, main } from "../../kit/anthropic/client.ts";
+import { usageLine } from "../../kit/anthropic/usage.ts";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,

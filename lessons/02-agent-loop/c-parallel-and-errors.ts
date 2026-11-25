@@ -9,7 +9,11 @@
 // file is unreadable, so you can see what the model does with an error result.
 import type Anthropic from "@anthropic-ai/sdk";
 import { parseArgs } from "node:util";
-import { appendTrace, client, describeCall, dim, isToolUse, MODEL, main, newTraceFile, printBlocks, usageLine } from "./shared.ts";
+import { describeCall, isToolUse, printBlocks } from "../../kit/anthropic/blocks.ts";
+import { client, MODEL, main } from "../../kit/anthropic/client.ts";
+import { appendTrace, newTraceFile } from "../../kit/anthropic/trace.ts";
+import { usageLine } from "../../kit/anthropic/usage.ts";
+import { dim } from "../../kit/term.ts";
 
 const { values } = parseArgs({
   options: {

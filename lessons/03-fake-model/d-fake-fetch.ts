@@ -18,8 +18,10 @@ import { appendFileSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { z } from "zod";
 import { createGame, pickSeed, task } from "./game.ts";
-import { firstDifference } from "./models.ts";
-import { dim, main, MODEL, newTraceFile } from "./shared.ts";
+import { main, MODEL } from "../../kit/anthropic/client.ts";
+import { newTraceFile } from "../../kit/anthropic/trace.ts";
+import { firstDifference } from "../../kit/diff.ts";
+import { dim } from "../../kit/term.ts";
 
 const { values } = parseArgs({
   options: {
