@@ -36,7 +36,7 @@ main(async () => {
     // By default the runner uses a *message thread*: the API keeps the
     // conversation server-side for a short time and each turn sends only the
     // new messages. Same bill, smaller requests. b re-sends everything.
-    // `thread: false` makes it behave like b.
+    // thread: false //makes it behave like b.
   });
 
   // You don't have to iterate. `await runner` runs to the end. Iterating gives
@@ -45,6 +45,8 @@ main(async () => {
   let turn = 0;
   let total = 0;
   for await (const message of runner) {
+    const toolResponse = await runner.generateToolResponse();
+    if (toolResponse) console.log(toolResponse.content); 
     turn++;
     total += cost(message.usage, message.model) ?? 0;
     const calls = message.content.flatMap((b) => (b.type === "tool_use" ? [`guess(${JSON.stringify(b.input)})`] : []));
