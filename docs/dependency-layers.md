@@ -95,6 +95,18 @@ tool runner promises that it "avoids redundant tool executions by caching
 results." The single private field that implements this is an internal detail
 and can change in any release.
 
+## Where you fake decides which layers you test
+
+Lesson 03 fakes the model at two heights:
+
+| fake at | what really runs | catches |
+|---|---|---|
+| the `Model` function (03a–c) | your harness | prompt, tool and result changes |
+| `fetch` (03d) | your harness, the SDK and its helpers | the above, plus SDK upgrades and runner settings, e.g. `thread: false` changes the request body from exchange #1 |
+
+The lower you fake, the more layers the test covers. It also gets more
+fragile, because the recording is tied to the SDK's request format.
+
 ## This repo's stance
 
 - **Owned:** the loop, tool execution, traces, sessions and resume, context

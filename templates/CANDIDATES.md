@@ -29,10 +29,13 @@ The basic agent. Call the model; if it asked for tools, run them, append the
 results and call it again. Stop when it stops asking, or when the turn limit
 is hit.
 
-- **Built so far:** `lessons/02-agent-loop/b-loop.ts` (hand-written) and
-  `d-tool-runner.ts` (the SDK's runner). That's two implementations of one
-  shape, in the same lesson. A second, independent use would make a stronger
-  case for promoting it.
+- **Built so far:** three times.
+  - `lessons/02-agent-loop/b-loop.ts` (hand-written)
+  - `lessons/02-agent-loop/d-tool-runner.ts` (the SDK's runner)
+  - `lessons/03-fake-model/loop.ts` (the model injected as a parameter, with
+    scripted and golden-replay tests)
+
+  It meets the bar. It's waiting on the kit pieces it needs.
 - **Persists:** the trace. **Ephemeral:** everything else.
 - **Tradeoffs to write up:**
   - **Hand-written vs. the runner.** The hand-written loop gives you full
