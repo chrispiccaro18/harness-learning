@@ -5,9 +5,10 @@
 // before it shows up as a mysterious change in the model's behavior.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { createDesk, deskFiles, findIds, formatId, openBugCounts, parseId, QUESTIONS } from "../../envs/desk/desk.ts";
+import { GET_TICKET, narrowExecute } from "../../envs/desk/tools.ts";
 import { reply, scripted } from "../../kit/anthropic/fakes.ts";
 import { runAgent } from "../../kit/anthropic/loop.ts";
-import { createDesk, deskFiles, findIds, formatId, GET_TICKET, narrowExecute, openBugCounts, parseId, QUESTIONS } from "./desk.ts";
 import { createShell, ShellError } from "./shell.ts";
 
 const desk = createDesk();

@@ -5,11 +5,15 @@ only gets in once it has earned its place: it was written once, then needed
 again somewhere else. An abstraction built before its second use is a guess
 about a design you haven't explored yet.
 
+The kit is also domain-agnostic. Code that only makes sense for one world (the
+support desk's tickets, a game's state) is an env, and lives in `envs/`.
+Envs import the kit, and the kit never imports them.
+
 ## Two halves
 
 ```
 kit/
-  term.ts      terminal colors
+  term.ts      terminal colors, and table() for aligned results
   jsonl.ts     append and read JSON Lines
   diff.ts      firstDifference: where two JSON values first differ
   anthropic/   everything shaped by the Anthropic API, built on @anthropic-ai/sdk
@@ -19,6 +23,7 @@ kit/
     trace.ts     TraceRecord, newTraceFile, appendTrace, readTrace, loadTrace
     fakes.ts     the Model seam: realModel, recording, reply, scripted, replay
     loop.ts      runAgent: the tool loop, with the model as a parameter
+    measure.ts   run the agent once: turns, calls, errors, tokens, cost, and a trace
 ```
 
 - **Top level: provider-neutral.** These files never import an SDK or anything

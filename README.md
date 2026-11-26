@@ -32,7 +32,8 @@ Harness *code* is cheap. Rewrite it and throw it away often. *Data* and
 |---|---|---|
 | `lessons/` | reference | Read, run and fork these. Don't edit them in place. |
 | `experiments/` | **disposable** | Yours to wreck. Start with `npm run new`, delete with `npm run retire`. |
-| `kit/` | durable | Shared code, but only code that was written once and then needed again. |
+| `kit/` | durable | Shared, domain-agnostic code (the loop, traces, fakes, measuring), but only code that was written once and then needed again. |
+| `envs/` | durable | Domains the agents act in: the support desk now, the spygame and customer-ops later. Data, tools and graded questions. Same bar as the kit. |
 | `templates/` | durable | Whole harness shapes to fork, each with its tradeoffs written up. Candidates are in `templates/CANDIDATES.md`. |
 | `docs/` | durable | Ideas that span lessons, e.g. [dependency layers](docs/dependency-layers.md): what to own vs. pin, from your harness down to the model. |
 | `traces/raw/` | disposable, gitignored | Every API call, as JSONL. |

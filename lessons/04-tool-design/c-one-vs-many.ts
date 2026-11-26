@@ -3,7 +3,7 @@
 // The same two questions, three tool designs over the same desk:
 //
 //   bash    Anthropic's bash tool, run by the fake shell in shell.ts
-//   narrow  list_tickets, get_ticket, search_tickets (desk.ts)
+//   narrow  list_tickets, get_ticket, search_tickets (envs/desk/tools.ts)
 //   task    count_tickets, built for counting, plus get_ticket
 //
 //   ./run lessons/04-tool-design/c-one-vs-many.ts --design bash --question bugs
@@ -11,11 +11,12 @@
 //   ./run lessons/04-tool-design/c-one-vs-many.ts --design all --question all --runs 3 --quiet
 import { parseArgs } from "node:util";
 import type Anthropic from "@anthropic-ai/sdk";
+import { createDesk, type Desk, deskFiles, QUESTIONS } from "../../envs/desk/desk.ts";
+import { COUNT_TICKETS, GET_TICKET, NARROW_TOOLS, narrowExecute } from "../../envs/desk/tools.ts";
 import { main } from "../../kit/anthropic/client.ts";
 import type { Execute } from "../../kit/anthropic/loop.ts";
-import { dim } from "../../kit/term.ts";
-import { COUNT_TICKETS, createDesk, type Desk, deskFiles, GET_TICKET, NARROW_TOOLS, narrowExecute, QUESTIONS } from "./desk.ts";
-import { measure, row, table } from "./measure.ts";
+import { measure, row } from "../../kit/anthropic/measure.ts";
+import { dim, table } from "../../kit/term.ts";
 import { createShell } from "./shell.ts";
 
 type Design = { tools: Anthropic.ToolUnion[]; execute: (desk: Desk) => Execute; system: string };

@@ -1,14 +1,61 @@
 # Template candidates
 
-A **template** is a whole harness shape you can fork and build on. That's a
-different thing from `kit/`, which holds small building blocks (a tracer, a
-session log, replay) that templates and lessons import.
+A **template** is a whole harness shape you can fork and build on. It's one
+of four layers, and each layer is reused in a different way:
 
-| | `kit/` | `templates/` |
-|---|---|---|
-| holds | building blocks | whole harness shapes built from those blocks |
-| earns its place | code written twice | a harness shape built twice |
-| used by | `import` | forking: `npm run new -- x --from <template>` |
+| | `kit/` | `envs/` | `templates/` | `capstones/` |
+|---|---|---|---|---|
+| holds | mechanisms: the loop, traces, fakes, `measure` | one world: its data, tools and graded questions | a harness shape, wired from kit pieces | a shape plus a world: the thing you actually run |
+| domain | agnostic | specific | agnostic, with marked gaps for a domain | specific |
+| reused by | `import` | `import` | forking: `npm run new -- x --from <template>` | not reused: it's the end product |
+| a change to the original | reaches every user | reaches every user of that world | doesn't reach existing forks | n/a |
+| earns its place | code written once, needed again | a world needed by a second lesson, experiment or capstone | a shape built twice, with fake-model tests | it's the goal |
+
+Dependencies point one way: capstones and templates import envs and the kit,
+envs import the kit, and the kit imports neither (`kit/kit.test.ts`
+enforces that last part).
+
+### Import or fork?
+
+The kit and templates are both general-purpose. What separates them is how
+you customize them.
+
+- **If everything you'd change fits in parameters, it belongs in the kit.**
+  `runAgent` is in effect the tool-loop template, customized through its
+  arguments (tools, the code that runs them, the system prompt, the turn
+  limit).
+- **If you'd have to change its structure, it's a template.** Where state is
+  saved, where approval gates go, the order of steps: an option for every
+  structural variation turns the kit into a framework.
+- **Importing:** a fix reaches everyone, and so can a break. That's why the kit
+  has tests and golden traces.
+- **Forking:** you're free to change anything, but fixes don't flow back to
+  the copies, and they drift from the template.
+
+### Rules that follow
+
+1. **Keep templates thin.** A template should be mostly wiring of kit pieces,
+   with marked gaps where the domain plugs in: the tools, the code that runs
+   them, graders, the prompt. The error-prone code stays in the kit, where it
+   keeps getting fixed. A thick template copies its bugs into every fork.
+2. **Domain code lives in `envs/`, not in the fork.** A domain is reusable
+   within itself. Phase 2 has a player agent and a verification agent on the
+   same game, forked from different templates, and both import
+   `envs/spygame/`. The fork holds only the glue and that agent's own prompt
+   and policy.
+3. **Don't define the domain interface ahead of time.** A template's gap for
+   a domain will probably look like the `Model` seam in
+   `kit/anthropic/fakes.ts`: something like `{ tools, execute, describe }`.
+   Let the desk and the spygame show what they actually share before writing
+   it down.
+4. **Separate mechanism from data, inside domains too.** Lesson 05's glossary
+   lookup and its contract check against the data are generic, and
+   `glossary.json` is desk data. When Phase 3 needs a glossary, the mechanism
+   moves to the kit and the data goes to `envs/customer-ops/`.
+5. **Record where a fork came from.** Since forks drift, a fork should say
+   which template and commit it was copied from, so it can be compared
+   against the template later. (Not built yet: `npm run new --from <template>`
+   should write it.)
 
 **The bar for promoting a candidate:** the shape has been built twice, and it
 comes with fake-model tests (lesson 03), so you can check it without paying
@@ -112,4 +159,5 @@ These need lessons that haven't happened yet.
 - [x] Graduate the tracer and fakes into `kit/` (`kit/anthropic/trace.ts`, `kit/anthropic/fakes.ts`).
 - [ ] Graduate the session log (needed by the resumable agent, not by the tool loop).
 - [ ] Add `templates` to `include` in `tsconfig.json`.
-- [ ] Make `npm run new -- x --from <name>` look in `templates/` too.
+- [ ] Make `npm run new -- x --from <name>` look in `templates/` too, and write
+      the template's name and commit into the fork.

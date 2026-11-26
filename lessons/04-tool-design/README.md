@@ -6,7 +6,7 @@ decides what the agent can see, what it can do, and what it costs. And every
 part of a tool is a prompt the model reads: the name, the description, the
 schema, the errors and the results.
 
-The environment is a small support desk (`desk.ts`): 40 tickets generated from
+The environment is a small support desk (`envs/desk/`): 40 tickets generated from
 a seed. Because the desk is generated, the harness knows the right answers and
 can check them. Each script changes one thing about the tools and measures
 what the model does.
@@ -18,10 +18,15 @@ what the model does.
 | `c-one-vs-many.ts` | One general tool (`bash`) vs. narrow tools vs. one built for the job, on the same two questions. |
 | `d-results.ts` | What a result looks like (JSON, lines, pages) sets the cost of every later turn. |
 | `e-strict-order.ts` | A trap found while writing this lesson: with `strict` on, optional properties come out in schema order. |
-| `desk.ts` | The tickets, the questions with checkable answers, and the tools (`list_tickets`, `get_ticket`, `search_tickets`, `count_tickets`). |
 | `shell.ts` | A fake bash: Anthropic's real `bash` tool definition, run against files in memory. |
-| `measure.ts` | Runs the agent once and counts turns, calls, errors, tokens and cost. |
 | `tools.test.ts` | The tools' own tests, plus a scripted model recovering from an error. No API calls. |
+
+The desk and its tools started in this folder and moved out when lesson 05
+needed them. The tickets, the ID format and the graded questions are in
+`envs/desk/desk.ts`, and the tool definitions (`list_tickets`, `get_ticket`,
+`search_tickets`, `count_tickets`) are in `envs/desk/tools.ts`. `measure`
+(turns, calls, errors, tokens and cost for one run) went to the kit, in
+`kit/anthropic/measure.ts`.
 
 ```bash
 ./run lessons/04-tool-design/a-schemas.ts --schema loose     # also: enum, strict, other
@@ -155,8 +160,8 @@ customer itself. Two runs per cell:
 - **Paging didn't save anything when the model needs everything.** After page
   1's footer it fetched pages 2–8 in one parallel turn. Paging helps when the
   model can stop early, and when a single result would be too large to send.
-- **A count up front helps.** The narrow tools in `desk.ts` start every list
-  with "18 tickets matching …", so the model never counts lines.
+- **A count up front helps.** The narrow tools in `envs/desk/tools.ts` start
+  every list with "18 tickets matching …", so the model never counts lines.
 
 ### e · Strict mode and optional properties
 
@@ -183,7 +188,7 @@ never sent the status filter" and tried again. Five runs per schema:
   output.
 - **Strict off has no such problem, but loses the guarantee.** Required but
   nullable keeps the guarantee and removes the choice: every filter is
-  written every time, in order. `desk.ts`'s `list_tickets` and
+  written every time, in order. The desk's `list_tickets` and
   `count_tickets` work this way now. It adds about 90 input tokens to
   `list_tickets`' definition.
 - **The score said "wrong", and the trace said why.** The grader flagged the
@@ -219,8 +224,8 @@ never sent the status filter" and tried again. Five runs per schema:
 3. **b:** Make `helpful` drop the "Did you mean" part. Does the model still
    recover in one turn?
 4. **c:** Remove the sentence about substring matching from `search_tickets`'s
-   description (in `desk.ts`), then run `--design narrow --question timeouts
-   --runs 3`. How often does it miss the "times out" tickets?
+   description (in `envs/desk/tools.ts`), then run `--design narrow
+   --question timeouts --runs 3`. How often does it miss the "times out" tickets?
 5. **e:** Move `area` to the front of the `optional` schema (area, status,
    kind). The question never needs `area`. What happens to the first call?
 6. **c:** Replace the Anthropic-defined bash tool with a custom tool named
@@ -260,9 +265,13 @@ never sent the status filter" and tried again. Five runs per schema:
   two things: `system`, and `tools` typed as `ToolUnion[]` so Anthropic-defined
   tools like `bash` fit. Lesson 03's golden trace still replays exactly,
   because `system` is only sent when it's given.
-- **Not graduated:** `measure.ts`, `desk.ts` and `shell.ts`. They've each been
-  written once. If the spygame player needs `measure` or a fake shell, that's
-  their second use.
+- **Graduated later, for lesson 05:** `measure` went to the kit
+  (`kit/anthropic/measure.ts`, with `table` in `kit/term.ts`), since nothing
+  about it is specific to the desk. The desk is a domain, so it went to
+  `envs/desk/` instead: `desk.ts` is the data and never imports an SDK, and
+  `tools.ts` holds the Anthropic-shaped tool definitions.
+- **Not graduated:** `shell.ts`. It's been written once. If the spygame player
+  needs a fake shell, that's its second use.
 
 ## Journal prompts
 

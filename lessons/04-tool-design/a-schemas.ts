@@ -13,14 +13,13 @@
 // schema does with them.
 import { parseArgs } from "node:util";
 import type Anthropic from "@anthropic-ai/sdk";
+import { AREAS, KINDS } from "../../envs/desk/desk.ts";
 import { client, main } from "../../kit/anthropic/client.ts";
 import { realModel, recording } from "../../kit/anthropic/fakes.ts";
 import { runAgent } from "../../kit/anthropic/loop.ts";
 import { newTraceFile } from "../../kit/anthropic/trace.ts";
 import { usageLine } from "../../kit/anthropic/usage.ts";
-import { cyan, dim } from "../../kit/term.ts";
-import { AREAS, KINDS } from "./desk.ts";
-import { table } from "./measure.ts";
+import { cyan, dim, table } from "../../kit/term.ts";
 
 const INBOX = [
   "Since Tuesday every CSV export is missing its last row. We send these to our auditors, so this is a big problem.",

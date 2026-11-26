@@ -13,11 +13,11 @@
 //   ./run lessons/04-tool-design/d-results.ts --format all --tickets 400 --quiet
 import { parseArgs } from "node:util";
 import type Anthropic from "@anthropic-ai/sdk";
+import { createDesk, type Desk, QUESTIONS, ticketLine } from "../../envs/desk/desk.ts";
 import { main } from "../../kit/anthropic/client.ts";
 import type { Execute } from "../../kit/anthropic/loop.ts";
-import { dim } from "../../kit/term.ts";
-import { createDesk, type Desk, QUESTIONS, ticketLine } from "./desk.ts";
-import { measure, row, table } from "./measure.ts";
+import { measure, row } from "../../kit/anthropic/measure.ts";
+import { dim, table } from "../../kit/term.ts";
 
 const PAGE = 50;
 

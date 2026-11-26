@@ -12,13 +12,14 @@
 //   ./run lessons/04-tool-design/b-errors.ts --documented               the description shows an ID
 import { parseArgs } from "node:util";
 import type Anthropic from "@anthropic-ai/sdk";
+import { createDesk, type Desk, formatId, getTicket, parseId, ticketFile } from "../../envs/desk/desk.ts";
+import { GET_TICKET, narrowExecute, SEARCH_TICKETS } from "../../envs/desk/tools.ts";
 import { main } from "../../kit/anthropic/client.ts";
 import type { Execute } from "../../kit/anthropic/loop.ts";
-import { dim } from "../../kit/term.ts";
-import { createDesk, type Desk, formatId, GET_TICKET, getTicket, narrowExecute, parseId, SEARCH_TICKETS, ticketFile } from "./desk.ts";
-import { measure, row, table } from "./measure.ts";
+import { measure, row } from "../../kit/anthropic/measure.ts";
+import { dim, table } from "../../kit/term.ts";
 
-// desk.ts's get_ticket says "such as T-0042". This one doesn't, so the model
+// The desk's get_ticket (envs/desk/tools.ts) says "such as T-0042". This one doesn't, so the model
 // has to learn the ID format from somewhere: the errors, or a search result.
 const UNDOCUMENTED: Anthropic.Tool = {
   name: "get_ticket",
@@ -40,7 +41,7 @@ const VARIANTS: Record<string, (desk: Desk) => (id: string) => string> = {
     return ticketFile(t);
   },
 
-  // What desk.ts does: name the problem, show the format, suggest a fix.
+  // What the desk's get_ticket does: name the problem, show the format, suggest a fix.
   helpful: (desk) => (id) => getTicket(desk, id),
 
   // Don't make the model fix what the tool can fix itself. Say what you did,

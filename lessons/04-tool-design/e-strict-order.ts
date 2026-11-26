@@ -7,7 +7,7 @@
 //   optional    strict, filters optional, in the order status, kind, area
 //   loose       the same, strict off
 //   reordered   strict, filters optional, in the order kind, status, area
-//   nullable    strict, every filter required but allowed to be null (desk.ts)
+//   nullable    strict, every filter required but allowed to be null (envs/desk/tools.ts)
 //
 //   ./run lessons/04-tool-design/e-strict-order.ts --schema all --runs 5
 //
@@ -17,10 +17,11 @@
 // later filter nobody asked for, usually set to its first enum value.
 import { parseArgs } from "node:util";
 import type Anthropic from "@anthropic-ai/sdk";
+import { AREAS, createDesk, KINDS, QUESTIONS } from "../../envs/desk/desk.ts";
+import { COUNT_TICKETS, GET_TICKET, narrowExecute } from "../../envs/desk/tools.ts";
 import { main } from "../../kit/anthropic/client.ts";
-import { dim } from "../../kit/term.ts";
-import { AREAS, COUNT_TICKETS, createDesk, GET_TICKET, KINDS, narrowExecute, QUESTIONS } from "./desk.ts";
-import { measure, table } from "./measure.ts";
+import { measure } from "../../kit/anthropic/measure.ts";
+import { dim, table } from "../../kit/term.ts";
 
 const status = { type: "string", enum: ["open", "closed"] };
 const kind = { type: "string", enum: [...KINDS] };

@@ -1,10 +1,10 @@
-// The environment for this lesson: a small support desk full of tickets.
+// A small support desk full of tickets. Lesson 04 built it to compare tool
+// designs, and later lessons reuse it as a test bed.
 //
-// Every script gives the model a different set of tools onto the same desk.
 // The desk is generated from a seed, so the same `size` always produces the
 // same tickets, and the right answers can be computed instead of guessed.
-import type Anthropic from "@anthropic-ai/sdk";
-import type { Execute } from "../../kit/anthropic/loop.ts";
+// This file is the data and what the tools return, and it never imports an
+// SDK. The tools themselves are Anthropic-shaped, so they're in tools.ts.
 
 export const AREAS = ["billing", "sync", "export", "login"] as const;
 export const KINDS = ["bug", "question", "feature"] as const;
@@ -37,7 +37,7 @@ export const EXAMPLE_ID = formatId(42);
 /** Every ID mentioned in some text, in order. */
 export const findIds = (text: string) => text.match(new RegExp(`${ID_PREFIX}\\d{${ID_DIGITS}}`, "g")) ?? [];
 
-export const CUSTOMERS =["Acme Corp", "Bluefin", "Corvid Labs", "Dunmore & Sons", "Etna Foods", "Fernwood"];
+export const CUSTOMERS = ["Acme Corp", "Bluefin", "Corvid Labs", "Dunmore & Sons", "Etna Foods", "Fernwood"];
 
 // `timeout` marks the issues that are about something timing out. They're
 // worded three different ways on purpose: "timed out", "timeout", "times out".
@@ -108,7 +108,7 @@ export function createDesk(size = 40, seed = 4): Desk {
 export const ticketLine = (t: Ticket) =>
   `${t.id}  ${t.status.padEnd(6)}  ${t.kind.padEnd(8)}  ${t.area.padEnd(7)}  ${t.customer.padEnd(14)}  ${t.title}`;
 
-/** The whole ticket, as a Markdown file. This is what `cat` shows in the fake shell. */
+/** The whole ticket, as a Markdown file. This is what `cat` shows in lesson 04's fake shell. */
 export const ticketFile = (t: Ticket) =>
   [
     `id: ${t.id}`,
@@ -146,7 +146,8 @@ export function openBugCounts(desk: Desk): [string, number][] {
 // runner-up, or the tickets it ruled out, and a text search can't tell those
 // apart from the claim. Making the output checkable is part of designing a
 // task you mean to measure (lesson 07).
-const answerLine = (answer: string) => answer.match(/ANSWER:\s*(.+)$/im)?.[1]?.trim();
+/** The text after the final `ANSWER:` line. Grade only this, never the whole reply. */
+export const answerLine = (answer: string) => answer.match(/ANSWER:\s*(.+)$/im)?.[1]?.trim();
 
 export const QUESTIONS: Record<string, Question> = {
   bugs: {
@@ -178,57 +179,7 @@ export const QUESTIONS: Record<string, Question> = {
   },
 };
 
-// ── the desk's narrow tools ─────────────────────────────────────────────────
-//
-// One tool per job, each with a typed input and a description that says when
-// to use it. Scripts b, c and d use these, varying one thing at a time.
-//
-// Filters are required but nullable instead of optional. With strict on, the
-// model writes properties in schema order, so an optional filter it thinks of
-// "too late" gets dropped, and can be replaced by a filter nobody asked for.
-// e-strict-order.ts shows it happening.
-
-/** A filter on a strict tool: always present, null when unused. */
-const filter = (schema: { type: string; enum?: string[]; description?: string }) => ({ anyOf: [schema, { type: "null" }] });
-
-export const LIST_TICKETS: Anthropic.Tool = {
-  name: "list_tickets",
-  description:
-    "List tickets on the support desk, one line each: ID, status, kind, area, customer, title. " +
-    "Set the filters you need and pass null for the rest. Use this to browse or count tickets, " +
-    "and get_ticket to read one ticket in full.",
-  input_schema: {
-    type: "object",
-    properties: {
-      status: filter({ type: "string", enum: ["open", "closed"] }),
-      kind: filter({ type: "string", enum: [...KINDS] }),
-      area: filter({ type: "string", enum: [...AREAS] }),
-      customer: filter({ type: "string", description: "Customer name, or part of it. Case doesn't matter." }),
-    },
-    required: ["status", "kind", "area", "customer"],
-    additionalProperties: false,
-  },
-  strict: true,
-};
-
-export const COUNT_TICKETS: Anthropic.Tool = {
-  name: "count_tickets",
-  description:
-    "Count tickets on the support desk, grouped by one field, largest group first. " +
-    "Set the filters you need and pass null for the rest. Use this for any 'how many' or 'which has the most' question.",
-  input_schema: {
-    type: "object",
-    properties: {
-      group_by: { type: "string", enum: ["customer", "area", "kind", "status"] },
-      status: filter({ type: "string", enum: ["open", "closed"] }),
-      kind: filter({ type: "string", enum: [...KINDS] }),
-      area: filter({ type: "string", enum: [...AREAS] }),
-    },
-    required: ["group_by", "status", "kind", "area"],
-    additionalProperties: false,
-  },
-  strict: true,
-};
+// ── what the tools return ───────────────────────────────────────────────────
 
 /** count_tickets' result. A filter that's null or missing means "any". */
 export function countTickets(desk: Desk, input: Record<string, string | null | undefined>): string {
@@ -245,35 +196,6 @@ export function countTickets(desk: Desk, input: Record<string, string | null | u
   return [...counts].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k}: ${n}`).join("\n");
 }
 
-export const GET_TICKET: Anthropic.Tool = {
-  name: "get_ticket",
-  description: `Read one ticket in full (metadata and the customer's message) by its ID, such as ${EXAMPLE_ID}.`,
-  input_schema: {
-    type: "object",
-    properties: { id: { type: "string", description: `Ticket ID, such as ${EXAMPLE_ID}` } },
-    required: ["id"],
-    additionalProperties: false,
-  },
-  strict: true,
-};
-
-export const SEARCH_TICKETS: Anthropic.Tool = {
-  name: "search_tickets",
-  description:
-    "Find tickets whose title or message contains some text, one line per match. " +
-    "It's a case-insensitive substring match, not a semantic search: 'timeout' won't match 'timed out', " +
-    "so search for each wording you care about.",
-  input_schema: {
-    type: "object",
-    properties: { text: { type: "string" } },
-    required: ["text"],
-    additionalProperties: false,
-  },
-  strict: true,
-};
-
-export const NARROW_TOOLS = [LIST_TICKETS, GET_TICKET, SEARCH_TICKETS];
-
 /** Lines for a list result, with a count first so the model never has to count lines. */
 export function listResult(tickets: Ticket[], what: string): string {
   if (tickets.length === 0) return `No tickets ${what}.`;
@@ -287,42 +209,4 @@ export function getTicket(desk: Desk, id: string): string {
   const guess = n === undefined ? undefined : formatId(n);
   const hint = guess && desk.byId.has(guess) ? ` Did you mean ${guess}?` : "";
   throw new Error(`No ticket "${id}". IDs look like ${EXAMPLE_ID}: "${ID_PREFIX}" and ${ID_DIGITS} digits.${hint}`);
-}
-
-/** Runs the narrow tools. Errors say what went wrong and what to try instead. */
-export function narrowExecute(desk: Desk): Execute {
-  return (call) => {
-    const input = call.input as Record<string, string | null | undefined>;
-    switch (call.name) {
-      case "count_tickets":
-        return countTickets(desk, input);
-      case "list_tickets": {
-        const { status, kind, area, customer } = input;
-        if (customer && !CUSTOMERS.some((c) => c.toLowerCase().includes(customer.toLowerCase()))) {
-          throw new Error(`No customer matches "${customer}". Customers: ${CUSTOMERS.join(", ")}.`);
-        }
-        const hits = desk.tickets.filter(
-          (t) =>
-            (!status || t.status === status) &&
-            (!kind || t.kind === kind) &&
-            (!area || t.area === area) &&
-            (!customer || t.customer.toLowerCase().includes(customer.toLowerCase())),
-        );
-        const filters = Object.entries(input)
-          .filter(([, v]) => v != null)
-          .map(([k, v]) => `${k}=${v}`)
-          .join(", ");
-        return listResult(hits, filters ? `matching ${filters}` : "in total");
-      }
-      case "get_ticket":
-        return getTicket(desk, input.id ?? "");
-      case "search_tickets": {
-        const text = (input.text ?? "").toLowerCase();
-        const hits = desk.tickets.filter((t) => `${t.title}\n${t.body}`.toLowerCase().includes(text));
-        return listResult(hits, `containing "${input.text}"`);
-      }
-      default:
-        throw new Error(`Unknown tool ${call.name}.`);
-    }
-  };
 }

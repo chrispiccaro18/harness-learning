@@ -1,8 +1,10 @@
 // The kit's own tests. No API calls.
 //
-// The first test enforces the split. Files at the top of kit/ are
-// provider-neutral and must never import the SDK or anything under
-// kit/anthropic/. Provider-specific code lives under kit/<provider>/.
+// The first two tests enforce the kit's boundaries. Files at the top of kit/
+// are provider-neutral and must never import the SDK or anything under
+// kit/anthropic/. Provider-specific code lives under kit/<provider>/. And
+// nothing in the kit imports a domain (envs/) or anything built on the kit:
+// dependencies point into the kit, never out of it.
 import assert from "node:assert/strict";
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -23,6 +25,14 @@ test("neutral kit files import no provider SDK and nothing provider-specific", (
     const src = readFileSync(join(KIT, file), "utf8");
     assert.doesNotMatch(src, /from "@anthropic-ai\//, `${file} imports the Anthropic SDK`);
     assert.doesNotMatch(src, /from "\.\/anthropic\//, `${file} imports from kit/anthropic/`);
+  }
+});
+
+test("nothing in the kit imports a domain, a lesson, an experiment or a template", () => {
+  const files = readdirSync(KIT, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".ts"));
+  for (const file of files) {
+    const src = readFileSync(join(KIT, file), "utf8");
+    assert.doesNotMatch(src, /from "(\.\.\/)+(envs|lessons|experiments|templates|capstones)\//, `${file} imports from outside the kit`);
   }
 });
 
