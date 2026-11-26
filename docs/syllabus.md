@@ -73,6 +73,7 @@ The model perceives the world only through tool results and acts on it only thro
 
 Every turn re-sends everything, so what you put in the window is the biggest lever on cost, speed and quality.
 
+- **Opening experiment: a glossary.** People's words rarely match the data's: 04b's "ticket 12" vs. `T-0012`, 04c's "timing out" vs. "timed out", "timeout" and "times out". Give the desk a `glossary.json` of aliases, send messages full of human phrasing, and compare three places for the translation: the glossary in the prompt, behind a resolve tool that returns candidates, and inside forgiving tools. Record the glossary's version in `env`. Aliases are data anyone can add to; renaming a stored value is a migration. This is a small rehearsal for Phase 3's shared glossary.
 - **Prompt caching**: prefix stability, finding silent invalidators, and reading `cache_read_input_tokens`.
 - **Structured outputs** (`output_config.format`) vs. a tool used as an output channel (04's `triage`).
 - **When the window fills**: server compaction and context editing, vs. a summary the harness writes itself.
