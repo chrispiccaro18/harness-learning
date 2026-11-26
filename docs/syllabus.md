@@ -30,7 +30,7 @@ Thread 4 comes partly from a talk by an engineer at Cursor about running coding 
 | 02 | Agent loop | What turns a model into an agent? | done |
 | 03 | Fake model | How do you test a harness without paying for the model? | done |
 | 04 | Tool design | What should the agent be able to see and do? | done |
-| 05 | Context | What goes in the window, and what stays out? | **next** |
+| 05 | Context | What goes in the window, and what stays out? | **in progress**: `a-glossary` and `b-caching` done |
 | 06 | Control | How does the harness stay in charge? | |
 | 07 | Traces & evals | How do you know a change helped? | |
 | 08 | Providers | What changes when the model isn't Claude? | |

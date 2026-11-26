@@ -1,0 +1,343 @@
+# 05 · Context: what's in the window
+
+The model knows only what's in the request: the system prompt, the tool
+definitions and the transcript so far. Every turn sends all of it again. So
+what you put in the window, and where, is the biggest lever on cost, speed
+and quality.
+
+This lesson starts with a problem every harness that talks to people runs
+into: their words aren't the data's words. A customer says "Juniper" and
+"account AC-7731". The data says `area: export` and `customer: Etna Foods`.
+Something has to translate, and where that translation lives is a context
+decision: it can sit in the prompt, behind a tool, or inside the tools.
+
+It uses the support desk from lesson 04, which moved to `envs/desk/` so both
+lessons can share it: the tickets are in `envs/desk/desk.ts`, and the tools
+are in `envs/desk/tools.ts`.
+
+| file | shows |
+|---|---|
+| `a-glossary.ts` | Four places for a glossary: nowhere, the system prompt, a `lookup_term` tool, or tools that take people's words. |
+| `b-caching.ts` | Prompt caching on `a`'s biggest prompt: where the marker goes, and two silent invalidators that stop it working. |
+| `glossary.json` | The glossary: product names, account codes, synonyms, and the three ways tickets say "timed out". Data, not code. |
+| `glossary.ts` | Loading and looking up the glossary, and the contract that keeps it true of the data. |
+| `tools.ts` | `lookup_term`, and the desk's tools rewritten to take people's words. |
+| `questions.ts` | The five questions both scripts ask, and their graders. |
+| `context.test.ts` | The glossary/data contract, lookups, the forgiving tools, and a check that the loop never changes the cacheable prefix. No API calls. |
+
+```bash
+./run lessons/05-context/a-glossary.ts --placement prompt --question juniper
+./run lessons/05-context/a-glossary.ts --placement all --question all --runs 3 --quiet
+./run lessons/05-context/a-glossary.ts --placement prompt,tool,forgiving --filler 300 --runs 2 --quiet
+./run lessons/05-context/b-caching.ts --cache all
+./run lessons/05-context/b-caching.ts --cache system --detail
+npm test
+```
+
+This lesson is being built one script at a time. Still to come, from
+`docs/syllabus.md`: structured outputs, what to do when the window fills,
+and memory files.
+
+## The questions
+
+Five questions, ordered from words the model can translate on its own to
+words it can't:
+
+| `--question` | asks about | in the data |
+|---|---|---|
+| `signin` | "tickets about signing in that are still unresolved" | `area: login`, `status: open` |
+| `ledger` | "Ledger tickets": a product name you could guess | `area: billing` |
+| `juniper` | "Juniper tickets": a product name you can't guess | `area: export` |
+| `timeouts` | "tickets about something timing out" | free text: "timed out", "timeout", "times out" |
+| `account` | "account AC-7731": a code you can't guess | `customer: Etna Foods` |
+
+## What we found
+
+### a · Glossary
+
+**In short:** where the glossary went mattered much more than having one.
+
+- **No glossary: 5 of 15.** Everyday words were fine. Unknown words failed
+  safely ("I couldn't find AC-7731") or silently (a confident, wrong "0"
+  for Juniper).
+- **In the system prompt: 15 of 15, and the cheapest** while the glossary
+  was small. With 300 more entries it stayed 15 of 15 but cost almost three
+  times as much as the others, uncached.
+- **Behind a lookup tool: 13 of 15, at a cost that doesn't grow with the
+  glossary.** The model only looks up words it knows it doesn't know, so it
+  never looked up "timing out" and missed how the tickets word it.
+- **Tools that take people's words: 15 of 15,** but they only read a word
+  for the field it's given, so "Juniper" in the customer field took extra
+  turns.
+
+The details:
+
+All of these are Haiku 5.5 runs from when the lesson was written: three runs
+per cell, 60 in all, for $0.05. Yours will differ a little.
+
+| `--question` | probes | `none` | `prompt` | `tool` | `forgiving` |
+|---|---|---|---|---|---|
+| `signin` | everyday words | 3 of 3 | 3 of 3 | 3 of 3 | 3 of 3 |
+| `ledger` | a product name you could guess | 1 of 3 (a hedge) | 3 of 3 | 3 of 3 | 3 of 3 |
+| `juniper` | a product name you can't guess | 0 of 3 | 3 of 3 | 3 of 3 | 3 of 3, in 4–7 turns |
+| `timeouts` | free text worded three ways | 1 of 3 | 3 of 3 | 1 of 3 | 3 of 3 |
+| `account` | a code you can't guess | 0 of 3 | 3 of 3 | 3 of 3 | 3 of 3 |
+| **all 15** | right | 5 | 15 | 13 | 15 |
+| | turns | 2–7 | 2–3 | 2–4 | 2–7 |
+| | input, first request | 1,269 | 1,783 | 1,423 | 1,336 |
+| | input, average per run | 7,082 | 4,188 | 5,365 | 6,081 |
+| | cost of 15 runs | $0.0160 | $0.0087 | $0.0118 | $0.0137 |
+
+- **Everyday words don't need a glossary.** `signin` went 3 of 3 everywhere,
+  including `none`. The model reads "signing in" as `login` and
+  "unresolved" as `open` without help. Entries like those are harmless, but
+  in the prompt they're paid for on every turn.
+- **Without a glossary, an unknown word fails either safely or silently.**
+  - *Safely:* for "Ledger" and "AC-7731" the model searched, found nothing,
+    and said so ("I couldn't find account AC-7731 in the support desk
+    data"). For Ledger it also offered the likely guess in prose ("if you
+    meant billing, Acme Corp has the most"), labelled as a guess.
+  - *Silently:* for "Juniper" it tried the word as a customer name, got
+    "No customer matches", and answered **0**. Every run gave the same
+    confident, plausible, wrong answer. It's the same missing knowledge
+    as the other two questions, but nothing in the answer shows it.
+  - The one `none`/`ledger` run graded right is a hedge: `ANSWER: No Ledger
+    tickets exist; if you meant billing, it's Acme Corp (5 tickets).` The
+    grader finds the right customer on the line and can't tell a hedge from
+    an answer. Lesson 07 comes back to graders like this.
+- **For a glossary this small, the prompt won.** 15 of 15 in 2–3 turns, and
+  the cheapest overall. The glossary adds about 510 tokens to every request,
+  but the model never spends a turn finding out what a word means, so the
+  runs are shorter. See the filler results below for where that stops being
+  true.
+- **A lookup tool only helps when the model knows it doesn't know.** With
+  `tool`, the model looked up "Ledger", "Juniper" and "AC-7731" first, every
+  time: they're obviously not ordinary words. "Timing out" is, so in 2 of 3
+  runs it never looked it up. It searched its own guesses ("timeout", "time
+  out", "time-out", even "hang") and never tried "times out", so it missed
+  the three login tickets. The one run that called `lookup_term("timing
+  out")` searched "times out" next and got all seven. That glossary entry
+  isn't about what the phrase means: it's about how *this data* words it,
+  and that's not something the model can tell it's missing.
+- **Forgiving tools catch people's words, but only in the right slot.**
+  `timeouts` went 3 of 3 because the model passed the question's own phrase
+  to `search_tickets` ("timing out"), and the tool expanded it to all three
+  wordings. `juniper` was right every time but took 4–7 turns: the model
+  didn't know Juniper was a product, so it put it in `customer`. The tool
+  only resolves a word for the field it's given, so it said "Can't tell what
+  customer "Juniper" means". It took a search, and the hint in that result,
+  to get to `area = export`. The error knew less than the search did.
+
+**A bigger glossary changes the answer.** `--filler 300` adds 300 account
+codes that no question asks about, about 9,500 tokens. Two runs per cell,
+30 in all, for $0.04:
+
+| | `prompt` | `tool` | `forgiving` |
+|---|---|---|---|
+| right | 10 of 10 | 9 of 10 | 10 of 10 |
+| turns | 2 | 2–5 | 2–5 |
+| input, first request | 11,283 | 1,423 | 1,336 |
+| input, average per run | 22,865 | 5,899 | 6,318 |
+| cost of 10 runs | $0.0245 | $0.0086 | $0.0093 |
+
+- **Accuracy held, and the cost didn't.** 300 irrelevant entries didn't
+  distract the model: `prompt` still answered everything in 2 turns. But the
+  glossary goes out on every request, so `prompt` went from the cheapest
+  placement to almost three times the others. `tool` and `forgiving` cost
+  the same as before. Their requests don't grow with the glossary at all.
+- **A rough crossover.** From the two batches, the prompt costs about
+  $0.0002 per run for every 1,000 tokens of glossary, at 2 turns a run.
+  `tool` costs about $0.0008 a run whatever the glossary's size. So, uncached,
+  they cross at a glossary of about 1,600 tokens, roughly three times this
+  one. That's an estimate from two points, not a measurement.
+- **`tool` missed the login timeouts again** in 1 of 2 runs, so 3 misses in
+  5 across both batches, for the same reason as before.
+- **All of this was uncached.** Every one of those 11,283 tokens was billed
+  at the full input rate on every request, even though the glossary is the
+  same bytes every time. That's exactly what prompt caching is for: a cached
+  prefix costs a tenth as much to read. `b` measures what that does.
+
+### Where each kind of translation belongs
+
+| kind of term | example | where it goes | why |
+|---|---|---|---|
+| everyday words | "signing in", "unresolved" | nowhere | the model already knows them |
+| how the data words things | "timed out" / "timeout" / "times out" | the prompt, or a tool that expands it | the model can't tell it's missing them, so it won't look them up |
+| private names | "Juniper", "AC-7731" | a lookup tool, once there are many | they look unfamiliar, so the model looks them up |
+| formats | "ticket 12" → `T-0012` | inside the tools (`parseId`) | there's one right answer, so code does it (thread 2) |
+
+The rule underneath: put in the window what the model *doesn't know it
+doesn't know*, and put behind a tool what it will recognize as unfamiliar.
+
+### b · Caching
+
+**In short:** one marker on the system prompt cut the cost by 71%, and a
+single timestamp turned caching into a 23% surcharge.
+
+- **A marker at the end of the shared part** (the system prompt) wrote the
+  prefix once and read it on every later request: 29% of the uncached cost.
+- **Automatic caching alone** put the marker on the question, so every new
+  question wrote the whole prompt again: 69%.
+- **Both together** cost the same as the system marker in these 2-turn
+  conversations. The extra marker is for long loops.
+- **A timestamp in the system prompt** wrote every time and never read:
+  123%. **A changing tool order** hit only some of the time (60%), which is
+  harder to notice than never.
+- **Nothing failed in any of them.** Every variant answered 5 of 5. Only the
+  usage fields showed the difference, and diffing consecutive requests
+  found each invalidator in one line.
+- **It changes `a`'s answer:** cached, the big glossary in the prompt was
+  cheaper than the lookup tool uncached.
+
+The details:
+
+`a`'s prompt placement with `--filler 300`: an 11k-token prefix (the tools,
+plus a system prompt holding the glossary), and the five questions asked
+one after another, 2 turns each. One run per variant, 30 in all, for $0.05:
+
+| `--cache` | requests that read | tokens written | tokens read | cost | vs `off` |
+|---|---|---|---|---|---|
+| `off` | 0 of 10 | 0 | 0 | $0.0123 | 100% |
+| `auto` | 5 of 10 | 57,831 | 56,467 | $0.0085 | 69% |
+| `system` | 9 of 10 | 11,183 | 100,647 | $0.0035 | 29% |
+| `both` | 9 of 10 | 13,235 | 101,194 | $0.0035 | 29% |
+| `stamped` | 0 of 10 | 112,070 | 0 | $0.0151 | 123% |
+| `shuffled` | 6 of 10 | 44,744 | 67,116 | $0.0073 | 60% |
+
+Every variant answered 5 of 5. Caching changes the bill, not the answers.
+
+- **One marker at the end of the shared part did almost all the work.**
+  `system` wrote the 11,183-token prefix once and read it back on every
+  later request, which is the healthy pattern the docs describe
+  (`--detail` shows it request by request). It cost 71% less than `off`.
+- **Automatic caching alone put the marker in the wrong place.** Top-level
+  `cache_control` marks the last block, and on a question's first request
+  that's the question itself. So every question wrote the whole 11.3k prompt
+  at the 1.25× write price, and only its own second turn read it back. A new
+  question never found the old entry, even though the 11k tokens in front of
+  it were identical. The diff points at `messages[0].content`: a read can
+  only land where an earlier request put a marker.
+- **`both` cost the same as `system` here.** Adding automatic caching caches
+  the conversation as well (only 30 tokens were billed at full price), but
+  in a 2-turn conversation the transcript is a few hundred tokens, so what
+  it saved on reads it spent on writes. It pays off in long agent loops,
+  where the transcript is the big part.
+- **A timestamp made caching worse than none.** `stamped` paid the write
+  premium on all 10 requests and never read anything: 23% more than `off`.
+  Nothing failed and every answer was right. Only the usage fields showed
+  it, and the diff found the cause in one line: `system[0].text` starts
+  with a different `Current time:`.
+- **An unstable tool order looks like caching that sometimes works.** With
+  four tools rotating there are only four orders, so after four writes the
+  orders repeated and requests started reading: 6 of 10 hit. A partial hit
+  rate is easier to miss than zero. The diff pointed at `tools[0].name`.
+  Tools come first in the prompt, so their order decides whether anything
+  after them can be read from the cache.
+- **Caching changes `a`'s answer about big glossaries.** Cached, the
+  11k-token glossary in the prompt cost about $0.0007 a run, less than the
+  lookup tool did uncached in `a` ($0.0009). The lookup tool's prefix could
+  be cached too, but at 1,400 tokens it has much less to save. Entries last
+  5 minutes from the last read, so traffic with longer gaps pays the write
+  again.
+- **The check belongs in a test, not in someone's memory.**
+  `context.test.ts` runs the loop against a fake model and checks that the
+  tools and system prompt are byte-identical on every request, and that the
+  history only grows. It costs nothing, and a harness that did what
+  `stamped` or `shuffled` do would fail it. That's thread 4: a hard check,
+  instead of hoping someone reads the usage fields.
+
+## Try
+
+1. **Mix the placements.** Put the `search` entry and the product names in
+   the prompt, and the account codes behind `lookup_term`. Run with
+   `--filler 300`. Do you keep 15 of 15 with a first request closer to
+   `tool`'s?
+2. **Fix the error that knew too little.** When `forgivingExecute` can't
+   resolve a word for one field, make it say what the word means for another
+   ("Juniper isn't a customer. In the glossary it means area = export").
+   How many turns does `juniper` take now?
+3. **Nudge the lookup tool.** Add one sentence to `tool`'s system prompt:
+   "Look up phrases from the question too, even ordinary ones." Does
+   `timeouts` improve? What does it cost on the other questions? That's a
+   soft guardrail: compare it with what `forgiving` does without being asked.
+4. **Add an alias without touching code.** Add "Juniper Pro" to the Juniper
+   entry in `glossary.json`, ask about it, and run `npm test`. Nothing else
+   had to change.
+5. **Remove a wording.** Delete "times out" from the `search` entry and run
+   `--placement prompt --question timeouts --runs 3`. Does a glossary that's
+   missing a wording do better or worse than no glossary?
+6. **Find the crossover.** Run `prompt` and `tool` with `--filler 1000`,
+   then `3000`. Where does `tool` get cheaper overall? Then redo it with
+   caching (`b`'s `system` marker): does it cross at all?
+7. **b: Move the timestamp instead of deleting it.** Some prompts really do
+   need the time. In `stamped`, append it as a `role: "system"` message at
+   the end of `messages` instead of putting it at the top of the system
+   prompt. Does the prefix cache again?
+8. **b: Rerun warm.** Delete the `Session` line, run `--cache system`, then
+   run it again within 5 minutes. Does the second run's first request read?
+   Then wait 6 minutes and run it once more.
+9. **b: Make the conversations longer.** Use a question that takes 5 or more
+   turns. When does `both` start beating `system`?
+
+## Break it
+
+- **Make the glossary lie.** Change Juniper to mean `area: billing`. The
+  contract test still passes, because billing exists. What does every
+  placement answer now? A check can only catch what's checkable: it can say a
+  value doesn't exist, not that a mapping is wrong.
+- **Rename a stored value.** Change `"export"` to `"exports"` in `AREAS` in
+  `envs/desk/desk.ts` and run `npm test`. The glossary contract fails, which
+  is the point. List everything else that would have to change: lesson 04's
+  tools, the traces already recorded. That list is what a migration is.
+- **Give one word two meanings.** Add "Relay" to the Juniper entry as well.
+  What does the contract test say, and what would `resolve` do without it?
+- **b: Make the prefix too short to cache.** Run `--filler 0` with the
+  glossary left out of the system prompt. The prefix drops below Haiku's
+  512-token minimum. There's no error: `written` just stays at 0.
+- **b: Put the marker on the question.** Mark the last user message instead
+  of the system prompt. It's the same mistake `auto` makes: what does the
+  diff say?
+
+## Persist vs. iterate in this lesson
+
+- **Persisted:** `glossary.json`. It's data with a version, and each trace
+  records that version in `env`, so you can tell which glossary a run saw.
+  Adding an alias is safe at any time. Changing what a word means is a
+  breaking change: traces recorded before it say the old thing.
+- **Persisted:** the contract test. It's how the glossary and the data stay
+  in step when either one changes. Entries that map to a stored value
+  (`means`) are fully checkable. Entries about free text (`search`) can only
+  be checked for wordings that exist, not for wordings that are missing.
+- **Persisted, as a rule:** the order of the prompt. Tools, then system,
+  then messages, with the stable parts first and anything that changes per
+  request at the end. It's a contract with the cache, and the prefix test
+  enforces it.
+- **Ephemeral:** the cache entries themselves. They live for 5 minutes after
+  the last read. Nothing should depend on one existing: they make a request
+  cheaper, never different.
+- **Iterated:** where the glossary goes, how it's rendered, and the wording
+  of the lookup tool and the forgiving tools' errors. They're prompts:
+  change them freely and measure with `--runs`.
+- **Rebuilt:** the desk, from its seed, and the filler, from `--filler`.
+
+## Graduate it
+
+- **The desk moved out of lesson 04**, since this lesson is its second user.
+  It's a domain, so it went to `envs/desk/`, and `measure` went to the kit.
+  `envs/README.md` and `templates/CANDIDATES.md` explain the split between
+  the kit, envs and templates.
+- **Not graduated:** `glossary.ts` and `tools.ts`, which have been written
+  once. Phase 3's shared glossary would be their second use. Then the
+  mechanism (lookup, resolve, the contract check) goes to the kit, and the
+  data to `envs/customer-ops/`.
+
+## Journal prompts
+
+- For the customer-ops orchestrator (Phase 3): which words would a customer
+  use that the data doesn't? Sort them into the four rows of the table above.
+- What's the spygame's glossary? Think of the words for things on screen,
+  the names in the debug script language, and what the game's state calls
+  them.
+- Where in your own projects does the data say something differently from
+  how people talk about it, and who would notice if the mapping went stale?
+- What surprised you?

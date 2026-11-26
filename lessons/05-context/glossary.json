@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "terms": [
+    { "say": ["Ledger"], "means": { "area": "billing" }, "note": "Ledger is the product name for billing." },
+    { "say": ["Relay"], "means": { "area": "sync" }, "note": "Relay is the product name for sync." },
+    { "say": ["Juniper"], "means": { "area": "export" }, "note": "Juniper is the product name for exports." },
+    { "say": ["Halcyon"], "means": { "area": "login" }, "note": "Halcyon is the product name for login and SSO." },
+    { "say": ["sign-in", "signing in", "SSO", "2FA", "password"], "means": { "area": "login" } },
+    { "say": ["invoice", "charge", "payment", "VAT"], "means": { "area": "billing" } },
+    { "say": ["CSV", "download"], "means": { "area": "export" } },
+    { "say": ["unresolved", "outstanding", "pending", "still open"], "means": { "status": "open" } },
+    { "say": ["resolved", "fixed", "done"], "means": { "status": "closed" } },
+    { "say": ["broken", "defect", "problem"], "means": { "kind": "bug" } },
+    { "say": ["request", "idea", "wishlist"], "means": { "kind": "feature" } },
+    {
+      "say": ["timing out", "time out", "timeouts"],
+      "search": ["timed out", "timeout", "times out"],
+      "note": "Ticket text words this three ways, so search for each."
+    },
+    { "say": ["AC-1180"], "means": { "customer": "Acme Corp" }, "note": "Acme Corp's account code." },
+    { "say": ["AC-2054"], "means": { "customer": "Bluefin" }, "note": "Bluefin's account code." },
+    { "say": ["AC-3316"], "means": { "customer": "Corvid Labs" }, "note": "Corvid Labs' account code." },
+    { "say": ["AC-4492"], "means": { "customer": "Dunmore & Sons" }, "note": "Dunmore & Sons' account code." },
+    { "say": ["AC-7731"], "means": { "customer": "Etna Foods" }, "note": "Etna Foods' account code." },
+    { "say": ["AC-5907"], "means": { "customer": "Fernwood" }, "note": "Fernwood's account code." }
+  ]
+}
