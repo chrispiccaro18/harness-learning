@@ -55,6 +55,33 @@ directions:
 So "hand-rolled" means owning everything above the API. The API and the model
 are dependencies you can pin but can't remove.
 
+## Server features move harness work below the floor
+
+Some server features do work a harness could do itself. Using one moves that
+work below the floor: you can configure it and pin its version, but you
+can't read it, change it or test it. Server compaction (lesson 05d) is the
+clearest case.
+
+| | with server compaction | with a summary the harness writes |
+|---|---|---|
+| when to compact | a trigger you set (50K tokens minimum) | your code decides |
+| what gets kept | the server's summarizing prompt, plus your optional `instructions` | your prompt, in your repo |
+| what comes back | a `compaction` block: a readable summary, plus `encrypted_content` and a signature that only the API can use | plain text |
+| how it's pinned | a beta header (`compact-2026-01-12`). The prompt behind it can still change on the server with no change in your repo. | git |
+| testing | fakes can replay recorded responses, but can't reproduce what the server would do | fake-model tests, like any other step |
+| other providers | another provider may have nothing like it, or its own version that behaves differently | works anywhere |
+| cost (05d) | 25% of keeping everything | 27%, plus a few extra requests and code to maintain |
+
+The question from "How to decide" settles it. If what's kept affects data you
+persist, such as a customer's history that people or other agents read,
+then own it. If long sessions just need to work, cheaply, on one provider,
+the server feature is a reasonable dependency. Pin it, and check the Models
+API (`capabilities.context_management`) before relying on it.
+
+A transcript with compaction blocks in it is tied to the provider. It
+replays from its trace, but it can't be continued anywhere else, because part
+of what it persisted is something only that API can read.
+
 ## Layers are coupled
 
 Pinning one layer can quietly pin, or unpin, the layer below it.
@@ -128,7 +155,9 @@ provider would plug into, as `kit/<provider>/`, when there is one.
 ## This repo's stance
 
 - **Owned:** the loop, tool execution, traces, sessions and resume, context
-  strategy, prompts.
+  strategy, prompts. Server compaction and context editing appear only as
+  comparisons (05d). Anything a session has to remember durably is the
+  harness's own record.
 - **Delegated to the SDK:** transport, retries, auth, streaming, types.
   Installed exactly from the lockfile (`npm ci`).
 - **Pinned:** the API version (through the SDK version) and the model

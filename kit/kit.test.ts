@@ -13,6 +13,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { reply, replay, ReplayError, scripted } from "./anthropic/fakes.ts";
 import { runAgent } from "./anthropic/loop.ts";
+import { cost } from "./anthropic/usage.ts";
 import { appendTrace } from "./anthropic/trace.ts";
 import { firstDifference } from "./diff.ts";
 import { appendJsonl, readJsonl } from "./jsonl.ts";
@@ -105,4 +106,33 @@ test("stopWhen ends the run on the response it matches, before that turn's tools
     stopWhen: (r) => (r.content.some((b) => b.type === "tool_use" && b.name === "final_answer") ? "final_answer" : undefined),
   });
   assert.deepEqual([outcome.reason, outcome.turns, ran], ["final_answer", 2, ["look"]]);
+});
+
+test("cost prices cache reads per model, Haiku's long-prompt tier, and compaction's own call", () => {
+  const u = (input: number, output = 0, write = 0, read = 0) => ({
+    input_tokens: input,
+    output_tokens: output,
+    cache_creation_input_tokens: write,
+    cache_read_input_tokens: read,
+  });
+  const close = (a: number | undefined, b: number) => assert.ok(a !== undefined && Math.abs(a - b) < 1e-12, `${a} != ${b}`);
+  close(cost(u(100_000), "claude-haiku-5-5"), 0.01); // exactly 100K is still the base tier
+  close(cost(u(100_001), "claude-haiku-5-5"), (100_001 * 0.5) / 1e6);
+  close(cost(u(0, 0, 0, 1_000_000), "claude-sonnet-5-5"), 0.1); // reads are 0.05x on Sonnet 5.5, not 0.1x
+  // Over 100K prompt tokens, the whole Haiku request moves to the higher tier, cached tokens included.
+  close(cost(u(1_000, 1_000, 0, 100_000), "claude-haiku-5-5"), (1_000 * 0.5 + 100_000 * 0.05 + 1_000 * 2.5) / 1e6);
+  const compacted = { ...u(1_000), iterations: [{ type: "compaction", ...u(50_000, 2_000) }, { type: "message", ...u(1_000) }] };
+  close(cost(compacted, "claude-haiku-5-5"), (1_000 * 0.1 + 50_000 * 0.1 + 2_000 * 0.5) / 1e6);
+  assert.equal(cost(u(1), "fake"), undefined);
+});
+
+test("history continues a conversation: the prompt is appended, and the outcome holds both", async () => {
+  const model = scripted([reply({ text: "first" }), reply({ text: "second" })]);
+  const one = await runAgent({ model, prompt: "a", tools: [], execute: () => "" });
+  const two = await runAgent({ model, prompt: "b", history: one.messages, tools: [], execute: () => "" });
+  assert.deepEqual(
+    model.requests[1]!.messages.map((m) => m.role),
+    ["user", "assistant", "user"],
+  );
+  assert.equal(two.messages.length, 4);
 });

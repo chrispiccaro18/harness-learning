@@ -148,7 +148,11 @@ These need lessons that haven't happened yet.
 - **Long-running agent with context management (lesson 05).** Compaction,
   clearing old tool results, or starting a new transcript from the
   environment's state. Tradeoffs: what a summary loses, prompt-cache hits,
-  whether thinking blocks stay valid.
+  whether thinking blocks stay valid. Built once so far
+  (`lessons/05-context/d-window.ts`, all four strategies on the kit's loop,
+  using `history`). The measured tradeoffs are in
+  `docs/guides/long-sessions.md`. The second build should be the spygame
+  player, whose sessions will outgrow the window.
 - **Gated agent (lesson 06).** Approval gates, budgets, interrupts, tools that
   are safe to run twice, and recording tool results as soon as they exist.
 - **Orchestrator + workers (lesson 09).** The Phase 3 shape. Many agent runs

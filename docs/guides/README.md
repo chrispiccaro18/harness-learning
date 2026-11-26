@@ -15,6 +15,7 @@ recommendation links to the run that backs it.
 | **What the model can say** | What shape should tool inputs and final answers have, and how should the answer come back? | [schemas.md](schemas.md) | 04a, 04e, 05c |
 | **What the model understands** | People's words don't match the data's. Where does the translation live? | [vocabulary.md](vocabulary.md) | 04b, 05a |
 | **What it costs** | When and where should the prompt be cached, and what silently breaks it? | [caching.md](caching.md) | 05b |
+| **What it remembers** | The session outgrows the window. Keep it, compact it, clear it, or summarize it yourself? | [long-sessions.md](long-sessions.md) | 05d |
 
 ## Quick answers
 
@@ -27,15 +28,20 @@ recommendation links to the run that backs it.
 - **Code reads the model's answer** → use `output_config.format`, with
   nullable fields and a field for what it couldn't confirm. Never use a
   schema with no way to say "unknown". ([schemas](schemas.md))
+- **A session keeps growing** → manage it before your price tier (100K
+  on Haiku), not at the context limit. Use server compaction by default, or
+  write your own summary when you need to keep or control it.
+  ([long sessions](long-sessions.md))
 - **You're choosing tools** → narrow tools with typed inputs, one built for
   the job when a question is common, errors that say what to do next, and
   results as one line per item with a count first. ([tool design](tool-design.md))
 
 ## How to read them
 
-- **Measured on Haiku 5.5 in November 2026,** with small batches (3–5 runs
-  per cell). Directions are reliable, and exact numbers aren't. Lesson 08
-  (providers) will test which conclusions hold on other models.
+- **Measured on Haiku 5.5 in November 2026,** with small batches: 3–5 runs
+  per cell, and only one or two sessions per strategy for long sessions.
+  Directions are reliable, and exact numbers aren't. Lesson 08 (providers)
+  will test which conclusions hold on other models.
 - **Each guide has the same shape:** the short answer, the options with when
   to use and avoid each, what to do if cost doesn't matter, rules that hold
   either way, and the evidence.

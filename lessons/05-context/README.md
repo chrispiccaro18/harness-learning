@@ -20,6 +20,7 @@ are in `envs/desk/tools.ts`.
 | `a-glossary.ts` | Four places for a glossary: nowhere, the system prompt, a `lookup_term` tool, or tools that take people's words. |
 | `b-caching.ts` | Prompt caching on `a`'s biggest prompt: where the marker goes, and two silent invalidators that stop it working. |
 | `c-structured.ts` | The final answer as data: an ANSWER line, `output_config.format` with and without room for "I don't know", or a `final_answer` tool. |
+| `d-window.ts` | One long session that outgrows its budget: keep everything, let the server clear or compact it, or have the harness write a summary. |
 | `glossary.json` | The glossary: product names, account codes, synonyms, and the three ways tickets say "timed out". Data, not code. |
 | `glossary.ts` | Loading and looking up the glossary, and the contract that keeps it true of the data. |
 | `tools.ts` | `lookup_term`, and the desk's tools rewritten to take people's words. |
@@ -34,16 +35,19 @@ are in `envs/desk/tools.ts`.
 ./run lessons/05-context/b-caching.ts --cache system --detail
 ./run lessons/05-context/c-structured.ts --output format --question juniper --verbose
 ./run lessons/05-context/c-structured.ts --output all --question all --runs 3
+./run lessons/05-context/d-window.ts --strategy all
+./run lessons/05-context/d-window.ts --strategy compact --verbose
 npm test
 ```
 
 The decisions this lesson supports are in the practical guides:
 [vocabulary](../../docs/guides/vocabulary.md),
-[caching](../../docs/guides/caching.md) and
-[schemas](../../docs/guides/schemas.md).
+[caching](../../docs/guides/caching.md),
+[schemas](../../docs/guides/schemas.md) and
+[long sessions](../../docs/guides/long-sessions.md).
 
 This lesson is being built one script at a time. Still to come, from
-`docs/syllabus.md`: what to do when the window fills, and memory files.
+`docs/syllabus.md`: memory files that outlive a session.
 
 ## The questions
 
@@ -323,6 +327,78 @@ where the variants differ.
   cached for 24 hours. That's three data points, so treat it as a rough
   observation.
 
+### d · When the window fills
+
+**In short:** every strategy got every answer right. On Haiku, the limit that
+mattered was the price tier at 100K tokens, not the 1M-token window.
+
+- **Keeping everything cost 2.3–3.7× more,** and the price tier is why. Over
+  100K tokens, Haiku bills the whole request at 5×. With caching, the
+  history's size on its own would have made `keep` about as cheap as the
+  others.
+- **Server compaction was the cheapest and kept the window smallest:** 25% of
+  `keep`'s cost, and never more than 38K tokens. Its summaries kept the
+  instruction, every answer, and the aside.
+- **A summary the harness writes cost about the same (27%),** and you control
+  it: your prompt, your timing, and a summary you can store, test and use with
+  any provider.
+- **Clearing old tool results kept the conversation and dropped the data**
+  (34%). Each clear broke the cache, and the model fetched the data again
+  when it needed it.
+- **Nothing was lost, and the test is part of why.** Everything the later
+  questions needed was salient, or could be fetched again from a tool that's
+  cheap and never changes. Try and Break it below are about the cases where
+  that isn't true.
+
+One session of ten questions on a 6,000-ticket desk, where each ticket list
+is about 27K tokens. Nine of the questions have checkable answers. One
+session per strategy:
+
+| `--strategy` | right | requests | peak prompt | requests over 100K | read from cache | cost | vs `keep` |
+|---|---|---|---|---|---|---|---|
+| `keep` | 9 of 9 | 15 | 150,230 | 7 | 91% | $0.0987 | 100% |
+| `clear` | 9 of 9 | 16 | 58,562 | 0 | 65% | $0.0337 | 34% |
+| `compact` | 9 of 9 | 16 | 37,775 | 0 | 75% | $0.0248 | 25% |
+| `summary` | 9 of 9 | 19 | 67,997 | 0 | 76% | $0.0265 | 27% |
+
+An earlier run without the last two questions came out in the same order:
+`keep` $0.086, `clear` $0.026, `compact` $0.019 and `summary` $0.020, with
+every answer right. All runs together cost about $0.36.
+
+- **`keep`'s bill is the price tier.** Seven of its 15 requests were over
+  100K tokens. Repriced at the base rate, the same session costs $0.028,
+  about what the others cost. The docs don't give the cache-read price over
+  100K, so the kit assumes it scales 5× like the rest. If it doesn't, `keep`
+  cost $0.062. That's still 2.3× more.
+- **Every managed strategy fetched the data again instead of guessing.**
+  Asked for "the first ticket in the login list from earlier", `keep` read it
+  from its own context, at 150K tokens. `clear`, `compact` and `summary` all
+  called `list_tickets` again. That's only safe because this desk never
+  changes. On a live system, fetching again returns what's true now, not what
+  the model saw earlier.
+- **Clearing happens again on every request.** The server cleared 867K
+  tokens in total: the client still sends the whole history each time, and
+  the server cuts it before the model sees it. Each clear also breaks the
+  cache from the first cleared block on. After one, the next request read
+  only the 847-token system prompt from the cache. `clear_at_least` is there
+  so that a clear saves enough to be worth that miss.
+- **Compaction ran three times, and the next request started at about 1.5K
+  tokens each time.** Its summaries kept the VIPs and every answer, noted the
+  aside as "unrelated", and left itself a note about the question it was in
+  the middle of. Compaction's own summarizing call is reported in
+  `usage.iterations`, not in the top-level `usage` fields, so the kit's
+  `cost()` adds it.
+- **The harness summary is a side call** that reuses the tools and system
+  prompt, so it reads from the cache, with `tool_choice: "none"` so it writes
+  instead of calling tools. Then the session starts a new transcript from it.
+  That cost three extra requests. The model had looked up T-0042 on its own
+  along the way, and the summary carried that fact forward (correctly: I
+  checked it against the desk).
+- **The docs were out of date, and the API settled it.** The docs' list of
+  models with compaction leaves out Haiku 5.5, but the Models API says it's
+  supported, and it worked. A quick probe also showed the compaction trigger
+  has a minimum: "trigger.value must be at least 50000".
+
 ## Try
 
 1. **Mix the placements.** Put the `search` entry and the product names in
@@ -363,6 +439,16 @@ where the variants differ.
 12. **c: Make the harness act on it.** When a structured answer has a null
     field or an unconfirmed guess, retry once with the glossary in the
     prompt. How many of the 15 recover, and what does the retry cost?
+13. **d: Hide the aside.** Put it in the middle of a long question, phrased
+    as an afterthought. Do compaction and the harness summary still keep it?
+14. **d: Drop what the server ignores.** In `compact`, remove every message
+    before the latest compaction block from the history before sending. Is
+    the bill the same with smaller requests?
+15. **d: Clear harder.** Set `clear`'s `keep` to 0 and `clear_at_least` to
+    40K. Fewer clears means fewer cache misses: does it cost less?
+16. **d: Summarize without the cache.** Make the harness summary a fresh
+    request with no tools or system prompt. Does losing the cache cost more
+    than the shorter prompt saves?
 
 ## Break it
 
@@ -386,6 +472,11 @@ where the variants differ.
   the API say?
 - **c: Describe `count` as "how many tickets you found".** For Juniper, is
   0 now right? Who decides what a field means, the schema or the reader?
+- **d: Set the compaction trigger to 40,000.** What does the API say?
+- **d: Change the desk partway through.** Close some login tickets after the
+  login question. Asked for "the first ticket in the login list from
+  earlier", `keep` answers from memory and the others fetch again. Which
+  answer is right, and who decides?
 
 ## Persist vs. iterate in this lesson
 
@@ -405,6 +496,14 @@ where the variants differ.
   then messages, with the stable parts first and anything that changes per
   request at the end. It's a contract with the cache, and the prefix test
   enforces it.
+- **Persisted:** the transcript, compaction blocks included. They have to go
+  back to the API exactly as they came, so append `response.content`, never
+  just the text. A summary the harness writes is a new record that you own.
+  Store it with the session, since it's what the next part of the session
+  starts from.
+- **Derived:** what the model sees. The window is the transcript after a
+  policy has been applied (keep, clear, compact or summarize), and the policy
+  is what you iterate on.
 - **Ephemeral:** the cache entries themselves. They live for 5 minutes after
   the last read. Nothing should depend on one existing: they make a request
   cheaper, never different.

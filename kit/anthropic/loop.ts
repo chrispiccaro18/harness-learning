@@ -24,6 +24,8 @@ export type Outcome = {
 export async function runAgent(opts: {
   model: Model;
   prompt: string;
+  /** Earlier messages to continue from. The prompt becomes the next user message. */
+  history?: Anthropic.MessageParam[];
   /** Your own tools, or Anthropic-defined ones such as `{ type: "bash_20250124", name: "bash" }`. */
   tools: Anthropic.ToolUnion[];
   execute: Execute;
@@ -39,7 +41,7 @@ export async function runAgent(opts: {
   stopWhen?: (response: Anthropic.Message) => string | undefined;
 }): Promise<Outcome> {
   const { model, tools, execute, system, maxTurns = 20, modelId = MODEL } = opts;
-  const messages: Anthropic.MessageParam[] = [{ role: "user", content: opts.prompt }];
+  const messages: Anthropic.MessageParam[] = [...(opts.history ?? []), { role: "user", content: opts.prompt }];
 
   for (let turn = 1; turn <= maxTurns; turn++) {
     // `system` is only sent when given, so requests without one stay
