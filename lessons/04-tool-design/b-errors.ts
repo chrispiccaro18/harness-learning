@@ -15,7 +15,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { main } from "../../kit/anthropic/client.ts";
 import type { Execute } from "../../kit/anthropic/loop.ts";
 import { dim } from "../../kit/term.ts";
-import { createDesk, type Desk, GET_TICKET, getTicket, narrowExecute, SEARCH_TICKETS, ticketFile } from "./desk.ts";
+import { createDesk, type Desk, formatId, GET_TICKET, getTicket, narrowExecute, parseId, SEARCH_TICKETS, ticketFile } from "./desk.ts";
 import { measure, row, table } from "./measure.ts";
 
 // desk.ts's get_ticket says "such as T-0042". This one doesn't, so the model
@@ -46,8 +46,8 @@ const VARIANTS: Record<string, (desk: Desk) => (id: string) => string> = {
   // Don't make the model fix what the tool can fix itself. Say what you did,
   // so a wrong guess is visible.
   forgiving: (desk) => (id) => {
-    const digits = id.match(/\d+/)?.[0];
-    const normal = digits ? `T-${digits.padStart(4, "0")}` : id;
+    const n = parseId(id);
+    const normal = n === undefined ? id : formatId(n);
     const note = normal === id ? "" : `(read "${id}" as ${normal})\n`;
     return note + getTicket(desk, normal);
   },
@@ -72,7 +72,7 @@ main(async () => {
   for (const v of variants) if (!VARIANTS[v]) throw new Error(`--errors must be all or one of: ${Object.keys(VARIANTS).join(", ")}`);
 
   const desk = createDesk();
-  const expected = ["T-0012", "T-0031"].map((id) => desk.byId.get(id)!);
+  const expected = [12, 31].map((n) => desk.byId.get(formatId(n))!);
   const rows = [];
   for (const variant of variants) {
     for (let run = 1; run <= Number(values.runs); run++) {

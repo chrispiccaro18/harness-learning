@@ -22,7 +22,22 @@ export type Ticket = {
   body: string;
 };
 
-export const CUSTOMERS = ["Acme Corp", "Bluefin", "Corvid Labs", "Dunmore & Sons", "Etna Foods", "Fernwood"];
+// What a ticket ID looks like. The desk makes IDs with formatId, and the tool
+// descriptions, the errors, the forgiving variant in b-errors.ts and the
+// grader all build on these too, so none of them can drift from the data.
+export const ID_PREFIX = "T-";
+export const ID_DIGITS = 4;
+export const formatId = (n: number) => `${ID_PREFIX}${String(n).padStart(ID_DIGITS, "0")}`;
+/** The ticket number in anything a person might write: "T-0012", "t-12", "12", "ticket 12". */
+export function parseId(text: string): number | undefined {
+  const digits = text.match(/\d+/)?.[0];
+  return digits === undefined ? undefined : Number(digits);
+}
+export const EXAMPLE_ID = formatId(42);
+/** Every ID mentioned in some text, in order. */
+export const findIds = (text: string) => text.match(new RegExp(`${ID_PREFIX}\\d{${ID_DIGITS}}`, "g")) ?? [];
+
+export const CUSTOMERS =["Acme Corp", "Bluefin", "Corvid Labs", "Dunmore & Sons", "Etna Foods", "Fernwood"];
 
 // `timeout` marks the issues that are about something timing out. They're
 // worded three different ways on purpose: "timed out", "timeout", "times out".
@@ -69,7 +84,7 @@ export function createDesk(size = 40, seed = 4): Desk {
   const timeoutIds = new Set<string>();
   for (let i = 1; i <= size; i++) {
     const issue = pick(ISSUES);
-    const id = `T-${String(i).padStart(4, "0")}`;
+    const id = formatId(i);
     const day = 1 + Math.floor(r() * 85); // Sept 1 to late Nov 2026
     const opened = new Date(Date.UTC(2026, 8, day)).toISOString().slice(0, 10);
     tickets.push({
@@ -153,7 +168,7 @@ export const QUESTIONS: Record<string, Question> = {
       const expected = desk.tickets.filter((t) => t.status === "open" && desk.timeoutIds.has(t.id)).map((t) => t.id);
       const answer = answerLine(reply);
       if (!answer) return { ok: false, expected: `${expected.join(" ")}; no ANSWER line` };
-      const mentioned = new Set(answer.match(/T-\d{4}/g) ?? []);
+      const mentioned = new Set(findIds(answer));
       const missing = expected.filter((id) => !mentioned.has(id));
       const extra = [...mentioned].filter((id) => !expected.includes(id));
       const ok = missing.length === 0 && extra.length === 0;
@@ -232,10 +247,10 @@ export function countTickets(desk: Desk, input: Record<string, string | null | u
 
 export const GET_TICKET: Anthropic.Tool = {
   name: "get_ticket",
-  description: "Read one ticket in full (metadata and the customer's message) by its ID, such as T-0042.",
+  description: `Read one ticket in full (metadata and the customer's message) by its ID, such as ${EXAMPLE_ID}.`,
   input_schema: {
     type: "object",
-    properties: { id: { type: "string", description: "Ticket ID, such as T-0042" } },
+    properties: { id: { type: "string", description: `Ticket ID, such as ${EXAMPLE_ID}` } },
     required: ["id"],
     additionalProperties: false,
   },
@@ -268,10 +283,10 @@ export function listResult(tickets: Ticket[], what: string): string {
 export function getTicket(desk: Desk, id: string): string {
   const ticket = desk.byId.get(id.trim().toUpperCase());
   if (ticket) return ticketFile(ticket);
-  const digits = id.match(/\d+/)?.[0];
-  const guess = digits ? `T-${digits.padStart(4, "0")}` : undefined;
+  const n = parseId(id);
+  const guess = n === undefined ? undefined : formatId(n);
   const hint = guess && desk.byId.has(guess) ? ` Did you mean ${guess}?` : "";
-  throw new Error(`No ticket "${id}". IDs look like T-0042: "T-" and four digits.${hint}`);
+  throw new Error(`No ticket "${id}". IDs look like ${EXAMPLE_ID}: "${ID_PREFIX}" and ${ID_DIGITS} digits.${hint}`);
 }
 
 /** Runs the narrow tools. Errors say what went wrong and what to try instead. */

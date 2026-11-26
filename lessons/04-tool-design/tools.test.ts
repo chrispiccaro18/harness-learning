@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { reply, scripted } from "../../kit/anthropic/fakes.ts";
 import { runAgent } from "../../kit/anthropic/loop.ts";
-import { createDesk, deskFiles, GET_TICKET, narrowExecute, openBugCounts, QUESTIONS } from "./desk.ts";
+import { createDesk, deskFiles, findIds, formatId, GET_TICKET, narrowExecute, openBugCounts, parseId, QUESTIONS } from "./desk.ts";
 import { createShell, ShellError } from "./shell.ts";
 
 const desk = createDesk();
@@ -51,6 +51,13 @@ test("the shell's errors say what it does support", () => {
   assert.equal(sh.run("ls tickets 2>/dev/null | wc -l"), "40\n"); // harmless redirects are dropped
 });
 
+test("there's one ID format: every ticket's ID survives parseId then formatId", () => {
+  for (const t of desk.tickets) assert.equal(formatId(parseId(t.id)!), t.id);
+  for (const said of ["T-0012", "t-12", "12", "ticket 12", "#0012"]) assert.equal(parseId(said), 12, said);
+  assert.equal(parseId("the sync one"), undefined);
+  assert.deepEqual(findIds("ANSWER: T-0004, T-0011 and ticket 17"), ["T-0004", "T-0011"]);
+});
+
 test("get_ticket explains a bad ID instead of just failing", () => {
   const run = narrowExecute(desk);
   const call = (id: string) => run({ type: "tool_use", id: "x", name: "get_ticket", input: { id }, caller: { type: "direct" } });
@@ -74,7 +81,7 @@ test("a scripted model recovers from the helpful error in one extra turn", async
   });
   assert.equal(outcome.reason, "end_turn");
   assert.equal(outcome.turns, 3);
-  assert.deepEqual(results, ['error: No ticket "12". IDs look like T-0042: "T-" and four digits. Did you mean T-0012?', "ok: id: T-0012"]);
+  assert.deepEqual(results, ['error: No ticket "12". IDs look like T-0042: "T-" and 4 digits. Did you mean T-0012?', "ok: id: T-0012"]);
 });
 
 test("$(...) runs when its command runs, after an earlier cd", () => {
