@@ -32,7 +32,7 @@ Harness *code* is cheap. Rewrite it and throw it away often. *Data* and
 |---|---|---|
 | `lessons/` | reference | Read, run and fork these. Don't edit them in place. |
 | `experiments/` | **disposable** | Yours to wreck. Start with `npm run new`, delete with `npm run retire`. |
-| `kit/` | durable | Shared code, but only code you've written twice in experiments. |
+| `kit/` | durable | Shared code, but only code that was written once and then needed again. |
 | `templates/` | durable | Whole harness shapes to fork, each with its tradeoffs written up. Candidates are in `templates/CANDIDATES.md`. |
 | `docs/` | durable | Ideas that span lessons, e.g. [dependency layers](docs/dependency-layers.md): what to own vs. pin, from your harness down to the model. |
 | `traces/raw/` | disposable, gitignored | Every API call, as JSONL. |
@@ -54,16 +54,19 @@ the commit you'd use to get it back.
 
 ## Roadmap
 
+The one-line version. The full plan, with what each lesson covers and feeds into, is [docs/syllabus.md](docs/syllabus.md).
+
 **Phase 1: fundamentals.** One small, self-contained lesson each.
 
 - [x] **01 Raw calls**: statelessness, the transcript, response anatomy, append-only history
 - [x] **02 Agent loop**: tool calls, `stop_reason`, `tool_result`, a hand-written loop in about 50 lines
 - [x] **03 Fake model**: scripted and replayed models, so you can test harness logic for free
-- [ ] **04 Tool design**: schemas, errors the model can recover from, one `bash` tool vs. many narrow ones
+- [x] **04 Tool design**: schemas, errors the model can recover from, one `bash` tool vs. many narrow ones, shaping results
 - [ ] **05 Context**: structured outputs, prompt caching, compaction, memory files
 - [ ] **06 Control**: approval gates, hooks, budgets, interrupts
 - [ ] **07 Traces & evals**: how you know a change actually helped
-- [ ] **08 Composition**: subagents and orchestration
+- [ ] **08 Providers**: swapping Claude for a local model (Ollama) behind the same `Model` seam
+- [ ] **09 Composition**: subagents and orchestration
 
 **Phase 2: spygame player.** A harness that plays `~/projects/love/spygame` like
 a person and reports design, balance and bug findings that future agents
