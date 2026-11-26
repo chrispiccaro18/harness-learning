@@ -12,7 +12,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { parseArgs } from "node:util";
 import { createGame, pickSeed, task, type GuessEnv } from "./game.ts";
 import { executeGuess, GUESS_TOOLS } from "./guess.ts";
-import { runAgent } from "./loop.ts";
+import { runAgent } from "../../kit/anthropic/loop.ts";
 import { describeCall, textOf } from "../../kit/anthropic/blocks.ts";
 import { main, MODEL } from "../../kit/anthropic/client.ts";
 import { realModel, recording, replay, ReplayError, type Model } from "../../kit/anthropic/fakes.ts";

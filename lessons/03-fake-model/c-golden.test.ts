@@ -17,7 +17,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { createGame, task, type GuessEnv } from "./game.ts";
 import { executeGuess, GUESS_TOOLS } from "./guess.ts";
-import { runAgent } from "./loop.ts";
+import { runAgent } from "../../kit/anthropic/loop.ts";
 import { replay } from "../../kit/anthropic/fakes.ts";
 import { readTrace } from "../../kit/anthropic/trace.ts";
 

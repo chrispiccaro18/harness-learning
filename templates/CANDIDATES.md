@@ -29,13 +29,15 @@ The basic agent. Call the model; if it asked for tools, run them, append the
 results and call it again. Stop when it stops asking, or when the turn limit
 is hit.
 
-- **Built so far:** three times.
+- **Built so far:** three times, and used a fourth time by lesson 04.
   - `lessons/02-agent-loop/b-loop.ts` (hand-written)
   - `lessons/02-agent-loop/d-tool-runner.ts` (the SDK's runner)
-  - `lessons/03-fake-model/loop.ts` (the model injected as a parameter, with
-    scripted and golden-replay tests)
+  - `kit/anthropic/loop.ts` (the model injected as a parameter, with
+    scripted and golden-replay tests in lesson 03). It started as
+    `lessons/03-fake-model/loop.ts` and graduated when lesson 04 needed it.
 
-  It meets the bar. It's waiting on the kit pieces it needs.
+  It meets the bar, and the kit pieces it needs are in place. Promote it
+  during lesson 05.
 - **Persists:** the trace. **Ephemeral:** everything else.
 - **Tradeoffs to write up:**
   - **Hand-written vs. the runner.** The hand-written loop gives you full
@@ -99,7 +101,7 @@ These need lessons that haven't happened yet.
   whether thinking blocks stay valid.
 - **Gated agent (lesson 06).** Approval gates, budgets, interrupts, tools that
   are safe to run twice, and recording tool results as soon as they exist.
-- **Orchestrator + workers (lesson 08).** The Phase 3 shape. Many agent runs
+- **Orchestrator + workers (lesson 09).** The Phase 3 shape. Many agent runs
   share one environment session (the customer), and it involves choosing a
   model for each worker and handling the handoff between them.
 

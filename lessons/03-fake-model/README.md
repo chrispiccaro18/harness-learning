@@ -11,8 +11,9 @@ harness takes that function as a parameter instead of calling
 | `replay(trace)` | a real run's recorded replies | regressions: "does the harness still send exactly what it sent?" | nothing |
 | a fake `fetch` (d) | recorded HTTP responses | the same, plus the SDK and its tool runner | nothing |
 
-`loop.ts` is lesson 02's loop with one change: the model is a parameter. The
-fakes are in `kit/anthropic/fakes.ts`.
+`kit/anthropic/loop.ts` is lesson 02's loop with one change: the model is a
+parameter. It was written here as `loop.ts`, and graduated into the kit when
+lesson 04 needed it. The fakes are in `kit/anthropic/fakes.ts`.
 
 | file | shows |
 |---|---|
@@ -90,7 +91,7 @@ the stack really runs. See `docs/dependency-layers.md`.
 ## Try
 
 1. Run `npm test`. Then break the loop on purpose and see which tests fail:
-   - In `loop.ts`, answer only the first tool call:
+   - In `kit/anthropic/loop.ts`, answer only the first tool call:
      `.filter(isToolUse).slice(0, 1)`.
    - Run tools even when `stop_reason` is `max_tokens`.
    - Rethrow tool errors instead of catching them.
@@ -109,7 +110,8 @@ the stack really runs. See `docs/dependency-layers.md`.
 ## Break it
 
 - Delete the `env` field from a trace file and replay it.
-- Add `system: "Be concise."` to the request in `loop.ts`, then run `npm test`.
+- Pass `system: "Be concise."` to `runAgent` in `c-golden.test.ts` and
+  `a-scripted.test.ts`, then run `npm test`.
   The scripted tests still pass. The golden test fails. Why the difference?
 - Change the golden test's `guesses` assertion to 9. That's a test checking
   something replay already guarantees. What *is* worth asserting in a golden
@@ -133,6 +135,7 @@ Done. The lesson's `shared.ts` (third copy) and `models.ts` graduated into
 - `firstDifference` is `kit/diff.ts`, since it's provider-neutral
 
 The loop shape is on its third build too (02b, 02d, 03), now with tests.
+Lesson 04 was its fourth use, so it graduated into `kit/anthropic/loop.ts`.
 That's why `templates/CANDIDATES.md` says the tool loop meets the bar for a
 template.
 

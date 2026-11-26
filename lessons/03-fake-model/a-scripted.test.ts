@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createGame, task } from "./game.ts";
 import { executeGuess, GUESS_TOOLS } from "./guess.ts";
-import { runAgent } from "./loop.ts";
+import { runAgent } from "../../kit/anthropic/loop.ts";
 import { isToolUse } from "../../kit/anthropic/blocks.ts";
 import { reply, scripted, type Request } from "../../kit/anthropic/fakes.ts";
 

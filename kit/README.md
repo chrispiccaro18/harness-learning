@@ -18,6 +18,7 @@ kit/
     usage.ts     prices, cost, usageLine
     trace.ts     TraceRecord, newTraceFile, appendTrace, readTrace, loadTrace
     fakes.ts     the Model seam: realModel, recording, reply, scripted, replay
+    loop.ts      runAgent: the tool loop, with the model as a parameter
 ```
 
 - **Top level: provider-neutral.** These files never import an SDK or anything

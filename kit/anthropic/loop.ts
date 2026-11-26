@@ -1,10 +1,14 @@
-// The agent loop from lesson 02 (b-loop.ts), with one change: the model is a
-// parameter instead of a hardwired `client.messages.create`. The loop has no
-// way to tell whether it's talking to the API, a script or a replay.
+// The agent loop: call the model, run the tools it asks for, append the
+// results, repeat until it stops asking.
+//
+// This is lesson 02's hand-written loop (b-loop.ts) with one change from
+// lesson 03: the model is a parameter instead of a hardwired
+// `client.messages.create`, so the loop can't tell whether it's talking to
+// the API, a script or a replay. Lesson 03's tests pin down how it behaves.
 import type Anthropic from "@anthropic-ai/sdk";
-import { isToolUse } from "../../kit/anthropic/blocks.ts";
-import { MODEL } from "../../kit/anthropic/client.ts";
-import type { Model } from "../../kit/anthropic/fakes.ts";
+import { isToolUse } from "./blocks.ts";
+import { MODEL } from "./client.ts";
+import type { Model } from "./fakes.ts";
 
 /** Run one tool call. It may throw: the loop turns a throw into an error result. */
 export type Execute = (call: Anthropic.ToolUseBlock) => string;
@@ -20,17 +24,27 @@ export type Outcome = {
 export async function runAgent(opts: {
   model: Model;
   prompt: string;
-  tools: Anthropic.Tool[];
+  /** Your own tools, or Anthropic-defined ones such as `{ type: "bash_20250124", name: "bash" }`. */
+  tools: Anthropic.ToolUnion[];
   execute: Execute;
+  system?: string;
   maxTurns?: number;
   modelId?: string;
   onTurn?: (turn: Turn) => void;
 }): Promise<Outcome> {
-  const { model, tools, execute, maxTurns = 20, modelId = MODEL } = opts;
+  const { model, tools, execute, system, maxTurns = 20, modelId = MODEL } = opts;
   const messages: Anthropic.MessageParam[] = [{ role: "user", content: opts.prompt }];
 
   for (let turn = 1; turn <= maxTurns; turn++) {
-    const response = await model({ model: modelId, max_tokens: 16000, tools, messages: [...messages] });
+    // `system` is only sent when given, so requests without one stay
+    // byte-identical to the ones recorded in lesson 03's golden trace.
+    const response = await model({
+      model: modelId,
+      max_tokens: 16000,
+      ...(system === undefined ? {} : { system }),
+      tools,
+      messages: [...messages],
+    });
     messages.push({ role: "assistant", content: response.content });
 
     // Anything but "tool_use" ends the loop, including max_tokens (the call may

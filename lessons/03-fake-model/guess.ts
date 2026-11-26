@@ -2,7 +2,7 @@
 // call reaches the game. (game.ts is the environment and knows nothing about LLMs.)
 import type Anthropic from "@anthropic-ai/sdk";
 import type { Game } from "./game.ts";
-import type { Execute } from "./loop.ts";
+import type { Execute } from "../../kit/anthropic/loop.ts";
 
 export const GUESS_TOOLS: Anthropic.Tool[] = [
   {

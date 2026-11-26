@@ -35,7 +35,7 @@ See the table in README.md. The rules that matter when you change things:
   constructor parameter properties, and `import type` for type-only imports.
   Relative imports end in `.ts`. Type-check with `npm run check`. Tests are
   `*.test.ts` files using `node:test`; `npm test` runs them all. They must
-  never call the API: use the fakes from lesson 03 (scripted, replay).
+  never call the API: use the fakes in `kit/anthropic/fakes.ts` (scripted, replay; see lesson 03).
 - Use `@anthropic-ai/sdk` and its types (`Anthropic.MessageParam`, etc.). Don't
   redefine API shapes.
 - Dependency stance (`docs/dependency-layers.md`): the SDK handles transport
