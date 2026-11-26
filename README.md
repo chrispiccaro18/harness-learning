@@ -36,6 +36,7 @@ Harness *code* is cheap. Rewrite it and throw it away often. *Data* and
 | `envs/` | durable | Domains the agents act in: the support desk now, the spygame and customer-ops later. Data, tools and graded questions. Same bar as the kit. |
 | `templates/` | durable | Whole harness shapes to fork, each with its tradeoffs written up. Candidates are in `templates/CANDIDATES.md`. |
 | `docs/` | durable | Ideas that span lessons, e.g. [dependency layers](docs/dependency-layers.md): what to own vs. pin, from your harness down to the model. |
+| `docs/guides/` | durable | [Practical guides](docs/guides/README.md): what the lessons found, as decisions. Which option to pick when you care about what, with links to the runs behind it. |
 | `traces/raw/` | disposable, gitignored | Every API call, as JSONL. |
 | `traces/golden/` | durable | Traces worth replaying and testing against. |
 | `evals/` | durable | Test cases. They outlive every harness they judge. |

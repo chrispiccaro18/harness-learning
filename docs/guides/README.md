@@ -1,0 +1,43 @@
+# Practical guides
+
+What the lessons found, as decisions. Each guide answers one question you
+run into while building a harness: which option to pick when you care about
+one thing more than another, and what to do if cost doesn't matter.
+
+The lessons are the evidence, and the guides are the conclusions. Every
+recommendation links to the run that backs it.
+
+## By what the decision touches
+
+| | question | guide | from |
+|---|---|---|---|
+| **What the model can see and do** | How many tools, how broad, and what should they return? How should they fail? | [tool-design.md](tool-design.md) | 04 |
+| **What the model can say** | What shape should tool inputs and final answers have, and how should the answer come back? | [schemas.md](schemas.md) | 04a, 04e, 05c |
+| **What the model understands** | People's words don't match the data's. Where does the translation live? | [vocabulary.md](vocabulary.md) | 04b, 05a |
+| **What it costs** | When and where should the prompt be cached, and what silently breaks it? | [caching.md](caching.md) | 05b |
+
+## Quick answers
+
+- **The model needs your domain's words** → a small glossary in the prompt.
+  Big ones go behind a lookup tool, and anything with one right answer goes
+  in code. ([vocabulary](vocabulary.md))
+- **The same big prompt goes out again and again** → put a cache marker at
+  the end of the system prompt, keep everything that changes at the end, and
+  test that the prefix never changes. ([caching](caching.md))
+- **Code reads the model's answer** → use `output_config.format`, with
+  nullable fields and a field for what it couldn't confirm. Never use a
+  schema with no way to say "unknown". ([schemas](schemas.md))
+- **You're choosing tools** → narrow tools with typed inputs, one built for
+  the job when a question is common, errors that say what to do next, and
+  results as one line per item with a count first. ([tool design](tool-design.md))
+
+## How to read them
+
+- **Measured on Haiku 5.5 in November 2026,** with small batches (3–5 runs
+  per cell). Directions are reliable, and exact numbers aren't. Lesson 08
+  (providers) will test which conclusions hold on other models.
+- **Each guide has the same shape:** the short answer, the options with when
+  to use and avoid each, what to do if cost doesn't matter, rules that hold
+  either way, and the evidence.
+- **When a rerun disagrees, update the guide.** A guide is only as good as
+  its evidence. Change the recommendation, and say what changed and why.

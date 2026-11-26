@@ -35,6 +35,10 @@ See the table in README.md. The rules that matter when you change things:
 - `traces/raw/` is gitignored and `traces/golden/` is committed. Trace format:
   one JSON object per line, `{ ts, ms, env?, request, response?, error? }`.
   Golden traces are test fixtures. Never re-record one unless the user asks.
+- `docs/guides/` turns lesson findings into decisions, one file per decision,
+  each linking to the runs behind it. When a lesson's results change a
+  recommendation, update the guide and say what changed. A guide never
+  claims more than its evidence shows.
 
 ## Code conventions
 

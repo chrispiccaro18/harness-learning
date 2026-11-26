@@ -37,6 +37,11 @@ are in `envs/desk/tools.ts`.
 npm test
 ```
 
+The decisions this lesson supports are in the practical guides:
+[vocabulary](../../docs/guides/vocabulary.md),
+[caching](../../docs/guides/caching.md) and
+[schemas](../../docs/guides/schemas.md).
+
 This lesson is being built one script at a time. Still to come, from
 `docs/syllabus.md`: what to do when the window fills, and memory files.
 

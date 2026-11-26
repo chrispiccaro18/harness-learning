@@ -45,6 +45,10 @@ run is recorded in `traces/raw/`.
 
 ## What we found
 
+The decisions these runs support are in the practical guides:
+[tool design](../../docs/guides/tool-design.md) and
+[schemas](../../docs/guides/schemas.md).
+
 All of these are Haiku 5.5 runs from when the lesson was written. Yours will
 differ a little: that's lesson 02's nondeterminism, and the reason `b` to `e`
 take `--runs`.
