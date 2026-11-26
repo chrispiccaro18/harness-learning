@@ -101,6 +101,9 @@ is hit.
   - **`is_error` vs. throwing:** the model can adapt to an error result,
     while a throw ends the whole run (02c `--crash-on-error`).
   - **The turn limit:** the one stop reason the harness owns, not the model.
+    `stopWhen` (lesson 05c) is the other: the harness ends the run when the
+    model calls an output-channel tool like `final_answer`, which never
+    executes.
   - **Trace format:** a full request per line can stand alone, while one
     record per message is smaller and works with threads.
 - **Open questions:** where approval gates go (lesson 06), and streaming.

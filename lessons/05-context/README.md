@@ -19,10 +19,11 @@ are in `envs/desk/tools.ts`.
 |---|---|
 | `a-glossary.ts` | Four places for a glossary: nowhere, the system prompt, a `lookup_term` tool, or tools that take people's words. |
 | `b-caching.ts` | Prompt caching on `a`'s biggest prompt: where the marker goes, and two silent invalidators that stop it working. |
+| `c-structured.ts` | The final answer as data: an ANSWER line, `output_config.format` with and without room for "I don't know", or a `final_answer` tool. |
 | `glossary.json` | The glossary: product names, account codes, synonyms, and the three ways tickets say "timed out". Data, not code. |
 | `glossary.ts` | Loading and looking up the glossary, and the contract that keeps it true of the data. |
 | `tools.ts` | `lookup_term`, and the desk's tools rewritten to take people's words. |
-| `questions.ts` | The five questions both scripts ask, and their graders. |
+| `questions.ts` | The five questions every script asks, and their graders: one for ANSWER lines, one for structured answers. |
 | `context.test.ts` | The glossary/data contract, lookups, the forgiving tools, and a check that the loop never changes the cacheable prefix. No API calls. |
 
 ```bash
@@ -31,12 +32,13 @@ are in `envs/desk/tools.ts`.
 ./run lessons/05-context/a-glossary.ts --placement prompt,tool,forgiving --filler 300 --runs 2 --quiet
 ./run lessons/05-context/b-caching.ts --cache all
 ./run lessons/05-context/b-caching.ts --cache system --detail
+./run lessons/05-context/c-structured.ts --output format --question juniper --verbose
+./run lessons/05-context/c-structured.ts --output all --question all --runs 3
 npm test
 ```
 
 This lesson is being built one script at a time. Still to come, from
-`docs/syllabus.md`: structured outputs, what to do when the window fills,
-and memory files.
+`docs/syllabus.md`: what to do when the window fills, and memory files.
 
 ## The questions
 
@@ -246,6 +248,76 @@ Every variant answered 5 of 5. Caching changes the bill, not the answers.
   `stamped` or `shuffled` do would fail it. That's thread 4: a hard check,
   instead of hoping someone reads the usage fields.
 
+### c · Structured outputs
+
+**In short:** the schema decides what the model can say. Structure didn't
+make the model know more, but it made what it didn't know visible to code.
+
+- **Without a null, "I don't know" became data.** The `naive` schema got
+  10 wrong and 0 "didn't know": `customer: "Unknown"`, `"None"` or `""`,
+  and `count: 0`. Its prose said "I could not identify a customer", but
+  code reads the fields.
+- **With nulls and an `assumptions` list, the same gaps were visible.**
+  `format` and `tool` said "didn't know" 6 and 5 times, and every wrong
+  answer came with its reason.
+- **Structure didn't fix Juniper.** It was wrong in all 12 runs, in every
+  variant. But in `format` and `tool` each one said "Treated 'Juniper' as a
+  customer name", and a harness can act on that. It can't act on a bare 0.
+- **Nothing ever failed to parse.** All 60 runs produced a readable ANSWER
+  line, valid JSON, or a `final_answer` call. As in 04a, the guarantee turns
+  "usually" into "always". What changed the results was the schema's shape.
+
+No glossary, three runs per cell, 60 in all, for $0.06:
+
+| `--output` | right | didn't know | wrong | named assumptions | turns | cost |
+|---|---|---|---|---|---|---|
+| `line` | 4 | 6 | 5 | (no field) | 3.7 | $0.0152 |
+| `format` | 5 | 6 | 4 | 15 of 15 | 2.9 | $0.0146 |
+| `naive` | 5 | 0 | 10 | (no field) | 2.9 | $0.0118 |
+| `tool` | 6 | 5 | 4 | 15 of 15 | 3.7 | $0.0196 |
+
+The "right" column only differs by one or two, which is within run-to-run
+noise (the timeouts question and one Ledger guess). The other columns are
+where the variants differ.
+
+- **`naive` turned every unknown into a value.** For "account AC-7731" it
+  wrote `customer: "Unknown"` (once `"Unknown - account AC-7731 not
+  found"`) and `count: 0`. For "Ledger" it wrote `customer: ""` or
+  `"None"`, and `count: 0`. Stored, those are a customer called "Unknown"
+  with zero tickets. It's 04a's closed enum again: with no way to say "none
+  of these", the model has to fill the field, and a filled field looks like
+  a fact.
+- **The `assumptions` list was never empty, so on its own it isn't an
+  alarm.** Every `format` and `tool` run listed something, right answers
+  included ("'Signing in' maps to the login area"). What's useful is what's
+  in it. For a wrong timeouts answer it said "a ticket that describes a
+  timeout in other words would not be caught", which is exactly the bug.
+  To work as an alarm the field needs a narrower job (see Try).
+- **The one right `tool`/`ledger` answer was a labelled guess.** Its fields
+  said Acme Corp, 5, with "Interpreted 'Ledger' as the billing area as a
+  fallback, which is a guess", while its prose said "I can't identify a
+  Ledger customer". In `a` the regex graded the same kind of hedge as right
+  without being able to see it. Here the guess is part of the data, where a
+  grader or a reviewer can see it.
+- **A nullable field isn't always used.** For Juniper, `format` put
+  `"Juniper"` in `customer` in 2 of 3 runs even though null was allowed. It
+  read the field as "the customer the answer is about". Field descriptions
+  are prompts too.
+- **`format` vs. `tool`: the same answers, different costs and
+  portability.** `tool` cost a third more: the `final_answer` call is a turn
+  of its own, and its runs wrote more output. It also needs the harness to
+  stop on that call (`stopWhen` in the kit's loop), or the run pays for one
+  more turn after it. And forcing a tool call with `tool_choice` is a 400
+  on Opus 5.5 and Sonnet 5.5, so the old "force a tool to get JSON" trick
+  depends on the model. `output_config.format` doesn't. (Here `tool_choice`
+  stayed `auto`, and the model still called `final_answer` in all 15 runs.)
+- **A new schema is slow once.** The first call with a schema the API
+  hadn't seen took 7–10 seconds: `format` 7.5 s and `tool` 10.0 s in a test
+  run just before the batch, and `naive` 7.1 s in the batch itself. After
+  that, first calls took about 2 seconds. The docs say compiled schemas are
+  cached for 24 hours. That's three data points, so treat it as a rough
+  observation.
+
 ## Try
 
 1. **Mix the placements.** Put the `search` entry and the product names in
@@ -278,6 +350,14 @@ Every variant answered 5 of 5. Caching changes the bill, not the answers.
    Then wait 6 minutes and run it once more.
 9. **b: Make the conversations longer.** Use a question that takes 5 or more
    turns. When does `both` start beating `system`?
+10. **c: Give `assumptions` one job.** Rename it `unconfirmed`, described as
+    "only what you couldn't confirm from the data; leave it empty when the
+    data answered the question". Does `signin` come back empty? Could a
+    harness now route answers by it?
+11. **c: Add the glossary** (`--glossary`). How many assumptions are left?
+12. **c: Make the harness act on it.** When a structured answer has a null
+    field or an unconfirmed guess, retry once with the glossary in the
+    prompt. How many of the 15 recover, and what does the retry cost?
 
 ## Break it
 
@@ -297,6 +377,10 @@ Every variant answered 5 of 5. Caching changes the bill, not the answers.
 - **b: Put the marker on the question.** Mark the last user message instead
   of the system prompt. It's the same mistake `auto` makes: what does the
   diff say?
+- **c: Remove `additionalProperties: false`** from `ANSWER_SCHEMA`. What does
+  the API say?
+- **c: Describe `count` as "how many tickets you found".** For Juniper, is
+  0 now right? Who decides what a field means, the schema or the reader?
 
 ## Persist vs. iterate in this lesson
 
@@ -308,6 +392,10 @@ Every variant answered 5 of 5. Caching changes the bill, not the answers.
   in step when either one changes. Entries that map to a stored value
   (`means`) are fully checkable. Entries about free text (`search`) can only
   be checked for wordings that exist, not for wordings that are missing.
+- **Persisted:** the answer schema, as soon as anything stores what it
+  returns. A schema with no null will store "Unknown" as a customer, and
+  fixing that later means cleaning the old rows as well as the schema (04a
+  again).
 - **Persisted, as a rule:** the order of the prompt. Tools, then system,
   then messages, with the stable parts first and anything that changes per
   request at the end. It's a contract with the cache, and the prefix test

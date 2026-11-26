@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { reply, replay, ReplayError, scripted } from "./anthropic/fakes.ts";
+import { runAgent } from "./anthropic/loop.ts";
 import { appendTrace } from "./anthropic/trace.ts";
 import { firstDifference } from "./diff.ts";
 import { appendJsonl, readJsonl } from "./jsonl.ts";
@@ -85,4 +86,23 @@ test("replay answers a matching request and throws ReplayError at the first diff
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("stopWhen ends the run on the response it matches, before that turn's tools run", async () => {
+  const ran: string[] = [];
+  const model = scripted([
+    reply({ calls: [{ name: "look", input: {} }] }),
+    reply({ calls: [{ name: "final_answer", input: { answer: "42" } }] }),
+  ]);
+  const outcome = await runAgent({
+    model,
+    prompt: "?",
+    tools: [],
+    execute: (call) => {
+      ran.push(call.name);
+      return "ok";
+    },
+    stopWhen: (r) => (r.content.some((b) => b.type === "tool_use" && b.name === "final_answer") ? "final_answer" : undefined),
+  });
+  assert.deepEqual([outcome.reason, outcome.turns, ran], ["final_answer", 2, ["look"]]);
 });

@@ -31,6 +31,12 @@ export async function runAgent(opts: {
   maxTurns?: number;
   modelId?: string;
   onTurn?: (turn: Turn) => void;
+  /**
+   * Checked after every response, before any tools run. Return a reason to
+   * end the run there: for example when the model calls a tool that's the
+   * run's output channel, like `final_answer`, which should never execute.
+   */
+  stopWhen?: (response: Anthropic.Message) => string | undefined;
 }): Promise<Outcome> {
   const { model, tools, execute, system, maxTurns = 20, modelId = MODEL } = opts;
   const messages: Anthropic.MessageParam[] = [{ role: "user", content: opts.prompt }];
@@ -46,6 +52,12 @@ export async function runAgent(opts: {
       messages: [...messages],
     });
     messages.push({ role: "assistant", content: response.content });
+
+    const stop = opts.stopWhen?.(response);
+    if (stop !== undefined) {
+      opts.onTurn?.({ turn, response, results: [] });
+      return { reason: stop, turns: turn, messages };
+    }
 
     // Anything but "tool_use" ends the loop, including max_tokens (the call may
     // be cut off) and refusal. Tools from those turns never run.

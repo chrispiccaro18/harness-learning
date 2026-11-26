@@ -49,6 +49,8 @@ export async function measure(opts: {
   quiet?: boolean;
   /** Change each request just before it's sent (and recorded): add cache markers, say. */
   prepare?: (request: Request) => Request;
+  /** End the run early: see runAgent's `stopWhen`. */
+  stopWhen?: (response: Anthropic.Message) => string | undefined;
 }): Promise<Stats> {
   const trace = newTraceFile(opts.label);
   const recorded = recording(realModel(client), trace, { env: opts.env });
@@ -78,6 +80,7 @@ export async function measure(opts: {
     tools: opts.tools,
     execute: opts.execute,
     maxTurns: opts.maxTurns ?? 15,
+    stopWhen: opts.stopWhen,
     onTurn: ({ turn, response, results }) => {
       const u = response.usage;
       stats.usage.push(u);

@@ -10,7 +10,7 @@ import { COUNT_TICKETS, LIST_TICKETS, narrowExecute } from "../../envs/desk/tool
 import { reply, scripted } from "../../kit/anthropic/fakes.ts";
 import { runAgent } from "../../kit/anthropic/loop.ts";
 import { contractProblems, type Glossary, loadGlossary, lookup, renderGlossary, resolve, withFiller } from "./glossary.ts";
-import { baseSystem, questions } from "./questions.ts";
+import { baseSystem, fromLine, questions, type Structured } from "./questions.ts";
 import { forgivingExecute, lookupResult } from "./tools.ts";
 
 const desk = createDesk();
@@ -76,6 +76,26 @@ test("every question has one right answer, and the grader reads only the ANSWER 
   assert.equal(qs.account!.check("Etna Foods, 4").ok, false, "no ANSWER line");
   assert.equal(qs.juniper!.check("ANSWER: 0").ok, false);
   assert.equal(qs.timeouts!.check("ANSWER: T-0004 T-0008 T-0011 T-0017 T-0030 T-0035 T-0040").ok, true);
+});
+
+test("a structured answer can be right, wrong, or say it didn't know", () => {
+  const qs = questions(desk, g);
+  const said = (fields: Partial<Structured>): Structured => ({ customer: null, count: null, ticket_ids: [], assumptions: [], ...fields });
+  assert.equal(qs.juniper!.grade(said({ count: 6 })), "right");
+  assert.equal(qs.juniper!.grade(said({ count: 0 })), "wrong");
+  assert.equal(qs.juniper!.grade(said({})), "unknown");
+  assert.equal(qs.account!.grade(said({ customer: "Etna Foods", count: 4 })), "right");
+  assert.equal(qs.account!.grade(said({ customer: "Bluefin", count: 4 })), "wrong");
+  assert.equal(qs.account!.grade(said({ count: 4 })), "unknown", "the right count for an unnamed customer isn't an answer");
+});
+
+test("an ANSWER line parses into the same shape, hedges and all", () => {
+  assert.deepEqual(fromLine("…\nANSWER: Etna Foods, 4"), { customer: "Etna Foods", count: 4, ticket_ids: [], assumptions: [] });
+  assert.equal(fromLine("ANSWER: AC-7731 is unknown")?.count, null, "digits in a code aren't a count");
+  // The hedge from a's Ledger runs: the regex finds the guess and can't see the "if".
+  const hedge = fromLine("ANSWER: No Ledger tickets exist; if you meant billing, it's Acme Corp (5 tickets).");
+  assert.equal(questions(desk, g).ledger!.grade(hedge!), "right");
+  assert.equal(fromLine("no answer line here"), undefined);
 });
 
 test("filler makes the glossary bigger without changing what it means", () => {
