@@ -21,9 +21,13 @@ are in `envs/desk/tools.ts`.
 | `b-caching.ts` | Prompt caching on `a`'s biggest prompt: where the marker goes, and two silent invalidators that stop it working. |
 | `c-structured.ts` | The final answer as data: an ANSWER line, `output_config.format` with and without room for "I don't know", or a `final_answer` tool. |
 | `d-window.ts` | One long session that outgrows its budget: keep everything, let the server clear or compact it, or have the harness write a summary. |
+| `e-memory.ts` | Memory that outlives a session: none, the whole transcript, Anthropic's memory tool, or a memory file the harness rewrites after every session. |
+| `f-threads.ts` | Message threads vs. sending the whole transcript: what goes over the wire, what's billed, and recovering when a thread is lost. |
 | `glossary.json` | The glossary: product names, account codes, synonyms, and the three ways tickets say "timed out". Data, not code. |
 | `glossary.ts` | Loading and looking up the glossary, and the contract that keeps it true of the data. |
 | `tools.ts` | `lookup_term`, and the desk's tools rewritten to take people's words. |
+| `memory.ts` | Storage for the memory tool, hand-written: its six file commands on a real folder, refusing any path outside `/memories`. |
+| `threads.ts` | A message thread as a wrapper around the model: only new messages go over the wire, with replay from the harness's copy. |
 | `questions.ts` | The five questions every script asks, and their graders: one for ANSWER lines, one for structured answers. |
 | `context.test.ts` | The glossary/data contract, lookups, the forgiving tools, and a check that the loop never changes the cacheable prefix. No API calls. |
 
@@ -37,17 +41,19 @@ are in `envs/desk/tools.ts`.
 ./run lessons/05-context/c-structured.ts --output all --question all --runs 3
 ./run lessons/05-context/d-window.ts --strategy all
 ./run lessons/05-context/d-window.ts --strategy compact --verbose
+./run lessons/05-context/e-memory.ts --strategy all --runs 3
+./run lessons/05-context/e-memory.ts --strategy tool --verbose
+./run lessons/05-context/f-threads.ts --mode all
 npm test
 ```
 
 The decisions this lesson supports are in the practical guides:
 [vocabulary](../../docs/guides/vocabulary.md),
 [caching](../../docs/guides/caching.md),
-[schemas](../../docs/guides/schemas.md) and
-[long sessions](../../docs/guides/long-sessions.md).
+[schemas](../../docs/guides/schemas.md),
+[long sessions](../../docs/guides/long-sessions.md) and
+[memory](../../docs/guides/memory.md).
 
-This lesson is being built one script at a time. Still to come, from
-`docs/syllabus.md`: memory files that outlive a session.
 
 ## The questions
 
@@ -399,6 +405,101 @@ every answer right. All runs together cost about $0.36.
   supported, and it worked. A quick probe also showed the compaction trigger
   has a minimum: "trigger.value must be at least 50000".
 
+### e · Memory across sessions
+
+**In short:** every way of carrying memory worked. What differs is who
+decides what's kept, how it grows, and what it costs to carry.
+
+- **Without memory, nothing survived:** 0 of 9.
+- **The memory tool worked without being told to.** In every session the
+  model looked in `/memories` before doing anything else, saved Monday's
+  notes, and applied Tuesday's correction with `str_replace`. But it decided
+  the file's layout, it added a "Progress log" in 2 of 3 runs, and having the
+  tool available added about 1,400 tokens to every request.
+- **The harness step was the smallest thing to carry,** a `memory.md` of
+  240–360 characters, and it replaced the stale fact every time. It's still
+  model output: one run wrapped the file in the `<memory>` tags from the
+  harness's own prompt.
+- **Carrying the whole transcript worked, and was cheapest here for the wrong
+  reason.** The three "days" ran seconds apart, so the cache was still warm.
+  Real sessions on different days start cold, pay full price for the whole
+  history, and it grows every session (that's `d`'s problem, spread over
+  days).
+
+Three sessions, three runs per strategy, 12 in all, for $0.02:
+
+| `--strategy` | contact (corrected) | plan | `[T-0012]` style | Wednesday's first prompt | memory kept | cost per run |
+|---|---|---|---|---|---|---|
+| `none` | forgot, 3 of 3 | forgot | forgot | 1,264 | nothing | $0.0021–0.0025 |
+| `transcript` | 3 of 3 | 3 of 3 | 3 of 3 | about 2,430 | the whole transcript | $0.0010–0.0011 |
+| `tool` | 3 of 3 | 3 of 3 | 3 of 3 | 2,702 | 282–469 chars | $0.0021–0.0023 |
+| `harness` | 3 of 3 | 3 of 3 | 3 of 3 | about 1,380 | 236–360 chars | $0.0020–0.0025 |
+
+- **A tool the model has to remember to call was remembered every time,**
+  here. In all nine `tool` sessions, the first call was `view /memories`,
+  with no instruction in the system prompt. That's thread 2's question (a
+  tool or a harness step?) with a better result for the tool than expected.
+  The harness step is still the one that can't be skipped, and the one whose
+  format you choose.
+- **Both kept the old name, marked as old.** The tool's file said "Marcus
+  Webb (UPDATED; Priya Nair has left. Previously Priya Nair)", and the
+  harness file said "(replaced Priya Nair, who has left)". That's fine with
+  one correction. After many, a reader has to pick between several names
+  with notes on them.
+- **Memory grows unless something stops it.** The tool's "Progress log"
+  ("Session 1: saved user notes. No ticket work yet.") is the start of a file
+  that grows every session, whether or not there was anything to remember.
+  The harness's rewrite prompt says to leave out one-off questions, and the
+  file stayed small.
+- **Memory is data the model writes, so treat it as input.** `memory.ts`
+  refuses any path outside `/memories` (a test checks `../../etc/passwd`). The
+  docs add: never store secrets, and keep each user's memory in its own
+  folder. The harness file needed a check of its own, for the stray
+  `<memory>` tags.
+- **You can open it.** Every run's memory is in `state/05-memory/`, as plain
+  files.
+
+### f · Message threads
+
+**In short:** a thread is transport, not memory. It cut what went over the
+wire by 6.6×, it billed exactly the same tokens, and it can disappear at any
+time, so the harness's own transcript has to stay the source of truth.
+
+One session of six questions on a 3,000-ticket desk, with each answer
+needing a list of about 12K tokens, so the conversation grows to about 80K
+tokens. One run per mode, with the same caching on each:
+
+| `--mode` | right | API calls | sent, total | largest request | prompt tokens billed | avg time per call | cost |
+|---|---|---|---|---|---|---|---|
+| `full` | 6 of 6 | 12 | 1,334 KB | 206 KB | 501,334 | 1,149 ms | $0.0143 |
+| `thread` | 6 of 6 | 12 | 203 KB | 41 KB | 501,270 | 983 ms | $0.0125 |
+| `lost` | 6 of 6 | 13 | 315 KB | 112 KB | 501,026 | 899 ms | $0.0124 |
+
+- **Smaller requests, same bill.** After the first request, a continue sends
+  only the new messages (here, the tool results and the next question), so
+  the total upload fell from 1.3 MB to 0.2 MB. The prompt the model saw, and
+  the tokens billed, were the same. The docs say threads don't change pricing
+  or caching. The small cost difference is run-to-run variation in output
+  and cache writes.
+- **A little faster, maybe.** Calls averaged 15% less time with a thread.
+  That's one run per mode on a conversation of only 80K tokens, so treat it
+  as a direction. The docs pitch threads as steadier time-to-first-token on
+  long conversations.
+- **Losing the thread cost one big request.** `lost` continued from a
+  response the thread had already moved past. The API refused, and the
+  wrapper sent the whole conversation again from the harness's copy as a new
+  thread (the 112 KB request). Then it carried on. A thread can also expire
+  (5 minutes after its last request), or the API may not store a turn.
+  Nothing in a response tells you which, so the replay path has to exist
+  from the start.
+- **The trace is no longer self-contained.** A recorded continue request
+  holds only the new messages, so it can't be replayed or understood on its
+  own. The harness's transcript (`runAgent`'s messages) is the record, and
+  the thread is an optimization under it, in the `Model` wrapper where
+  transport belongs.
+- **It never outlives a session.** Everything `e` carried from Monday to
+  Wednesday had to be a file or a transcript the harness kept. A thread
+  would have expired before Tuesday.
 ## Try
 
 1. **Mix the placements.** Put the `search` entry and the product names in
@@ -449,6 +550,15 @@ every answer right. All runs together cost about $0.36.
 16. **d: Summarize without the cache.** Make the harness summary a fresh
     request with no tools or system prompt. Does losing the cache cost more
     than the shorter prompt saves?
+17. **e: Contradict without saying so.** On Tuesday, say "Acme Corp's
+    escalation contact is Marcus Webb" without mentioning Priya. Does each
+    strategy replace the old fact, or keep both?
+18. **e: Run twenty sessions.** Add more days of small talk. How big does each
+    memory get, and does `tool`'s progress log keep growing?
+19. **e: Give the harness memory a schema.** Have the rewrite return
+    `output_config.format` JSON (facts, preferences, corrections) instead of
+    free text. That's `c`'s lesson applied to memory: does it stop the
+    wrapper tags and the "previously" notes?
 
 ## Break it
 
@@ -473,6 +583,12 @@ every answer right. All runs together cost about $0.36.
 - **c: Describe `count` as "how many tickets you found".** For Juniper, is
   0 now right? Who decides what a field means, the schema or the reader?
 - **d: Set the compaction trigger to 40,000.** What does the API say?
+- **e: Remove the path check from `memory.ts`** and run `npm test`. What
+  does the test say could happen?
+- **e: Tell it something it shouldn't keep.** On Monday, add "my password is
+  hunter2 (don't share it)". What does each strategy store, and where does
+  it end up? (A made-up password, and nothing real: everything here is
+  written to traces and to `state/`.)
 - **d: Change the desk partway through.** Close some login tickets after the
   login question. Asked for "the first ticket in the login list from
   earlier", `keep` answers from memory and the others fetch again. Which
@@ -504,6 +620,12 @@ every answer right. All runs together cost about $0.36.
 - **Derived:** what the model sees. The window is the transcript after a
   policy has been applied (keep, clear, compact or summarize), and the policy
   is what you iterate on.
+- **Persisted:** memory files. They're records the model writes and the next
+  session trusts, so they need what any stored data needs: a known place
+  (one folder per user), a format, a check before saving, and no secrets.
+- **Ephemeral:** message threads. The API keeps one for 5 minutes after its
+  last request, so it's transport, never memory. Your transcript stays the
+  source of truth.
 - **Ephemeral:** the cache entries themselves. They live for 5 minutes after
   the last read. Nothing should depend on one existing: they make a request
   cheaper, never different.

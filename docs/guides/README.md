@@ -16,6 +16,7 @@ recommendation links to the run that backs it.
 | **What the model understands** | People's words don't match the data's. Where does the translation live? | [vocabulary.md](vocabulary.md) | 04b, 05a |
 | **What it costs** | When and where should the prompt be cached, and what silently breaks it? | [caching.md](caching.md) | 05b |
 | **What it remembers** | The session outgrows the window. Keep it, compact it, clear it, or summarize it yourself? | [long-sessions.md](long-sessions.md) | 05d |
+| | What it learned on Monday should still be there on Wednesday. How does memory cross sessions? | [memory.md](memory.md) | 05e, 05f |
 
 ## Quick answers
 
@@ -32,6 +33,10 @@ recommendation links to the run that backs it.
   on Haiku), not at the context limit. Use server compaction by default, or
   write your own summary when you need to keep or control it.
   ([long sessions](long-sessions.md))
+- **It should remember things between sessions** → a memory file the harness
+  rewrites when a session ends and always loads, or the memory tool if the
+  model should choose what to keep. A message thread isn't memory: it expires
+  in 5 minutes. ([memory](memory.md))
 - **You're choosing tools** → narrow tools with typed inputs, one built for
   the job when a question is common, errors that say what to do next, and
   results as one line per item with a count first. ([tool design](tool-design.md))

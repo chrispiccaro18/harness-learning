@@ -4,12 +4,17 @@
 // side changes in a way that makes the glossary lie, it fails here, before a
 // model is ever told something false.
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { createDesk } from "../../envs/desk/desk.ts";
 import { COUNT_TICKETS, LIST_TICKETS, narrowExecute } from "../../envs/desk/tools.ts";
 import { reply, scripted } from "../../kit/anthropic/fakes.ts";
 import { runAgent } from "../../kit/anthropic/loop.ts";
 import { contractProblems, type Glossary, loadGlossary, lookup, renderGlossary, resolve, withFiller } from "./glossary.ts";
+import { createMemory, MemoryError } from "./memory.ts";
+import { threaded } from "./threads.ts";
 import { baseSystem, fromLine, questions, type Structured } from "./questions.ts";
 import { forgivingExecute, lookupResult } from "./tools.ts";
 
@@ -131,4 +136,52 @@ test("the loop sends the same tools and system prompt on every turn, so the pref
     const [before, now] = [model.requests[i - 1]!.messages, model.requests[i]!.messages];
     assert.deepEqual(now.slice(0, before.length), before);
   }
+});
+
+test("the memory store runs the memory tool's commands, and keeps the model inside /memories", () => {
+  const dir = mkdtempSync(join(tmpdir(), "memory-test-"));
+  try {
+    const m = createMemory(join(dir, "memories"));
+    assert.equal(m.run({ command: "view", path: "/memories" }), "/memories is empty.");
+    m.run({ command: "create", path: "/memories/customers.md", file_text: "Acme: Priya\nCorvid: Enterprise" });
+    m.run({ command: "str_replace", path: "/memories/customers.md", old_str: "Priya", new_str: "Marcus" });
+    m.run({ command: "insert", path: "/memories/customers.md", insert_line: 0, insert_text: "# Customers" });
+    assert.equal(m.run({ command: "view", path: "/memories/customers.md" }), "   1\t# Customers\n   2\tAcme: Marcus\n   3\tCorvid: Enterprise");
+    assert.match(m.run({ command: "view", path: "/memories" }), /- \/memories\/customers\.md \(\d+ bytes\)/);
+    m.run({ command: "rename", old_path: "/memories/customers.md", new_path: "/memories/notes/customers.md" });
+    assert.deepEqual(m.dump().map((f) => f.path), ["/memories/notes/customers.md"]);
+    assert.throws(() => m.run({ command: "str_replace", path: "/memories/notes/customers.md", old_str: "e", new_str: "x" }), /appears \d+ times/);
+    assert.throws(() => m.run({ command: "view", path: "/memories/../../etc/passwd" }), MemoryError);
+    assert.throws(() => m.run({ command: "create", path: "/tmp/x", file_text: "" }), /must start with \/memories/);
+    assert.throws(() => m.run({ command: "delete", path: "/memories" }), /Won't delete/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a threaded model sends only new messages, and replays from the harness's copy when the thread is lost", async () => {
+  const sent: { messages: number; thread: string; system: boolean }[] = [];
+  let n = 0;
+  const api = scripted(
+    [0, 1, 2, 3, 4].map(() => (r: Parameters<typeof api>[0]) => {
+      const thread = (r as { thread?: { type: string; previous_message_id?: string } }).thread!;
+      sent.push({ messages: r.messages.length, thread: thread.type, system: r.system !== undefined });
+      // The fake API refuses to continue from a response it has already moved past.
+      if (thread.type === "continue" && thread.previous_message_id !== `msg_${n}`) {
+        throw Object.assign(new Error("404"), { error: { error: { details: { error_code: "thread_already_continued" } } } });
+      }
+      n++;
+      return { ...reply({ calls: n < 4 ? [{ name: "count_tickets", input: { group_by: "area", status: null, kind: null, area: null } }] : [] , text: n < 4 ? undefined : "done" }), id: `msg_${n}` };
+    }),
+  );
+  const model = threaded(api, { loseAfter: 2 });
+  await runAgent({ model, prompt: "?", system: "s", tools: [COUNT_TICKETS], execute: narrowExecute(desk) });
+  assert.deepEqual(sent, [
+    { messages: 1, thread: "create", system: true }, // everything, once
+    { messages: 1, thread: "continue", system: false }, // just the tool result
+    { messages: 1, thread: "continue", system: false }, // continues from a stale id: refused
+    { messages: 5, thread: "create", system: true }, // replayed from the harness's copy
+    { messages: 1, thread: "continue", system: false },
+  ]);
+  assert.equal(model.stats.replays, 1);
 });

@@ -1,0 +1,61 @@
+# Memory across sessions
+
+**The question:** what an agent learned on Monday (a fact, a correction, a
+preference) should still be there on Wednesday. How does it get there, and
+who decides what's kept?
+
+**Short answer:** for anything you'll rely on, have the harness keep a memory
+file and load it every time. Use the memory tool when the model should decide
+what's worth keeping. Don't carry whole transcripts across days. And never
+treat a message thread as memory.
+
+## Options
+
+| | use it when | avoid it when | measured (3 sessions, 3 runs) |
+|---|---|---|---|
+| **Nothing** | Sessions really are independent. | Anything you were told before. | 0 of 9 |
+| **The whole transcript** | Resuming one session that was interrupted. | Across days: the cache is cold by then, so each session pays full price for a history that never stops growing. | 9 of 9. Cheapest here, but only because the "days" were seconds apart. |
+| **The memory tool** (`memory_20250818`, storage is yours) | The model should decide what's worth keeping, and the memory can grow into several files. | You need a fixed format, or every request is cost-sensitive: the tool adds about 1,400 tokens to each one. | 9 of 9. It looked in `/memories` first in every session, but added a growing "progress log" in 2 of 3 runs. |
+| **A harness step** (rewrite `memory.md` when a session ends, and always load it) | The default for facts and preferences you'll rely on: it always runs, you choose the format, and it's the smallest thing to carry. | You'd rather not pay for, or write, the rewrite call. | 9 of 9, with a 240–360-character file. It replaced the stale fact every time. |
+
+## If cost doesn't matter
+
+Use both: the harness step for what must never be forgotten, and the memory
+tool for what the model finds worth keeping along the way. Give the harness's
+file a schema (see [schemas](schemas.md)) and check it before saving.
+
+## Message threads are transport, not memory
+
+A thread (beta) lets the API keep a conversation, so later requests send only
+the new messages. In 05f it cut the upload by 6.6× with exactly the same
+tokens billed. But it expires 5 minutes after its last request, it's
+best-effort, and nothing tells you when it's gone. Use it to make long
+sessions lighter, build the replay path from your own transcript first, and
+keep that transcript as the record.
+
+## Rules either way
+
+- **Memory is data the model writes. Treat it as input.** Check paths (the
+  memory tool's paths come from the model: refuse anything outside
+  `/memories`), check the format (one harness run wrapped its file in the
+  prompt's own `<memory>` tags), and keep one folder per user.
+- **Never store secrets** in memory, and be careful with personal data.
+- **Corrections should replace, not append.** Both approaches kept a note of
+  the old fact ("previously Priya Nair"). That's fine once, but confusing
+  after many corrections. Tell the writer to replace, and check that it did.
+- **Memory grows unless something stops it.** Say what not to keep (one-off
+  questions, anything the tools can look up), and look at the file's size
+  over many sessions.
+- **Keep it somewhere you can open.** Plain files in a known place
+  (`state/05-memory/` here) make it something people can read, fix and test.
+
+## Evidence
+
+- [05e · Memory across sessions](../../lessons/05-context/README.md#e--memory-across-sessions):
+  four strategies, three sessions, three runs each.
+- [05f · Message threads](../../lessons/05-context/README.md#f--message-threads):
+  full transcript vs. thread vs. a lost thread.
+
+**Revisit when:** many users share one agent (Phase 3's per-customer
+knowledge), memory has to be shared between agents (lesson 09), or a
+session runs for weeks.
