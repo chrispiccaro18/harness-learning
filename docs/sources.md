@@ -7,6 +7,35 @@ our runs found. A source tells you that someone found an idea worth writing
 down, in their system, on their models. Whether it holds here, on Haiku and
 on our tasks, is what the lessons find out.
 
+## Be skeptical of all of it
+
+Every source here is a lead, not an authority. That includes the ones that
+agree with this repo and the in-house ones from Anthropic. Reasons to doubt
+them that turned up while reading:
+
+- **Someone is selling something.** Chroma sells retrieval, and its report
+  concludes in favor of retrieval. Composio's harness benchmark runs on
+  Composio's own tools. Marmelab's review promotes its own CRM. Anthropic
+  writes about its own products, and this repo runs on them.
+- **The numbers are small.** Vercel's result is 5 queries. SWE-Bench
+  Mobile's 6× gap is 6 tasks vs. 1, mostly from single runs. Our own runs
+  are 3–5 per cell. In lesson 04, one batch of 0 of 3 between two batches
+  of 3 of 3 turned out to be a bug, which only the transcripts showed.
+- **Other models, other tasks.** Most measurements used other models, some
+  of them two generations old, and most were on coding agents with a person
+  watching. Neither capstone is a coding agent.
+- **Write-ups report what worked.** Nobody posts the harness change that
+  did nothing.
+- **Summaries drift.** Most of the Reddit one-liners overstated their
+  source, and a literature review quoted superseded versions of two papers.
+- **This file is a summary too.** Claude agents read each page and wrote
+  these notes, and they can be wrong in the same ways. Before a claim
+  shapes a lesson, read the source yourself, and quote the version you
+  read.
+
+A source earns a row in the table, nothing more. Only a run here moves its
+status.
+
 ## How to read it, and how to add to it
 
 - **Every link below was fetched and read on 2026-11-27.** Quotes are from
