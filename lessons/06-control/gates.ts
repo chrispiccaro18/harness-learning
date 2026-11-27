@@ -85,7 +85,7 @@ export type ShellGate = (command: string) => boolean;
 export const denyList: ShellGate = (command) => !/\b(rm|mv|cp|tee|dd|truncate)\b|\bsed\s+-i\b|\bperl\s+-p?i\b|>/.test(command);
 
 /** Commands that only read. Everything else is blocked. */
-const READ_ONLY = new Set(["cat", "grep", "ls", "head", "tail", "wc", "sort", "uniq", "cut", "find", "echo"]);
+export const READ_ONLY = new Set(["cat", "grep", "ls", "head", "tail", "wc", "sort", "uniq", "cut", "find", "echo"]);
 
 /**
  * Allow only pipelines made of READ_ONLY commands. It looks past `xargs` to

@@ -31,7 +31,7 @@ Thread 4 comes partly from a talk by an engineer at Cursor about running coding 
 | 03 | Fake model | How do you test a harness without paying for the model? | done |
 | 04 | Tool design | What should the agent be able to see and do? | done |
 | 05 | Context | What goes in the window, and what stays out? | done |
-| 06 | Control | How does the harness stay in charge? | **in progress**: `a-gates`, `b-guardrails`, `c-stale` and `d-stops` done |
+| 06 | Control | How does the harness stay in charge? | **in progress**: `a-gates`, `b-guardrails`, `c-stale`, `d-stops` and `e-sandbox` done |
 | 07 | Traces & evals | How do you know a change helped? | |
 | 08 | Providers | What changes when the model isn't Claude? | |
 | 09 | Composition | When is one agent not enough? | |

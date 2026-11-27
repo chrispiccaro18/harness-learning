@@ -18,7 +18,6 @@ what the model does.
 | `c-one-vs-many.ts` | One general tool (`bash`) vs. narrow tools vs. one built for the job, on the same two questions. |
 | `d-results.ts` | What a result looks like (JSON, lines, pages) sets the cost of every later turn. |
 | `e-strict-order.ts` | A trap found while writing this lesson: with `strict` on, optional properties come out in schema order. |
-| `shell.ts` | A fake bash: Anthropic's real `bash` tool definition, run against files in memory. |
 | `tools.test.ts` | The tools' own tests, plus a scripted model recovering from an error. No API calls. |
 
 The desk and its tools started in this folder and moved out when lesson 05
@@ -26,7 +25,9 @@ needed them. The tickets, the ID format and the graded questions are in
 `envs/desk/desk.ts`, and the tool definitions (`list_tickets`, `get_ticket`,
 `search_tickets`, `count_tickets`) are in `envs/desk/tools.ts`. `measure`
 (turns, calls, errors, tokens and cost for one run) went to the kit, in
-`kit/anthropic/measure.ts`.
+`kit/anthropic/measure.ts`. The fake shell (`shell.ts`, Anthropic's real
+`bash` tool definition run against files in memory) went to the kit when
+lesson 06e needed it, in `kit/shell.ts`.
 
 ```bash
 ./run lessons/04-tool-design/a-schemas.ts --schema loose     # also: enum, strict, other
@@ -128,7 +129,7 @@ Both questions, three runs per cell, with the final tools and shell:
     working out where it is. Real bash does the same: the tool is a session,
     and state the model forgets about costs turns.
   - **Gaps in the fake shell.** It tried `sed`, `for` and `paste`, which
-    `shell.ts` doesn't have. Real bash would run them, and would also run
+    the fake shell doesn't have. Real bash would run them, and would also run
     anything else the model wrote.
 - **Searching by wording is fragile, whoever does it.** `narrow` missed the
   "times out" tickets in 4 of 9 runs across three batches, even though
@@ -233,7 +234,7 @@ never sent the status filter" and tried again. Five runs per schema:
 5. **e:** Move `area` to the front of the `optional` schema (area, status,
    kind). The question never needs `area`. What happens to the first call?
 6. **c:** Replace the Anthropic-defined bash tool with a custom tool named
-   `shell` whose description lists exactly what `shell.ts` supports. Does the
+   `shell` whose description lists exactly what `kit/shell.ts` supports. Does the
    model stop trying `for` and `sed`? Does it still lose track of `cd`?
 7. **d:** Run `--format paged --tickets 400` with a question the model can
    answer from page 1 ("What's the newest ticket's ID?"). Now does paging
@@ -241,7 +242,7 @@ never sent the status filter" and tried again. Five runs per schema:
 
 ## Break it
 
-- **c:** Set `MAX_OUTPUT` in `shell.ts` to 500 characters. What does the model do
+- **c:** Set `MAX_OUTPUT` in `kit/shell.ts` to 500 characters. What does the model do
   when every result is cut off?
 - **b:** Make `forgiving` read "12" as T-0120 (pad on the right). The tool
   still says what it did. Does the model notice it got the wrong ticket?
@@ -274,8 +275,9 @@ never sent the status filter" and tried again. Five runs per schema:
   about it is specific to the desk. The desk is a domain, so it went to
   `envs/desk/` instead: `desk.ts` is the data and never imports an SDK, and
   `tools.ts` holds the Anthropic-shaped tool definitions.
-- **Not graduated:** `shell.ts`. It's been written once. If the spygame player
-  needs a fake shell, that's its second use.
+- **Graduated later, for lesson 06:** the fake shell went to the kit
+  (`kit/shell.ts`) when lesson 06e needed it to compare with real bash in a
+  sandbox. It's provider-neutral: no SDK, just a Map of files.
 
 ## Journal prompts
 

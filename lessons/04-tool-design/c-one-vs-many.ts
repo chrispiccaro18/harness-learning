@@ -2,7 +2,7 @@
 //
 // The same two questions, three tool designs over the same desk:
 //
-//   bash    Anthropic's bash tool, run by the fake shell in shell.ts
+//   bash    Anthropic's bash tool, run by the fake shell in kit/shell.ts
 //   narrow  list_tickets, get_ticket, search_tickets (envs/desk/tools.ts)
 //   task    count_tickets, built for counting, plus get_ticket
 //
@@ -16,8 +16,8 @@ import { COUNT_TICKETS, GET_TICKET, NARROW_TOOLS, narrowExecute } from "../../en
 import { main } from "../../kit/anthropic/client.ts";
 import type { Execute } from "../../kit/anthropic/loop.ts";
 import { measure, row } from "../../kit/anthropic/measure.ts";
+import { createShell } from "../../kit/shell.ts";
 import { dim, table } from "../../kit/term.ts";
-import { createShell } from "./shell.ts";
 
 type Design = { tools: Anthropic.ToolUnion[]; execute: (desk: Desk) => Execute; system: string };
 

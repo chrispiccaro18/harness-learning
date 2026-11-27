@@ -37,8 +37,22 @@ A dedicated tool (`close_ticket`) is gated by its name, and that can't miss.
 A `bash` string can do the same thing many ways. On ten ways to close one
 ticket, a deny-list let 5 through. An allow-list of read-only commands let 2
 through, because `sort -o` and `find -fprint` write files. Each also blocked
-a harmless read. If the agent needs a shell, the gate can't be the only
-wall: run it in a sandbox (lesson 06e).
+a harmless read.
+
+*Updated after 06e:* on what the model actually sent, the allow-list was
+worse. All 16 of its refusals, over 5 runs, were harmless reads (`cd`, `for`
+loops), and the agent never tried a write. So if the agent needs a shell,
+sandbox the shell instead of gating the string:
+
+| | measured (close six tickets with bash, 5 runs each) |
+|---|---|
+| **Real bash in a sandbox** (a writable copy, read-only system, no network, capped processes and memory) | 6 of 6 closed in 5 of 5, with only the six status lines changed. The diff is the record of what it did. |
+| **The same, with an allow-list gate on every command** | 0 of 6 in 5 of 5: 3–4 refusals a run, all of them reads. |
+
+Test the walls by doing the thing they stop. A memory cap without
+`MemorySwapMax=0` let 1 GB through to swap, and a probe that allocated
+without writing "passed" by accident. Effects that must leave the sandbox
+(an email, a refund) go through dedicated tools, which a gate can read.
 
 ## Stale context
 
@@ -91,7 +105,8 @@ call can show.
 ## Evidence
 
 - [06 · Control](../../lessons/06-control/README.md): a (gates, `--bash`,
-  `--after-deny`), b (where a rule goes) and c (stale context).
+  `--after-deny`), b (where a rule goes), c (stale context) and e (a real
+  bash in a sandbox, and a gate on its strings).
 - [04 · Tool design](../../lessons/04-tool-design/README.md): b (errors that
   say what to try), c (one `bash` tool vs. narrow tools).
 
