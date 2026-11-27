@@ -640,6 +640,19 @@ tokens. One run per mode, with the same caching on each:
   It's a domain, so it went to `envs/desk/`, and `measure` went to the kit.
   `envs/README.md` and `templates/CANDIDATES.md` explain the split between
   the kit, envs and templates.
+- **The tool loop became the first template,** `templates/tool-loop/`. Its
+  core (`createAgent`) imports only types and takes every part as a required
+  parameter: the loop, the model, the prompt, tools, an executor and a turn
+  limit. `anthropic.ts` wires in the real ones, and `examples/` shows a whole
+  agent built from it, kept apart so a fork can delete it. This lesson's
+  defaults come with it: caching with a tested prefix, a `toolProblems`
+  check for the strict-tool rule, `stopWhen` and `history`. Fork it with
+  `npm run new -- my-agent --from tool-loop`, which records the template's
+  commit in the fork.
+- **The kit grew for this lesson:** `runAgent` gained `stopWhen` and
+  `history`, and `measure` gained `prepare`, cache counts and per-request
+  usage. `cost()` learned per-model cache prices, Haiku's 100K tier and
+  compaction's own call.
 - **Not graduated:** `glossary.ts` and `tools.ts`, which have been written
   once. Phase 3's shared glossary would be their second use. Then the
   mechanism (lookup, resolve, the contract check) goes to the kit, and the

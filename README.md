@@ -34,7 +34,7 @@ Harness *code* is cheap. Rewrite it and throw it away often. *Data* and
 | `experiments/` | **disposable** | Yours to wreck. Start with `npm run new`, delete with `npm run retire`. |
 | `kit/` | durable | Shared, domain-agnostic code (the loop, traces, fakes, measuring), but only code that was written once and then needed again. |
 | `envs/` | durable | Domains the agents act in: the support desk now, the spygame and customer-ops later. Data, tools and graded questions. Same bar as the kit. |
-| `templates/` | durable | Whole harness shapes to fork, each with its tradeoffs written up. Candidates are in `templates/CANDIDATES.md`. |
+| `templates/` | durable | Whole harness shapes to fork, each with its tradeoffs written up. The first is [`tool-loop`](templates/tool-loop/README.md). Candidates are in `templates/CANDIDATES.md`. |
 | `docs/` | durable | Ideas that span lessons, e.g. [dependency layers](docs/dependency-layers.md): what to own vs. pin, from your harness down to the model. |
 | `docs/guides/` | durable | [Practical guides](docs/guides/README.md): what the lessons found, as decisions. Which option to pick when you care about what, with links to the runs behind it. |
 | `traces/raw/` | disposable, gitignored | Every API call, as JSONL. |
@@ -47,6 +47,7 @@ The loop:
 
 ```bash
 npm run new -- louder-chat --from 01   # fork lesson 01 into experiments/NN-louder-chat
+npm run new -- my-agent --from tool-loop   # fork the tool-loop template (records its commit)
 # ...hack on it, break it, learn something...
 npm run retire -- NN                   # write the lesson to JOURNAL.md, delete the code
 ```
@@ -64,7 +65,7 @@ The one-line version. The full plan, with what each lesson covers and feeds into
 - [x] **02 Agent loop**: tool calls, `stop_reason`, `tool_result`, a hand-written loop in about 50 lines
 - [x] **03 Fake model**: scripted and replayed models, so you can test harness logic for free
 - [x] **04 Tool design**: schemas, errors the model can recover from, one `bash` tool vs. many narrow ones, shaping results
-- [ ] **05 Context**: structured outputs, prompt caching, compaction, memory files
+- [x] **05 Context**: a glossary, prompt caching, structured outputs, compaction, memory files, message threads. The tool-loop template is promoted.
 - [ ] **06 Control**: approval gates, hooks, budgets, interrupts
 - [ ] **07 Traces & evals**: how you know a change actually helped
 - [ ] **08 Providers**: swapping Claude for a local model (Ollama) behind the same `Model` seam

@@ -2,8 +2,12 @@
 //
 //   npm run new -- my-idea                 blank experiments/NN-my-idea/
 //   npm run new -- louder-chat --from 01   fork lessons/01-*/ (or experiments/01-*/) to hack on
+//   npm run new -- my-agent --from tool-loop   fork templates/tool-loop/ to build on
 //
-// Forking means you can wreck the copy while the lesson stays intact.
+// Forking means you can wreck the copy while the original stays intact. A
+// fork of a template also records which template and commit it came from,
+// since forks drift and fixes to the template won't reach them by themselves.
+import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,7 +27,7 @@ const slug = positionals
   .replace(/[^a-z0-9-]+/g, "-")
   .replace(/^-+|-+$/g, "");
 if (!slug) {
-  console.error("usage: npm run new -- <name> [--from <lesson or experiment number/name>]");
+  console.error("usage: npm run new -- <name> [--from <lesson, template or experiment number/name>]");
   process.exit(1);
 }
 
@@ -43,6 +47,7 @@ if (values.from) {
     const path = join(dir, file);
     writeFileSync(path, readFileSync(path, "utf8").replaceAll(sourceRel, rel + "/"));
   }
+  if (sourceRel.startsWith("templates/")) recordOrigin(sourceRel.slice(0, -1));
   console.log(`forked ${relative(ROOT, source)} -> ${rel}`);
 } else {
   mkdirSync(dir);
@@ -53,14 +58,36 @@ if (values.from) {
 console.log(`run it:     ./run ${rel}/${values.from ? "<file>.ts" : "main.ts"}`);
 console.log(`throw away: npm run retire -- ${next}`);
 
+/** Put the template and commit at the top of the fork's README. */
+function recordOrigin(template: string): void {
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).trim();
+  let commit = "an unknown commit";
+  let dirty = "";
+  try {
+    commit = git("rev-parse", "--short", "HEAD");
+    if (git("status", "--porcelain", "--", template)) dirty = ", with uncommitted changes to the template";
+  } catch {
+    // Not a git checkout: say so rather than guess.
+  }
+  const readme = join(dir, "README.md");
+  const note =
+    `> Forked from \`${template}\` at commit \`${commit}\`${dirty}, on ${new Date().toISOString().slice(0, 10)}.\n` +
+    `> What's changed in the template since: \`git log ${commit}..HEAD -- ${template}\`\n` +
+    `> Compare with it now: \`diff -r ${template} ${rel}\`\n\n`;
+  writeFileSync(readme, note + (existsSync(readme) ? readFileSync(readme, "utf8") : ""));
+}
+
 function findSource(query: string): string {
-  for (const parent of ["lessons", "experiments"]) {
+  for (const parent of ["lessons", "templates", "experiments"]) {
     const base = join(ROOT, parent);
     if (!existsSync(base)) continue;
-    const match = readdirSync(base).find((d) => d === query || d.startsWith(`${query}-`) || d.endsWith(`-${query}`));
+    const match = readdirSync(base, { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => d.name)
+      .find((d) => d === query || d.startsWith(`${query}-`) || d.endsWith(`-${query}`));
     if (match) return join(base, match);
   }
-  console.error(`no lesson or experiment matches "${query}"`);
+  console.error(`no lesson, template or experiment matches "${query}"`);
   process.exit(1);
 }
 

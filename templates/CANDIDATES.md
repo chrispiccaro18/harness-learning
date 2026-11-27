@@ -70,7 +70,11 @@ for API calls.
 
 ---
 
-## 1. Tool loop
+## 1. Tool loop (promoted)
+
+**Promoted in lesson 05: [`templates/tool-loop/`](tool-loop/README.md).**
+Fork it with `npm run new -- my-agent --from tool-loop`. The notes below are
+the candidate's history. The template's README has the current write-up.
 
 The basic agent. Call the model; if it asked for tools, run them, append the
 results and call it again. Stop when it stops asking, or when the turn limit
@@ -83,8 +87,8 @@ is hit.
     scripted and golden-replay tests in lesson 03). It started as
     `lessons/03-fake-model/loop.ts` and graduated when lesson 04 needed it.
 
-  It meets the bar, and the kit pieces it needs are in place. Promote it
-  during lesson 05.
+  It met the bar, and the kit pieces it needed were in place, so it was
+  promoted during lesson 05.
 - **Persists:** the trace. **Ephemeral:** everything else.
 - **Tradeoffs to write up:**
   - **Hand-written vs. the runner.** The hand-written loop gives you full
@@ -161,10 +165,10 @@ These need lessons that haven't happened yet.
 
 ---
 
-## When the first template lands
+## When the first template landed (lesson 05)
 
 - [x] Graduate the tracer and fakes into `kit/` (`kit/anthropic/trace.ts`, `kit/anthropic/fakes.ts`).
 - [ ] Graduate the session log (needed by the resumable agent, not by the tool loop).
-- [ ] Add `templates` to `include` in `tsconfig.json`.
-- [ ] Make `npm run new -- x --from <name>` look in `templates/` too, and write
+- [x] Add `templates` to `include` in `tsconfig.json`.
+- [x] Make `npm run new -- x --from <name>` look in `templates/` too, and write
       the template's name and commit into the fork.

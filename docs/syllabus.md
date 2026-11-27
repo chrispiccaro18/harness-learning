@@ -30,7 +30,7 @@ Thread 4 comes partly from a talk by an engineer at Cursor about running coding 
 | 02 | Agent loop | What turns a model into an agent? | done |
 | 03 | Fake model | How do you test a harness without paying for the model? | done |
 | 04 | Tool design | What should the agent be able to see and do? | done |
-| 05 | Context | What goes in the window, and what stays out? | **in progress**: `a`–`f` done, tool-loop template next |
+| 05 | Context | What goes in the window, and what stays out? | done |
 | 06 | Control | How does the harness stay in charge? | |
 | 07 | Traces & evals | How do you know a change helped? | |
 | 08 | Providers | What changes when the model isn't Claude? | |
@@ -79,7 +79,7 @@ Every turn re-sends everything, so what you put in the window is the biggest lev
 - **When the window fills**: server compaction and context editing, vs. a summary the harness writes itself.
 - **Memory files** that outlive a session. Message threads vs. keeping your own transcript.
 - **The environment is context too.** Everything an agent reads is a prompt: code comments, file layout, the error messages your checks print. A stale comment is a bad prompt that never goes away, and keeping a feature in one place narrows what the agent has to read. *(Moved to 06: there it pairs with the checks whose error messages the agent reads. 05a's glossary and 05e's memory files touch it already.)*
-- Templates start here: the tool loop is promoted, and "context-managed agent" becomes a candidate.
+- Templates start here: the tool loop is promoted (`templates/tool-loop/`), and "context-managed agent" becomes a candidate.
 - Feeds: a spygame session longer than one window, and Phase 3's per-customer knowledge.
 
 ### 06 · Control
@@ -138,9 +138,9 @@ Whole harness shapes to fork, each with its tradeoffs written down (`templates/C
 
 | candidate | status |
 |---|---|
-| Tool loop | meets the bar (02b, 02d, 03, now in `kit/`). Promote during 05. |
+| Tool loop | **promoted** in 05: `templates/tool-loop/` |
 | Resumable environment agent | built once (01-resume). Its second build is the spygame player. |
-| Context-managed agent | 05 |
+| Context-managed agent | built once (05d). Its second build is the spygame player's long sessions. |
 | Gated agent | 06 |
 | Orchestrator | 09 |
 
