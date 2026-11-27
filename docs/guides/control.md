@@ -9,7 +9,9 @@ enforced, and what should the harness do when it says no?
 the rest of that turn's calls, because the model wrote them before it knew.
 Say what to do instead in the denial. A line in the prompt is the cheap way
 to get the behavior. The hook is the guarantee. Checks after the fact repair
-things, and they never prevent them.
+things, and they never prevent them. Hand production its rules both ways,
+from one list: the prose lets the agent plan around them, and the gates
+hold when the prose doesn't (06f).
 
 ## Where a rule goes
 
@@ -77,10 +79,32 @@ message.
   stale sentence stays. Asking the agent to report contradictions is the
   untested next step (06c, Try 10).
 
+## Handing rules from prototype to production
+
+A prototype works with broad tools and no rules, so you can watch what goes
+wrong. Production works inside the rules that watching turned up. 06f ran
+one task (close two tickets, tell the customer, refund $180) under four
+settings, with three rules: the $50 refund limit, reply before you close,
+and no claims before the fact.
+
+| | measured (5 runs each) |
+|---|---|
+| **Prototype**: bash in a sandbox, no rules | It broke the refund limit in 5 of 5, and closed before emailing in 5 of 5. Those are two of the three rules, found for $0.004 a run with nothing real at stake. The second break only showed up in the trace, not in the diff. |
+| **Production, rules as prose** | No rule broken (15 of 15). The agent planned around the rules, never tried the refund, and told the customer about both tickets (4 of 5). |
+| **Production, rules as gates** | No rule broken, by construction. But the agent learned the refund rule by colliding with it, the skipped batch took its emails along, and the customer never heard about the refund (0 of 5). |
+| **Production, both** | No rule broken, and no gate fired. It told the customer about both (4 of 5). |
+
+- **Hand over rules as one list,** each with its prose and its gate, so the
+  spec and the code can't drift apart. Test that they don't (`settings.ts`).
+- **Some rules appear only in production.** The false-claim rule exists
+  because refunds can be denied. A prototype with no limit never needs it.
+
 ## If cost doesn't matter
 
 Put the rule in the prompt *and* in a before-hook. The prompt line saves the
-turn the agent would spend learning the rule from a rejection. Run gated
+turn the agent would spend learning the rule from a rejection. In 06f it
+also kept the agent from colliding with the gate at all, so the work a
+denial would have cut short got done. Run gated
 tools with `afterDeny: "skip"`. Add a check at the end for what no single
 call can show.
 
@@ -105,8 +129,9 @@ call can show.
 ## Evidence
 
 - [06 · Control](../../lessons/06-control/README.md): a (gates, `--bash`,
-  `--after-deny`), b (where a rule goes), c (stale context) and e (a real
-  bash in a sandbox, and a gate on its strings).
+  `--after-deny`), b (where a rule goes), c (stale context), e (a real
+  bash in a sandbox, and a gate on its strings) and f (prototype vs.
+  production, and rules as prose vs. as code).
 - [04 · Tool design](../../lessons/04-tool-design/README.md): b (errors that
   say what to try), c (one `bash` tool vs. narrow tools).
 

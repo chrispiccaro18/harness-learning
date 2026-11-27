@@ -184,9 +184,20 @@ These need lessons that haven't happened yet.
     after a denied one may depend on it. In 06a, 4 of 15 runs emailed a
     customer that a denied refund had gone out. With `skip`, none did, at no
     extra cost.
+  - **Rules as one list, from 06f:** each rule carries its prose (for the
+    system prompt) and its gate, with a test that keeps the two in step. Prose
+    plus gates did best: no rule broken, no gate fired, and the work got done.
+    Gates alone also broke no rule, but the agent collided with them and left
+    part of the task undone.
+  - **Shells, from 06e:** give `bash` a sandbox instead of a gate on its
+    strings, and grade from the sandbox's diff.
   - **Tradeoffs to write up:** where a rule lives (prompt, `before`, `after`,
     `check`: 06b), parallel calls vs. one per turn, and a gate that throws
     (it currently ends the run instead of denying).
+  - **Built once, across lesson 06.** `f`'s production setting is the whole
+    shape. The second build is Phase 3's task agents. Promote it then, in
+    the template structure the tool loop uses: a type-only core, a provider
+    adapter, and examples in their own folder.
 - **Orchestrator + workers (lesson 09).** The Phase 3 shape. Many agent runs
   share one environment session (the customer), and it involves choosing a
   model for each worker and handling the handoff between them.
