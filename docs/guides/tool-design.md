@@ -20,7 +20,10 @@ should be one line per item with a count first.
 
 Narrow tools plus task tools for your common questions, with `bash` kept for
 a prototyping agent only. Breadth isn't what costs you: the harness can't
-see inside a `bash` call, and that's what lesson 06 (control) needs.
+see inside a `bash` call. Lesson 06a measured what that means for gates:
+on ten ways to close one ticket in bash, a deny-list let 5 through and an
+allow-list of read-only commands let 2 through, while a gate on
+`close_ticket`'s name can't miss. See [control](control.md).
 
 ## How it fails
 
@@ -60,5 +63,9 @@ description ("such as T-0042") removed every error for 36 tokens.
 - [04 · Tool design](../../lessons/04-tool-design/README.md): b (errors),
   c (one tool vs. many), d (result formats), e (strict order).
 
-**Revisit when:** tools change state (lesson 06: approval, running a tool
-twice safely), and in the spygame, where a fake shell may be the right tool.
+**Revisit when:** running a tool twice safely (lesson 06d), and in the
+spygame, where a fake shell may be the right tool. *Updated after 06a:* tools
+that change state now have their own guide, [control](control.md). This one
+changed only to add the bash-gate numbers to "If cost doesn't matter". Its
+recommendation (narrow tools, `bash` for prototyping only) stands, and now
+has a second reason behind it.

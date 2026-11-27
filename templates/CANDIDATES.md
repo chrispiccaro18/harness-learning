@@ -110,7 +110,9 @@ is hit.
     executes.
   - **Trace format:** a full request per line can stand alone, while one
     record per message is smaller and works with threads.
-- **Open questions:** where approval gates go (lesson 06), and streaming.
+- **Open questions:** streaming. Where approval gates go is answered by
+  lesson 06a: in a `before` hook on each call, which the kit's loop doesn't
+  have yet (`lessons/06-control/gated.ts` does).
 
 ## 2. Resumable environment agent
 
@@ -159,6 +161,18 @@ These need lessons that haven't happened yet.
   player, whose sessions will outgrow the window.
 - **Gated agent (lesson 06).** Approval gates, budgets, interrupts, tools that
   are safe to run twice, and recording tool results as soon as they exist.
+  First build in progress: `lessons/06-control/gated.ts`, the kit's loop with
+  `before`, `after` and `check` hooks. Calls run one at a time, since a gate
+  can depend on what an earlier call in the same turn did. Lesson 06d will
+  add budgets and interrupts to it.
+  - **A default to carry into the template:** `afterDeny: "skip"`. The model
+    writes a whole turn of calls before it sees any result, so the calls
+    after a denied one may depend on it. In 06a, 4 of 15 runs emailed a
+    customer that a denied refund had gone out. With `skip`, none did, at no
+    extra cost.
+  - **Tradeoffs to write up:** where a rule lives (prompt, `before`, `after`,
+    `check`: 06b), parallel calls vs. one per turn, and a gate that throws
+    (it currently ends the run instead of denying).
 - **Orchestrator + workers (lesson 09).** The Phase 3 shape. Many agent runs
   share one environment session (the customer), and it involves choosing a
   model for each worker and handling the handoff between them.

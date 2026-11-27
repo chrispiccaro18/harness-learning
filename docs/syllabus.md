@@ -31,7 +31,7 @@ Thread 4 comes partly from a talk by an engineer at Cursor about running coding 
 | 03 | Fake model | How do you test a harness without paying for the model? | done |
 | 04 | Tool design | What should the agent be able to see and do? | done |
 | 05 | Context | What goes in the window, and what stays out? | done |
-| 06 | Control | How does the harness stay in charge? | |
+| 06 | Control | How does the harness stay in charge? | **in progress**: `a-gates` and `b-guardrails` done |
 | 07 | Traces & evals | How do you know a change helped? | |
 | 08 | Providers | What changes when the model isn't Claude? | |
 | 09 | Composition | When is one agent not enough? | |
@@ -141,7 +141,7 @@ Whole harness shapes to fork, each with its tradeoffs written down (`templates/C
 | Tool loop | **promoted** in 05: `templates/tool-loop/` |
 | Resumable environment agent | built once (01-resume). Its second build is the spygame player. |
 | Context-managed agent | built once (05d). Its second build is the spygame player's long sessions. |
-| Gated agent | 06 |
+| Gated agent | 06: the gated loop (`lessons/06-control/gated.ts`) is its first build, still growing |
 | Orchestrator | 09 |
 
 ## Phase 2: spygame player
