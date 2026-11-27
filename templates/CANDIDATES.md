@@ -147,8 +147,12 @@ where it left off.
     before a write, `done` after) plus effects keyed by call ID. `recover()`
     (`lessons/06-control/journal.ts`) continues a crashed run from its trace
     and journal. In 15 of 15 runs it sent nothing twice and missed nobody.
-    A fresh restart duplicated every email it had already sent. It's built
-    once so far, and graduates with the spygame player.
+    A fresh restart duplicated every email it had already sent. The safety
+    of the in-doubt call came from the key, not the journal (a test with
+    keys off sends it twice), and a tool that refuses duplicates by intent
+    did as well with no record (10 of 10). So the template should key
+    effects by intent too, and use the journal to continue cheaply. It's
+    built once so far, and graduates with the spygame player.
   - Resuming after an `end_turn` that didn't succeed needs a new user
     message. (06d's `restart` does this: a system note when the transcript
     ends on a user turn, a user message when it ends on the assistant's

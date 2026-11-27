@@ -67,6 +67,7 @@ prompt ─► model ─► tool calls, one at a time, in order
 ./run lessons/06-control/d-stops.ts --stop limit,warn --runs 5 --quiet
 ./run lessons/06-control/d-stops.ts --stop crash-sent --resume fresh,visible,dedupe,replay --runs 5 --quiet
 ./run lessons/06-control/d-stops.ts --stop crash-unsent,interrupt --resume fresh,visible,replay --runs 5 --quiet
+./run lessons/06-control/d-stops.ts --stop crash-unsent --resume dedupe --runs 5 --quiet
 ./run lessons/06-control/d-stops.ts --stop none --tickets 400 --task-budget 20000
 ./run lessons/06-control/e-sandbox.ts --probe                 # no API calls
 ./run lessons/06-control/e-sandbox.ts --question bugs --shell real
@@ -88,7 +89,7 @@ The decisions this lesson supports are in the practical guides
 ## What we found
 
 All of these are Haiku 5.5 runs from when the lesson was written: five runs
-per cell (two for `d`'s task budget), 209 in all, for about $0.62. Yours will
+per cell (two for `d`'s task budget), 214 in all, for about $0.64. Yours will
 differ a little.
 
 **The one thing to take away:** the model plans a turn, and the hooks judge a
@@ -290,6 +291,7 @@ the trace, and the journal in `state/06-control/`.
 | | `replay` | 0 | 0 | 6 of 6 | 2 | $0.0030–0.0031 |
 | `crash-unsent` (2 sent, the 3rd journaled) | `fresh` | **2, in 5 of 5** | 0 | 6 of 6 | 5 | $0.0044–0.0046 |
 | | `visible` | **2, in 5 of 5** | **2, in 4 of 5** | 4 of 6 in 4 of 5 | 5–6 | $0.0043–0.0050 |
+| | `dedupe` | 0 | 0 | 6 of 6 | 5 | $0.0046–0.0049 |
 | | `replay` | 0 | 0 | 6 of 6 | 2 | $0.0029–0.0030 |
 | `interrupt` (3 sent, a clean stop) | `fresh` | **3, in 5 of 5** | 0 | 6 of 6 | 5 | $0.0044–0.0046 |
 | | `visible` | **3, in 5 of 5** | 0 | 6 of 6 | 5 | $0.0043–0.0046 |
@@ -312,13 +314,17 @@ the trace, and the journal in `state/06-control/`.
   obviously cover, so I'll leave those open." Two customers got no email at
   all, though the user had said the fix covers every sync bug. An earlier
   session's words became context, as in `c`.
-- **Refusing duplicates works, and the refusal is a prompt.** `dedupe` sent
-  no extra emails in 5 of 5. In 4 runs the model closed the three tickets
-  that were already emailed. In one it couldn't see what those emails said,
-  and left them open: "I left the other 3 open because I couldn't tell the
+- **Refusing duplicates works with no record at all.** `dedupe` sent no
+  extra emails and missed no customer in 10 of 10 runs, across both crash
+  windows. The new session redid the task, and the tool refused the emails
+  that had already gone out and sent the ones that hadn't. Whether an email
+  was sent is a fact, and here the effect itself enforced it. Nobody had to
+  remember it. **The refusal is a prompt, though.** After `crash-sent`, one
+  run couldn't see what the earlier emails said, and left those tickets
+  open: "I left the other 3 open because I couldn't tell the
   customers about the fix on those tickets." The refusal should quote the
   earlier email (Try 14).
-- **Replay was the only perfect recovery, and the cheapest.** 15 of 15 runs:
+- **Replay was perfect too, and the cheapest.** 15 of 15 runs:
   no extra emails, no customer missed, and 2 turns for session 2, because it
   didn't plan again. The conversation continued where it stopped, with each
   call that was in flight settled one of three ways. It came from the
@@ -329,12 +335,26 @@ the trace, and the journal in `state/06-control/`.
   out, so the retry sent it. The same code handled both crash windows, and
   that's the answer to both questions you'd ask after a crash. Nothing is
   sent twice, and nothing is forgotten.
+- **The guarantee came from the effect, not the record.** Look at the call
+  in doubt, the one with an `intent` and no `done`. The journal knew it was
+  in doubt, but not whether it had gone out. What stopped the double send
+  was the outbox recognizing the call ID. Without the keys, the same replay
+  is a gamble. A test (`stops.test.ts`) runs it both ways: the retry is right
+  after `crash-unsent`, and sends T-0016's email twice after `crash-sent`.
+  So put the guarantee in the effect: a key derived from the intent, or a
+  check before the call that asks the outbox. The record buys the rest:
+  continuing the old plan cheaply (2 turns, not 5), and knowing which calls
+  to check. If the record is missing or can't be trusted, the world is still
+  the authority, and if the world can't answer, a person decides.
+- **A record is a prompt when the model reads it, and data when code reads
+  it.** Code settled the in-flight calls from the journal, and no run got
+  that wrong. Handed to the model as history in `get_ticket`, the same
+  facts were ignored (10 of 10) or misread (4 of 5).
 - **What replay needs:** a trace with every request and response (lesson
   01), a journal written as the effects happen, and effects keyed by call
   ID. The journal closes the "tool results are recorded late" gap in
-  `templates/CANDIDATES.md`. Without the key, the harness can't settle a
-  call in doubt by itself. It would have to ask the outside world, or a
-  person (Break it).
+  `templates/CANDIDATES.md`. The key is what makes the in-doubt call safe,
+  and `dedupe` shows it's enough on its own to prevent duplicates.
 - **A hard limit stops mid-thought.** Under `limit`, all six customers got
   an email and no ticket was closed, in 5 of 5 runs. The run ended with no
   answer to you, because the turn limit hit between "reply" and "close". 8
@@ -606,9 +626,9 @@ prose and its gate.
   behavior are different changes, and only one of them was asked for.
 - **d: Take away the key.** In `officeExecute`, delete the lookup that
   returns an earlier result for a repeated call ID, and run `npm test`.
-  Which crash test fails, and how many emails does T-0016 get? The journal
-  still says the call was in doubt. Without the key, nothing tells the
-  harness whether "in doubt" means sent.
+  Which crash tests fail? (`keys: false` does the same for one test, and
+  T-0016 gets two emails.) The journal still says the call was in doubt.
+  Without the key, nothing tells the harness whether "in doubt" means sent.
 - **d: Journal only `done`.** Drop the `intent` entry and run `npm test`.
   Every customer still gets exactly one email. Only the assertions about the
   journal itself fail: the `intent` entries are gone, and "retried" becomes

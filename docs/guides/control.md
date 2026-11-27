@@ -110,6 +110,13 @@ call can show.
 
 ## Rules either way
 
+- **Prompts are for current information and judgment, and code is for rules
+  that must hold.** A prompt line held on short tasks (30 of 30 in 06b, 15 of
+  15 in 06f), but it's only as current as its last edit. 06c showed what a
+  stale sentence does: the agent repeats it as fact. So a rule that must hold
+  is a check before the call. Its prose is generated from the same code, and
+  facts about the world come from the world at request time, not from text
+  written once.
 - **The model plans a turn, and the hooks judge a call.** Every run in lesson
   06 wrote its actions as one batch per turn. Anything that reacts to a
   result (an after-hook, a flag, a denial's reason) reaches the model only

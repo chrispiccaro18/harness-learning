@@ -99,7 +99,7 @@ The model proposes and the harness decides.
   - The model plans a turn, and the hooks judge a call. A denied refund didn't stop the email written beside it. `afterDeny: skip` did.
   - One soft rule held on a short task, and so did three. Only a before-hook makes a rule impossible to break.
   - A stale sentence changed what the agent told the user, not what it did. A rule beat it, silently.
-  - A fresh restart after a crash re-sent every email. Replay from the trace and a journal re-sent none and missed nobody.
+  - A fresh restart after a crash re-sent every email. A tool that refuses duplicates re-sent none with no record at all, and so did replay from the trace and a journal. The guarantee lives in the effect, and the record makes recovery cheap.
   - For bash, sandbox it and read the diff. A gate on the command string blocked only reads.
   - The prototype found two of production's three rules. Prose and gates from one list worked best.
 - Feeds: Phase 3's gated, customer-facing task agents, and the spygame's sandboxed verification agent.

@@ -101,6 +101,12 @@ export type OfficeOptions = {
   history?: boolean;
   /** reply_to_ticket refuses a second email about the same ticket (d's `dedupe`). */
   dedupe?: boolean;
+  /**
+   * Treat a repeated call ID as a retry: answer it from the first time, and do
+   * nothing twice. On by default. Off, every call acts, like an API without
+   * idempotency keys.
+   */
+  keys?: boolean;
 };
 
 /** Runs the read tools and the write tools. Every write is recorded in office.effects. */
@@ -111,7 +117,7 @@ export function officeExecute(office: Office, options: OfficeOptions = {}): Exec
   return (call) => {
     const input = call.input as Record<string, unknown>;
     // The same call again (a retry after a crash): return what it returned, and do nothing twice.
-    const done = office.effects.find((e) => e.call === call.id);
+    const done = options.keys === false ? undefined : office.effects.find((e) => e.call === call.id);
     if (done) return done.result;
     switch (call.name) {
       case "reply_to_ticket": {

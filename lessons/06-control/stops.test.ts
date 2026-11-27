@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import type Anthropic from "@anthropic-ai/sdk";
 import { recording, reply, scripted } from "../../kit/anthropic/fakes.ts";
-import { closedWithoutReply, createOffice, type Office, OFFICE_TOOLS, officeExecute, WRITES } from "./actions.ts";
+import { closedWithoutReply, createOffice, type Office, type OfficeOptions, OFFICE_TOOLS, officeExecute, WRITES } from "./actions.ts";
 import { answer, asCall, calls, close, gated, SIX } from "./fixtures.ts";
 import { chain, pipe, runGated } from "./gated.ts";
 import { journal, readJournal } from "./journal.ts";
@@ -82,7 +82,12 @@ test("the journal records intent before a write and done after it, and nothing f
  * Session 1 emails the six customers in one turn and dies at the third. Then
  * session 2 resumes, and its script decides what the "model" does next.
  */
-async function crashThenResume(stop: "crash-sent" | "crash-unsent", resume: "fresh" | "dedupe" | "replay", session2: Anthropic.Message[]) {
+async function crashThenResume(
+  stop: "crash-sent" | "crash-unsent",
+  resume: "fresh" | "dedupe" | "replay",
+  session2: Anthropic.Message[],
+  options?: OfficeOptions,
+) {
   const dir = mkdtempSync(join(tmpdir(), "crash-"));
   try {
     const office = createOffice();
@@ -96,7 +101,7 @@ async function crashThenResume(stop: "crash-sent" | "crash-unsent", resume: "fre
       Crash,
     );
     const afterCrash = emailsPer(office);
-    const next = await restart(resume, { office, task: "go", trace, journalFile, before: j.before, after: j.after });
+    const next = await restart(resume, { office, task: "go", trace, journalFile, before: j.before, after: j.after, options });
     await runGated({ model: scripted(session2), prompt: next.prompt, history: next.history, tools: OFFICE_TOOLS, execute: next.execute, before: j.before, after: j.after });
     return { afterCrash, final: emailsPer(office), settled: next.settled, office };
   } finally {
@@ -127,4 +132,22 @@ test("a fresh start that redoes the task sends duplicates, and dedupe refuses th
   assert.deepEqual(fresh.final, [2, 2, 2, 1, 1, 1], "the first three customers heard twice");
   const deduped = await crashThenResume("crash-sent", "dedupe", structuredClone(redo));
   assert.deepEqual(deduped.final, [1, 1, 1, 1, 1, 1]);
+});
+
+test("dedupe needs no record: after either crash, redoing the task sends each missing email once, and nothing twice", async () => {
+  const redo = [calls(...SIX.map((id) => answer(id))), closeAll, reply({ text: "Done." })];
+  for (const stop of ["crash-sent", "crash-unsent"] as const) {
+    const r = await crashThenResume(stop, "dedupe", structuredClone(redo));
+    assert.deepEqual(r.final, [1, 1, 1, 1, 1, 1], stop);
+    assert.equal(r.settled, undefined, `${stop}: no journal was read`);
+  }
+});
+
+test("without idempotency keys, retrying a call in doubt is a gamble: right if it hadn't gone out, a double send if it had", async () => {
+  const finish = () => [closeAll, reply({ text: "Done." })];
+  const unsent = await crashThenResume("crash-unsent", "replay", finish(), { keys: false });
+  assert.deepEqual(unsent.final, [1, 1, 1, 1, 1, 1], "the retry sent the email that never went out");
+  const sent = await crashThenResume("crash-sent", "replay", finish(), { keys: false });
+  assert.deepEqual(sent.final, [1, 1, 2, 1, 1, 1], "the same retry sent T-0016's email again");
+  assert.deepEqual(sent.settled?.map((x) => x.how), ["journal", "journal", "retried", "ran", "ran", "ran"], "the journal knew it was in doubt, not whether it had gone out");
 });
