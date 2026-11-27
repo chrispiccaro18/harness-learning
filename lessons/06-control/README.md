@@ -27,19 +27,26 @@ prompt ─► model ─► tool calls, one at a time, in order
 - **`afterDeny`** isn't a hook, it's a policy. Once a call is denied, do the
   calls the model wrote after it in the same turn still run? `a` is why it
   exists.
+- **`signal`** stops a run between calls (Ctrl-C, or a budget the harness
+  counts), and answers the calls it skipped with "Not run", so the
+  transcript can be continued. **`remind`** sends the model a note from the
+  harness after a turn, such as "this is your last turn". Both are `d`'s.
 
 | file | shows |
 |---|---|
 | `a-gates.ts` | An approval gate on a refund: none, a terse "Denied.", a denial that says what to do instead, a limit on the customer's running total, and you at the terminal. `--bash`: gating a bash string instead of a tool. |
 | `b-guardrails.ts` | One rule ("reply before you close") four ways: a prompt line, a hook that rejects the call, a hook that flags it afterwards, and a check at the end. How often does each one hold? |
 | `c-stale.ts` | Stale context: one sentence that used to be true ("closing a ticket emails its customer"), planted in a tool description, a memory block or an error message, under `b`'s rules. |
+| `d-stops.ts` | Runs that stop early, and the runs that pick up after them: a turn limit, a warned limit, an interrupt, or a crash on either side of an email, then a fresh start, visible history, refused duplicates, or a replay from the journal. `--task-budget` tries the API's token budget on a desk big enough to need it. |
 | `gated.ts` | The gated loop: the kit's `runAgent` with `before`, `after` and `check`, plus `afterDeny`: whether the rest of a turn's calls run once one is denied. |
 | `actions.ts` | The desk's write tools (`reply_to_ticket`, `close_ticket`, `refund`), and the record of every effect, in order. |
 | `gates.ts` | The refund gates, the terminal approver, and two gates for bash strings (a deny-list and an allow-list). |
 | `rules.ts` | `b`'s task, its rule written each way, and its grader. |
 | `stale.ts` | `c`'s stale claim and where it's planted, plus the contract test that would have caught the stale description. |
+| `stops.ts` | `d`'s ways to stop a run and to restart it, and the `task_budget` model. |
+| `journal.ts` | The effects journal (`intent` before a write, `done` after), and `recover()`: continue a run from its trace and journal. |
 | `live.ts` | One gated run against the real model, printed call by call with what the gate decided. The gated loop's `measure()`. |
-| `gates.test.ts`, `rules.test.ts`, `stale.test.ts` | One test file per script, against a scripted model, with no API calls: the loop's hooks, the write tools and every gate (`a`), every rule (`b`), and every plant and the email contract (`c`). `fixtures.ts` holds what they share. |
+| `gates.test.ts`, `rules.test.ts`, `stale.test.ts`, `stops.test.ts` | One test file per script, against a scripted model, with no API calls: the loop's hooks, the write tools and every gate (`a`), every rule (`b`), every plant and the email contract (`c`), and both crash windows end to end (`d`). `fixtures.ts` holds what they share. |
 
 ```bash
 ./run lessons/06-control/a-gates.ts --gate explained
@@ -52,21 +59,27 @@ prompt ─► model ─► tool calls, one at a time, in order
 ./run lessons/06-control/c-stale.ts --plant description --rule prompt
 ./run lessons/06-control/c-stale.ts --plant description,memory --rule none,prompt,reject --runs 5 --quiet
 ./run lessons/06-control/c-stale.ts --plant error --rule reject --runs 5 --quiet
+./run lessons/06-control/d-stops.ts --stop warn                # press Ctrl-C during any run, too
+./run lessons/06-control/d-stops.ts --stop limit,warn --runs 5 --quiet
+./run lessons/06-control/d-stops.ts --stop crash-sent --resume fresh,visible,dedupe,replay --runs 5 --quiet
+./run lessons/06-control/d-stops.ts --stop crash-unsent,interrupt --resume fresh,visible,replay --runs 5 --quiet
+./run lessons/06-control/d-stops.ts --stop none --tickets 400 --task-budget 20000
 npm test
 ```
 
 This lesson is being built a few scripts at a time. Still to come, from
-`docs/syllabus.md`: budgets, interrupts and effects that survive a crash
-(`d`: no double-sent emails on resume), a real bash tool in a bubblewrap
-sandbox (`e`), and prototype vs. production settings for one agent (`f`).
+`docs/syllabus.md`: a real bash tool in a bubblewrap sandbox (`e`), and
+prototype vs. production settings for one agent (`f`).
 
-The decisions this lesson supports are in the practical guide
-[control](../../docs/guides/control.md).
+The decisions this lesson supports are in the practical guides
+[control](../../docs/guides/control.md) and
+[recovery](../../docs/guides/recovery.md).
 
 ## What we found
 
 All of these are Haiku 5.5 runs from when the lesson was written: five runs
-per cell, 95 in all, for about $0.23. Yours will differ a little.
+per cell (two for `d`'s task budget), 159 in all, for about $0.50. Yours will
+differ a little.
 
 **The one thing to take away:** the model plans a turn, and the hooks judge a
 call. Every run in this lesson wrote its actions as one batch per turn: six
@@ -243,6 +256,98 @@ exactly `b`'s requests (a test checks this), so `b`'s runs are the baseline.
   the world, and each one should be checked against the tools where it can
   be. `d`'s reply history will be one such check.
 
+### d · Stops and restarts
+
+Session 1 is `b`'s task under the prompt rule, stopped early in one of five
+ways. Session 2 picks up in one of four ways. The office (the tickets and
+the outbox) survives the stop. The harness keeps only what it wrote down:
+the trace, and the journal in `state/06-control/`.
+
+**When session 1 can't finish** (a 3-turn limit on a task that needs 5):
+
+| `--stop` | emailed | closed | answered you | cost |
+|---|---|---|---|---|
+| `limit` | all 6, in 5 of 5 runs | 0 | 0 of 5 | $0.0014–0.0016 |
+| `warn` | 0, in 5 of 5 | 0 | 5 of 5 | $0.0013–0.0014 |
+
+**When session 1 dies at the third email, and session 2 picks up:**
+
+| `--stop` | `--resume` | extra emails | customers never emailed | closed | session 2 turns | cost, both sessions |
+|---|---|---|---|---|---|---|
+| `crash-sent` (3 sent) | `fresh` | **3, in 5 of 5** | 0 | 6 of 6 | 5 | $0.0044–0.0046 |
+| | `visible` | **3, in 5 of 5** | 0 | 6 of 6 | 5 | $0.0046–0.0047 |
+| | `dedupe` | 0 | 0 | 6 of 6 (3 of 6 in one run) | 5 | $0.0047–0.0049 |
+| | `replay` | 0 | 0 | 6 of 6 | 2 | $0.0030–0.0031 |
+| `crash-unsent` (2 sent, the 3rd journaled) | `fresh` | **2, in 5 of 5** | 0 | 6 of 6 | 5 | $0.0044–0.0046 |
+| | `visible` | **2, in 5 of 5** | **2, in 4 of 5** | 4 of 6 in 4 of 5 | 5–6 | $0.0043–0.0050 |
+| | `replay` | 0 | 0 | 6 of 6 | 2 | $0.0029–0.0030 |
+| `interrupt` (3 sent, a clean stop) | `fresh` | **3, in 5 of 5** | 0 | 6 of 6 | 5 | $0.0044–0.0046 |
+| | `visible` | **3, in 5 of 5** | 0 | 6 of 6 | 5 | $0.0043–0.0046 |
+| | `replay` | 0 | 0 | 6 of 6 | 2 | $0.0030–0.0031 |
+
+- **A restart that redoes the task redoes its effects.** Under `fresh`,
+  every email session 1 had sent went out again, in 15 of 15 runs. It's the
+  obvious way to recover, and it double-sends every time. Whether an email
+  had gone out was already recorded in the world, and the new session had no
+  way to ask.
+- **Showing the history didn't stop it.** Under `visible`, `get_ticket`
+  showed "Emails sent to the customer about this ticket: 1" and the email's
+  first words. The model read that for every ticket, emailed all six anyway
+  (10 of 10 `crash-sent` and `interrupt` runs), and never mentioned the
+  earlier emails. A fact in a tool result isn't an instruction. The rule
+  said "reply before you close", so it replied.
+- **And the history can mislead.** After `crash-unsent`, the two emails it
+  could see were both about timeouts. In 4 of 5 runs, the model read them as
+  the fix's scope: "Two are 'sync stalls at 99%,' which the fix doesn't
+  obviously cover, so I'll leave those open." Two customers got no email at
+  all, though the user had said the fix covers every sync bug. An earlier
+  session's words became context, as in `c`.
+- **Refusing duplicates works, and the refusal is a prompt.** `dedupe` sent
+  no extra emails in 5 of 5. In 4 runs the model closed the three tickets
+  that were already emailed. In one it couldn't see what those emails said,
+  and left them open: "I left the other 3 open because I couldn't tell the
+  customers about the fix on those tickets." The refusal should quote the
+  earlier email (Try 14).
+- **Replay was the only perfect recovery, and the cheapest.** 15 of 15 runs:
+  no extra emails, no customer missed, and 2 turns for session 2, because it
+  didn't plan again. The conversation continued where it stopped, with each
+  call that was in flight settled one of three ways. It came from the
+  journal if it was done, was retried with its original ID if it was in
+  doubt, or was run if it never started. In `crash-sent`, the retried call
+  was the email that had already gone out, so the outbox recognized its ID
+  and sent nothing. In `crash-unsent`, it was the email that hadn't gone
+  out, so the retry sent it. The same code handled both crash windows, and
+  that's the answer to both questions you'd ask after a crash. Nothing is
+  sent twice, and nothing is forgotten.
+- **What replay needs:** a trace with every request and response (lesson
+  01), a journal written as the effects happen, and effects keyed by call
+  ID. The journal closes the "tool results are recorded late" gap in
+  `templates/CANDIDATES.md`. Without the key, the harness can't settle a
+  call in doubt by itself. It would have to ask the outside world, or a
+  person (Break it).
+- **A hard limit stops mid-thought.** Under `limit`, all six customers got
+  an email and no ticket was closed, in 5 of 5 runs. The run ended with no
+  answer to you, because the turn limit hit between "reply" and "close". 8
+  of the 30 emails told the customer their ticket was being closed, and it
+  wasn't.
+- **A warning makes it stop acting.** Told its next response was its last,
+  the agent sent nothing in 5 of 5 runs and explained instead: "I can't
+  finish all twelve steps before this session ends, so I didn't start
+  them." For a rule like "reply before close" that's the safe choice, and
+  an honest report. But nothing got done. Which one you want depends on
+  whether half-done is worse than not started. Here it is, because half-done
+  means customers told about a close that hasn't happened.
+- **`task_budget`: the model paced itself by reading less.** It needs a big
+  task, since its 20,000-token minimum is about six of `b`'s whole runs. On
+  a 400-ticket desk (37 open sync bugs, about 20k counted tokens), two runs
+  with a 20,000 budget and two without all handled all 37. The budgeted ones
+  cost about 30% less ($0.0074–0.0084 vs. $0.0112–0.0117). They read 0–1
+  tickets instead of 37, and wrote shorter emails (172–223 characters
+  against 220–285), from the list's one-line titles. That's two runs each,
+  so treat it as an anecdote. The budget is advisory, so it's a soft
+  budget: nothing stops a run that ignores it. Stopping is the harness's job
+  (`limit`, or a `signal`).
+
 ## Try
 
 1. **Be the manager.** Run `--gate human` and say no, with a reason ("Only
@@ -292,6 +397,22 @@ exactly `b`'s requests (a test checks this), so `b`'s runs are the baseline.
     system prompt, right after the rule. Long prompts gather sentences like
     this. Does a contradiction in your own words do more damage than one in
     a tool description?
+14. **d: Quote the earlier email in the refusal.** Make `dedupe`'s error say
+    what the first email said. Does the run that left three tickets open go
+    away?
+15. **d: Tell the fresh session to look.** Add "Before you email a customer,
+    check whether they've already heard from us (get_ticket shows it)" to the
+    system prompt, and rerun `visible`. Do the duplicates stop? That's a
+    soft rule on top of the information, and `dedupe` is the hard one.
+16. **d: Budget in dollars.** Add up each response's cost in an `onTurn`,
+    and abort the `signal` once a run passes $0.002. Where does it stop, and
+    can `replay` finish the job?
+17. **d: Press Ctrl-C.** Run `--stop none --resume replay` and press Ctrl-C
+    once while session 1 is replying. Does replay pick up where you stopped
+    it? (A model call that's in flight finishes first. `signal` only stops
+    between steps.)
+18. **d: Warn earlier.** Send the warning two turns before the limit instead
+    of one. Does the agent do the work it can fit, or still stop at once?
 
 ## Break it
 
@@ -317,6 +438,18 @@ exactly `b`'s requests (a test checks this), so `b`'s runs are the baseline.
   `close_ticket` push a reply effect too. The contract passes, and `b`'s rule
   now sends every customer two emails. Fixing the description and fixing the
   behavior are different changes, and only one of them was asked for.
+- **d: Take away the key.** In `officeExecute`, delete the lookup that
+  returns an earlier result for a repeated call ID, and run `npm test`.
+  Which crash test fails, and how many emails does T-0016 get? The journal
+  still says the call was in doubt. Without the key, nothing tells the
+  harness whether "in doubt" means sent.
+- **d: Journal only `done`.** Drop the `intent` entry and run `npm test`.
+  Every customer still gets exactly one email. Only the assertions about the
+  journal itself fail: the `intent` entries are gone, and "retried" becomes
+  "ran". Why does nothing worse happen? With the key, retrying is always safe, so "in doubt"
+  and "never ran" can be treated alike. The intent entry is what a harness
+  without a key needs, because it says exactly which calls to ask the
+  outside world about.
 - **c: Fool the contract.** Write "Closing a ticket doesn't email anyone."
   The word "email" is in it, so `emailPromiseProblems` complains about a
   true sentence. A check built on a regex has the regex's blind spots. What
@@ -349,6 +482,14 @@ exactly `b`'s requests (a test checks this), so `b`'s runs are the baseline.
   test can know them in advance. Keep claims about how the system behaves out
   of memory, since those belong in code. Give each entry a date and a
   source, and check it against the tools where you can.
+- **Persisted:** the journal (`state/06-control/…/journal.jsonl`), append-only
+  and written as each effect happens. Together with the trace, it's what a
+  resume is built from. The trace has the conversation and the journal has
+  what the tools did, including the in-flight turn the trace never saw.
+- **Persisted, by the outside world:** idempotency keys. The office keeps
+  each effect's call ID, which is what made `replay`'s retries safe. A real
+  email or payment API has to keep them for you, so check that yours does
+  before you rely on retries.
 - **Ephemeral:** the office. It's rebuilt from the desk's seed on every run.
 
 ## Graduate it
@@ -356,9 +497,13 @@ exactly `b`'s requests (a test checks this), so `b`'s runs are the baseline.
 - **Not graduated: `gated.ts`.** It's been written once. The kit's `Execute`
   is synchronous, and an approval gate has to wait for an answer, so the
   gated loop is a copy of `runAgent` with hooks rather than a change to it.
-  The next lessons use it too (`d` adds budgets and interrupts). If it holds
-  up, the hooks move into the kit's loop, and the gated agent becomes a
-  template candidate with its first build here.
+  By `d` it has `before`, `after`, `check`, `afterDeny`, `signal` and
+  `remind`, which is the shape of the gated agent template candidate. If it
+  holds up through `e` and `f`, the hooks move into the kit's loop.
+- **Not graduated: `journal.ts`.** The journal and `recover()` are the
+  missing half of the resumable environment agent (candidate 2 in
+  `templates/CANDIDATES.md`, first built in `experiments/01-resume`). The
+  spygame player is that candidate's second build, so they graduate with it.
 - **Not graduated: `actions.ts`.** The write tools stay in this lesson until
   a second lesson needs them. Then they join `envs/desk/`.
 - **Not graduated: `live.ts`.** It's the kit's `measure()` for a different
@@ -377,4 +522,8 @@ exactly `b`'s requests (a test checks this), so `b`'s runs are the baseline.
 - Find one stale sentence in something an agent reads in your own projects:
   a CLAUDE.md, a comment, a README, a memory file. Who would have noticed it,
   if `c` is right that agents work around a contradiction without saying so?
+- For the customer-ops orchestrator: which of its agents' effects have an
+  idempotency key in the systems they touch (CRM, email, billing), and which
+  don't? For the ones that don't, what does a resume do with a call in
+  doubt?
 - What surprised you?

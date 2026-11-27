@@ -142,10 +142,17 @@ where it left off.
   - **A hash of the environment's code** in the session, plus replay that
     checks itself.
 - **Known gaps:**
-  - Tool results are recorded late, which matters once tools have side
-    effects (lesson 06).
+  - ~~Tool results are recorded late, which matters once tools have side
+    effects (lesson 06).~~ Closed in 06d: a journal of effects (`intent`
+    before a write, `done` after) plus effects keyed by call ID. `recover()`
+    (`lessons/06-control/journal.ts`) continues a crashed run from its trace
+    and journal. In 15 of 15 runs it sent nothing twice and missed nobody.
+    A fresh restart duplicated every email it had already sent. It's built
+    once so far, and graduates with the spygame player.
   - Resuming after an `end_turn` that didn't succeed needs a new user
-    message.
+    message. (06d's `restart` does this: a system note when the transcript
+    ends on a user turn, a user message when it ends on the assistant's
+    answer.)
 
 ## 3. Later candidates
 
@@ -162,9 +169,16 @@ These need lessons that haven't happened yet.
 - **Gated agent (lesson 06).** Approval gates, budgets, interrupts, tools that
   are safe to run twice, and recording tool results as soon as they exist.
   First build in progress: `lessons/06-control/gated.ts`, the kit's loop with
-  `before`, `after` and `check` hooks. Calls run one at a time, since a gate
-  can depend on what an earlier call in the same turn did. Lesson 06d will
-  add budgets and interrupts to it.
+  `before`, `after` and `check` hooks, plus `signal` (stop between calls,
+  answering the skipped ones "Not run") and `remind` (a mid-conversation
+  system note after a turn). Calls run one at a time, since a gate can
+  depend on what an earlier call in the same turn did.
+  - **Budgets, from 06d:** a hard turn limit stopped the agent between
+    "reply" and "close" in 5 of 5 runs, with no answer. A warning the turn
+    before made it stop acting and report instead (5 of 5).
+    `task_budget` is advisory and needs a task over 20k tokens. The template
+    should offer both kinds: a hard limit the harness owns, and a warning
+    before it.
   - **A default to carry into the template:** `afterDeny: "skip"`. The model
     writes a whole turn of calls before it sees any result, so the calls
     after a denied one may depend on it. In 06a, 4 of 15 runs emailed a
