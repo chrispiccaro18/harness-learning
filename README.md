@@ -6,6 +6,13 @@ evals that wrap a model and turn it into something that does work.
 The model is the easy part to swap. Everything around it is the harness, and
 that's what this repo is for.
 
+It's a place to try things. Each lesson puts a few ways of doing one job side
+by side and measures what each one costs. The point is to know, before you
+write a harness for a real situation, which tradeoffs that situation can
+accept and which option those tradeoffs point to. Ideas come from anywhere,
+including other people's harnesses ([sources](docs/sources.md)), and they
+come in as claims to test, not as answers.
+
 ## Setup
 
 ```bash
@@ -37,6 +44,7 @@ Harness *code* is cheap. Rewrite it and throw it away often. *Data* and
 | `templates/` | durable | Whole harness shapes to fork, each with its tradeoffs written up. The first is [`tool-loop`](templates/tool-loop/README.md). Candidates are in `templates/CANDIDATES.md`. |
 | `docs/` | durable | Ideas that span lessons, e.g. [dependency layers](docs/dependency-layers.md): what to own vs. pin, from your harness down to the model. |
 | `docs/guides/` | durable | [Practical guides](docs/guides/README.md): what the lessons found, as decisions. Which option to pick when you care about what, with links to the runs behind it. |
+| `docs/sources.md` | durable | [Outside ideas](docs/sources.md) as claims to test: who claims what, on what evidence, and what our runs found. |
 | `traces/raw/` | disposable, gitignored | Every API call, as JSONL. |
 | `traces/golden/` | durable | Traces worth replaying and testing against. |
 | `evals/` | durable | Test cases. They outlive every harness they judge. |
@@ -66,7 +74,7 @@ The one-line version. The full plan, with what each lesson covers and feeds into
 - [x] **03 Fake model**: scripted and replayed models, so you can test harness logic for free
 - [x] **04 Tool design**: schemas, errors the model can recover from, one `bash` tool vs. many narrow ones, shaping results
 - [x] **05 Context**: a glossary, prompt caching, structured outputs, compaction, memory files, message threads. The tool-loop template is promoted.
-- [ ] **06 Control**: approval gates, hooks, budgets, interrupts
+- [ ] **06 Control**: approval gates, hooks, budgets, interrupts, untrusted input
 - [ ] **07 Traces & evals**: how you know a change actually helped
 - [ ] **08 Providers**: swapping Claude for a local model (Ollama) behind the same `Model` seam
 - [ ] **09 Composition**: subagents and orchestration

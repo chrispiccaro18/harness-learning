@@ -68,8 +68,10 @@ npm test
 ```
 
 This lesson is being built a few scripts at a time. Still to come, from
-`docs/syllabus.md`: a real bash tool in a bubblewrap sandbox (`e`), and
-prototype vs. production settings for one agent (`f`).
+`docs/syllabus.md`: a real bash tool in a bubblewrap sandbox (`e`),
+prototype vs. production settings for one agent (`f`), and untrusted input
+in a customer's message (`g`). The last two were prompted by outside
+sources ([sources](../../docs/sources.md)).
 
 The decisions this lesson supports are in the practical guides
 [control](../../docs/guides/control.md) and

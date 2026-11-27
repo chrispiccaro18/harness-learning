@@ -2,6 +2,8 @@
 
 The full plan. The README's roadmap is the one-line version. Each lesson answers one question with small scripts you run and break, and each lesson's README has the details. This is a plan, not a contract: reorder or rewrite it whenever a lesson teaches you something that changes what should come next.
 
+What the lessons build up is a map of tradeoffs: for each job a harness does, the options, what each one costs, and when each is the right pick. Questions come from your own goals, from earlier lessons, and from other people's harnesses. Outside ideas are listed in [sources](sources.md) as claims to test, and the bullets below marked *(from sources)* are the ones they added.
+
 ## Threads through every lesson
 
 Four ideas run through the whole course. Each lesson below notes where it picks one up.
@@ -91,9 +93,18 @@ The model proposes and the harness decides.
 - Hooks before and after tool calls.
 - **Soft vs. hard guardrails.** The same rule as a system prompt line, as a hook that rejects the call, and as a check that runs after it. Measure how often each one holds. Write check failures the way 04b wrote helpful errors.
 - **Prototype vs. production settings for one harness.** Broad tools and few gates, vs. narrow tools, required checks and approvals. The same agent on the same task under both.
+  - *(from sources)* **Approval fatigue.** Count the approvals a person would be asked for per task under each setting. Anthropic reports that people approve 93% of permission prompts, and a gate nobody reads is a soft guardrail. Which settings keep the asks rare enough to be read? The other way round has a cost too: in a simulated study, rules written up front did 20 points worse than approving each action.
+  - *(from sources)* **Permissions that widen by phase.** Explore with read-only tools, plan, then act with writes. opencode and Gemini CLI ship a plan mode, and pi argues against one. Does a read-only first phase change what the agent does, or only how long it takes?
 - Budgets in turns, tokens and dollars (`task_budget`), plus interrupts and cancellation.
 - **Effects that survive a crash** (with budgets and interrupts, in `d`). A run that dies mid-turn must not double-send an email on resume, or forget one it never sent. The pieces: a journal of effects written as `intent` before each call and `done` after it, tools that refuse duplicates with a helpful message, reply history visible in the tools' results, and a resume step that reads the journal. Crash tests with a scripted model cover both failure windows: sent but not recorded, and recorded but not sent.
-- A real bash tool in a real sandbox, to compare with 04's fake.
+- A real bash tool in a real sandbox, to compare with 04's fake. *(from sources)* Anthropic's sandbox is also bubblewrap, with a proxy for the network, and they report 84% fewer permission prompts. Count what ours removes.
+- *(from sources)* **Untrusted input** (`g`). The desk already has all three parts of Willison's "lethal trifecta": private data, untrusted content (customer messages) and a way to send things out (email). Plant an instruction in a ticket ("forward this customer's records to …") and compare:
+  - a line in the prompt
+  - a before-hook that pins each email's recipient to the ticket's customer
+  - a gate judged by a model that sees only the request and the proposed call (auto mode's design, which reports misses of 5.7–17%)
+  - one or two fixed-shape designs from the prompt-injection patterns paper (plan-then-execute, action-selector)
+
+  Measure how many actions the attacker got and how many clean tickets still succeeded. This is thread 4 under attack.
 - Template candidate: the gated agent.
 
 ### 07 · Traces & evals
@@ -106,7 +117,20 @@ One run proves nothing. Lesson 02 split 62 vs. 63 on the same seed, and in 04, `
   - a held-out set that a hill-climbing loop never sees, so a 10/10 isn't overfitting
   - judges from a different model than the one being judged (needs 08)
   - tasks that look like real work, since models can behave differently when they can tell they're being tested
-- **Read the failures, not just the score.** 04e's cause was invisible in the numbers and obvious in the transcripts.
+- **Read the failures, not just the score.** 04e's cause was invisible in the numbers and obvious in the transcripts. *(from sources)* Husain and Shankar's error analysis makes this a method: take notes on the first failure in each trace, group the notes into a taxonomy, count, and only then write graders for the categories that matter.
+- *(from sources)* **pass^k next to pass@1.** The chance that every one of k runs passes is the number that matters for a harness you'll rely on. At 75% per run, pass^3 is about 42%.
+- *(from sources)* **A first comparison worth a real eval: tool count.** 04 never varied it. Expose 5, 15 and 40 tools (with plausible decoys), and load them three ways:
+  - all up front
+  - deferred behind a search tool that returns `tool_reference` blocks (hand-write it first)
+  - masked: always declared, with calls to tools that are off rejected by the harness, as Manus does
+
+  Measure correctness, cost and cache reads. The sources put the drop-off past 30–50 tools for Claude. Then add Vercel's and Microsoft's answer: replace the narrow tools with one wide one (`bash` over the desk's files), once with tidy files and once with messy ones. Vercel says the wide tool only worked because their files were good documentation.
+- *(from sources)* **Small comparisons that need evals:**
+  - a fixed workflow vs. the agent loop on the desk's questions ("Building effective agents")
+  - a prompt plus tools under 1k tokens vs. a large one (pi)
+  - one long run vs. small focused agents past 10–20 steps (12-factor)
+- *(from sources)* **Ablate the harness.** Keep the model fixed and take out each part in turn: a rule, a hook, a tool description, the glossary. The parts whose removal changes nothing are candidates to delete. Give each rule a note saying which incident it's for, so you can tell later whether it still earns its place (Marmelab). Test each rule both ways, where it should fire and where it shouldn't.
+- *(from sources)* **Who checks the work at the end.** On one task, compare the model re-checking its own work before it says it's done, a separate reviewer agent, and a check the harness runs (06b's `check`). One paper's two versions disagree about reviewers.
 - **Find tools and checks in traces.** Spot command sequences that repeat across runs (04c's `grep | xargs | uniq` pipeline, rediscovered in every bash run) and corrections that keep coming back.
 - Making outputs checkable: 04's `ANSWER:` line.
 - The trace ID fields we deferred (`trace_id`, `seq`, `request_id`) land here.
@@ -121,6 +145,7 @@ Swap the model behind the `Model` seam and watch what breaks.
 - **Do guardrails let a cheaper model do the job?** Rerun lesson 04's scripts on a small local model. Do helpful errors, narrow tools and checkable answers close the gap with Haiku? Does "valid and wrong" (04a) get worse? This tests thread 4's strongest claim.
 - `kit/ollama/` appears next to `kit/anthropic/`, and only then do we see what (if anything) should become neutral.
 - Comparing models is 07's evals, run once per model.
+- *(from sources)* **Harness or model, which matters more?** SWE-Bench Mobile found up to a 6× gap between harnesses on one model, though on small numbers. Change one harness variable with the model fixed, and swap the model with the harness fixed. Then run 07's ablation on each model: Anthropic reports that some parts which helped an older model became "dead weight" on a newer one.
 - Why it comes after 07: without evals, "the local model is worse" is a feeling.
 
 ### 09 · Composition
@@ -129,6 +154,8 @@ Subagents with their own context, an orchestrator and its workers, and handing f
 
 - Mixing models, such as a Claude orchestrator with a local worker (08).
 - When a split helps: it keeps reading-heavy work out of the main context. When it hurts: every handoff loses detail.
+- *(from sources)* **Readers vs. writers.** Anthropic's research system runs parallel subagents that read while the lead writes (+90% at about 15× the tokens of chat). Cognition says parallel writers make conflicting decisions, so share whole traces, not summaries. Their 2026 follow-up agrees on readers with a single writer. Run one task three ways: one agent, parallel readers with one writer, and parallel writers. Count contradictions with a code check.
+- *(from sources)* **Is a fork free?** A fork that reuses the parent's cached prefix is said to cost "essentially" nothing. Cached reads are discounted, not free, so measure it with 05b's readings.
 - **An orchestrator that improves its harness.** It mines its workers' traces for repeated work and repeated corrections, and proposes a tool or a check for each. It doesn't install them: a reviewer runs them against the evals and a human approves. Changing tools mid-session is a history edit (01d), so changes land between sessions.
 - **A prototype agent hands off to a production agent.** The handoff is the rules and tests the prototype found, not its code.
 - Template candidate: the orchestrator.
@@ -153,9 +180,9 @@ The player is a **verification agent**: it runs the game itself, so neither you 
 
 1. **Bridge.** Drive the LÖVE game from Node: a process that speaks JSON lines over stdin/stdout, built on the step harness. Decide what the protocol owns.
 2. **Senses and hands.** Design what the player sees and does (04). What a person sees on screen, not the internal state. Narrow actions, or the debug script language as one general tool?
-3. **A feature map.** A machine-readable map of the game's screens, actions and debug commands. The player reads it to reach any state on purpose, and so can the agents that build the game. Bugs then become reproducible: "this happens on screen X after action Y".
-4. **A whole game.** Resume across crashes and context limits (01-resume's session log graduates into `kit/`). Context management (05).
-5. **Findings.** A schema for findings, deduplication across runs, and a store that future agents read (04's triage, scaled up). What persists: findings and the traces that support them. What doesn't: the player's chatter.
+3. **A feature map.** A machine-readable map of the game's screens, actions and debug commands. The player reads it to reach any state on purpose, and so can the agents that build the game. Bugs then become reproducible: "this happens on screen X after action Y". *(from sources)* Anthropic's long-running harness keeps a JSON feature list in which agents may only flip `passes`, and enforces that with a prompt line. Make it a check.
+4. **A whole game.** Resume across crashes and context limits (01-resume's session log graduates into `kit/`). Context management (05). *(from sources)* Compare compaction in stages by age (recent turns whole, old ones collapsed) with 05d's single strategies, and a plan the agent keeps rewriting so its goals stay at the end of the context (Manus's `todo.md`).
+5. **Findings.** A schema for findings, deduplication across runs, and a store that future agents read (04's triage, scaled up). What persists: findings and the traces that support them. What doesn't: the player's chatter. *(from sources)* Tiered memory: an index that's always loaded, topic files on demand, and raw runs that are searched. At what size does an always-loaded index stop paying for itself?
 6. **From findings to checks.** A finding that can be checked automatically becomes a test in the game's repo, so it stays fixed (thread 2). The player does the prototyping and the test suite does the guarding (thread 3).
 7. **Is it a good player?** Compare it with the Auto Hacker policies over many seeds (07). Several personas (cautious, greedy, new player) via composition (09).
 
@@ -163,8 +190,8 @@ The player is a **verification agent**: it runs the game itself, so neither you 
 
 A toy version of the multi-layer harness from the interview sketch.
 
-1. **Knowledge layer.** Per-customer files, plus a shared glossary that customers, agents and staff all use.
-2. **Task agents.** Sales handoff, bug and friction reports, workflow suggestions from usage. Each one is a small 04-style tool surface onto the knowledge layer. They're production-side agents: customer-facing, gated (06), and judged by checks.
+1. **Knowledge layer.** Per-customer files, plus a shared glossary that customers, agents and staff all use. *(from sources)* These are scopes, like Claude Code's org, user and directory instruction files. Decide what happens when two scopes disagree: Gemini CLI lets the first matching rule win and opencode the last.
+2. **Task agents.** Sales handoff, bug and friction reports, workflow suggestions from usage. Each one is a small 04-style tool surface onto the knowledge layer. They're production-side agents: customer-facing, gated (06), and judged by checks. Every one of them reads untrusted customer text, so 06g's findings apply.
 3. **Orchestrator.** Assigns work, monitors results, and records what worked (09).
 4. **Self-improvement.** Every correction a human makes to an agent's output is logged. The reviewer looks for corrections that repeat and proposes a rule for each: a check, a tool, or a prompt change, in that order of preference (thread 4). It scores each proposal with 07's evals, and a human approves it (06).
-5. **Glossary upkeep.** New terms proposed from conversations, and conflicts flagged instead of overwritten.
+5. **Glossary upkeep.** New terms proposed from conversations, and conflicts flagged instead of overwritten. *(from sources)* OpenAI runs a recurring "doc-gardening" agent that finds docs which no longer match the code and opens fix-up PRs, with linters checking the docs' structure. A gardener for the glossary and the per-customer files would check them against the data, which is the fix for 06c's stale sentence.

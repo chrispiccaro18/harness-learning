@@ -1,0 +1,844 @@
+# Sources: outside ideas, as claims to test
+
+This repo is a place to try things, and a lot of what's worth trying comes
+from other people's harnesses. This file lists those ideas as **claims**:
+who makes each one, what evidence they have, where we'd test it, and what
+our runs found. A source tells you that someone found an idea worth writing
+down, in their system, on their models. Whether it holds here, on Haiku and
+on our tasks, is what the lessons find out.
+
+## How to read it, and how to add to it
+
+- **Every link below was fetched and read on 2026-11-27.** Quotes are from
+  the page. Posts get edited, so write down the date you read a new one.
+- **Who it's from.** *In-house* means Anthropic. Those posts are often the
+  best measured, and they're also where this repo drifts by default: it
+  runs on Claude, and Claude writes most of it. Where an outside source
+  disagrees, list both.
+- **What kind of evidence:**
+  - *measured*: numbers, with a setup you could rerun
+  - *described*: how the author's own system works
+  - *secondhand*: someone describing someone else's system
+  - *argued*: experience and opinion
+- **Status** is what our runs found: *untested*, *held*, *partly* or *didn't
+  hold*, with a link. Guides cite our runs, never the source. Most of the
+  measurements below were on other models, some of them much older.
+- **When a lesson tests a claim,** update its row, link the run, and say in
+  the lesson README which source it came from.
+- **Look for the source that disagrees.** A claim with only one source
+  behind it is a claim nobody has argued with yet.
+- **Follow a summary back to its source, and check the version.** In the
+  November 2026 batch, most one-line summaries overstated their source.
+  Marmelab's review quoted superseded versions of two papers, and a Reddit
+  comment linked the wrong Vercel page. Cite the primary source, with the
+  version you read.
+
+## Claims at a glance
+
+| claim | from | evidence | where we'd test it | status |
+|---|---|---|---|---|
+| Purpose-built tools beat a raw shell. | [SWE-agent](#swe-agent-the-paper) | measured, 2024 models | 04 | **partly** ([04c](../lessons/04-tool-design/README.md#c--one-tool-vs-many)): narrow tools were cheaper on both questions and can be gated, but `bash` got one question right 3 of 3 |
+| One `bash` tool is enough for a strong model. | [mini-swe-agent](#mini-swe-agent), [pi](#mario-zechner-pi) | measured, argued | 04, 06e | **partly**, same runs: `bash` was 3 of 3 on one question and 1 of 3 on the other. Neither source covers gating, where `bash` leaked ([06a](../lessons/06-control/README.md#a--gates): a deny-list let 5 of 10 closes through) |
+| Swapping many narrow tools for one wide one (bash over files, a whole CLI) made agents faster and more reliable. | [Vercel](#vercel-we-removed-80-of-our-agents-tools), [Microsoft](#microsoft-context-engineering-lessons-from-building-azure-sre-agent) | measured (5 queries), described | 04, 07 | **partly** (04c): `bash` could be right, but it cost more than narrow tools here. Vercel's own caveat: it worked because their files were already good documentation |
+| Picking the right tool gets worse as the tool count grows: past 30–50 for Claude, about 20 for an 8B model. | [tool search](#anthropic-advanced-tool-use-and-tool-search), [Less is More](#tool-count-less-is-more-and-rag-mcp), [Breunig](#drew-breunig-how-long-contexts-fail-and-how-to-fix-your-context) | measured | 07 | untested: 04 never varied the count |
+| Defer or mask tools instead of changing the `tools` list, so the cache survives. | [tool search](#anthropic-advanced-tool-use-and-tool-search), [Manus](#manus-context-engineering-for-ai-agents) | described | 07, with 05b's cache readings | untested |
+| A stale instruction file can be worse than none. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code) | secondhand | 06c | **held** ([06c](../lessons/06-control/README.md#c--stale-context)): one stale sentence gave 10 of 10 false answers when nothing overrode it |
+| A giant instruction file fails. Keep a ~100-line map, put the knowledge in docs that are checked, and run an agent that gardens stale docs. | [OpenAI](#openai-harness-engineering) | described | 06c, Phase 3's glossary upkeep | untested. 06c's contract check (`emailPromiseProblems`) is the code version of a gardener |
+| A hook beats a prompt line, because the model forgets instructions under pressure. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code) | secondhand | 06b | **partly** ([06b](../lessons/06-control/README.md#b--guardrails)): the hook is the guarantee, but the prompt line also held 30 of 30 in short runs. Long sessions and many rules are untested |
+| Most security rules people write in CLAUDE.md have no built-in control that could enforce them (4.4% matched strictly, 16.6% loosely). | [Yan](#ting-yan-when-do-not-is-not-deny) | measured, by reading 481 repos' files; no agent was run | 06b | untested. The paper never measures whether models obey the rules |
+| Test every rule both ways, where it should fire and where it shouldn't. One-sided tests drift a guard toward blocking everything. | [Marmelab](#marmelab-the-state-of-ai-harness-engineering-2026), [Anthropic evals](#anthropic-demystifying-evals-for-ai-agents) (balanced sets) | argued | 06, 07 | **partly** ([06a](../lessons/06-control/README.md#a--gates)): the bash gates were tested both ways, which is how we saw each one block a harmless read |
+| Rules written up front do worse than approving each action (20.1 points, in a simulated day). | [permission policies paper](#marmelab-the-state-of-ai-harness-engineering-2026) | measured, on 113 people who weren't developers | 06f | untested |
+| Steer before the agent acts (guides) and check after (sensors). Each can be code or a model, and you need both. | [Böckeler](#birgitta-böckeler-harness-engineering-for-coding-agent-users) | argued | 06b | **partly** (06b): the prompt line alone took 5 turns, and the hook alone took 6, because the agent learned the rule from its first rejection. Both together wasn't run |
+| A separate reviewer agent improves the work, or makes it worse. | NLAH v1 against v2, Addy Osmani (via [Marmelab](#marmelab-the-state-of-ai-harness-engineering-2026)) | measured, but the paper's two versions disagree | 07, 09 | untested |
+| Ask the agent to re-check its work before it says it's done. | [a Reddit comment](#marmelab-the-state-of-ai-harness-engineering-2026), [long-running harnesses](#anthropic-effective-harnesses-for-long-running-agents) (agents declared victory early) | argued, described | 06b, 07 | **partly** (06b): a check the harness ran at the end caught every late reply. Asking the model to check itself wasn't tried |
+| Keep errors in the context so the model can learn from them. | [Manus](#manus-context-engineering-for-ai-agents), [12-factor](#humanlayer-12-factor-agents) | described, argued | 04b | **partly** ([04b](../lessons/04-tool-design/README.md#b--errors)): an error that said what to try was fixed on the next turn, 4 of 4. Removing errors was never tried |
+| Give context up front, so the agent doesn't burn calls exploring. [Anthropic](#anthropic-effective-context-engineering-for-ai-agents) argues the other way: load it just in time. | [a Reddit comment](#marmelab-the-state-of-ai-harness-engineering-2026), [12-factor](#humanlayer-12-factor-agents) (factor 13) | argued | 05a | **held** for a glossary ([05a](../lessons/05-context/README.md#a--glossary)): in the prompt was the most accurate and took the fewest turns. Big glossaries go behind a lookup tool |
+| Send big outputs to files or code rather than into the context. | [Manus](#manus-context-engineering-for-ai-agents), [Microsoft](#microsoft-context-engineering-lessons-from-building-azure-sre-agent) | described | Phase 2, 04d | untested. 04d shaped results, but they always went into the context |
+| Clearing old tool results is the lightest kind of compaction. | [Anthropic context engineering](#anthropic-effective-context-engineering-for-ai-agents), [SWE-agent](#swe-agent-the-paper) | argued, measured | 05d | **held** ([05d](../lessons/05-context/README.md#d--when-the-window-fills)): 34% of the cost of keeping everything, 9 of 9 right, though every clear broke the cache |
+| Long inputs hurt answers even on easy tasks, and similar distractors hurt more. | [Chroma](#chroma-context-rot) | measured; the only Haiku tested was 3.5 | an experiment on 05d's sessions | untested on Haiku 5.5 |
+| Compaction in stages by age: recent turns whole, old turns collapsed. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code) | secondhand | Phase 2's long sessions | untested: 05d tried one strategy at a time |
+| Tiered memory: an index always loaded, topic files on demand, transcripts searched. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code), [Anthropic context engineering](#anthropic-effective-context-engineering-for-ai-agents) | secondhand, argued | Phase 2's findings store | untested: 05e compared flat options only |
+| Consolidate memory between sessions. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code) ("autoDream") | secondhand | 05e, Phase 3's glossary | **partly** ([05e](../lessons/05-context/README.md#e--memory-across-sessions)): a harness rewrite replaced a stale fact 9 of 9. The memory tool grew a log nobody asked for in 2 of 3 |
+| Instructions assembled from scopes: org, user, project, directory. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code), [Gemini CLI and opencode](#code-to-read) | secondhand, described | Phase 3's knowledge layer | untested. The two CLIs settle conflicts in opposite ways (first match wins vs. last match wins) |
+| People approve almost every permission prompt (93%). | [auto mode](#anthropic-claude-code-auto-mode) | measured, in-house | 06f | untested: 06a measured whether gates hold, not how many asks a person sees |
+| A gate judged by a model misses some actions: 17% of real overeager ones, 5.7% of synthetic exfiltration. | [auto mode](#anthropic-claude-code-auto-mode) | measured, in-house | 06g | untested |
+| A sandbox removes most prompts (84% fewer). | [sandboxing](#anthropic-claude-code-sandboxing) | measured, in-house | 06e | untested |
+| Private data, untrusted content and a way to send things out, together, make exfiltration easy. The only safe fix is to remove one. | [Willison](#simon-willison-the-lethal-trifecta) | argued, from incidents | 06g, Phase 3 | untested. The customer-ops agent has all three |
+| Agents built to a fixed shape (action-selector, plan-then-execute, …) give guarantees a general agent can't. | [Beurer-Kellner et al.](#design-patterns-for-securing-llm-agents-against-prompt-injections) | argued, with case studies | 06g | untested |
+| Explore, then plan, then act: widen permissions by phase. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code), [opencode, Gemini CLI](#code-to-read); [pi](#mario-zechner-pi) argues against | secondhand, described | 06f | untested |
+| Key every effect by its call; exactly-once needs the receiver to dedupe. | [Stripe](#stripe-idempotency-keys), [outbox](#the-transactional-outbox) | described | 06d | **held** ([06d](../lessons/06-control/README.md#d--stops-and-restarts)): replay with keys sent nothing twice in 15 of 15, and a fresh start resent every email |
+| Multi-agent beats single-agent on breadth-first research (+90%), at about 15× the tokens of chat. | [Anthropic multi-agent](#anthropic-how-we-built-our-multi-agent-research-system) | measured, in-house; an Opus lead with Sonnet workers vs. Opus alone | 09 | untested |
+| Parallel writers make conflicting decisions; share whole traces. Extra agents help as readers, with a single writer. | [Cognition](#cognition-dont-build-multi-agents-and-what-came-after) | argued, one example | 09, against the row above | untested |
+| Handoffs compound: tasks that needed more than four almost always failed, so 50+ specialists became a few generalists. | [Microsoft](#microsoft-context-engineering-lessons-from-building-azure-sre-agent) | described | 09 | untested |
+| The harness matters as much as the model: up to a 6× gap between agents on the same model. | [SWE-Bench Mobile](#swe-bench-mobile), Composio via [Marmelab](#marmelab-the-state-of-ai-harness-engineering-2026) (68–88%) | measured, but small: 6 tasks vs. 1 of 50, and 5 tasks, mostly single runs | 07, 08 | untested |
+| Remove each part of the harness in turn to see which ones earn their place. Give every rule an expiry condition. | [Marmelab](#marmelab-the-state-of-ai-harness-engineering-2026) | argued | 07 | untested |
+| Parts that helped an older model become dead weight on a newer one. | Anthropic's 3 patterns (via [Marmelab](#marmelab-the-state-of-ai-harness-engineering-2026)) | described, in-house | 08 | untested |
+| An AGENTS.md file barely helps: +2.4% when people write it, slightly negative when a model writes it, neither significant. | ETH (via [Marmelab](#marmelab-the-state-of-ai-harness-engineering-2026)) | measured | 05e, 07 | untested |
+| Forks are "essentially free" because they reuse the cache. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code) | secondhand, unmeasured | 09, with 05b | untested. Cached reads are discounted, not free |
+| Agents stay reliable for "3-10, maybe 20 steps". Past that, split the task. | [12-factor](#humanlayer-12-factor-agents) | argued | 07, 09 | untested |
+| A fixed workflow matches an agent loop on well-defined tasks, for less. | [Building effective agents](#anthropic-building-effective-agents) | argued, in-house | 07 | untested |
+| A model is less likely to rewrite a JSON checklist than a Markdown one. | [long-running harnesses](#anthropic-effective-harnesses-for-long-running-agents) | described, in-house | Phase 2's feature map | untested. This repo would add a check rather than trust it |
+| Rewriting a todo file keeps the goals at the end of the context, where the model attends. | [Manus](#manus-context-engineering-for-ai-agents) | described | Phase 2 | untested |
+| A system prompt plus tools under 1k tokens is enough, and elaborate prompts hurt. | [pi](#mario-zechner-pi), [SWE-Bench Mobile](#swe-bench-mobile) ("comprehensive" prompts took one setup from 10% to 4%) | argued, measured on one setup | 07 | untested |
+| Read and code the failures before writing graders. A few categories cover most failures. | [Husain & Shankar](#hamel-husain-and-shreya-shankar-error-analysis) | argued, client examples | 07 | untested |
+| pass^k (every one of k trials passes) is the reliability number, not pass@1. | [Anthropic evals](#anthropic-demystifying-evals-for-ai-agents) | argued, in-house | 07 | untested |
+
+## Where this started
+
+### Bilgin Ibryam: "12 Agentic Harness Patterns from Claude Code"
+
+[12 patterns](https://generativeprogrammer.com/p/12-agentic-harness-patterns-from)
+(April 5, 2026) and its companion,
+[Practical Lessons From the Claude Code Leak](https://generativeprogrammer.com/p/practical-lessons-from-the-claude)
+(April 3, 2026) · outside · **secondhand**
+
+- Both are built on other people's write-ups (X threads, ccunpacked.dev, a
+  mem0 analysis) of the Claude Code source that leaked through an npm
+  sourcemap in March 2026. Neither post quotes code, so treat the mechanism
+  names (`HISTORY_SNIP`, "autoDream") as unconfirmed.
+- There are twelve patterns in four groups:
+  - memory and context: an instruction file, scoped context, tiered memory
+    (an index "capped at 200 lines"), consolidation, and compaction in stages
+  - workflow: explore-plan-act, isolated subagents, and fork-join in git
+    worktrees
+  - tools and permissions: a small default tool set that grows, command
+    risk classification, and single-purpose tools
+  - lifecycle hooks ("25+ hook points")
+- Each pattern names its trade-off. That's the part worth keeping, and it's
+  what the table above turns into claims.
+- The companion post adds that users approve 93% of permission prompts.
+  Anthropic's [auto mode post](#anthropic-claude-code-auto-mode) reports
+  this first-hand, so cite that one instead.
+- **Read with care:** Claude Code is a coding agent with a person watching.
+  Worktrees and explore-plan-act are shaped by that, and neither capstone is
+  a coding agent.
+
+### Marmelab: "The State Of AI Harness Engineering 2026"
+
+[The State Of AI Harness Engineering 2026](https://marmelab.com/blog/2026/09/24/the-state-of-ai-harness-engineering-2026.html)
+· François Zaninotto (Marmelab), September 24, 2026 · outside · **argued**,
+from a literature review and a survey of repos · shared on Reddit as
+["How to build a harness that actually improves your agent (based on 57 papers)"](https://www.reddit.com/r/AI_Agents/comments/1xjc4rc/how_to_build_a_harness_that_actually_improves/)
+(read from a copy of the comments, since the fetch tool can't reach Reddit)
+
+- **What it's based on:**
+  - 57 publications, not 57 papers: founding texts, field reports, method
+    articles and 12 research papers. No selection criteria are given, and
+    "We used AI to gather, rank, and aggregate trends."
+  - 246 open-source repos with harnesses, filtered down to 11 finalists.
+    Marmelab's own Atomic CRM is one of them, and the analysis scripts
+    aren't published.
+- **The method:**
+  1. Evaluate the harness. Test every rule twice, once where it should fire
+     and once where it shouldn't, because one-sided tests drift a guard
+     "towards blocking everything". Take "20 to 50 tasks from failures you
+     saw", keep the model fixed, change one part at a time, then "remove
+     each part in turn to see which ones were pulling their weight."
+  2. Keep it to the minimum. Add a rule only after a failure you've seen.
+     Keep the root AGENTS.md around 100 lines, and cut the tool count.
+  3. Back rules with scripts (hooks, linters, CI). "Scripts measure and
+     never judge; the agent judges and never measures."
+  4. Let the agent run the app, then turn each passing check into a smoke
+     test with no model in it.
+  5. Measure real usage. Only 5 of 391 repos do.
+  6. Give every control "an expiry condition", write down the incident it
+     exists for, and "remove old rules before planting new ones".
+- **What it says doesn't work:** reviewer agents, more than four handoffs,
+  permission rules set up front, and loops with fresh context and no
+  baseline.
+- **Read with care:** checking its sources found it quoting old versions:
+  - The ETH study of AGENTS.md files ([arXiv 2602.11988](https://arxiv.org/abs/2602.11988)):
+    the post uses v1 (human-written files +4%, model-written −3%). v2, out
+    three months before the post, finds neither effect significant
+    (+2.4%, p=0.21).
+  - NLAH ([arXiv 2603.25723](https://arxiv.org/abs/2603.25723)): "adding a
+    reviewer agent makes the code worse" is from v1, on about three tasks.
+    v2 reverses it (+8.4 on OSWorld). The paper also added modules one at
+    a time, rather than removing them as the post says.
+  - It credits the 93% approval figure to Anthropic's sandboxing post. It's
+    in the [auto mode post](#anthropic-claude-code-auto-mode).
+  - Its headline number (one model scoring 68% to 88% across 8 harnesses)
+    is a vendor's benchmark, Composio's. Each task is worth 4 points there,
+    so the 20-point gap is 5 tasks, from one run each.
+  - Most of the practical advice (test each rule twice, 20–50 tasks,
+    expiry conditions) is the author's experience, not a cited result.
+- **Its sources worth reading next:**
+  - [User-authored permission policies](https://arxiv.org/abs/2608.27443)
+    (Ting Yan). Checked: 113 people who weren't developers, over a
+    simulated day, did 20.1 points worse with rules written up front than
+    approving each action.
+  - Anthropic's
+    [harness design: 3 patterns](https://claude.com/blog/harnessing-claudes-intelligence)
+    (Lance Martin, April 2026). Checked quote: resets added for "context
+    anxiety" became "dead weight" with Opus 4.5.
+  - The rest are under [leads](#leads-not-read-yet).
+- **Comments on the Reddit thread:**
+  - One commenter has the agent re-check its own work before declaring a
+    task done, against "victory declaration bias". The account is probably
+    Marmelab's, since react-admin is their product.
+  - Another says giving context up front ("which service owns something")
+    cuts tool calls "without changing the model or the tools".
+
+## Context and memory
+
+### Manus: "Context Engineering for AI Agents"
+
+[Lessons from Building Manus](https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus)
+· Yichao "Peak" Ji, July 18, 2025 · outside · **described**
+
+- The KV-cache hit rate is "the single most important metric for a
+  production-stage AI agent", because input outweighs output about 100 to 1.
+  Keep the prefix stable, keep the context append-only, and serialize
+  deterministically.
+- **Mask, don't remove.** Changing tools mid-run breaks the cache, and it
+  confuses the model when earlier calls name tools that are gone. Manus
+  masks with logits and prefill. Claude has no prefill, so here it would be
+  `tool_choice`, or a harness that rejects calls to tools that are off.
+- The file system is context that's "unlimited in size, persistent by
+  nature". Compress in ways you can undo: drop a page's text and keep its
+  URL.
+- Keep failures in the context. Recite the plan by rewriting `todo.md`.
+  Vary the context on purpose, because "the more uniform your context, the
+  more brittle your agent becomes."
+- **Agrees with** append-only history and [caching](guides/caching.md).
+  **Disagrees with** Breunig's tool loadout, when the loadout changes
+  mid-run.
+
+### Drew Breunig: "How Long Contexts Fail" and "How to Fix Your Context"
+
+[How Long Contexts Fail](https://www.dbreunig.com/2025/06/22/how-contexts-fail-and-how-to-fix-them.html)
+(June 22, 2025) and
+[How to Fix Your Context](https://www.dbreunig.com/2025/06/26/how-to-fix-your-context.html)
+(June 26, 2025) · outside · **argued**, from others' measurements
+
+- There are four failure modes:
+  - poisoning: an error gets into the context and keeps being referenced
+  - distraction: the model leans on a long context instead of what it
+    learned in training
+  - confusion: content that's beside the point steers the answer
+  - clash: parts of the context contradict each other
+
+  06c's stale sentence is poisoning, and the rule overriding it is clash.
+- There are six fixes: RAG, tool loadout, quarantine (subagents), pruning,
+  summarization and offloading.
+- **Evidence cited:**
+  - a Databricks study where correctness fell from around 32k tokens
+    (Llama 3.1 405b)
+  - an 8B model that failed with 46 tools and succeeded with 19
+  - prompts sharded across turns, which lost 39% on average
+- **Disagrees with** Manus on changing tools mid-run, and with append-only
+  history on pruning.
+
+### Chroma: "Context Rot"
+
+[Context Rot: How Increasing Input Tokens Impacts LLM Performance](https://www.trychroma.com/research/context-rot)
+· Kelly Hong, Anton Troynikov, Jeff Huber, July 14, 2025 · outside ·
+**measured**, with a [replication repo](https://github.com/chroma-core/context-rot)
+
+- **Setup:** 18 models, with needle-in-a-haystack variants at 8 input
+  lengths and 11 needle positions. The Claude models were Opus 4, Sonnet 4,
+  3.7 and 3.5, and Haiku 3.5.
+- Performance "degrades more quickly in input length with lower similarity
+  needle-question pairs", and "even a single distractor reduces
+  performance".
+- On LongMemEval, a focused 300-token input beat the full 113k-token one.
+  Claude showed the widest gap, which the authors put down to Claude
+  abstaining when unsure. It also had the lowest hallucination rate.
+- **Read with care:** Chroma sells retrieval, and the report concludes in
+  favor of retrieval.
+
+### Anthropic: "Effective context engineering for AI agents"
+
+[Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)
+· Rajasekaran, Dixon, Ryan, Hadfield, September 29, 2025 · **in-house** ·
+**argued**
+
+- Context is "a finite resource with diminishing marginal returns."
+- Write the system prompt at the "right altitude", between hard-coded logic
+  and vague guidance. Start small and add instructions as failures show up.
+- Keep the tool set small: "If a human engineer can't definitively say which
+  tool should be used," the agent can't either.
+- **Just-in-time retrieval:** keep references (paths, queries) and load the
+  content when it's needed. Claude Code loads CLAUDE.md up front and runs
+  glob and grep on demand.
+- **For long tasks:** compaction (clearing tool results is the lightest
+  kind), structured notes, and subagents that return "often 1,000-2,000
+  tokens".
+
+## Tools
+
+### SWE-agent: the paper
+
+[SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering](https://arxiv.org/abs/2405.15793)
+· Yang, Jimenez, Wettig, Lieret, Yao, Narasimhan, Press · NeurIPS 2024 ·
+outside · **measured**, on GPT-4 Turbo and Claude 3 Opus
+
+- An LM agent is a new kind of user and needs an interface built for it.
+  Actions should be "simple and easy to understand", feedback "informative
+  but concise", and "guardrails mitigate error propagation".
+- **Ablations on SWE-bench Lite** (GPT-4T, full interface = 18.0%):
+  - no linter on edits: 15.0%
+  - a shell only: 11.0%
+  - whole-file view instead of a 100-line window: 12.7%
+  - full history instead of the last 5 observations: 15.0%
+- **Disagrees with** its own successor, below. Keeping only the last 5
+  observations rewrites history, which append-only rules out.
+
+### mini-swe-agent
+
+[github.com/SWE-agent/mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent)
+· the SWE-agent team, 2025, with v2 in February 2026 · outside ·
+**measured** · Python, MIT
+
+- "Just some 100 lines of python for the agent class." There's one `bash`
+  tool, each call is a fresh process (no `cd` carries over), and the
+  history is "completely linear".
+- On the bash-only SWE-bench Verified leaderboard, Opus 4.5 scored 74.4–76.8%
+  and Haiku 4.5 scored 66.6%, at about $0.33 an instance.
+- "Back then, we placed a lot of emphasis on tools and special interfaces…
+  a lot of this is not needed at all." The SWE-agent README now says mini
+  has superseded it.
+- v2 uses native tool calling. The README's "no tool-calling interface"
+  describes v1.
+- **Read with care:** it's a sandboxed benchmark harness, so it never has
+  to gate anything. Gating is where lesson 04 found `bash` weakest.
+
+### Tool count: "Less is More" and RAG-MCP
+
+[Less is More: Optimizing Function Calling for LLM Execution on Edge Devices](https://arxiv.org/abs/2411.15399)
+· Paramanayakam, Karatzas, Anagnostopoulos, Stamoulis, November 2024 (DATE
+2025) · outside · **measured**, on models of 8B and smaller
+
+- Llama 3.1 8B with 46 tools failed a query that it got right with 19, "even
+  though [it] has a 16K context window that can fit all the tools".
+- **Method:** the model describes the tools it would want, those
+  descriptions are matched to real ones by embedding, and it falls back to
+  all the tools when nothing matches well.
+- [RAG-MCP](https://arxiv.org/abs/2505.03275) (Gan & Sun, May 2025), as
+  Breunig reports it (not read directly here): selecting tools by retrieval
+  gave 43% accuracy against a 14% baseline, with over 50% fewer prompt
+  tokens.
+
+### Anthropic: advanced tool use and tool search
+
+[Introducing advanced tool use](https://www.anthropic.com/engineering/advanced-tool-use)
+(Bin Wu et al., November 24, 2025) and the
+[tool search docs](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool)
+· **in-house** · **measured**, on internal MCP evals
+
+- Tool definitions that took about 77K tokens took about 8.7K with tool
+  search. Accuracy went from 49% to 74% on Opus 4, and from 79.5% to 88.1%
+  on Opus 4.5.
+- The docs say selection "degrades once you exceed 30–50 available tools".
+  They suggest tool search from 10 tools or 10k tokens of definitions,
+  keeping the 3–5 tools used most loaded.
+- **It doesn't edit the `tools` list.** Every definition is still sent,
+  deferred ones are left out of the prefix, and a tool that's found is
+  "appended inline as a `tool_reference` block", so the cache holds. A
+  custom tool can return `tool_reference` blocks itself, which means the
+  mechanism can be hand-written first.
+- Supports Haiku 4.5 and 5.5. The docs say nothing about thinking blocks.
+
+### Vercel: "We removed 80% of our agent's tools"
+
+[We removed 80% of our agent's tools](https://vercel.com/blog/we-removed-80-percent-of-our-agents-tools)
+· Andrew Qu, December 22, 2025 · outside · **measured**, thinly
+
+- **The agent:** d0, their text-to-SQL agent, had 17 tools (search the
+  schema, find joins, clarify intent, plan, validate syntax, format
+  results), plus "heavy prompt engineering". They replaced the lot with
+  "a single tool: execute arbitrary bash commands" over their semantic
+  layer's YAML and Markdown files, run in a sandbox, plus a tool to run SQL.
+- **Results on 5 representative queries (Opus 4.5):**
+
+  | | 17 tools | bash plus SQL |
+  |---|---|---|
+  | success | 4 of 5 | 5 of 5 |
+  | average time | 274.8s | 77.4s |
+  | average tokens | about 102k | about 61k |
+  | average steps | about 12 | about 7 |
+
+  At worst, the old agent took 100 steps and still failed.
+- "This only worked because our semantic layer was already good
+  documentation." Without that, "you'll just get faster bad queries."
+- **Read with care:**
+  - Five queries and no repeat runs.
+  - The prompt engineering was cut at the same time, so the two effects
+    can't be told apart.
+  - The removed tools were steps of a workflow, not ways to read data.
+  - The Reddit comment that cited this linked to Vercel's course, which
+    doesn't contain it (see [code to read](#code-to-read)).
+
+### Microsoft: "Context Engineering Lessons from Building Azure SRE Agent"
+
+[Context Engineering Lessons from Building Azure SRE Agent](https://techcommunity.microsoft.com/blog/appsonazureblog/context-engineering-lessons-from-building-azure-sre-agent/4481200/)
+· sanchitmehta and visagarwal, December 26, 2025 (updated January 11, 2026)
+· outside · **described**, with numbers but no eval setup
+
+- "We started with 100+ tools and 50+ specialized agents. We ended with 5
+  core tools and a handful of generalists." One tool per action got them to
+  100+ tools in two weeks, and the agent was "brittle everywhere else".
+- **The fix:** "instead of 100 narrow tools… two wide ones". They exposed
+  the `az` and `kubectl` CLIs, which models "already know".
+- **Agents:** tasks that needed "more than four handoffs almost always
+  failed". Domain knowledge moved into files the generalists read on
+  demand.
+- **Big data goes to code:** the model writes code over metrics instead of
+  reading 50K tokens of them ("zero failures" afterward). Large outputs go
+  to session files.
+- **Disagrees with** lesson 04 on gating: a wide `az` tool can't be gated
+  per action, which is 06a's problem with `bash`.
+
+## Control and safety
+
+### Simon Willison: "The lethal trifecta"
+
+[The lethal trifecta for AI agents](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/)
+· June 16, 2025 · outside · **argued**, from a list of real incidents
+
+- Private data, exposure to untrusted content, and the ability to
+  communicate externally: "If your agent combines these three features, an
+  attacker can easily trick it" into sending your data out.
+- On guardrails sold as protection: "in web application security 95% is
+  very much a failing grade." "The only way to stay safe there is to avoid
+  that lethal trifecta combination entirely."
+- The incidents he cites, from M365 Copilot to GitHub MCP, were mostly
+  fixed by closing the way out.
+- **For this repo:** the customer-ops agent has all three by design. It
+  reads customer messages, holds customer records, and sends email.
+
+### "Design Patterns for Securing LLM Agents against Prompt Injections"
+
+[arXiv 2506.08837](https://arxiv.org/abs/2506.08837) · Beurer-Kellner,
+Tramèr and 12 others, June 2025 · outside · **argued**, with case studies ·
+[Willison's summary](https://simonwillison.net/2025/Jun/13/prompt-injection-design-patterns/)
+
+- **The principle:** once an agent has read untrusted input, "it must be
+  constrained so that it is impossible for that input to trigger any
+  consequential actions."
+- **Six patterns, each trading usefulness for a guarantee:**
+  - action-selector: a fixed menu of calls, and no tool output goes back to
+    the model
+  - plan-then-execute: the plan is fixed before untrusted data arrives
+  - LLM map-reduce: each untrusted item gets its own isolated call
+  - dual LLM: a quarantined model reads the untrusted data, and the
+    privileged one never sees it
+  - code-then-execute: the model writes a program, as in CaMeL
+  - context-minimization: user text is dropped once it has shaped the first
+    action
+- Its customer-service case study recommends a topic classifier,
+  action-selector and context-minimization.
+- **Cheapest to compare here:** plan-then-execute and action-selector,
+  against the current loop. Neither needs a second model.
+
+### Anthropic: Claude Code sandboxing
+
+[Beyond permission prompts](https://www.anthropic.com/engineering/claude-code-sandboxing)
+· Dworken, Weller-Davies, October 20, 2025 · **in-house** · **measured**,
+on internal usage
+
+- Constant prompts lead to "approval fatigue". "Sandboxing safely reduces
+  permission prompts by 84%." That counts prompts. It isn't a security
+  measurement.
+- **Two boundaries are needed:** without network isolation, a compromised
+  agent sends files out, and without filesystem isolation, it escapes the
+  sandbox. It's built on bubblewrap and seatbelt, with a proxy that
+  allowlists domains.
+
+### Anthropic: Claude Code auto mode
+
+[How we built Claude Code auto mode](https://www.anthropic.com/engineering/claude-code-auto-mode)
+· John Hughes, March 25, 2026 · **in-house** · **measured**
+
+- Users "accept 93% of them anyway", meaning permission prompts.
+- **How it works:** a classifier on Sonnet judges each action. It sees the
+  user's request and the action, not Claude's messages or tool results:
+  "reasoning-blind by design".
+- **Measured:**
+  - false positives: 0.4% (n=10,000)
+  - misses on real overeager actions: 17% (n=52, "the honest number")
+  - misses on synthetic exfiltration: 5.7% (n=1,000)
+- **What happens on a denial:** it comes back as a tool result. After 3
+  denials in a row, or 20 in total, the agent stops and asks the person.
+- It's "not a drop-in replacement for careful human review on high-stakes
+  infrastructure".
+- **Disagrees with** Willison: this is the kind of probabilistic gate he
+  grades as failing. Anthropic puts it on top of hard tiers, not in place
+  of them.
+
+### Anthropic: "How we contain Claude across products"
+
+[How we contain Claude](https://www.anthropic.com/engineering/how-we-contain-claude)
+· McGuinness et al., May 25, 2026 · **in-house** · **argued**
+
+- Cap the blast radius instead of supervising every action. Defenses at
+  the model layer "shape only what the agent *tends* to do."
+- "The deterministic boundary is what gets hit when everything
+  probabilistic misses." That's this repo's thread 4, in Anthropic's words.
+
+### Ting Yan: "When 'Do Not' Is Not Deny"
+
+[When "Do Not" Is Not Deny: Security Rules in CLAUDE.md vs Built-In Controls](https://arxiv.org/abs/2608.23550)
+· Ting Yan, August 24, 2026 · outside · **measured**, by reading files: it
+"does not run any agent" · a preprint with one author, not peer-reviewed
+
+- **Setup:** 481 public repos' CLAUDE.md files, pinned to a commit. A
+  keyword parser found 4,661 rule-like lines. A model picked out 870 as
+  security rules, and two people labeled a sample of 180 blind.
+- **What it measures:** whether a documented Claude Code control (permission
+  rules, modes, the sandbox) could cover the whole rule: the same action,
+  the same target, the condition, and who approves. Under the strict,
+  adjudicated reading that's 4.4% (95% CI 2.6–6.7). Under looser ones it's
+  14.3–16.6%. It measures whether a control exists, "not whether one is
+  configured or enforced."
+- **What people write:**
+
+  | kind of rule | count |
+  |---|---|
+  | approval | 290 |
+  | destructive commands | 248 |
+  | secrets | 140 |
+  | personal data | 54 |
+  | network | 34 |
+
+  Rules about destructive commands match a control most often (31.5%), and
+  approval rules least (6.9%). "Never commit secrets" has no control,
+  because none inspects content.
+- It calls CLAUDE.md "a write-only channel": nothing tells you which of your
+  rules a control backs.
+- **The Reddit summary overstates it.** "Only 4–16% are actually enforced"
+  is about whether a control exists, not about what the agent does.
+
+## Recovery
+
+### Stripe: idempotency keys
+
+[Designing robust and predictable APIs with idempotency](https://stripe.com/blog/idempotency)
+(Brandur Leach, February 22, 2017),
+[Implementing Stripe-like Idempotency Keys in Postgres](https://brandur.org/idempotency-keys)
+(October 27, 2017) and the
+[API docs](https://docs.stripe.com/api/idempotent_requests) · outside ·
+**described**
+
+- The hard case: "The call could succeed, but the connection break before
+  the server can tell its client about it." The fix is a client-chosen key,
+  with the first result saved and returned on every retry.
+- The Postgres article is the closest match to 06d's journal:
+  - "foreign state mutations" that can't be rolled back
+  - recovery points that run from `started` to `finished`
+  - a completer that finishes stalled requests
+- **The mapping to 06d:**
+  - `intent`/`done` are recovery points
+  - `send_email` is a foreign state mutation
+  - the call ID is the idempotency key
+  - `recover()` is the completer
+
+### The transactional outbox
+
+[Pattern: Transactional outbox](https://microservices.io/patterns/data/transactional-outbox.html)
+· Chris Richardson · outside · **described**
+
+- Write the message in the same transaction as the change it reports, and
+  let a relay send it.
+- "The Message relay might publish a message more than once", so the
+  consumer has to be idempotent. A journal alone can't give exactly-once.
+  The receiver has to dedupe, which is what 06d's keyed tools do.
+
+## Evals
+
+### Hamel Husain and Shreya Shankar: error analysis
+
+[Why is error analysis so important in AI evals?](https://hamel.dev/blog/posts/evals-faq/why-is-error-analysis-so-important-in-llm-evals-and-how-is-it-performed.html)
+(June 2025, updated September 2026), part of their
+[evals FAQ](https://hamel.dev/blog/posts/evals-faq/), plus Husain's
+[field guide](https://hamel.dev/blog/posts/field-guide/) (March 2025) and
+[Automating Error Analysis](https://hamel.dev/notes/llm/ai-product-engineering/evals-error-analysis.html)
+(June 2026) · outside · **argued**, from client work
+
+- Error analysis is "the most important activity in evals". It decides
+  which evals to write. "Do not skip error analysis."
+- **The method:**
+  - Read traces and take free-form notes on the first failure in each
+    (open coding).
+  - Group the notes into a failure taxonomy (axial coding), then count.
+  - Repeat until no new categories show up, over about 100 traces.
+- Prefer pass/fail to scales. In one client case, three issues made up
+  over 60% of all problems.
+- **The 2026 update:** annotate at least 30 traces yourself before an agent
+  helps cluster them. "Build an error taxonomy from human review instead of
+  asking an LLM to invent one."
+
+### Anthropic: "Demystifying evals for AI agents"
+
+[Demystifying evals for AI agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents)
+· Grace, Hadfield, Olivares, De Jonghe, January 9, 2026 · **in-house** ·
+**argued**
+
+- **Terms:** task, trial, grader, transcript, harness, and outcome, which is
+  the final state of the environment, not what the agent says it did.
+- There are three kinds of grader: code, model and human. Model judges must
+  be "closely calibrated with human experts."
+- **pass^k** is the chance that all k trials pass. At 75% per trial, pass^3
+  is about 42%.
+- Start with "20-50 simple tasks drawn from real failures". Use balanced
+  sets, because "one-sided evals create one-sided optimization".
+- **What it leaves out:** it never mentions error analysis. Read it with
+  Husain and Shankar.
+
+## Composition
+
+### Anthropic: "How we built our multi-agent research system"
+
+[How we built our multi-agent research system](https://www.anthropic.com/engineering/multi-agent-research-system)
+· Hadfield, Zhang, Lien, Scholz, Fox, Ford, June 13, 2025 · **in-house** ·
+**measured**
+
+- An Opus 4 lead with Sonnet 4 subagents "outperformed single-agent Claude
+  Opus 4 by 90.2%" on an internal research eval. The comparison mixes
+  models.
+- "Multi-agent systems use about 15× more tokens than chats." Token usage
+  alone "explains 80% of the variance" on BrowseComp.
+- It doesn't fit tasks "that require all agents to share the same context",
+  and "most coding tasks involve fewer truly parallelizable tasks than
+  research."
+- Subagents read, the lead writes, and results go to storage, with
+  "lightweight references" passed back.
+
+### Cognition: "Don't Build Multi-Agents" and what came after
+
+[Don't Build Multi-Agents](https://cognition.com/blog/dont-build-multi-agents)
+(June 12, 2025) and
+[Multi-Agents: What's Actually Working](https://cognition.com/blog/multi-agents-working)
+(April 22, 2026) · Walden Yan · outside · **argued**, with one worked example
+
+- "Share context, and share full agent traces, not just individual
+  messages." "Actions carry implicit decisions, and conflicting decisions
+  carry bad results."
+- **The example:** two subagents build one game. One makes a Mario
+  background, and the other makes a bird that "moves nothing like the one
+  in Flappy Bird".
+- **2026:** extra agents work when they "contribute intelligence rather than
+  actions", with a single writer. "Our original observations still hold
+  today for parallel-writer swarms."
+- **Disagrees with** Anthropic's research system on breadth-first reading.
+  **Agrees with it** on parallel writers. Testing both is lesson 09's
+  natural first comparison.
+
+## Whole harnesses
+
+### OpenAI: "Harness engineering"
+
+[Harness engineering: leveraging Codex in an agent-first world](https://openai.com/index/harness-engineering/)
+· Ryan Lopopolo, February 11, 2026 · outside · **described**
+
+- "We tried the 'one big AGENTS.md' approach. It failed in predictable
+  ways." It "crowds out the task", when everything is important nothing is,
+  "it rots instantly", and a blob can't be checked by a machine.
+- **The replacement:** "a short AGENTS.md (roughly 100 lines)… serves
+  primarily as a map". The knowledge lives in a structured `docs/`
+  directory, "treated as the system of record". "Dedicated linters and CI
+  jobs validate that the knowledge base is up to date, cross-linked, and
+  structured correctly."
+- **The doc-gardening agent:** "A recurring 'doc-gardening' agent scans for
+  stale or obsolete documentation that does not reflect the real code
+  behavior and opens fix-up pull requests." A weekly day of cleaning up "AI
+  slop" became "golden principles" in the repo, plus a recurring cleanup.
+- **The project:** about 1M lines of code, none written by hand, and about
+  1,500 PRs in 5 months from 3 to 7 engineers.
+- **Read with care:** there are no before-and-after numbers for the
+  AGENTS.md change, and they warn it "should not be assumed to generalize
+  without similar investment".
+- **For this repo:** this is 06c's finding (stale text is the failure) with
+  a fix attached. It's also close to how this repo is laid out: a short
+  CLAUDE.md, and the knowledge in `docs/`.
+
+### Birgitta Böckeler: "Harness engineering for coding agent users"
+
+[Harness engineering for coding agent users](https://martinfowler.com/articles/harness-engineering.html)
+· Birgitta Böckeler (Thoughtworks), April 2, 2026, replacing a February memo
+· outside · **argued**, with colleagues' experience and no numbers
+
+- **A model of the harness** that its user builds around a coding agent:
+  - **Guides** steer before the agent acts (feedforward). **Sensors** check
+    after it acts, so it can correct itself (feedback). Feedback alone gives
+    an agent that repeats its mistakes. Feedforward alone gives rules nobody
+    checks.
+  - Each can be **computational** (tests, linters, type checkers, run by
+    the CPU) or **inferential** (AI review, a model as judge).
+  - **"Keep quality left":** cheap checks before a commit, expensive ones
+    after integration.
+- **This repo's vocabulary, in her terms:**
+  - a prompt line is an inferential guide
+  - a before-hook or a check is a computational sensor
+  - thread 2 says to make sensors computational wherever there's one right
+    answer
+- **On what sensors catch:** computational sensors reliably catch
+  duplication, complexity and style, and model review catches some semantic
+  problems "expensively and probabilistically". Behavior is "the elephant
+  in the room": no sensor reliably catches a misunderstood instruction.
+- **Open questions she lists:**
+  - keeping guides and sensors from contradicting each other as the harness
+    grows
+  - whether a silent sensor means good work or weak detection
+  - a coverage measure for harnesses, like mutation testing for tests
+- **Her sources worth following:** Stripe's
+  [Minions](https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents)
+  (pre-push linters and "blueprints"), LangChain's
+  [anatomy of an agent harness](https://blog.langchain.com/the-anatomy-of-an-agent-harness/),
+  and her follow-up
+  [sensors for coding agents](https://martinfowler.com/articles/sensors-for-coding-agents.html).
+  None of these have been read here yet.
+
+### SWE-Bench Mobile
+
+[SWE-Bench Mobile: Can Large Language Model Agents Develop Industry-Level Mobile Applications?](https://arxiv.org/abs/2602.09540)
+· Tian, Wang, Tang, Yang, Zhu, Dong, Li, Xie, Wang, You (Toronto,
+Xiaohongshu, UIUC, Berkeley) · KDD '26
+([ACM](https://dl.acm.org/doi/10.1145/3770855.3818488)) · outside ·
+**measured**, small
+
+- **Setup:** 50 tasks (449 tests) on a production iOS app of about 500k
+  lines. There are 22 configurations of four agents (Cursor, Codex CLI,
+  Claude Code, OpenCode) over several models. The grader inspects the diff,
+  and the code is never compiled or run.
+- "Agent design matters as much as model capability", with "up to 6×
+  performance gap across agents". On Opus 4.5 that's 12% (Cursor) to 2%
+  (OpenCode), which is 6 tasks vs. 1.
+- **Prompt ablation** (one configuration): "comprehensive", "context rich"
+  and "detailed role" prompts each dropped success from 10% to 4%. A
+  "defensive programming" prompt raised the test pass rate from 19.3% to
+  26.7%.
+- Tasks touching 1–2 files succeeded 18% of the time, and tasks touching 7
+  or more succeeded 2% of the time.
+- **Read with care:**
+  - Most configurations ran once. A repeated one scored 6, 8 and 6%,
+    against 8% in the main table.
+  - The gaps are 1–5 tasks out of 50.
+  - It's led jointly with Xiaohongshu, so it isn't simply "University of
+    Toronto research" as the Reddit comment put it.
+
+### Anthropic: "Building effective agents"
+
+[Building effective agents](https://www.anthropic.com/engineering/building-effective-agents)
+· Erik S. and Barry Zhang, December 19, 2024 · **in-house** · **argued**
+
+- Workflows are "orchestrated through predefined code paths". Agents
+  "dynamically direct their own processes".
+- **Five workflow shapes:** prompt chaining, routing, parallelization,
+  orchestrator-workers and evaluator-optimizer.
+- "Start by using LLM APIs directly", and add complexity only when it's
+  needed.
+- "Poka-yoke your tools": requiring absolute paths made the model use one
+  "flawlessly". The authors "spent more time optimizing our tools than the
+  overall prompt."
+
+### HumanLayer: "12-Factor Agents"
+
+[github.com/humanlayer/12-factor-agents](https://github.com/humanlayer/12-factor-agents)
+· Dex Horthy, 2025 · outside · **argued**
+
+- **The factors:**
+  1. natural language to tool calls
+  2. own your prompts
+  3. own your context window
+  4. tools are just structured outputs
+  5. unify execution state and business state
+  6. launch, pause and resume with simple APIs
+  7. contact humans with tool calls
+  8. own your control flow
+  9. compact errors into the context window
+  10. small, focused agents
+  11. trigger from anywhere
+  12. make your agent a stateless reducer
+- Framework users "get to 70-80% quality bar" and then start over. Good
+  agents are "mostly just software".
+- **The closest in spirit to this repo's dependency stance.** Small agents
+  inside a deterministic flow are composition without peers.
+
+### Anthropic: "Effective harnesses for long-running agents"
+
+[Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
+· Justin Young, November 26, 2025 · **in-house** · **described**
+
+- Compaction alone wasn't enough. The agent tried to do too much at once,
+  or declared the job done too early.
+- **How each session works:**
+  - The first session writes `init.sh`, a progress file and a feature list
+    in JSON (over 200 features, each `passes: false`).
+  - Every later session does "only one feature at a time" and commits.
+  - It's the same agent each time. Only the first user prompt differs.
+- They chose JSON because "the model is less likely to inappropriately
+  change or overwrite JSON files compared to Markdown." The rule against
+  editing tests lives in the prompt, which this repo would turn into a
+  check.
+- **For this repo:** this is close to Phase 2's feature map.
+
+### Mario Zechner: pi
+
+[What I learned building an opinionated and minimal coding agent](https://www.mariozechner.at/posts/2025-11-30-pi-coding-agent/)
+· November 30, 2025 · outside · **argued** (its benchmark scores are only
+in images)
+
+- Four tools: read, write, edit and bash. "pi's system prompt and tool
+  definitions together come in below 1000 tokens."
+- **What it argues against:**
+  - MCP: Playwright MCP's 21 tools cost 13.7k tokens
+  - built-in to-dos
+  - plan mode
+  - subagents: "a black box within a black box"
+  - background bash
+  - a max-steps limit
+  - permission prompts: it runs in "full YOLO mode" and calls other
+    agents' measures "mostly security theater"
+- **Disagrees with** most of the twelve patterns, and with lesson 06's
+  gates. It's the useful opposite pole.
+
+## Code to read
+
+Primary sources rather than descriptions, in TypeScript where possible.
+
+| repo | language | why read it |
+|---|---|---|
+| [pi](https://github.com/earendil-works/pi) (moved from `badlogic/pi-mono`) | TypeScript, MIT | The minimal end: four tools, a tiny prompt, no gates. |
+| [opencode](https://github.com/anomalyco/opencode) (moved from `sst/opencode`) | TypeScript, MIT | Allow, ask and deny rules where the last match wins. It checks every subcommand of a shell command, and has built-in `build` and `plan` agents plus a compaction agent. AGENTS.md is read up the directory tree. |
+| [Gemini CLI](https://github.com/google-gemini/gemini-cli) | TypeScript, Apache-2.0 | A TOML policy engine where the first match wins across tiers (default < extension < workspace < user < admin), and a `plan` mode. GEMINI.md comes from several scopes. Denied tools are removed from the model's view, which costs the cache. |
+| [mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent) | Python, MIT | The agent loop at its smallest, scored on a public benchmark. |
+| [Vercel's harness course](https://vercel.com/academy/build-ai-agent-harness) | a 38-lesson course, with code | It builds a coding agent up to seven tools (read, grep, write, edit, bash, task, ask the user), and gates bash with an allow-list of safe prefixes. 06a found that kind of list leaks: `sort -o` and `find -fprint` write files. |
+
+## Leads, not read yet
+
+- **Böckeler's sources:** Stripe's Minions, LangChain's anatomy of an agent
+  harness, and her sensors follow-up (linked
+  [above](#birgitta-böckeler-harness-engineering-for-coding-agent-users)).
+- **[arml](https://github.com/cwe6279/arml):** a proposed common format for
+  harness logs, from a Reddit comment by its author. Relevant to 07's
+  traces. Not read.
+- **Anthropic,
+  [Harness design for long-running application development](https://www.anthropic.com/engineering/harness-design-long-running-apps)**
+  (reportedly March 2026): planner, generator and evaluator agents. Cited
+  by Marmelab, not fetched here.
+- **From Marmelab's list, the most relevant ones not read here:**
+  - Stripe,
+    [You can't whisper at an AI agent](https://stripe.dev/blog/ai-steering-experiments):
+    mechanisms, not instructions. That's thread 4, from experiments.
+  - Anthropic,
+    [Writing effective tools for agents](https://www.anthropic.com/engineering/writing-effective-tools-for-agents)
+  - Google,
+    [The anatomy of harness engineering](https://developers.googleblog.com/the-anatomy-of-harness-engineering-how-to-evaluate-iterate-and-guard-ai-coding-agents/):
+    behavioral evals and tool-call tests
+  - VS Code,
+    [the coding harness behind Copilot](https://code.visualstudio.com/blogs/2026/05/15/agent-harnesses-github-copilot-vscode):
+    offline benchmarks, A/B tests and weekly reporting
+  - [Architectural design decisions in agent harnesses](https://arxiv.org/abs/2604.18071),
+    a study of 70 systems
+  - [Agent READMEs](https://arxiv.org/abs/2511.12884): 2,303 context files
+  - HumanLayer,
+    [Advanced context engineering for coding agents](https://humanlayer.dev/blog/advanced-context-engineering)
+  - Geoffrey Huntley's
+    ["Ralph Wiggum" loop](https://devinterrupted.substack.com/p/inventing-the-ralph-wiggum-loop-creator):
+    loop until an oracle passes
+  - [awesome-agent-harness](https://github.com/RUCAIBox/awesome-agent-harness),
+    a survey with 502 references
+- **Drew Breunig,
+  [Manage Your Agent's Loadout with Dr. Skill](https://www.dbreunig.com/2026/07/24/manage-your-agent-s-loadout-with-dr-skill.md)**
+  (July 2026). Tool loadout applied to skills. Anecdotal.

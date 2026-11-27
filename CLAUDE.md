@@ -4,6 +4,13 @@ This is a learning repo. The user is learning to build LLM harnesses by running,
 reading and breaking small examples. Optimize for "runnable, small, and easy to
 play with", not for production polish.
 
+The goal is a map of tradeoffs. Try several ways of doing one job, measure
+each, and write down when each one is the right pick, so a real harness can
+later be chosen by the tradeoffs its situation can accept. Be open to ideas
+from anywhere, and bring in ones that disagree, both with each other and with
+Anthropic's own defaults: this repo runs on Claude and is mostly written by
+Claude, so in-house conventions are the easy default and need a counterweight.
+
 ## Layout and what persists
 
 See the table in README.md. The rules that matter when you change things:
@@ -39,6 +46,12 @@ See the table in README.md. The rules that matter when you change things:
   each linking to the runs behind it. When a lesson's results change a
   recommendation, update the guide and say what changed. A guide never
   claims more than its evidence shows.
+- `docs/sources.md` holds outside ideas as claims to test: who claims it,
+  what kind of evidence they have, and what our runs found. When a lesson's
+  question comes from a source, cite the source in the lesson README and add
+  or update its entry. When a run tests a claim, record the result and link
+  the run. A source's claim isn't a finding until a run here backs it, and
+  guides cite our runs, not the source.
 
 ## Code conventions
 
