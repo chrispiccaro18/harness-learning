@@ -40,6 +40,29 @@ through, because `sort -o` and `find -fprint` write files. Each also blocked
 a harmless read. If the agent needs a shell, the gate can't be the only
 wall: run it in a sandbox (lesson 06e).
 
+## Stale context
+
+Everything the agent reads is a prompt, including the parts nobody updates.
+06c planted one sentence that used to be true ("closing a ticket emails its
+customer automatically") in a tool description, in memory, and in an error
+message.
+
+| | measured (5 runs each) |
+|---|---|
+| **No rule** | The agent behaved as before (closed, replied to no one), and told the user every customer had been emailed. 10 of 10 answers, from the description or from memory. |
+| **A rule in the prompt or a hook** | The rule won every time. No customer email mentioned an automatic one. But 0 of 21 answers mentioned the contradiction, so nobody would learn the sentence is stale. |
+| **A stale tool name in an error** | Mostly harmless: the model can only call the tools it has. One run in five stopped to ask instead. |
+
+- **Test what descriptions promise.** A contract that runs each tool and
+  compares its effects with its description catches the stale description
+  before it ships (`emailPromiseProblems`).
+- **Keep claims about how the system behaves out of memory.** They belong in
+  code and its tests. Memory holds facts about the world, with a date and a
+  source.
+- **A guardrail can hide stale context.** When the rule wins silently, the
+  stale sentence stays. Asking the agent to report contradictions is the
+  untested next step (06c, Try 10).
+
 ## If cost doesn't matter
 
 Put the rule in the prompt *and* in a before-hook. The prompt line saves the
@@ -68,7 +91,7 @@ call can show.
 ## Evidence
 
 - [06 · Control](../../lessons/06-control/README.md): a (gates, `--bash`,
-  `--after-deny`) and b (where a rule goes).
+  `--after-deny`), b (where a rule goes) and c (stale context).
 - [04 · Tool design](../../lessons/04-tool-design/README.md): b (errors that
   say what to try), c (one `bash` tool vs. narrow tools).
 

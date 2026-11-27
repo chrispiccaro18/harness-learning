@@ -48,6 +48,14 @@ keep that transcript as the record.
   over many sessions.
 - **Keep it somewhere you can open.** Plain files in a known place
   (`state/05-memory/` here) make it something people can read, fix and test.
+- **Keep claims about how the system works out of memory.** *Added after
+  06c.* A stale note ("closing a ticket emails its customer automatically")
+  was trusted as much as the tool's own description. With no rule to
+  override it, 5 of 5 runs told the user that customers had been emailed,
+  and none had. A tool description can be tested against the tool, and a
+  memory entry can't. Behavior belongs in code. Memory is for facts about
+  the world, with a date and a source, checked against the tools where
+  possible. ([control](control.md))
 
 ## Evidence
 
@@ -55,6 +63,8 @@ keep that transcript as the record.
   four strategies, three sessions, three runs each.
 - [05f · Message threads](../../lessons/05-context/README.md#f--message-threads):
   full transcript vs. thread vs. a lost thread.
+- [06c · Stale context](../../lessons/06-control/README.md#c--stale-context):
+  a stale note in memory vs. in a tool description.
 
 **Revisit when:** many users share one agent (Phase 3's per-customer
 knowledge), memory has to be shared between agents (lesson 09), or a

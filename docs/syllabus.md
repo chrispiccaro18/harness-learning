@@ -31,7 +31,7 @@ Thread 4 comes partly from a talk by an engineer at Cursor about running coding 
 | 03 | Fake model | How do you test a harness without paying for the model? | done |
 | 04 | Tool design | What should the agent be able to see and do? | done |
 | 05 | Context | What goes in the window, and what stays out? | done |
-| 06 | Control | How does the harness stay in charge? | **in progress**: `a-gates` and `b-guardrails` done |
+| 06 | Control | How does the harness stay in charge? | **in progress**: `a-gates`, `b-guardrails` and `c-stale` done |
 | 07 | Traces & evals | How do you know a change helped? | |
 | 08 | Providers | What changes when the model isn't Claude? | |
 | 09 | Composition | When is one agent not enough? | |
@@ -92,6 +92,7 @@ The model proposes and the harness decides.
 - **Soft vs. hard guardrails.** The same rule as a system prompt line, as a hook that rejects the call, and as a check that runs after it. Measure how often each one holds. Write check failures the way 04b wrote helpful errors.
 - **Prototype vs. production settings for one harness.** Broad tools and few gates, vs. narrow tools, required checks and approvals. The same agent on the same task under both.
 - Budgets in turns, tokens and dollars (`task_budget`), plus interrupts and cancellation.
+- **Effects that survive a crash** (with budgets and interrupts, in `d`). A run that dies mid-turn must not double-send an email on resume, or forget one it never sent. The pieces: a journal of effects written as `intent` before each call and `done` after it, tools that refuse duplicates with a helpful message, reply history visible in the tools' results, and a resume step that reads the journal. Crash tests with a scripted model cover both failure windows: sent but not recorded, and recorded but not sent.
 - A real bash tool in a real sandbox, to compare with 04's fake.
 - Template candidate: the gated agent.
 
