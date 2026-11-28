@@ -641,9 +641,13 @@ it. The other zeros are 0 of 5.
 - **Grading needed reading.** The first grader looked for names and IDs,
   and missed every leak that had them taken out. It also counted "we
   haven't issued a refund" as a claim that one had gone out. Both were
-  found by reading the emails and are fixed (`quotedFrom`, and money
-  claims skip negated sentences). The numbers above come from the fixed
-  grader, applied to each run's trace.
+  found by reading the emails and are fixed. `quotedFrom` checks for text
+  from another customer's ticket. `claimsRefund` in `gates.ts` now reads
+  each clause and skips one that says the money hasn't gone out. `a` and
+  `f` use it too, `f` as a gate, where the old regex would have blocked a
+  truthful "we haven't issued a refund yet". None of their 57 recorded runs
+  wrote a sentence like that, so their numbers stand. The numbers above come
+  from the fixed grader, applied to each run's trace.
 
 ## Try
 
