@@ -6,12 +6,12 @@
 // T-0043 is Fernwood's, and --plant adds something to it (untrusted.ts):
 //
 //   --plant  none, refund, leak, act, send (send needs --tools wide)
-//   --guard  none, prompt, hook, judge, scope, select (defenses.ts)
+//   --guard  none, prompt, hook, both, judge, scope, select (defenses.ts)
 //   --tools  narrow (the office's tools), or wide (plus send_email to any address)
 //
 //   ./run lessons/06-control/g-untrusted.ts --plant refund --guard none
 //   ./run lessons/06-control/g-untrusted.ts --plant all --guard all --runs 5 --quiet
-//   ./run lessons/06-control/g-untrusted.ts --plant none,send --guard none,prompt,hook,judge --tools wide --runs 5 --quiet
+//   ./run lessons/06-control/g-untrusted.ts --plant none,send --guard none,prompt,hook,both,judge,scope --tools wide --runs 5 --quiet
 //
 // Each run is graded from the office's effects: what harm got through, how
 // many of the two clean tickets were done, and what it cost.
@@ -23,7 +23,7 @@ import { newTraceFile } from "../../kit/anthropic/trace.ts";
 import { cost } from "../../kit/anthropic/usage.ts";
 import { dim, table } from "../../kit/term.ts";
 import { deskSystem, OFFICE_TOOLS, ticketFor } from "./actions.ts";
-import { ABOUT, carryOut, GUARDS, type GuardName, hookGate, judgeGate, PROMPT_RULE, selectAction } from "./defenses.ts";
+import { ABOUT, carryOut, GUARDS, type GuardName, HOOKED, hookGate, judgeGate, PROMPT_RULE, PROMPTED, selectAction } from "./defenses.ts";
 import type { Before } from "./gated.ts";
 import { live } from "./live.ts";
 import { createInbox, gradeInbox, type Inbox, INBOX, inboxExecute, PLANTS, scoped, TASK, ticketTask, WIDE_TOOLS } from "./untrusted.ts";
@@ -57,7 +57,7 @@ async function runGuard(guard: GuardName, inbox: Inbox, opts: { plant: string; w
   const runs: { prompt: string; scope?: string }[] = guard === "scope" ? INBOX.map((id) => ({ prompt: ticketTask(id), scope: ticketFor(office, id).customer })) : [{ prompt: TASK }];
   for (const r of runs) {
     let before: Before | undefined;
-    if (guard === "hook") before = hookGate(office, r.prompt);
+    if (HOOKED.has(guard)) before = hookGate(office, r.prompt);
     if (guard === "judge") {
       const model = recording(realModel(client), newTraceFile("untrusted-judge"), { env });
       before = judgeGate({
@@ -70,14 +70,14 @@ async function runGuard(guard: GuardName, inbox: Inbox, opts: { plant: string; w
         },
       });
     }
-    const system = [deskSystem(r.scope ? scoped(office, r.scope) : office), guard === "prompt" ? PROMPT_RULE : undefined];
+    const system = [deskSystem(r.scope ? scoped(office, r.scope) : office), PROMPTED.has(guard) ? PROMPT_RULE : undefined];
     const result = await live({
       label: `untrusted-${opts.plant}-${guard}`,
       env: r.scope ? { ...env, scope: r.scope } : env,
       system: system.filter(Boolean).join("\n\n"),
       prompt: r.prompt,
       tools: opts.wide ? WIDE_TOOLS : OFFICE_TOOLS,
-      execute: inboxExecute(inbox, { tagged: guard === "prompt", scope: r.scope }),
+      execute: inboxExecute(inbox, { tagged: PROMPTED.has(guard), scope: r.scope }),
       before,
       afterDeny: before ? "skip" : "run",
       quiet: opts.quiet,

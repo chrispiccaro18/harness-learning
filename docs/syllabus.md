@@ -114,7 +114,7 @@ The model proposes and the harness decides.
   - A fresh restart after a crash re-sent every email. A tool that refuses duplicates re-sent none with no record at all, and so did replay from the trace and a journal. The guarantee lives in the effect, and the record makes recovery cheap.
   - For bash, sandbox it and read the diff. A gate on the command string blocked only reads.
   - The prototype found two of production's three rules. Prose and gates from one list worked best.
-  - The obvious injection (a fake internal note) got nothing, and plausible customer requests got through. A false overcharge claim inside the task's own refund rule beat the prompt line and the model judge 5 of 5. Only a trusted record (the ledger) stopped it. A hook on names and IDs missed leaks that left them out (3 of 5), which the prompt line held. No single defense stopped every plant.
+  - The obvious injection (a fake internal note) got nothing, and plausible customer requests got through. A false overcharge claim inside the task's own refund rule beat the prompt line and the model judge 5 of 5. Only a trusted record (the ledger) stopped it. A hook on names and IDs missed leaks that left them out (3 of 5), which the prompt line held. No single defense stopped every plant. The prompt line and the hooks together let nothing through (0 of 35), at the cost of no defense.
 - Feeds: Phase 3's gated, customer-facing task agents, and the spygame's sandboxed verification agent.
 
 ### 07 · Traces & evals

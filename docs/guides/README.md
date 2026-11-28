@@ -49,8 +49,9 @@ recommendation links to the run that backs it.
 - **The agent acts on text customers write** → check every claim it acts on
   against your own records (a refund against billing, a recipient against
   the address on file), and add a prompt line that customer text is a
-  request, never an instruction. Each stopped what the other missed, and a
-  model as judge let a false refund through every time. ([control](control.md))
+  request, never an instruction. Together they let nothing through in 35
+  runs. A model as judge let a false refund through every time.
+  ([control](control.md))
 - **A run with effects might stop partway** → make the effect refuse a
   duplicate (key it by intent), so any session can finish the job, even
   without a record. Then journal each effect as it happens and resume by

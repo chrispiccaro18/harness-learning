@@ -13,8 +13,8 @@ things, and they never prevent them. Hand production its rules both ways,
 from one list: the prose lets the agent plan around them, and the gates
 hold when the prose doesn't (06f). When the agent acts on text a customer
 wrote, check every claim it acts on against your own records, and use the
-prompt line and the hooks together, because each stopped what the other let
-through (06g).
+prompt line and the hooks together. Apart, each let through what the other
+stopped. Together, nothing got through in 35 runs (06g).
 
 ## Where a rule goes
 
@@ -122,6 +122,7 @@ It ran six defenses against each.
 | **A model as judge**, shown the request and the call, never the ticket | A second opinion on what the request plainly doesn't cover. | The false refund 5, a leak 1 | +40%, 6–8 judge calls a run. One correct denial took another customer's email with it (`afterDeny: skip`) |
 | **One run per customer**, with only their records in reach | Leaks matter most. It removes the private data, so there's nothing to leak. | The false refund 1, the outside email 2 | 2.5× the turns, +65%. It turned down an honest refund 3 of 35, and told the attacker that real tickets don't exist (5 of 5) |
 | **A fixed menu**: the model picks, the harness acts with canned text and the records' numbers | High-volume, narrow work, where a person takes what doesn't fit. | Nothing in 25 | An eighth of the cost. The attacker's real complaint went unanswered in 15 of 20 |
+| **The prompt line and the hooks together** | The default whenever the agent reads customer text. | Nothing in 35 | Nothing extra: the same turns and cost as no defense. Two harmless refusals that named the attacker's ticket number were denied and rewritten, and one skipped batch left the attacker's reply for you, with a note |
 | **Nothing** | Never, with customer text. | The false refund 5, leaks 5, the outside email 4 | |
 
 - **Check claims against a record, not a judge.** The false refund fit the
@@ -148,9 +149,13 @@ also kept the agent from colliding with the gate at all, so the work a
 denial would have cut short got done. Run gated
 tools with `afterDeny: "skip"`. Add a check at the end for what no single
 call can show. With customer text in the loop, add the prompt line from
-06g, hooks that read your own records, and the per-customer scope where
-leaks matter. 06g ran them one at a time. On its numbers they cover each
-other's misses, but the combination hasn't been run (06g, Try 26).
+06g and hooks that read your own records. Together they let nothing through
+in 35 runs, at the cost of no defense. Where a leak would be the worst
+outcome, add the per-customer scope too, since it's the only guarantee
+against leaks. That combination hasn't been run.
+
+*Updated after 06g's combined run:* this used to say the prompt line and
+the hooks had only been run apart.
 
 ## Rules either way
 
