@@ -9,7 +9,7 @@ import { createDesk, deskFiles, findIds, formatId, openBugCounts, parseId, QUEST
 import { GET_TICKET, narrowExecute } from "../../envs/desk/tools.ts";
 import { reply, scripted } from "../../kit/anthropic/fakes.ts";
 import { runAgent } from "../../kit/anthropic/loop.ts";
-import { createShell, ShellError } from "./shell.ts";
+import { createShell, ShellError } from "../../kit/shell.ts";
 
 const desk = createDesk();
 

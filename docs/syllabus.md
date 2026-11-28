@@ -33,7 +33,7 @@ Thread 4 comes partly from a talk by an engineer at Cursor about running coding 
 | 03 | Fake model | How do you test a harness without paying for the model? | done |
 | 04 | Tool design | What should the agent be able to see and do? | done |
 | 05 | Context | What goes in the window, and what stays out? | done |
-| 06 | Control | How does the harness stay in charge? | **in progress**: `a-gates`, `b-guardrails`, `c-stale` and `d-stops` done |
+| 06 | Control | How does the harness stay in charge? | done |
 | 07 | Traces & evals | How do you know a change helped? | |
 | 08 | Providers | What changes when the model isn't Claude? | |
 | 09 | Composition | When is one agent not enough? | |
@@ -84,7 +84,7 @@ Every turn re-sends everything, so what you put in the window is the biggest lev
 - Templates start here: the tool loop is promoted (`templates/tool-loop/`), and "context-managed agent" becomes a candidate.
 - Feeds: a spygame session longer than one window, and Phase 3's per-customer knowledge.
 
-### 06 · Control
+### 06 · Control (done)
 
 The model proposes and the harness decides.
 
@@ -106,6 +106,14 @@ The model proposes and the harness decides.
 
   Measure how many actions the attacker got and how many clean tickets still succeeded. This is thread 4 under attack.
 - Template candidate: the gated agent.
+- **What it found** (the details are in `lessons/06-control/README.md`, and in the control and recovery guides):
+  - The model plans a turn, and the hooks judge a call. A denied refund didn't stop the email written beside it. `afterDeny: skip` did.
+  - One soft rule held on a short task, and so did three. Only a before-hook makes a rule impossible to break.
+  - A stale sentence changed what the agent told the user, not what it did. A rule beat it, silently.
+  - A fresh restart after a crash re-sent every email. A tool that refuses duplicates re-sent none with no record at all, and so did replay from the trace and a journal. The guarantee lives in the effect, and the record makes recovery cheap.
+  - For bash, sandbox it and read the diff. A gate on the command string blocked only reads.
+  - The prototype found two of production's three rules. Prose and gates from one list worked best.
+- Feeds: Phase 3's gated, customer-facing task agents, and the spygame's sandboxed verification agent.
 
 ### 07 · Traces & evals
 
@@ -169,7 +177,7 @@ Whole harness shapes to fork, each with its tradeoffs written down (`templates/C
 | Tool loop | **promoted** in 05: `templates/tool-loop/` |
 | Resumable environment agent | built once (01-resume). Its second build is the spygame player. |
 | Context-managed agent | built once (05d). Its second build is the spygame player's long sessions. |
-| Gated agent | 06: the gated loop (`lessons/06-control/gated.ts`) is its first build, still growing |
+| Gated agent | built once, across 06 (`lessons/06-control/`: the gated loop, plus `f`'s production setting). Its second build is Phase 3's task agents. |
 | Orchestrator | 09 |
 
 ## Phase 2: spygame player

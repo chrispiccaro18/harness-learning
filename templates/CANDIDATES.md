@@ -147,8 +147,12 @@ where it left off.
     before a write, `done` after) plus effects keyed by call ID. `recover()`
     (`lessons/06-control/journal.ts`) continues a crashed run from its trace
     and journal. In 15 of 15 runs it sent nothing twice and missed nobody.
-    A fresh restart duplicated every email it had already sent. It's built
-    once so far, and graduates with the spygame player.
+    A fresh restart duplicated every email it had already sent. The safety
+    of the in-doubt call came from the key, not the journal (a test with
+    keys off sends it twice), and a tool that refuses duplicates by intent
+    did as well with no record (10 of 10). So the template should key
+    effects by intent too, and use the journal to continue cheaply. It's
+    built once so far, and graduates with the spygame player.
   - Resuming after an `end_turn` that didn't succeed needs a new user
     message. (06d's `restart` does this: a system note when the transcript
     ends on a user turn, a user message when it ends on the assistant's
@@ -184,9 +188,20 @@ These need lessons that haven't happened yet.
     after a denied one may depend on it. In 06a, 4 of 15 runs emailed a
     customer that a denied refund had gone out. With `skip`, none did, at no
     extra cost.
+  - **Rules as one list, from 06f:** each rule carries its prose (for the
+    system prompt) and its gate, with a test that keeps the two in step. Prose
+    plus gates did best: no rule broken, no gate fired, and the work got done.
+    Gates alone also broke no rule, but the agent collided with them and left
+    part of the task undone.
+  - **Shells, from 06e:** give `bash` a sandbox instead of a gate on its
+    strings, and grade from the sandbox's diff.
   - **Tradeoffs to write up:** where a rule lives (prompt, `before`, `after`,
     `check`: 06b), parallel calls vs. one per turn, and a gate that throws
     (it currently ends the run instead of denying).
+  - **Built once, across lesson 06.** `f`'s production setting is the whole
+    shape. The second build is Phase 3's task agents. Promote it then, in
+    the template structure the tool loop uses: a type-only core, a provider
+    adapter, and examples in their own folder.
 - **Orchestrator + workers (lesson 09).** The Phase 3 shape. Many agent runs
   share one environment session (the customer), and it involves choosing a
   model for each worker and handling the handoff between them.

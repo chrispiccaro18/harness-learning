@@ -74,7 +74,7 @@ The one-line version. The full plan, with what each lesson covers and feeds into
 - [x] **03 Fake model**: scripted and replayed models, so you can test harness logic for free
 - [x] **04 Tool design**: schemas, errors the model can recover from, one `bash` tool vs. many narrow ones, shaping results
 - [x] **05 Context**: a glossary, prompt caching, structured outputs, compaction, memory files, message threads. The tool-loop template is promoted.
-- [ ] **06 Control**: approval gates, hooks, budgets, interrupts, untrusted input
+- [ ] **06 Control**: approval gates, hooks, soft vs. hard guardrails, stale context, budgets, interrupts and crash recovery, a real bash in a sandbox, prototype vs. production, untrusted input
 - [ ] **07 Traces & evals**: how you know a change actually helped
 - [ ] **08 Providers**: swapping Claude for a local model (Ollama) behind the same `Model` seam
 - [ ] **09 Composition**: subagents and orchestration

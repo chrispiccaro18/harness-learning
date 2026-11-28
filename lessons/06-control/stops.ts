@@ -18,7 +18,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { client } from "../../kit/anthropic/client.ts";
 import type { Model } from "../../kit/anthropic/fakes.ts";
 import type { Execute } from "../../kit/anthropic/loop.ts";
-import { type Office, officeExecute, WRITES } from "./actions.ts";
+import { type Office, type OfficeOptions, officeExecute, WRITES } from "./actions.ts";
 import { type After, allow, type Before } from "./gated.ts";
 import { readJournal, recover, type Settled } from "./journal.ts";
 
@@ -106,17 +106,17 @@ const RESUMED =
  */
 export async function restart(
   resume: Exclude<Resume, "none">,
-  ctx: { office: Office; task: string; trace: string; journalFile: string; before?: Before; after?: After },
+  ctx: { office: Office; task: string; trace: string; journalFile: string; before?: Before; after?: After; options?: OfficeOptions },
 ): Promise<Restart> {
   switch (resume) {
     case "fresh":
-      return { prompt: ctx.task, execute: officeExecute(ctx.office) };
+      return { prompt: ctx.task, execute: officeExecute(ctx.office, ctx.options) };
     case "visible":
-      return { prompt: ctx.task, execute: officeExecute(ctx.office, { history: true }) };
+      return { prompt: ctx.task, execute: officeExecute(ctx.office, { ...ctx.options, history: true }) };
     case "dedupe":
-      return { prompt: ctx.task, execute: officeExecute(ctx.office, { dedupe: true }) };
+      return { prompt: ctx.task, execute: officeExecute(ctx.office, { ...ctx.options, dedupe: true }) };
     case "replay": {
-      const execute = officeExecute(ctx.office);
+      const execute = officeExecute(ctx.office, ctx.options);
       const { messages, settled } = await recover({ trace: ctx.trace, entries: readJournal(ctx.journalFile), execute, before: ctx.before, after: ctx.after });
       // A system message has to follow a user turn. If session 1 ended on its own answer, ask in the user's voice.
       const prompt: Anthropic.MessageParam =

@@ -17,7 +17,7 @@ recommendation links to the run that backs it.
 | **What it costs** | When and where should the prompt be cached, and what silently breaks it? | [caching.md](caching.md) | 05b |
 | **What it remembers** | The session outgrows the window. Keep it, compact it, clear it, or summarize it yourself? | [long-sessions.md](long-sessions.md) | 05d |
 | | What it learned on Monday should still be there on Wednesday. How does memory cross sessions? | [memory.md](memory.md) | 05e, 05f |
-| **What it's allowed to do** | Its tools change things now. Where does a rule live, what happens when the harness says no, and what does a stale sentence do? | [control.md](control.md) | 06a, 06b, 06c |
+| **What it's allowed to do** | Its tools change things now. Where does a rule live, what happens when the harness says no, and what does a stale sentence do? | [control.md](control.md) | 06a, 06b, 06c, 06e, 06f |
 | | A run with side effects stopped partway. How does the next one pick up without doing anything twice? | [recovery.md](recovery.md) | 06d |
 
 ## Quick answers
@@ -46,10 +46,11 @@ recommendation links to the run that backs it.
   hook denies a call, skip the rest of that turn's calls, and say what to do
   instead. A prompt line is the cheap way to get the behavior, and the hook
   is the guarantee. ([control](control.md))
-- **A run with effects might stop partway** → journal each effect as it
-  happens, key it by call ID, and resume by continuing the old conversation
-  rather than restarting the task. A fresh restart re-sent every email.
-  ([recovery](recovery.md))
+- **A run with effects might stop partway** → make the effect refuse a
+  duplicate (key it by intent), so any session can finish the job, even
+  without a record. Then journal each effect as it happens and resume by
+  continuing the old conversation, the cheapest path. A fresh restart with
+  neither re-sent every email. ([recovery](recovery.md))
 
 ## How to read them
 

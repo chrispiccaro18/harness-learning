@@ -16,6 +16,7 @@ kit/
   term.ts      terminal colors, and table() for aligned results
   jsonl.ts     append and read JSON Lines
   diff.ts      firstDifference: where two JSON values first differ
+  shell.ts     a fake bash over in-memory files, for the `bash` tool (lessons 04c, 06e)
   anthropic/   everything shaped by the Anthropic API, built on @anthropic-ai/sdk
     client.ts    MODEL, client, main()
     blocks.ts    printBlocks, isToolUse, describeCall, textOf

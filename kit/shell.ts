@@ -3,7 +3,8 @@
 // The model gets Anthropic's real bash tool definition, the one it was trained
 // on, but every command runs here, against a Map of files. Nothing touches your
 // disk, so there's nothing for a bad command to break. A real bash tool is the
-// same design with your whole machine as the blast radius (lesson 06).
+// same design with your whole machine as the blast radius, unless it runs in a
+// sandbox: lessons/06-control/sandbox.ts. Lessons 04c and 06e use this one.
 //
 // Like the real tool, it's a session: `cd` persists between calls until the
 // model sends `restart`. Supported: pipes (|), sequences (; && ||), quotes,
