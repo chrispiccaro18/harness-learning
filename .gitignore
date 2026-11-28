@@ -7,3 +7,6 @@ state/
 
 # Anything you never want to keep.
 scratch/
+
+# Claude Code worktrees are local checkouts, not content.
+.claude/worktrees/
