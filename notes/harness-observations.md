@@ -38,3 +38,18 @@
 4. **Small-N variance on probabilistic defenses**: Batches of `3–5` runs reveal directional costs and deterministic failures, not the difference between a `95%` and `75%` defense—critical for `06g`'s `prompt`/`judge` guards and `07`'s `pass^k` measurements.
 5. **External systems without idempotency keys (`recovery.md`)**: `06d` relies on intent keys and outbox deduping (`10/10`, `15/15`). Real external APIs (and arbitrary shell commands) often lack idempotency keys, meaning `intent` without `done` requires a real reconciliation or human-escalation path.
 6. **Unbounded state drift (`05e`, `06e`)**: The memory tool appended unrequested progress logs in `2 of 3` runs (`05e`), and real `bash` lost `cd` state across turns (`06e`). Long-running harnesses need explicit bounds or state resets in code.
+
+## 4. Comparison: `stablyai/orca` & `NVIDIA/auto-ontology`
+
+Both projects illustrate specialized harness layers tuned to a specific bottleneck rather than general-purpose solutions:
+
+- **[`stablyai/orca`](https://github.com/stablyai/orca)** (outer orchestration UI for parallel coding agents):
+  - **Bet**: Isolating parallel coding CLIs via one Git worktree per agent avoids file conflicts while keeping a human reviewer in the loop.
+  - **Gap vs. Harness Lab**: Operates above the agent loop rather than inside it (tools, context, recovery, evals). Worktree isolation protects local files, not external side effects (emails, refunds, DB writes in `06a`/`06d`), and assumes human review. Relevant to `09 · Composition` when comparing filesystem isolation against single-writer shared state.
+
+- **[`NVIDIA/auto-ontology`](https://github.com/NVIDIA/auto-ontology)** (enterprise Text-to-SQL semantic layer over `pgvector` + knowledge graph + MCP):
+  - **Bet**: Large, ambiguous schemas don't fit in a prompt glossary, so infer entity types/synonyms/definitions into a graph exposed via MCP with query provenance.
+  - **Tradeoffs predicted by `05a` & `06c`**:
+    1. *Plain-English trap (`05a`)*: Models look up unfamiliar codes (`AC-7731`), but skip lookup tools on plain-English words (*"timing out"*, *"revenue"*, *"active customer"*), unless the harness forces metric resolution.
+    2. *Stale-context risk (`06c`)*: Auto-inferred ontology entries can silently rot if they drift from live schemas without contract tests.
+  - **Takeaway**: Cached prompt glossaries + forgiving tools stay much cheaper and simpler for small/medium domains; semantic/graph lookup only earns its infrastructure cost once schema size and metric ambiguity outgrow the cached prompt.
