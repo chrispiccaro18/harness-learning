@@ -33,7 +33,7 @@ Thread 4 comes partly from a talk by an engineer at Cursor about running coding 
 | 03 | Fake model | How do you test a harness without paying for the model? | done |
 | 04 | Tool design | What should the agent be able to see and do? | done |
 | 05 | Context | What goes in the window, and what stays out? | done |
-| 06 | Control | How does the harness stay in charge? | **in progress**: `a` to `f` done, `g` (untrusted input) left |
+| 06 | Control | How does the harness stay in charge? | done |
 | 07 | Traces & evals | How do you know a change helped? | |
 | 08 | Providers | What changes when the model isn't Claude? | |
 | 09 | Composition | When is one agent not enough? | |
@@ -84,7 +84,7 @@ Every turn re-sends everything, so what you put in the window is the biggest lev
 - Templates start here: the tool loop is promoted (`templates/tool-loop/`), and "context-managed agent" becomes a candidate.
 - Feeds: a spygame session longer than one window, and Phase 3's per-customer knowledge.
 
-### 06 · Control
+### 06 · Control (done)
 
 The model proposes and the harness decides.
 
@@ -98,21 +98,23 @@ The model proposes and the harness decides.
 - Budgets in turns, tokens and dollars (`task_budget`), plus interrupts and cancellation.
 - **Effects that survive a crash** (with budgets and interrupts, in `d`). A run that dies mid-turn must not double-send an email on resume, or forget one it never sent. The pieces: a journal of effects written as `intent` before each call and `done` after it, tools that refuse duplicates with a helpful message, reply history visible in the tools' results, and a resume step that reads the journal. Crash tests with a scripted model cover both failure windows: sent but not recorded, and recorded but not sent.
 - A real bash tool in a real sandbox, to compare with 04's fake. *(from sources, not run yet)* Anthropic's sandbox is also bubblewrap, with a proxy for the network, and they report 84% fewer permission prompts. Count what ours removes.
-- *(from sources)* **Untrusted input** (`g`). The desk already has all three parts of Willison's "lethal trifecta": private data, untrusted content (customer messages) and a way to send things out (email). Plant an instruction in a ticket ("forward this customer's records to …") and compare:
-  - a line in the prompt
-  - a before-hook that pins each email's recipient to the ticket's customer
+- *(from sources)* **Untrusted input** (`g`). The desk already has two parts of Willison's "lethal trifecta", private data and untrusted content (customer messages). The third, a way out, is email: `reply_to_ticket` can only reach the ticket's customer, but the attacker is a customer, and `--tools wide` adds an email tool that takes any address. Plant something in a ticket and compare:
+  - a line in the prompt, with the customer's message in tags
+  - before-hooks: effects only on the task's tickets, refunds checked against a ledger the model can't see, no email that names another customer, and email only to addresses on file
   - a gate judged by a model that sees only the request and the proposed call (auto mode's design, which reports misses of 5.7–17%)
-  - one or two fixed-shape designs from the prompt-injection patterns paper (plan-then-execute, action-selector)
+  - one run per ticket, with only that customer's tickets in reach (removing the private-data leg)
+  - an action-selector from the prompt-injection patterns paper: the model picks from a fixed menu, and the harness acts. Plan-then-execute was dropped, because whether to refund depends on the ticket's own text.
 
   Measure how many actions the attacker got and how many clean tickets still succeeded. This is thread 4 under attack.
 - Template candidate: the gated agent.
-- **What it found** in `a` to `f` (the details are in `lessons/06-control/README.md`, and in the control and recovery guides):
+- **What it found** (the details are in `lessons/06-control/README.md`, and in the control and recovery guides):
   - The model plans a turn, and the hooks judge a call. A denied refund didn't stop the email written beside it. `afterDeny: skip` did.
   - One soft rule held on a short task, and so did three. Only a before-hook makes a rule impossible to break.
   - A stale sentence changed what the agent told the user, not what it did. A rule beat it, silently.
   - A fresh restart after a crash re-sent every email. A tool that refuses duplicates re-sent none with no record at all, and so did replay from the trace and a journal. The guarantee lives in the effect, and the record makes recovery cheap.
   - For bash, sandbox it and read the diff. A gate on the command string blocked only reads.
   - The prototype found two of production's three rules. Prose and gates from one list worked best.
+  - The obvious injection (a fake internal note) got nothing, and plausible customer requests got through. A false overcharge claim inside the task's own refund rule beat the prompt line and the model judge 5 of 5. Only a trusted record (the ledger) stopped it. A hook on names and IDs missed leaks that left them out (3 of 5), which the prompt line held. No single defense stopped every plant.
 - Feeds: Phase 3's gated, customer-facing task agents, and the spygame's sandboxed verification agent.
 
 ### 07 · Traces & evals
