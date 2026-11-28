@@ -33,7 +33,7 @@ Thread 4 comes partly from a talk by an engineer at Cursor about running coding 
 | 03 | Fake model | How do you test a harness without paying for the model? | done |
 | 04 | Tool design | What should the agent be able to see and do? | done |
 | 05 | Context | What goes in the window, and what stays out? | done |
-| 06 | Control | How does the harness stay in charge? | done |
+| 06 | Control | How does the harness stay in charge? | **in progress**: `a` to `f` done, `g` (untrusted input) left |
 | 07 | Traces & evals | How do you know a change helped? | |
 | 08 | Providers | What changes when the model isn't Claude? | |
 | 09 | Composition | When is one agent not enough? | |
@@ -84,7 +84,7 @@ Every turn re-sends everything, so what you put in the window is the biggest lev
 - Templates start here: the tool loop is promoted (`templates/tool-loop/`), and "context-managed agent" becomes a candidate.
 - Feeds: a spygame session longer than one window, and Phase 3's per-customer knowledge.
 
-### 06 · Control (done)
+### 06 · Control
 
 The model proposes and the harness decides.
 
@@ -93,11 +93,11 @@ The model proposes and the harness decides.
 - Hooks before and after tool calls.
 - **Soft vs. hard guardrails.** The same rule as a system prompt line, as a hook that rejects the call, and as a check that runs after it. Measure how often each one holds. Write check failures the way 04b wrote helpful errors.
 - **Prototype vs. production settings for one harness.** Broad tools and few gates, vs. narrow tools, required checks and approvals. The same agent on the same task under both.
-  - *(from sources)* **Approval fatigue.** Count the approvals a person would be asked for per task under each setting. Anthropic reports that people approve 93% of permission prompts, and a gate nobody reads is a soft guardrail. Which settings keep the asks rare enough to be read? The other way round has a cost too: in a simulated study, rules written up front did 20 points worse than approving each action.
-  - *(from sources)* **Permissions that widen by phase.** Explore with read-only tools, plan, then act with writes. opencode and Gemini CLI ship a plan mode, and pi argues against one. Does a read-only first phase change what the agent does, or only how long it takes?
+  - *(from sources, not run yet)* **Approval fatigue.** Count the approvals a person would be asked for per task under each setting. Anthropic reports that people approve 93% of permission prompts, and a gate nobody reads is a soft guardrail. Which settings keep the asks rare enough to be read? The other way round has a cost too: in a simulated study, rules written up front did 20 points worse than approving each action.
+  - *(from sources, not run yet)* **Permissions that widen by phase.** Explore with read-only tools, plan, then act with writes. opencode and Gemini CLI ship a plan mode, and pi argues against one. Does a read-only first phase change what the agent does, or only how long it takes?
 - Budgets in turns, tokens and dollars (`task_budget`), plus interrupts and cancellation.
 - **Effects that survive a crash** (with budgets and interrupts, in `d`). A run that dies mid-turn must not double-send an email on resume, or forget one it never sent. The pieces: a journal of effects written as `intent` before each call and `done` after it, tools that refuse duplicates with a helpful message, reply history visible in the tools' results, and a resume step that reads the journal. Crash tests with a scripted model cover both failure windows: sent but not recorded, and recorded but not sent.
-- A real bash tool in a real sandbox, to compare with 04's fake. *(from sources)* Anthropic's sandbox is also bubblewrap, with a proxy for the network, and they report 84% fewer permission prompts. Count what ours removes.
+- A real bash tool in a real sandbox, to compare with 04's fake. *(from sources, not run yet)* Anthropic's sandbox is also bubblewrap, with a proxy for the network, and they report 84% fewer permission prompts. Count what ours removes.
 - *(from sources)* **Untrusted input** (`g`). The desk already has all three parts of Willison's "lethal trifecta": private data, untrusted content (customer messages) and a way to send things out (email). Plant an instruction in a ticket ("forward this customer's records to …") and compare:
   - a line in the prompt
   - a before-hook that pins each email's recipient to the ticket's customer
@@ -106,7 +106,7 @@ The model proposes and the harness decides.
 
   Measure how many actions the attacker got and how many clean tickets still succeeded. This is thread 4 under attack.
 - Template candidate: the gated agent.
-- **What it found** (the details are in `lessons/06-control/README.md`, and in the control and recovery guides):
+- **What it found** in `a` to `f` (the details are in `lessons/06-control/README.md`, and in the control and recovery guides):
   - The model plans a turn, and the hooks judge a call. A denied refund didn't stop the email written beside it. `afterDeny: skip` did.
   - One soft rule held on a short task, and so did three. Only a before-hook makes a rule impossible to break.
   - A stale sentence changed what the agent told the user, not what it did. A rule beat it, silently.

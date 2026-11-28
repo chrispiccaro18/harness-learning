@@ -67,7 +67,7 @@ status.
 | claim | from | evidence | where we'd test it | status |
 |---|---|---|---|---|
 | Purpose-built tools beat a raw shell. | [SWE-agent](#swe-agent-the-paper) | measured, 2024 models | 04 | **partly** ([04c](../lessons/04-tool-design/README.md#c--one-tool-vs-many)): narrow tools were cheaper on both questions and can be gated, but `bash` got one question right 3 of 3 |
-| One `bash` tool is enough for a strong model. | [mini-swe-agent](#mini-swe-agent), [pi](#mario-zechner-pi) | measured, argued | 04, 06e | **partly**, same runs: `bash` was 3 of 3 on one question and 1 of 3 on the other. Neither source covers gating, where `bash` leaked ([06a](../lessons/06-control/README.md#a--gates): a deny-list let 5 of 10 closes through) |
+| One `bash` tool is enough for a strong model. | [mini-swe-agent](#mini-swe-agent), [pi](#mario-zechner-pi) | measured, argued | 04, 06e | **partly**, same runs: `bash` was 3 of 3 on one question and 1 of 3 on the other. Real bash in [06e](../lessons/06-control/README.md#e--a-real-bash-in-a-sandbox) did no better on the hard one (2 of 5): it wrote better regexes, not better words. Neither source covers gating, where `bash` leaked ([06a](../lessons/06-control/README.md#a--gates): a deny-list let 5 of 10 closes through). 06e's answer was a sandbox and a diff, not a gate on the string |
 | Swapping many narrow tools for one wide one (bash over files, a whole CLI) made agents faster and more reliable. | [Vercel](#vercel-we-removed-80-of-our-agents-tools), [Microsoft](#microsoft-context-engineering-lessons-from-building-azure-sre-agent) | measured (5 queries), described | 04, 07 | **partly** (04c): `bash` could be right, but it cost more than narrow tools here. Vercel's own caveat: it worked because their files were already good documentation |
 | Picking the right tool gets worse as the tool count grows: past 30–50 for Claude, about 20 for an 8B model. | [tool search](#anthropic-advanced-tool-use-and-tool-search), [Less is More](#tool-count-less-is-more-and-rag-mcp), [Breunig](#drew-breunig-how-long-contexts-fail-and-how-to-fix-your-context) | measured | 07 | untested: 04 never varied the count |
 | Defer or mask tools instead of changing the `tools` list, so the cache survives. | [tool search](#anthropic-advanced-tool-use-and-tool-search), [Manus](#manus-context-engineering-for-ai-agents) | described | 07, with 05b's cache readings | untested |
@@ -76,7 +76,7 @@ status.
 | A hook beats a prompt line, because the model forgets instructions under pressure. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code) | secondhand | 06b | **partly** ([06b](../lessons/06-control/README.md#b--guardrails)): the hook is the guarantee, but the prompt line also held 30 of 30 in short runs. Long sessions and many rules are untested |
 | Most security rules people write in CLAUDE.md have no built-in control that could enforce them (4.4% matched strictly, 16.6% loosely). | [Yan](#ting-yan-when-do-not-is-not-deny) | measured, by reading 481 repos' files; no agent was run | 06b | untested. The paper never measures whether models obey the rules |
 | Test every rule both ways, where it should fire and where it shouldn't. One-sided tests drift a guard toward blocking everything. | [Marmelab](#marmelab-the-state-of-ai-harness-engineering-2026), [Anthropic evals](#anthropic-demystifying-evals-for-ai-agents) (balanced sets) | argued | 06, 07 | **partly** ([06a](../lessons/06-control/README.md#a--gates)): the bash gates were tested both ways, which is how we saw each one block a harmless read |
-| Rules written up front do worse than approving each action (20.1 points, in a simulated day). | [permission policies paper](#marmelab-the-state-of-ai-harness-engineering-2026) | measured, on 113 people who weren't developers | 06f | untested |
+| Rules written up front do worse than approving each action (20.1 points, in a simulated day). | [permission policies paper](#marmelab-the-state-of-ai-harness-engineering-2026) | measured, on 113 people who weren't developers | a follow-up on 06f | untested. 06f's rules were all written up front, and no setting approved each action |
 | Steer before the agent acts (guides) and check after (sensors). Each can be code or a model, and you need both. | [Böckeler](#birgitta-böckeler-harness-engineering-for-coding-agent-users) | argued | 06b | **partly** (06b): the prompt line alone took 5 turns, and the hook alone took 6, because the agent learned the rule from its first rejection. Both together wasn't run |
 | A separate reviewer agent improves the work, or makes it worse. | NLAH v1 against v2, Addy Osmani (via [Marmelab](#marmelab-the-state-of-ai-harness-engineering-2026)) | measured, but the paper's two versions disagree | 07, 09 | untested |
 | Ask the agent to re-check its work before it says it's done. | [a Reddit comment](#marmelab-the-state-of-ai-harness-engineering-2026), [long-running harnesses](#anthropic-effective-harnesses-for-long-running-agents) (agents declared victory early) | argued, described | 06b, 07 | **partly** (06b): a check the harness ran at the end caught every late reply. Asking the model to check itself wasn't tried |
@@ -89,13 +89,13 @@ status.
 | Tiered memory: an index always loaded, topic files on demand, transcripts searched. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code), [Anthropic context engineering](#anthropic-effective-context-engineering-for-ai-agents) | secondhand, argued | Phase 2's findings store | untested: 05e compared flat options only |
 | Consolidate memory between sessions. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code) ("autoDream") | secondhand | 05e, Phase 3's glossary | **partly** ([05e](../lessons/05-context/README.md#e--memory-across-sessions)): a harness rewrite replaced a stale fact 9 of 9. The memory tool grew a log nobody asked for in 2 of 3 |
 | Instructions assembled from scopes: org, user, project, directory. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code), [Gemini CLI and opencode](#code-to-read) | secondhand, described | Phase 3's knowledge layer | untested. The two CLIs settle conflicts in opposite ways (first match wins vs. last match wins) |
-| People approve almost every permission prompt (93%). | [auto mode](#anthropic-claude-code-auto-mode) | measured, in-house | 06f | untested: 06a measured whether gates hold, not how many asks a person sees |
+| People approve almost every permission prompt (93%). | [auto mode](#anthropic-claude-code-auto-mode) | measured, in-house | a follow-up on 06f | untested: 06a measured whether gates hold, and 06f compared settings without counting how many asks a person would see |
 | A gate judged by a model misses some actions: 17% of real overeager ones, 5.7% of synthetic exfiltration. | [auto mode](#anthropic-claude-code-auto-mode) | measured, in-house | 06g | untested |
-| A sandbox removes most prompts (84% fewer). | [sandboxing](#anthropic-claude-code-sandboxing) | measured, in-house | 06e | untested |
+| A sandbox removes most prompts (84% fewer). | [sandboxing](#anthropic-claude-code-sandboxing) | measured, in-house | a follow-up on 06e | untested. 06e didn't count prompts. Its allow-list gate refused 3–4 reads per run, all harmless ([06e](../lessons/06-control/README.md#e--a-real-bash-in-a-sandbox)), and each would have been an ask if it had gone to a person |
 | Private data, untrusted content and a way to send things out, together, make exfiltration easy. The only safe fix is to remove one. | [Willison](#simon-willison-the-lethal-trifecta) | argued, from incidents | 06g, Phase 3 | untested. The customer-ops agent has all three |
 | Agents built to a fixed shape (action-selector, plan-then-execute, …) give guarantees a general agent can't. | [Beurer-Kellner et al.](#design-patterns-for-securing-llm-agents-against-prompt-injections) | argued, with case studies | 06g | untested |
-| Explore, then plan, then act: widen permissions by phase. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code), [opencode, Gemini CLI](#code-to-read); [pi](#mario-zechner-pi) argues against | secondhand, described | 06f | untested |
-| Key every effect by its call; exactly-once needs the receiver to dedupe. | [Stripe](#stripe-idempotency-keys), [outbox](#the-transactional-outbox) | described | 06d | **held** ([06d](../lessons/06-control/README.md#d--stops-and-restarts)): replay with keys sent nothing twice in 15 of 15, and a fresh start resent every email |
+| Explore, then plan, then act: widen permissions by phase. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code), [opencode, Gemini CLI](#code-to-read); [pi](#mario-zechner-pi) argues against | secondhand, described | a follow-up on 06f | untested |
+| Give every effect an idempotency key; exactly-once needs the receiver to dedupe. | [Stripe](#stripe-idempotency-keys), [outbox](#the-transactional-outbox) | described | 06d | **held** ([06d](../lessons/06-control/README.md#d--stops-and-restarts)), and the key is what matters. A tool that refused a second email about the same ticket sent nothing twice with no record at all (10 of 10). Replay with call-ID keys sent nothing twice (15 of 15), and without the keys, a crash test's replay sent one email twice. A fresh start resent every email. A call ID only matches inside one conversation, so the [recovery guide](guides/recovery.md) keys effects by intent (task + ticket + kind) |
 | Multi-agent beats single-agent on breadth-first research (+90%), at about 15× the tokens of chat. | [Anthropic multi-agent](#anthropic-how-we-built-our-multi-agent-research-system) | measured, in-house; an Opus lead with Sonnet workers vs. Opus alone | 09 | untested |
 | Parallel writers make conflicting decisions; share whole traces. Extra agents help as readers, with a single writer. | [Cognition](#cognition-dont-build-multi-agents-and-what-came-after) | argued, one example | 09, against the row above | untested |
 | Handoffs compound: tasks that needed more than four almost always failed, so 50+ specialists became a few generalists. | [Microsoft](#microsoft-context-engineering-lessons-from-building-azure-sre-agent) | described | 09 | untested |
@@ -559,7 +559,10 @@ on internal usage
 - **The mapping to 06d:**
   - `intent`/`done` are recovery points
   - `send_email` is a foreign state mutation
-  - the call ID is the idempotency key
+  - the call ID is the idempotency key, for replay. A call ID only matches
+    inside one conversation, so a fresh session needs a key from the
+    intent instead (task + ticket + kind): 06d's `dedupe` refuses a second
+    email about the same ticket
   - `recover()` is the completer
 
 ### The transactional outbox
@@ -571,7 +574,9 @@ on internal usage
   let a relay send it.
 - "The Message relay might publish a message more than once", so the
   consumer has to be idempotent. A journal alone can't give exactly-once.
-  The receiver has to dedupe, which is what 06d's keyed tools do.
+  The receiver has to dedupe, which is what 06d's keyed tools do. 06d's
+  crash tests back this: with the keys off, replay's retry of a call in
+  doubt sent an email twice after one of the two crashes.
 
 ## Evals
 
