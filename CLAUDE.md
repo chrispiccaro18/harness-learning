@@ -49,9 +49,12 @@ See the table in README.md. The rules that matter when you change things:
 - `docs/sources.md` holds outside ideas as claims to test: who claims it,
   what kind of evidence they have, and what our runs found. When a lesson's
   question comes from a source, cite the source in the lesson README and add
-  or update its entry. When a run tests a claim, record the result and link
-  the run. A source's claim isn't a finding until a run here backs it, and
-  guides cite our runs, not the source.
+  or update its entry. When a run tests a claim, record the result, link
+  the run, and end the status with *revisit when*: the change that would
+  stop the run from answering the claim (another model, a longer session,
+  data that changes). If a later run reopens a status, keep the old result
+  beside the new one. A source's claim isn't a finding until a run here
+  backs it, and guides cite our runs, not the source.
 
 ## Code conventions
 

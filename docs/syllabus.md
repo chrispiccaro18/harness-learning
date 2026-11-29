@@ -200,7 +200,7 @@ The player is a **verification agent**: it runs the game itself, so neither you 
 
 A toy version of the multi-layer harness from the interview sketch.
 
-1. **Knowledge layer.** Per-customer files, plus a shared glossary that customers, agents and staff all use. *(from sources)* These are scopes, like Claude Code's org, user and directory instruction files. Decide what happens when two scopes disagree: Gemini CLI lets the first matching rule win and opencode the last.
+1. **Knowledge layer.** Per-customer files, plus a shared glossary that customers, agents and staff all use. *(from sources)* These are scopes, like Claude Code's org, user and directory instruction files. Decide what happens when two scopes disagree. For permission rules, Gemini CLI lets the first match win and opencode the last. For instruction files, opencode has no rule at all: it joins every AGENTS.md up the tree and leaves the conflict to the model. So decide, for each scope, whether it's a rule the harness settles or text the model reads.
 2. **Task agents.** Sales handoff, bug and friction reports, workflow suggestions from usage. Each one is a small 04-style tool surface onto the knowledge layer. They're production-side agents: customer-facing, gated (06), and judged by checks. Every one of them reads untrusted customer text, so 06g's findings apply.
 3. **Orchestrator.** Assigns work, monitors results, and records what worked (09).
 4. **Self-improvement.** Every correction a human makes to an agent's output is logged. The reviewer looks for corrections that repeat and proposes a rule for each: a check, a tool, or a prompt change, in that order of preference (thread 4). It scores each proposal with 07's evals, and a human approves it (06).

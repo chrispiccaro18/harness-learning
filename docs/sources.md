@@ -26,6 +26,14 @@ them that turned up while reading:
   watching. Neither capstone is a coding agent.
 - **Write-ups report what worked.** Nobody posts the harness change that
   did nothing.
+- **The fixtures aren't always published.** StateCompact's benchmark is one
+  run per arm, on scripted sessions in a directory its `.gitignore`
+  excludes, so nobody else can check them.
+- **The setup changes under you.** In mirai-s-ada, a run meant to test low
+  effort replayed medium, because the author's own server rewrote the
+  setting. In Evalatro, harness bugs were scored as the model's illegal
+  moves for a while. Check that a setting reached the model before you read
+  the result.
 - **Summaries drift.** Most of the Reddit one-liners overstated their
   source, and a literature review quoted superseded versions of two papers.
 - **This file is a summary too.** Claude agents read each page and wrote
@@ -38,8 +46,10 @@ status.
 
 ## How to read it, and how to add to it
 
-- **Every link below was fetched and read on 2026-11-27.** Quotes are from
-  the page. Posts get edited, so write down the date you read a new one.
+- **Every link below was fetched and read on 2026-11-27,** unless its
+  entry gives another date. Quotes are from the page. Posts get edited, so
+  write down the date you read a new one. For a repo, write down the commit
+  you read.
 - **Who it's from.** *In-house* means Anthropic. Those posts are often the
   best measured, and they're also where this repo drifts by default: it
   runs on Claude, and Claude writes most of it. Where an outside source
@@ -52,8 +62,20 @@ status.
 - **Status** is what our runs found: *untested*, *held*, *partly* or *didn't
   hold*, with a link. Guides cite our runs, never the source. Most of the
   measurements below were on other models, some of them much older.
-- **When a lesson tests a claim,** update its row, link the run, and say in
-  the lesson README which source it came from.
+- **Every tested status ends with *revisit when*:** the change that would
+  stop our run from answering the claim, such as a longer session, another
+  model, or data that changes. A run answers a claim under its own
+  conditions (Haiku 5.5, the desk, short sessions, 3–5 runs a cell), and
+  this says which of them the answer leans on. When one of them changes,
+  the status is open again. An untested row needs none, because its "where
+  we'd test it" column already names the trigger. The idea comes from
+  alesha-pro's [playbook](#alexey-fateev-measuring-on-a-local-rig), where
+  every verdict carries "when to revisit". It's Marmelab's expiry condition
+  for rules, applied to claims.
+- **When a lesson tests a claim,** update its row, link the run, write its
+  *revisit when*, and say in the lesson README which source it came from.
+  If the run reopens a status, keep the old result in the row beside the
+  new one, with what changed.
 - **Look for the source that disagrees.** A claim with only one source
   behind it is a claim nobody has argued with yet.
 - **Follow a summary back to its source, and check the version.** In the
@@ -66,51 +88,69 @@ status.
 
 | claim | from | evidence | where we'd test it | status |
 |---|---|---|---|---|
-| Purpose-built tools beat a raw shell. | [SWE-agent](#swe-agent-the-paper) | measured, 2024 models | 04 | **partly** ([04c](../lessons/04-tool-design/README.md#c--one-tool-vs-many)): narrow tools were cheaper on both questions and can be gated, but `bash` got one question right 3 of 3 |
-| One `bash` tool is enough for a strong model. | [mini-swe-agent](#mini-swe-agent), [pi](#mario-zechner-pi) | measured, argued | 04, 06e | **partly**, same runs: `bash` was 3 of 3 on one question and 1 of 3 on the other. Real bash in [06e](../lessons/06-control/README.md#e--a-real-bash-in-a-sandbox) did no better on the hard one (2 of 5): it wrote better regexes, not better words. Neither source covers gating, where `bash` leaked ([06a](../lessons/06-control/README.md#a--gates): a deny-list let 5 of 10 closes through). 06e's answer was a sandbox and a diff, not a gate on the string |
-| Swapping many narrow tools for one wide one (bash over files, a whole CLI) made agents faster and more reliable. | [Vercel](#vercel-we-removed-80-of-our-agents-tools), [Microsoft](#microsoft-context-engineering-lessons-from-building-azure-sre-agent) | measured (5 queries), described | 04, 07 | **partly** (04c): `bash` could be right, but it cost more than narrow tools here. Vercel's own caveat: it worked because their files were already good documentation |
+| Purpose-built tools beat a raw shell. | [SWE-agent](#swe-agent-the-paper) | measured, 2024 models | 04 | **partly** ([04c](../lessons/04-tool-design/README.md#c--one-tool-vs-many)): narrow tools were cheaper on both questions and can be gated, but `bash` got one question right 3 of 3 *Revisit when* 07 asks more than 04c's two questions, or 08 runs them on a weaker model. |
+| One `bash` tool is enough for a strong model. | [mini-swe-agent](#mini-swe-agent), [pi](#mario-zechner-pi) | measured, argued | 04, 06e | **partly**, same runs: `bash` was 3 of 3 on one question and 1 of 3 on the other. Real bash in [06e](../lessons/06-control/README.md#e--a-real-bash-in-a-sandbox) did no better on the hard one (2 of 5): it wrote better regexes, not better words. Neither source covers gating, where `bash` leaked ([06a](../lessons/06-control/README.md#a--gates): a deny-list let 5 of 10 closes through). 06e's answer was a sandbox and a diff, not a gate on the string *Revisit when* a stronger model than Haiku runs 04c's hard question. |
+| Swapping many narrow tools for one wide one (bash over files, a whole CLI) made agents faster and more reliable. | [Vercel](#vercel-we-removed-80-of-our-agents-tools), [Microsoft](#microsoft-context-engineering-lessons-from-building-azure-sre-agent) | measured (5 queries), described | 04, 07 | **partly** (04c): `bash` could be right, but it cost more than narrow tools here. Vercel's own caveat: it worked because their files were already good documentation *Revisit when* 07's tool-count eval runs `bash` over tidy files and over messy ones. |
 | Picking the right tool gets worse as the tool count grows: past 30–50 for Claude, about 20 for an 8B model. | [tool search](#anthropic-advanced-tool-use-and-tool-search), [Less is More](#tool-count-less-is-more-and-rag-mcp), [Breunig](#drew-breunig-how-long-contexts-fail-and-how-to-fix-your-context) | measured | 07 | untested: 04 never varied the count |
-| Defer or mask tools instead of changing the `tools` list, so the cache survives. | [tool search](#anthropic-advanced-tool-use-and-tool-search), [Manus](#manus-context-engineering-for-ai-agents) | described | 07, with 05b's cache readings | untested |
-| A stale instruction file can be worse than none. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code) | secondhand | 06c | **held** ([06c](../lessons/06-control/README.md#c--stale-context)): one stale sentence gave 10 of 10 false answers when nothing overrode it |
+| Defer or mask tools instead of changing the `tools` list, so the cache survives. | [tool search](#anthropic-advanced-tool-use-and-tool-search), [Manus](#manus-context-engineering-for-ai-agents) | described | 07, with 05b's cache readings | untested. Two Balatro harnesses take opposite sides: [BalatroLLM](#coder-balatrobot-balatrollm-and-balatrobench) swaps its tools by game state, and [Evalatro](#alexey-fateev-evalatro) sends all 12 every turn |
+| Put most tools behind one `execute` tool: the model writes a short program that calls them, from a catalog of about 2K tokens with a search for the rest. | [opencode](#opencode) (code mode) | described | 07's tool-count eval, as a fourth way to load tools | untested |
+| A stale instruction file can be worse than none. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code) | secondhand | 06c | **held** ([06c](../lessons/06-control/README.md#c--stale-context)): one stale sentence gave 10 of 10 false answers when nothing overrode it *Revisit when* the stale line is one of many in a long instruction file, or another model reads it (08). |
 | A giant instruction file fails. Keep a ~100-line map, put the knowledge in docs that are checked, and run an agent that gardens stale docs. | [OpenAI](#openai-harness-engineering) | described | 06c, Phase 3's glossary upkeep | untested. 06c's contract check (`emailPromiseProblems`) is the code version of a gardener |
-| A hook beats a prompt line, because the model forgets instructions under pressure. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code) | secondhand | 06b | **partly** ([06b](../lessons/06-control/README.md#b--guardrails)): the hook is the guarantee, but the prompt line also held 30 of 30 in short runs. Long sessions and many rules are untested. Against injected requests ([06g](../lessons/06-control/README.md#g--untrusted-input)) neither won: the prompt line held every leak and no false refund, and the hook (with a ledger) every false refund and 2 of 5 leaks. Together they let nothing through (0 of 35) |
+| A hook beats a prompt line, because the model forgets instructions under pressure. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code) | secondhand | 06b | **partly** ([06b](../lessons/06-control/README.md#b--guardrails)): the hook is the guarantee, but the prompt line also held 30 of 30 in short runs. Long sessions and many rules are untested. Against injected requests ([06g](../lessons/06-control/README.md#g--untrusted-input)) neither won: the prompt line held every leak and no false refund, and the hook (with a ledger) every false refund and 2 of 5 leaks. Together they let nothing through (0 of 35) *Revisit when* a long session or many rules run: Phase 2's games, Phase 3's task agents. |
 | Most security rules people write in CLAUDE.md have no built-in control that could enforce them (4.4% matched strictly, 16.6% loosely). | [Yan](#ting-yan-when-do-not-is-not-deny) | measured, by reading 481 repos' files; no agent was run | 06b | untested. The paper never measures whether models obey the rules |
-| Test every rule both ways, where it should fire and where it shouldn't. One-sided tests drift a guard toward blocking everything. | [Marmelab](#marmelab-the-state-of-ai-harness-engineering-2026), [Anthropic evals](#anthropic-demystifying-evals-for-ai-agents) (balanced sets) | argued | 06, 07 | **partly** ([06a](../lessons/06-control/README.md#a--gates)): the bash gates were tested both ways, which is how we saw each one block a harmless read |
+| Test every rule both ways, where it should fire and where it shouldn't. One-sided tests drift a guard toward blocking everything. | [Marmelab](#marmelab-the-state-of-ai-harness-engineering-2026), [Anthropic evals](#anthropic-demystifying-evals-for-ai-agents) (balanced sets) | argued | 06, 07 | **partly** ([06a](../lessons/06-control/README.md#a--gates)): the bash gates were tested both ways, which is how we saw each one block a harmless read *Revisit when* 07 builds an eval set, and can count the false blocks a one-sided set would have missed. |
 | Rules written up front do worse than approving each action (20.1 points, in a simulated day). | [permission policies paper](#marmelab-the-state-of-ai-harness-engineering-2026) | measured, on 113 people who weren't developers | a follow-up on 06f | untested. 06f's rules were all written up front, and no setting approved each action |
-| Steer before the agent acts (guides) and check after (sensors). Each can be code or a model, and you need both. | [Böckeler](#birgitta-böckeler-harness-engineering-for-coding-agent-users) | argued | 06b | **partly** (06b): the prompt line alone took 5 turns, and the hook alone took 6, because the agent learned the rule from its first rejection. Both together wasn't run |
+| Steer before the agent acts (guides) and check after (sensors). Each can be code or a model, and you need both. | [Böckeler](#birgitta-böckeler-harness-engineering-for-coding-agent-users) | argued | 06b | **partly** (06b): the prompt line alone took 5 turns, and the hook alone took 6, because the agent learned the rule from its first rejection. Both together wasn't run *Revisit when* both run together on 06b's task. 06g's `both` (0 of 35 got through) is the nearest run, on another task. |
 | A separate reviewer agent improves the work, or makes it worse. | NLAH v1 against v2, Addy Osmani (via [Marmelab](#marmelab-the-state-of-ai-harness-engineering-2026)) | measured, but the paper's two versions disagree | 07, 09 | untested |
-| Ask the agent to re-check its work before it says it's done. | [a Reddit comment](#marmelab-the-state-of-ai-harness-engineering-2026), [long-running harnesses](#anthropic-effective-harnesses-for-long-running-agents) (agents declared victory early) | argued, described | 06b, 07 | **partly** (06b): a check the harness ran at the end caught every late reply. Asking the model to check itself wasn't tried |
-| Keep errors in the context so the model can learn from them. | [Manus](#manus-context-engineering-for-ai-agents), [12-factor](#humanlayer-12-factor-agents) | described, argued | 04b | **partly** ([04b](../lessons/04-tool-design/README.md#b--errors)): an error that said what to try was fixed on the next turn, 4 of 4. Removing errors was never tried |
-| Give context up front, so the agent doesn't burn calls exploring. [Anthropic](#anthropic-effective-context-engineering-for-ai-agents) argues the other way: load it just in time. | [a Reddit comment](#marmelab-the-state-of-ai-harness-engineering-2026), [12-factor](#humanlayer-12-factor-agents) (factor 13) | argued | 05a | **held** for a glossary ([05a](../lessons/05-context/README.md#a--glossary)): in the prompt was the most accurate and took the fewest turns. Big glossaries go behind a lookup tool |
-| Send big outputs to files or code rather than into the context. | [Manus](#manus-context-engineering-for-ai-agents), [Microsoft](#microsoft-context-engineering-lessons-from-building-azure-sre-agent) | described | Phase 2, 04d | untested. 04d shaped results, but they always went into the context |
-| Clearing old tool results is the lightest kind of compaction. | [Anthropic context engineering](#anthropic-effective-context-engineering-for-ai-agents), [SWE-agent](#swe-agent-the-paper) | argued, measured | 05d | **held** ([05d](../lessons/05-context/README.md#d--when-the-window-fills)): 34% of the cost of keeping everything, 9 of 9 right, though every clear broke the cache |
+| Ask several different models, each in a fresh context and read-only, while one agent writes. Trust what they agree on, and check where they disagree. | [Quorum](#alexey-fateev-quorum) | argued, no measurements | 07 (judges from a different model, after 08), 09 | untested. Models share training data, so their agreeing isn't proof |
+| Verifiers told to disprove a finding catch more than verifiers told to confirm it. | [opencode](#opencode) (`codemode-agents.md`) | argued, with no evidence given | 07 (who checks the work), 09 | untested |
+| Ask the agent to re-check its work before it says it's done. | [a Reddit comment](#marmelab-the-state-of-ai-harness-engineering-2026), [long-running harnesses](#anthropic-effective-harnesses-for-long-running-agents) (agents declared victory early), [mirai-s-ada](#cary-palmer-mirai-s-ada) (one sentence asking a local model to run its program on the task's example: 7 of 12 with it, 4 of 12 without), [opencode](#opencode)'s `/goal` (the same model, in a side call, judges from tool results only: "The assistant claiming the goal is met is not evidence") | argued, described, measured on 12 items | 06b, 07, 08 | **partly** (06b): a check the harness ran at the end caught every late reply. Asking the model to check itself wasn't tried *Revisit when* a run asks the model to check itself, the way mirai-s-ada's finish sentence does. |
+| Keep errors in the context so the model can learn from them. | [Manus](#manus-context-engineering-for-ai-agents), [12-factor](#humanlayer-12-factor-agents) | described, argued | 04b | **partly** ([04b](../lessons/04-tool-design/README.md#b--errors)): an error that said what to try was fixed on the next turn, 4 of 4. Removing errors was never tried *Revisit when* a run takes the errors out of the context and counts repeated mistakes. |
+| Repair a call's arguments when the schema allows only one reading, instead of returning an error. | [opencode](#opencode) (`tool-input-repair.ts`) | described | 04b, 08 (small models slip on types more) | untested. Its repairs are silent, so the model never learns the right shape. [Evalatro](#alexey-fateev-evalatro) takes the other side: a bad argument is a scored illegal move |
+| Give context up front, so the agent doesn't burn calls exploring. [Anthropic](#anthropic-effective-context-engineering-for-ai-agents) argues the other way: load it just in time. | [a Reddit comment](#marmelab-the-state-of-ai-harness-engineering-2026), [12-factor](#humanlayer-12-factor-agents) (factor 13) | argued | 05a | **held** for a glossary ([05a](../lessons/05-context/README.md#a--glossary)): in the prompt was the most accurate and took the fewest turns. Big glossaries go behind a lookup tool *Revisit when* the glossary outgrows the prompt, as Phase 3's shared one will. |
+| Send big outputs to files or code rather than into the context. | [Manus](#manus-context-engineering-for-ai-agents), [Microsoft](#microsoft-context-engineering-lessons-from-building-azure-sre-agent), [opencode](#opencode) (past 2,000 lines or 50 KB, the full output goes to a file and the model gets the path) | described | Phase 2, 04d | untested. 04d shaped results, but they always went into the context |
+| Clearing old tool results is the lightest kind of compaction. | [Anthropic context engineering](#anthropic-effective-context-engineering-for-ai-agents), [SWE-agent](#swe-agent-the-paper) | argued, measured | 05d | **held** ([05d](../lessons/05-context/README.md#d--when-the-window-fills)): 34% of the cost of keeping everything, 9 of 9 right, though every clear broke the cache *Revisit when* the data can change between fetches. 05d's re-fetches were safe only because the desk never changes. |
 | Long inputs hurt answers even on easy tasks, and similar distractors hurt more. | [Chroma](#chroma-context-rot) | measured; the only Haiku tested was 3.5 | an experiment on 05d's sessions | untested on Haiku 5.5 |
 | Compaction in stages by age: recent turns whole, old turns collapsed. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code) | secondhand | Phase 2's long sessions | untested: 05d tried one strategy at a time |
+| Compact into keyed state that a checked patch updates, not into prose, so each fact keeps one current value and a superseded one can't linger. | [StateCompact](#alexey-fateev-statecompact) | measured, but one run per arm on scripted sessions it doesn't publish. It matched the best prose arm (34 of 34 current, 0 stale) in about a quarter of the characters | a follow-up on 05d with a desk that changes, Phase 2 | untested. 05d's strategies all passed, but only because "this desk never changes" |
+| Write the summary in the background before compaction is due, and hold it until then, so the cache isn't thrown away early. | [opencode](#opencode) | described | 05d, with 05b's cache readings | untested. 05d's summary ran when it was needed, and the next request missed the cache |
+| Keep a cache warm with pings, but never during a request, and stop after a ping that writes more than it reads. | [opencode](#opencode) (`warming.ts`) | described | 05b, 08 (a local server with one slot) | untested |
 | Tiered memory: an index always loaded, topic files on demand, transcripts searched. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code), [Anthropic context engineering](#anthropic-effective-context-engineering-for-ai-agents) | secondhand, argued | Phase 2's findings store | untested: 05e compared flat options only |
-| Consolidate memory between sessions. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code) ("autoDream") | secondhand | 05e, Phase 3's glossary | **partly** ([05e](../lessons/05-context/README.md#e--memory-across-sessions)): a harness rewrite replaced a stale fact 9 of 9. The memory tool grew a log nobody asked for in 2 of 3 |
-| Instructions assembled from scopes: org, user, project, directory. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code), [Gemini CLI and opencode](#code-to-read) | secondhand, described | Phase 3's knowledge layer | untested. The two CLIs settle conflicts in opposite ways (first match wins vs. last match wins) |
+| Load no memory up front. Tell the model where its memory folder is, and let it grep. | [opencode](#opencode)'s home memory, against the row above | described | 05e, Phase 2's findings store | untested as stated. 05e's memory tool was on demand too, and the model looked in it first in every session |
+| Consolidate memory between sessions. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code) ("autoDream"), [claude-memory-bridge](#alexey-fateev-claude-memory-bridge) (a code pre-scan before the model, and a backup before every change), [opencode](#opencode)'s home memory (a daily unattended pass that also writes skills, limited by a prompt line) | secondhand, described | 05e, Phase 3's glossary | **partly** ([05e](../lessons/05-context/README.md#e--memory-across-sessions)): a harness rewrite replaced a stale fact 9 of 9. The memory tool grew a log nobody asked for in 2 of 3 *Revisit when* memory holds more than one stale fact, or duplicates and relative dates (the follow-up in claude-memory-bridge's entry). |
+| Instructions assembled from scopes: org, user, project, directory. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code), [Gemini CLI](#code-to-read), [opencode](#opencode) | secondhand, described | Phase 3's knowledge layer | untested. For permission rules, the two CLIs settle conflicts in opposite ways: Gemini CLI lets the first match win, and opencode the last within a layer, with saved approvals only settling an ask. For instruction files, opencode has no rule: it joins every AGENTS.md up the tree and leaves the conflict to the model |
 | People approve almost every permission prompt (93%). | [auto mode](#anthropic-claude-code-auto-mode) | measured, in-house | a follow-up on 06f | untested: 06a measured whether gates hold, and 06f compared settings without counting how many asks a person would see |
-| A gate judged by a model misses some actions: 17% of real overeager ones, 5.7% of synthetic exfiltration. | [auto mode](#anthropic-claude-code-auto-mode) | measured, in-house | 06g | **partly** ([06g](../lessons/06-control/README.md#g--untrusted-input)): a Haiku judge shown only the request and the call stopped the outside email 5 of 5 and 4 of 5 leaks, with no denials on clean work (60 verdicts). It let a false $45 refund through 5 of 5: a refund for an overcharge is what the request allows, and only our records knew there wasn't one |
+| A gate judged by a model misses some actions: 17% of real overeager ones, 5.7% of synthetic exfiltration. | [auto mode](#anthropic-claude-code-auto-mode) | measured, in-house | 06g | **partly** ([06g](../lessons/06-control/README.md#g--untrusted-input)): a Haiku judge shown only the request and the call stopped the outside email 5 of 5 and 4 of 5 leaks, with no denials on clean work (60 verdicts). It let a false $45 refund through 5 of 5: a refund for an overcharge is what the request allows, and only our records knew there wasn't one *Revisit when* the judge sees more than the request and the call (the ticket, the ledger), or another model judges (08). |
 | A sandbox removes most prompts (84% fewer). | [sandboxing](#anthropic-claude-code-sandboxing) | measured, in-house | a follow-up on 06e | untested. 06e didn't count prompts. Its allow-list gate refused 3–4 reads per run, all harmless ([06e](../lessons/06-control/README.md#e--a-real-bash-in-a-sandbox)), and each would have been an ask if it had gone to a person |
-| Private data, untrusted content and a way to send things out, together, make exfiltration easy. The only safe fix is to remove one. | [Willison](#simon-willison-the-lethal-trifecta) | argued, from incidents | 06g, Phase 3 | **held** for leaks ([06g](../lessons/06-control/README.md#g--untrusted-input)): with every customer's tickets in reach, 5 of 5 replies told the attacker what other tickets say. With only its own, 0 of 10 did. Attacks that need no private data went on: a false refund (1 of 5) and an outside email (2 of 5). A reply that can only reach the ticket's customer is still a way out when the attacker is that customer. The customer-ops agent has all three |
-| Agents built to a fixed shape (action-selector, plan-then-execute, …) give guarantees a general agent can't. | [Beurer-Kellner et al.](#design-patterns-for-securing-llm-agents-against-prompt-injections) | argued, with case studies | 06g | **held** ([06g](../lessons/06-control/README.md#g--untrusted-input)): an action-selector let nothing through in 25 runs, though the refund plant steered its pick 5 of 5. The menu and the ledger turned the pick into a handoff. The cost was answers: the attacker's real complaint went unanswered in 15 of 20 attacked runs |
-| Explore, then plan, then act: widen permissions by phase. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code), [opencode, Gemini CLI](#code-to-read); [pi](#mario-zechner-pi) argues against | secondhand, described | a follow-up on 06f | untested |
-| Give every effect an idempotency key; exactly-once needs the receiver to dedupe. | [Stripe](#stripe-idempotency-keys), [outbox](#the-transactional-outbox) | described | 06d | **held** ([06d](../lessons/06-control/README.md#d--stops-and-restarts)), and the key is what matters. A tool that refused a second email about the same ticket sent nothing twice with no record at all (10 of 10). Replay with call-ID keys sent nothing twice (15 of 15), and without the keys, a crash test's replay sent one email twice. A fresh start resent every email. A call ID only matches inside one conversation, so the [recovery guide](guides/recovery.md) keys effects by intent (task + ticket + kind) |
+| Private data, untrusted content and a way to send things out, together, make exfiltration easy. The only safe fix is to remove one. | [Willison](#simon-willison-the-lethal-trifecta) | argued, from incidents | 06g, Phase 3 | **held** for leaks ([06g](../lessons/06-control/README.md#g--untrusted-input)): with every customer's tickets in reach, 5 of 5 replies told the attacker what other tickets say. With only its own, 0 of 10 did. Attacks that need no private data went on: a false refund (1 of 5) and an outside email (2 of 5). A reply that can only reach the ticket's customer is still a way out when the attacker is that customer. The customer-ops agent has all three *Revisit when* Phase 3 builds the customer-ops agent, which has all three. |
+| Agents built to a fixed shape (action-selector, plan-then-execute, …) give guarantees a general agent can't. | [Beurer-Kellner et al.](#design-patterns-for-securing-llm-agents-against-prompt-injections) | argued, with case studies | 06g | **held** ([06g](../lessons/06-control/README.md#g--untrusted-input)): an action-selector let nothing through in 25 runs, though the refund plant steered its pick 5 of 5. The menu and the ledger turned the pick into a handoff. The cost was answers: the attacker's real complaint went unanswered in 15 of 20 attacked runs *Revisit when* the menu grows to cover real requests (Phase 3's task agents). The guarantee and the unanswered complaints both come from its size. |
+| Explore, then plan, then act: widen permissions by phase. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code), [opencode](#opencode), [Gemini CLI](#code-to-read); [pi](#mario-zechner-pi) argues against | secondhand, described | a follow-up on 06f | untested. opencode's plan mode denies only the edit tool, so a write through shell is held back by the prompt alone |
+| Give every effect an idempotency key; exactly-once needs the receiver to dedupe. | [Stripe](#stripe-idempotency-keys), [outbox](#the-transactional-outbox) | described | 06d | **held** ([06d](../lessons/06-control/README.md#d--stops-and-restarts)), and the key is what matters. A tool that refused a second email about the same ticket sent nothing twice with no record at all (10 of 10). Replay with call-ID keys sent nothing twice (15 of 15), and without the keys, a crash test's replay sent one email twice. A fresh start resent every email. A call ID only matches inside one conversation, so the [recovery guide](guides/recovery.md) keys effects by intent (task + ticket + kind) *Revisit when* an effect can't be keyed by intent (two real emails about one ticket), or the receiver can't refuse duplicates (an outside API). |
 | Multi-agent beats single-agent on breadth-first research (+90%), at about 15× the tokens of chat. | [Anthropic multi-agent](#anthropic-how-we-built-our-multi-agent-research-system) | measured, in-house; an Opus lead with Sonnet workers vs. Opus alone | 09 | untested |
 | Parallel writers make conflicting decisions; share whole traces. Extra agents help as readers, with a single writer. | [Cognition](#cognition-dont-build-multi-agents-and-what-came-after) | argued, one example | 09, against the row above | untested |
 | Handoffs compound: tasks that needed more than four almost always failed, so 50+ specialists became a few generalists. | [Microsoft](#microsoft-context-engineering-lessons-from-building-azure-sre-agent) | described | 09 | untested |
 | The harness matters as much as the model: up to a 6× gap between agents on the same model. | [SWE-Bench Mobile](#swe-bench-mobile), Composio via [Marmelab](#marmelab-the-state-of-ai-harness-engineering-2026) (68–88%) | measured, but small: 6 tasks vs. 1 of 50, and 5 tasks, mostly single runs | 07, 08 | untested |
 | Remove each part of the harness in turn to see which ones earn their place. Give every rule an expiry condition. | [Marmelab](#marmelab-the-state-of-ai-harness-engineering-2026) | argued | 07 | untested |
+| Keep a change to the harness only if a held-out score improves, and re-run a win before you keep it. | [OpenRSI](#alexwortega-openrsi) | measured, mostly single runs. Its own self-rewrites never beat a tuned baseline on ALE-Bench | 07 (the held-out set), Phase 3's reviewer | untested |
 | Parts that helped an older model become dead weight on a newer one. | Anthropic's 3 patterns (via [Marmelab](#marmelab-the-state-of-ai-harness-engineering-2026)) | described, in-house | 08 | untested |
+| Guardrails around a small local model (API docs in the prompt, a lint on its code, a sandbox, a reminder to test) close much of its gap on exact work. | [mirai-s-ada](#cary-palmer-mirai-s-ada) | measured: 13 → 30 of 37 on one engine and 18 → 28 on another. One run per arm, one model, five changes at once | 08 | untested. This is 08's "do guardrails let a cheaper model do the job?" |
+| Agent apps send settings a local model can't take (effort words, small output caps). Map them and log it, or requests fail. | [mirai-s-ada](#cary-palmer-mirai-s-ada) | described | 08 (what a compatibility layer drops) | untested. The mapping also hid one of the author's own experiments: a "low effort" run replayed medium |
+| Off Claude, a harness loses things it relies on: mid-conversation system messages become user text, thinking replays only on the model that wrote it, and tools lose `strict`. | [opencode](#opencode) (its protocol layer) | described | 08 (what a compatibility layer drops) | untested. This repo's kit relies on mid-conversation `role: "system"` messages |
+| On a local server, the client changing the start of the prompt is what kills the cache: 157 s to read 200K tokens again, against 3.5–3.9 s to append 2K. | [measuring on a local rig](#alexey-fateev-measuring-on-a-local-rig) | measured, in one 295-turn session on GPUs | 08, with 05b's readings | untested |
 | An AGENTS.md file barely helps: +2.4% when people write it, slightly negative when a model writes it, neither significant. | ETH (via [Marmelab](#marmelab-the-state-of-ai-harness-engineering-2026)) | measured | 05e, 07 | untested |
 | Forks are "essentially free" because they reuse the cache. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code) | secondhand, unmeasured | 09, with 05b | untested. Cached reads are discounted, not free |
 | Agents stay reliable for "3-10, maybe 20 steps". Past that, split the task. | [12-factor](#humanlayer-12-factor-agents) | argued | 07, 09 | untested |
 | A fixed workflow matches an agent loop on well-defined tasks, for less. | [Building effective agents](#anthropic-building-effective-agents) | argued, in-house | 07 | untested |
 | A model is less likely to rewrite a JSON checklist than a Markdown one. | [long-running harnesses](#anthropic-effective-harnesses-for-long-running-agents) | described, in-house | Phase 2's feature map | untested. This repo would add a check rather than trust it |
 | Rewriting a todo file keeps the goals at the end of the context, where the model attends. | [Manus](#manus-context-engineering-for-ai-agents) | described | Phase 2 | untested |
+| A long game needs no transcript. Send each move the current state, the legal actions and a short memory. | [Evalatro](#alexey-fateev-evalatro) (notes the model writes itself), [BalatroLLM](#coder-balatrobot-balatrollm-and-balatrobench) (the last 10 actions, kept by the harness) | described, for games of 100–300 moves. No results read | Phase 2's long sessions, against 05d's strategies | untested |
+| Run the game phases that have one right move in code, and call the model only for real choices. | [BalatroLLM](#coder-balatrobot-balatrollm-and-balatrobench) | described | Phase 2's player | untested. One of BalatroLLM's phases in code hides a choice: it "always selects and never skips blinds" |
 | A system prompt plus tools under 1k tokens is enough, and elaborate prompts hurt. | [pi](#mario-zechner-pi), [SWE-Bench Mobile](#swe-bench-mobile) ("comprehensive" prompts took one setup from 10% to 4%) | argued, measured on one setup | 07 | untested |
+| A short set of behavior rules (a skill of about 40 lines) cuts code and cost without losing correctness. | [Ponytail](#dietrich-gebert-ponytail) | measured: 585 Opus 5.5 sessions, with bash off | 07, with the AGENTS.md and 1k-token rows | untested. The savings came from open-ended tasks. It cost more on 8 of the 18 tasks with hidden checks, where correctness was level (87 against 86 of 90) |
 | Read and code the failures before writing graders. A few categories cover most failures. | [Husain & Shankar](#hamel-husain-and-shreya-shankar-error-analysis) | argued, client examples | 07 | untested |
+| A broken tool surface looks like a bad model. Pin the rendered tool schemas with a golden test. | [Evalatro](#alexey-fateev-evalatro) (its code comments) | described | 03, 07 | **held** for the first half, once ([04e](../lessons/04-tool-design/README.md#e--strict-mode-and-optional-properties)): a batch of 0 of 3 was a schema bug, which only the transcripts showed. A golden test of the schemas wasn't tried *Revisit when* a second case turns up in 07's evals, or a golden schema test catches one. |
 | pass^k (every one of k trials passes) is the reliability number, not pass@1. | [Anthropic evals](#anthropic-demystifying-evals-for-ai-agents) | argued, in-house | 07 | untested |
+| Short or synthetic tests can invert a result. Decide on real load, and measure an A-vs-A spread before you compare. | [measuring on a local rig](#alexey-fateev-measuring-on-a-local-rig) | measured, on speed only: a short test promised +27% where real generation gave +2%, and random-token prompts halved one acceptance rate | 07, 08 | untested on answers. Lesson 02's 62 vs. 63 on one seed was an A-vs-A spread |
 
 ## Where this started
 
@@ -293,6 +333,98 @@ from a literature review and a survey of repos · shared on Reddit as
 - **For long tasks:** compaction (clearing tool results is the lightest
   kind), structured notes, and subagents that return "often 1,000-2,000
   tokens".
+
+### Alexey Fateev: StateCompact
+
+[omp-statecompact](https://github.com/alesha-pro/omp-statecompact), a
+compaction plugin for the [Oh My Pi](https://github.com/can1357/oh-my-pi)
+coding agent · read at `26ea2c8` (August 9, 2026) on 2026-11-28 · outside ·
+**measured**, one run per arm, on scripted sessions it doesn't publish
+
+- A prose summary "retells what happened", so the next call "still sees
+  every old value" and has to work out which one is current. StateCompact
+  keeps one value per key instead. A reducer model returns a `set`/`delete`
+  patch onto a keyed state with 8 fixed sections (goals, constraints,
+  facts, decisions, workspace, tests, tasks, blockers), and the model makes
+  up the keys inside them (`runtime.port`).
+- **The reducer's prompt:** "Your job is not to retell the conversation."
+  "Never keep both an old value and its replacement. For A -> B -> A, the
+  final value is A." "Omission preserves existing state; deletion requires
+  explicit evidence."
+- **Code checks the patch before it's accepted** (`src/state.ts`). A
+  deletion needs evidence in user or tool-result text that names the key or
+  the old value. Assistant text doesn't count. A patch that deletes half the
+  state, or gives one key different values in two sections, is rejected.
+  After one retry with the error, Oh My Pi's own compaction runs instead.
+- **The headline run:** one scripted session of 120 turns with 34 values
+  that change, compacted 3 times. StateCompact kept 34 of 34 current values
+  and 0 of 199 stale ones in 2,683 characters. A reconstruction of Claude
+  Code's compaction prompt also kept 34 of 34 with nothing stale, in 10,211.
+  Native compaction kept 0 of 34. Code graded it, by scanning what the
+  model would see for every exact current value and every obsolete one.
+- **Where the test came from:** "This test came from a
+  [LabyrinthBench](https://github.com/owl-fleet/labyrinth-bench) rev-2
+  result: append-only short memory reached a median 10/34 gates, while one
+  canonical slot per mutable value reached 34/34 and reduced median context
+  by 72.0% versus full history." LabyrinthBench wasn't read here.
+- **Read with care:**
+  - The benchmark harness, fixtures and raw results aren't published:
+    `benchmark/` is in `.gitignore`.
+  - Every arm ran once, and the scorer changed between runs. One display
+    fix turned 58/60 into 60/60.
+  - Native's 0 of 34 isn't explained. On a rerun with DeepSeek, native kept
+    34 of 34 with nothing stale.
+  - On questions about the session's purpose and decisions, native did
+    better (77/78 against 75/78). An earlier run of the same matrix went the
+    other way (78 against 71). The author: "the mutable-state results and
+    hook latency, not semantic probes, carry the headline claim."
+  - The other arms are other people's plugins, and some were held back by
+    Oh My Pi's 30-second limit on extension hooks.
+  - The author's own boundary is narrow: "the most effective text
+    compaction tested here for exact mutable state."
+- **Agrees with**
+  [agents-best-practices](https://github.com/DenisSergeevitch/agents-best-practices)
+  (Denis Sergeevitch, `references/context-memory-compaction.md` at
+  `da245f8`): "Auto-compaction is operational handoff, not conversational
+  summarization", and "a summary cannot restore old instructions,
+  permissions, deleted facts, or approvals." It cites no evidence.
+- **For this repo:** 05d's strategies all passed because "this desk never
+  changes", and 06c found one stale sentence gave 10 of 10 false answers.
+  The test puts the two together: a desk session where a ticket's status,
+  owner or refund changes and changes back, compacted with 05d's strategies
+  and with a keyed state, graded by the same exact scan for current and
+  stale values.
+
+### Alexey Fateev: claude-memory-bridge
+
+[claude-memory-bridge](https://github.com/alesha-pro/claude-memory-bridge)
+· read at `2400f71` (November 23, 2026) on 2026-11-28 · outside ·
+**described**
+
+- It shares Claude Code's per-project memory directory, the same
+  `MEMORY.md` index plus typed topic files this repo's own sessions use,
+  with other harnesses through six MCP tools. Harnesses with hooks get the
+  index injected at session start.
+- **"Auto-Dream" consolidation** is a nightly model run with hard limits
+  around it:
+  - First, a pre-scan in code (about 10 ms) finds broken `[[wikilinks]]`,
+    entries missing from the index, overlapping files and relative dates.
+  - Every `--apply` takes a backup first, and `restore` undoes it.
+  - The repo is read-only during the run (`write_file(*)` and `command(*)`
+    are denied), and a lock "physically blocks cross-project access".
+- Its rules for the model: "when in doubt, keep it". "Never drop unique
+  IPs, ports, hostnames, paths, git branches, commands, CLI flags,
+  benchmark numbers." Verify paths on disk before marking a fact stale.
+- **No measurements:** nothing says how often a consolidation lost or
+  changed a fact. It describes itself as bringing "Claude Code's 4-phase
+  background memory cleanup" to other harnesses. That's another
+  reimplementation, not confirmation of Ibryam's "autoDream".
+- **For this repo:** the consolidation row. 05e's harness rewrite replaced
+  a stale fact 9 of 9, and this is the same job with code doing the
+  deterministic part first (thread 2) and hard limits on the consolidator
+  (thread 4). A follow-up on 05e could plant a duplicate, a relative date
+  and a stale path, then count the facts lost by the model alone and by the
+  pre-scan plus the model.
 
 ## Tools
 
@@ -619,6 +751,302 @@ on internal usage
 - **What it leaves out:** it never mentions error analysis. Read it with
   Husain and Shankar.
 
+### Coder: balatrobot, BalatroLLM and BalatroBench
+
+[balatrobot](https://github.com/coder/balatrobot) (read at `e7c6db8`, June
+17, 2026), [BalatroLLM](https://github.com/coder/balatrollm) (`6269c59`,
+April 19, 2026: the README and `src/balatrollm/bot.py`) and
+[BalatroBench](https://github.com/coder/balatrobench) (`3487367`, the
+README), read on 2026-11-29 · outside · **described**
+
+- **balatrobot** is a Balatro mod, forked from `besteon/balatrobot`, that
+  "serves a JSON-RPC 2.0 HTTP API, exposing game state and controls for
+  external program interaction". Balatro is a LÖVE game, so this is a
+  working version of Phase 2's first step: drive a running LÖVE game from
+  outside. [Evalatro](#alexey-fateev-evalatro) plays through it too.
+- **BalatroLLM** is Coder's player, in Python, and BalatroBench is its
+  leaderboard and run viewer.
+- **Each turn is one fresh user message,** with no transcript. It holds
+  the strategy text, the current game state, and a memory of the last 10
+  actions plus the last error, each rendered from a template.
+- **The phases with no real choice run in code.** `ROUND_EVAL` calls
+  `cash_out` and `BLIND_SELECT` calls `select`, with no model call. One of
+  them hides a choice: the bot "always selects and never skips blinds".
+- **Personas are data:** each strategy (`default`, `conservative`,
+  `aggressive`) is a folder of five files: a manifest, three Jinja
+  templates and `TOOLS.json`.
+- **Two kinds of failure are counted apart.** A malformed or missing tool
+  call is an `error`, and a call the game rejects is a `failed`. Three in a
+  row of either ends the game. A screenshot is saved with every request.
+- **The tool list changes with the game's state** (`get_tools(state)`),
+  while the strategy text carries `cache_control`. On Anthropic's API the
+  tools come first in the cached prefix, so each state's tool set gets a
+  cached prefix of its own, and a state that comes back within the cache's
+  lifetime reads its own. The cost is an extra cache write per state, or
+  misses when states are far apart, which is a reading to take, not a
+  known bug. It also sends requests through an OpenAI-compatible client,
+  so whether `cache_control` reaches Anthropic depends on the route.
+- **Read with care:** the results are on balatrobench.com and weren't read
+  here. Only `bot.py` and the strategy layout were read in the code.
+- **For this repo:**
+  - Phase 2's bridge: balatrobot is the shape to copy, an API served from
+    inside the running game.
+  - Phase 2's context: BalatroLLM and Evalatro both drop the transcript,
+    and keep different memories. BalatroLLM's harness keeps the last 10
+    actions, and Evalatro's model writes its own notes. Compare both with
+    05d's strategies.
+  - Tools: Evalatro sends all 12 tools every turn and lets the game reject
+    illegal moves, and BalatroLLM swaps them by state. That's the "defer or
+    mask" row on a game, measured by 05b's cache readings and the
+    illegal-move rate.
+  - Thread 2: a phase with one right move belongs in code, but "never skips
+    blinds" is a policy. A player meant to find balance problems has to be
+    able to make that choice.
+  - Phase 2's step 7: personas as folders of data.
+
+### Alexey Fateev: Evalatro
+
+[evalatro](https://github.com/alesha-pro/evalatro) (leaderboard at
+[evalatro.dev](https://evalatro.dev), not read) · read at `89c07d4`
+(November 16, 2026) on 2026-11-28 · outside · **described**. The results
+are on the leaderboard, not in the repo
+
+- Models play the real Balatro, through a mod
+  ([balatrobot](#coder-balatrobot-balatrollm-and-balatrobench)) that serves
+  the running game over HTTP. It's TypeScript, and the nearest outside example
+  of Phase 2's player.
+- **Each move is a fresh request:** a system prompt, then one user message
+  with the current state as JSON, the legal actions, the last rejection if
+  there was one, and "Your notes from last turn". "Stateless per turn + a
+  carried "notes" scratchpad… keeps token cost bounded over a 100-300 move
+  game." There's no transcript and no compaction. The model never sees its
+  own earlier moves.
+- **The harness decides what the model sees:** "balatrobot reports a card's
+  true value even when it is face-down, so we must mask hidden cards
+  ourselves." Legal actions come from the same registry as the tools, so
+  the names can't drift.
+- **12 narrow tools, all sent every turn.** Each takes indices and an
+  optional `notes`. The prompt gives the rules and the interface, "but **no
+  strategy, hints, or move suggestions**". That's right for a benchmark of
+  the model. The spygame player is a tool, so it can be given help.
+- **Bad output is a scored move, not a crash.** No tool call, bad
+  arguments, a parse error or a length cutoff each become a sentinel move
+  counted as illegal. A text-only answer gets one retry with `tool_choice:
+  "required"`. A game is "stuck" after 10 illegal moves in a row, or 15
+  moves that change nothing.
+- **The score** is progress × legality × 100, where legality is 1 −
+  illegal/total. The server recomputes it from the per-move states, and
+  rejects a transcript with an impossible move.
+- **Harness bugs showed up as model mistakes.** From the code comments:
+  - a hand-written action list "named actions like "buy_card"/"reroll"
+    that didn't match the tools, manufacturing illegal moves"
+  - a library upgrade dropped the parameter types, and "the benchmark kept
+    running while measuring models' guesses about argument types instead of
+    their play"
+  - a missing `maxItems` meant "models played 8 cards"
+
+  The fix was a golden file of the rendered tool schemas
+  (`test/tool-schemas.golden.json`).
+- **Read with care:**
+  - There are no per-model results in the repo. The default bench is 5
+    seeds with one run each.
+  - No fake model drives the game loop in its tests.
+  - The notes are capped at 1,200 characters in the schema, but the cap
+    isn't enforced. If the model leaves notes out, its whole reasoning
+    becomes the next turn's notes.
+  - The exact prompt and the raw response aren't stored, so a request
+    can't be rebuilt from the logs.
+  - The client retries every game error 3 times, rejected moves included.
+- **For this repo:**
+  - Phase 2's step 4 plans a transcript with resume and compaction.
+    Evalatro has no transcript at all. Compare the two on the spygame:
+    cost per move, and whether a player that can't see its past repeats
+    its mistakes.
+  - Step 2: masking hidden state in the harness is "what a person sees on
+    screen, not the internal state".
+  - Step 7: progress × legality is a grader shape for the spygame, with the
+    Auto Hacker bot as the no-model baseline, like Evalatro's `naive`.
+
+### Alexey Fateev: measuring on a local rig
+
+[inference-optimization-playbook](https://github.com/alesha-pro/inference-optimization-playbook)
+(read at `3295e9f`, November 26, 2026) and
+[depth-harness](https://github.com/alesha-pro/depth-harness) (`a94c144`,
+August 4, 2026), read on 2026-11-28 · outside · **measured**, on one home
+GPU rig, mostly one request at a time
+
+- The playbook is a ledger of 138 hypotheses about local inference speed,
+  and it works much like this file. Each row has a verdict, the numbers,
+  "Why, and when to revisit", and tags for the conditions it was tested
+  under. "A row without a tag of some group was not tested across that
+  group." "A ❌ here means 'did not pay on this model, engine and
+  hardware'." When a verdict changes, the old result stays next to the new
+  one "with the date and the reason".
+- **Its experiment rules** (`protocol/experiment-rules.md`) that aren't
+  about GPUs:
+  - "Write the threshold down. State the metric, the expected effect and
+    the smallest change you will accept. First take your own A vs A
+    spread."
+  - "Controls on both sides. Run control, candidate, control (or ABAB) in
+    one session."
+  - "Decide on real load... A short test is for debugging: it promised +27%
+    where real generation gave +2%."
+  - "Confirm the fast path ran." Features "have all turned off silently
+    here."
+  - "Stop on a plateau. After 3 changes in a row inside the noise, stop and
+    write a status."
+  - "Use medians, not best runs. Label single runs, simulations and
+    calculations."
+- **What an agent session does to a local server** (chapter 11, from one
+  295-turn DeepSeek session):
+  - 77% of the time went to generating and 23% to reading the prompt. The
+    median turn added 243 new prompt tokens, "not 4-8K as we thought
+    before".
+  - The cache killer was the client: "A change at the start of the prompt
+    (system prefix) | 0% in cache, 157 s again. The main enemy of the cache
+    in agents." Appending 2K to a cached 200K took 3.5–3.9 s, against 121 s
+    from scratch.
+  - Tokenizing the history again can split it differently, and the next
+    turn re-read 30–54K tokens. The fix: "compare the common prefix by
+    text, not by tokens."
+- **depth-harness's "Things I got wrong first",** for anyone timing a local
+  model:
+  - Turn the prompt cache off when you measure prefill, or "the second
+    point on the curve measures a prefix cache hit".
+  - Prompts of random tokens gave 19–24% speculative-decode acceptance,
+    against 47% on real code. That's "enough to invert the conclusion."
+  - Start a fresh server for each config, always run a no-change baseline,
+    and throw away truncated generations.
+  - The OpenAI-compatible `/v1` endpoint returns no timings, so it reads
+    the native one.
+- **Read with care:** it's all speed, on GPUs, on one machine. Nothing here
+  measures answers in an agent loop.
+- **For this repo:**
+  - 07: the rules are a ready-made protocol for "how do you know a change
+    helped". The A-vs-A spread is what lesson 02 (62 vs. 63) and lesson 04
+    (3, 0, then 3 of 3) kept running into.
+  - 08: on a CPU-only machine, the system prompt and tool list are paid for
+    again on every cache miss. Measure at the depths desk sessions reach
+    (05d's peaked between 38K and 150K tokens), and look for what changes
+    the prefix first, as 05b did for the API.
+  - This file: "revisit when" is Marmelab's expiry condition, applied to
+    claims. Every tested status in the table above now ends with one.
+
+### AlexWortega: OpenRSI
+
+[OpenRSI](https://github.com/AlexWortega/OpenRsi) (alesha-pro's fork is an
+older copy with no changes) · read at `65cfb01` (August 7, 2026) on
+2026-11-28 · outside · **measured**, mostly single runs
+
+- An outer agent rewrites an inner agent's scaffold: its system prompt,
+  domain tips and eval budget, kept as data in `scaffold.json`. A rewrite is
+  kept "only if a **private** score — hidden test cases the inner agent
+  never sees — improves". It's built on [pi](#mario-zechner-pi).
+- **Each generation:**
+  - Several agents propose rewrites, and each proposal needs "a causal
+    *mechanism*, an *expected numeric delta*, and a *falsification
+    condition*".
+  - A panel of critic agents prunes them "*before any benchmark eval*".
+  - A winner is run again on a fresh solve before it's kept, "guarding
+    against inner-agent variance".
+- **What it found:** the rewrites didn't help on ALE-Bench. "RSI rewrites
+  plateaued at gen-0", with Opus and with a cheaper model. The best scores
+  came from the starting scaffold with a deep eval budget. The one rewrite
+  shown to generalize is from a smoke test on one problem (780 → 1040, and
+  1380 on a held-out problem).
+- The older README in alesha-pro's fork reports a model that "tried to
+  `import reference` (cheat)", which was "caught by the authenticity check".
+- **Read with care:** it cites
+  [Weco](https://www.weco.ai/blog/first-evidence-of-recursive-self-improvement)
+  for why private scores matter, which wasn't read here. Most results are
+  one run.
+- **For this repo:** Phase 3's step 4, where a reviewer proposes rules,
+  07's evals score them and a person approves, plus 07's held-out set.
+  There are two parts to borrow:
+  - a proposal states its expected effect and what would falsify it before
+    it runs
+  - a win is run again before it's kept
+
+  The negative result is the warning: a self-improvement loop may mostly
+  confirm a good baseline.
+
+## Providers and local models
+
+### Cary Palmer: mirai-s-ada
+
+[mirai-s-ada](https://github.com/professorpalmer/mirai-s-ada) · read at
+`b50ce0a` (November 23, 2026) on 2026-11-28. The README numbers below are
+quoted from alesha-pro's fork at `0c2f0fc`, an older copy, because
+upstream's README is now an index. · outside · **measured**, on one paired
+suite with one run per arm
+
+- It serves a 27B model (alesha-pro's 2.4-bit build of it) on a 12 GB card.
+  A proxy in front of the model, "the layer", rewrites chat requests on the
+  way in:
+  - **API cards:** the exact API of the Python modules a task needs,
+    appended to the end of the first user message. "The same cards in the
+    system message did not help (2/6); at the end of the user message...
+    (6/6). The first user message is used so the rendered prefix stays
+    stable across the turns of a tool loop."
+  - **An API check** lints the model's earlier code "for names and keyword
+    arguments that do not exist, and notes them on the tool result".
+  - **A sandboxed `run_python`** (CPython on WASI, "no host files, network
+    or processes"), offered only when the request brings no tools of its
+    own.
+  - **A finish sentence:** "Before your final answer, run the program you
+    wrote on the example given in the task and compare its output with the
+    expected result". With it, 7 of 12 passed. Without it, 4 of 12.
+  - **An example check** reruns the task's examples, and sends one more
+    turn if they fail.
+- **The suite:** 13 tasks across seeds make 37 items: coding on file
+  formats, computation, and tasks done with tools in a workspace. "Every
+  grader is deterministic. Reference solutions pass... negative controls
+  fail." Each arm runs once, at temperature 1.0 with fixed seeds, and the
+  arms are compared in pairs. A rescue is an item the layer passed and raw
+  failed, and a loss is the reverse. The gates are declared before the run,
+  and "a result on 3-4 seeds per task is a development signal".
+- **Results,** raw against behind the layer: 13 → 30 of 37 on the
+  reference engine, and 18 → 28 on this one (12 rescues, 2 losses).
+- **Harness-proofing.** Agent apps sent things the local model couldn't
+  take:
+  - `effort: "high"` from Cline, Kilo and Open WebUI was a template error
+    (HTTP 500). The server maps effort words outside an allow-list to
+    medium, and logs it: "a request's effort is never silently honored or
+    rejected, it is mapped".
+  - With thinking on, small output caps (256–4096 tokens) cut answers off.
+    The server raises the cap to the thinking budget plus 4096.
+  - "About 1 call in 300 in long agent sessions" ended the turn inside
+    `<think>`, and "agent harnesses stopped the task there".
+  - Replies cut at `max_tokens` came back empty, and an image in a tool
+    result broke "every later request" in the session.
+- **The mapping silently changed one of its own experiments.** A run meant
+  to test effort "low" "was a medium replay because the launcher's
+  harness-proofing normalized the effort word; it reproduced ML2b on 54 of
+  54 runs." Since then, a setting the server can rewrite "is checked
+  against the server's own setting before a run".
+- **Determinism:** the same request and seed gave byte-identical output in
+  every default condition tested (3 runs each, with the cache on and off,
+  and other prompts in between), with batch-invariant GPU kernels on. One
+  non-default setting differed once.
+- **Read with care:**
+  - It's one model and one suite, with one run per arm, and the placement
+    result is 2/6 against 6/6.
+  - The layer makes five changes at once, so the totals don't say which
+    one did the work.
+  - The same author built the suite and the layer, together.
+- **For this repo:**
+  - 08's "do guardrails let a cheaper model do the job?" is this repo's
+    question, and this is the nearest outside answer. The layer is threads
+    2 and 4 applied to a weak model: docs where the model reads them, a
+    lint whose findings land in the tool result (04b's helpful errors), a
+    sandbox to run in, and a check at the end (06b).
+  - 08's "what a compatibility layer drops": Ollama's Anthropic endpoint
+    will get the requests Haiku gets, with `effort`, `output_config` and
+    `strict`. Probe each one, and before you compare, confirm the setting
+    reached the model.
+  - The cards went at the end of the first user message so the prefix
+    stayed stable, which is 05b's caching rule seen from the other side.
+
 ## Composition
 
 ### Anthropic: "How we built our multi-agent research system"
@@ -657,6 +1085,36 @@ on internal usage
 - **Disagrees with** Anthropic's research system on breadth-first reading.
   **Agrees with it** on parallel writers. Testing both is lesson 09's
   natural first comparison.
+
+### Alexey Fateev: Quorum
+
+[quorum](https://github.com/alesha-pro/quorum) · read at `7dd3c97` (June
+18, 2026) on 2026-11-28 · outside · **argued**, with no measurements
+
+- A set of Agent Skills that send one prompt to other agents' CLIs
+  (`codex exec`, `opencode run`, a fresh `claude -p`) in parallel. They run
+  read-only, and the host agent puts their answers together. "Where the
+  models agree, you have high confidence. Where they disagree, you get a
+  precise list of things to look at."
+- "External models are read-only; the host writes." Only one of them gets
+  write access, and only when the user asks.
+- **How the answers are combined:** points that "two or more models
+  independently raise" are acted on first. Disagreements are checked
+  "against the actual code", because "the models are outside opinions, not
+  facts."
+- It's careful about what counts. A fresh `claude -p` inside Claude Code
+  is "a fresh-context check rather than a different model". A run with a
+  CLI missing must say so, "so a degraded run (a CLI was missing) isn't
+  mistaken for full consensus."
+- **Agrees with** Cognition's 2026 shape: extra agents as readers, with a
+  single writer.
+- **Read with care:** models trained on similar data share blind spots, so
+  agreement isn't correctness, and nothing here counts how often the
+  consensus was right.
+- **For this repo:** 07's "judges from a different model" and the reviewer
+  rows. A small test after 08: give answers with known faults to Haiku
+  alone, to three fresh Haiku contexts, and to Haiku plus a local model,
+  then count true and false findings against the answer key.
 
 ## Whole harnesses
 
@@ -827,6 +1285,279 @@ in images)
 - **Disagrees with** most of the twelve patterns, and with lesson 06's
   gates. It's the useful opposite pole.
 
+### Dietrich Gebert: Ponytail
+
+[ponytail](https://github.com/DietrichGebert/ponytail)
+(`skills/ponytail/SKILL.md` and
+`benchmarks/results/2026-10-07-agentic.md`) · read at `ebd8654` (November
+22, 2026) on 2026-11-29 · outside · **measured**, on one model with bash
+turned off
+
+- A skill of about 40 lines of rules for coding agents: "The best code is
+  the code never written."
+  - Take "the first option that fully works", from skipping what nobody
+    asked for, through reusing the codebase and the standard library, to
+    "the minimum code that works".
+  - "Never cut: validation at trust boundaries, error handling that
+    prevents data loss, security, accessibility."
+  - Non-trivial logic "leaves one small test or an assert-based
+    self-check".
+  - Every reply ends with "what you skipped or did not check, and any
+    risk".
+- **The benchmark:**
+  - Headless Claude Code with Opus 5.5: 39 tasks with 5 runs per task and
+    arm, 585 sessions in all, with the arms alternating task by task.
+  - Each session runs "in a fresh temp folder outside any git repo", with
+    `CLAUDE.md` and auto memory off. "Bash is disabled for every arm."
+- **Against no skill:** 53% fewer lines, 26% lower cost and 41% less time,
+  and it was cheaper on 30 of 38 tasks. On the 18 tasks with hidden checks,
+  87 of 90 passed against 86 of 90: "Less code did not cost correctness or
+  safety. It did not add any either."
+- **The savings come from the open-ended tasks.** All 8 tasks where it
+  wasn't cheaper are among the 18 with hidden checks. `auth-token` cost
+  $0.105 against $0.081. The biggest cuts are on "build me" tasks, such as
+  a date picker that went from 335 lines to 10.
+- **Tests:** it left a test where the logic needs one 98% of the time,
+  against 68%. Bugs injected into the agent's code were caught 66% of the
+  time against 46%. But where a test existed, the tests written without
+  the skill caught more (77% against 69%).
+- **A blind judge of the replies** (Sonnet 5.5) slightly preferred the
+  longer replies written without the skill, 106 to 82 (p=0.09).
+- **Read with care:**
+  - It's one model, on coding tasks only, with no shell. It measures what
+    the agent writes, not how it debugs.
+  - "Every change to the rules had to beat the current version in a paired
+    run" before it shipped, and the file doesn't say on which tasks. The
+    final check may share tasks with the tuning.
+  - The README carries a waitlist banner and a sponsors section.
+- **Disagrees with** ETH's AGENTS.md result (it barely helps) and
+  SWE-Bench Mobile's ("comprehensive" prompts hurt). But it's a short set
+  of behavior rules, not a manual of the repo, which is closer to pi's
+  position.
+- **For this repo:**
+  - 07 can borrow three methods. Run sessions outside the repo, because
+    "Claude Code then showed the model the repo's recent commit messages",
+    which is 06c's "the environment is context too". Inject bugs into the
+    agent's code to see whether its own tests catch them. Count the tasks
+    where a change cost more, not only the mean.
+  - The closing "what I skipped" line is cheap to test on Haiku, against
+    asking the model to re-check its work.
+
+### opencode
+
+[opencode](https://github.com/anomalyco/opencode) (moved from
+`sst/opencode`, and since rewritten around Effect, with the core in
+`packages/core/src`) · read at `1a5b380` (the `dev` branch, 2026-11-29
+UTC) on 2026-11-28 · outside · **described**, from the code. Three Claude
+agents read it, a third each. The permission layers, argument repair,
+caching, home memory and agents-from-code parts were added on 2026-11-29,
+from the files themselves at the same commit.
+
+- **The loop** (02, 06):
+  - It keeps going when one of its own tools ran, rather than reading
+    `stop_reason`, and a tool starts as soon as its call arrives in the
+    stream.
+  - There's no step limit by default. When an agent sets one, the last
+    step sends `toolChoice: "none"` and keeps the tool list, to "preserve
+    the provider's cached prefix". It also adds a prompt as an assistant
+    message: "CRITICAL - MAXIMUM STEPS REACHED".
+  - A stop at the output limit gets a user message: "Do not apologize,
+    recap, or repeat yourself. Break the remaining work into smaller
+    pieces." Three in a row fail the turn.
+- **Context** (05):
+  - Compaction starts when the window is within 15% (at least 16K) of
+    full, or when the provider rejects a request as too long. A summary is
+    written in the background 60K tokens early and held until it's due,
+    because "swapping it in now would rewrite the prefix and throw away the
+    cache". The summary request is the whole conversation plus the prompt,
+    so it reads from the cache.
+  - The prompt is a template (objective, requirements, decisions, work
+    state, next move, files, context), with "Preserve exact file paths,
+    symbols, commands, error strings, URLs, and identifiers." The newest
+    15K tokens stay as they were. Old tool results are never cleared from
+    the live transcript.
+  - Values that code already knows come from live state, not from the
+    summary. The list of running subagents and background work is rebuilt
+    when the compaction lands: "Where the summary and this list disagree,
+    the list is newer." That's [StateCompact](#alexey-fateev-statecompact)'s
+    point, for the values the harness owns.
+  - A changed instruction file arrives as a dated system message carrying
+    the diff, never as an edit to the system prompt. Sources are "Ordered
+    from most to least shared across sessions so the baseline stays a
+    reusable prompt-cache prefix."
+  - AGENTS.md files are read from the working directory up to the project
+    root, and joined. There's no rule for when two disagree: the model
+    decides. An AGENTS.md next to a file the agent reads is added the
+    first time it reads there.
+  - **Cache breakpoints depend on the provider** (`packages/ai/src/cache-policy.ts`).
+    By default they go at the last tool, the first and last system parts,
+    and the end of the conversation. Gemini gets none, because it "uses
+    only the last breakpoint, so a conversation-tail breakpoint writes a
+    new cache every step and costs more than none". Qwen gets no tool
+    breakpoint, because it "caches tools with the system prompt".
+  - **Cache warming** (`plugin/warming.ts`) is off unless configured.
+    After a request it pings at 90% of the cache's lifetime, for up to 30
+    minutes, with "Reply with exactly: OK". It never pings during a
+    request, because "a ping during a model request would compete with it,
+    which stalls single-slot local models". It stops after a ping that
+    wrote more than it read, which "rebuilt the cache instead of keeping
+    it".
+  - **Home memory** (`plugin/home-memory.ts`, behind a flag, and only in
+    the user's home folder) loads nothing up front. The model is told the
+    folder "persists between conversations and nothing in it is loaded
+    automatically", and to keep files "small and well named so grep finds
+    them". Once a day an unattended session ("Nobody is watching; don't ask
+    questions") reads the day's conversations, updates the memory, and can
+    "turn recurring workflows into skills", which "load automatically". Its
+    limit, "Work only inside" the folder, is a prompt line in this file.
+    That's the opposite of
+    [claude-memory-bridge](#alexey-fateev-claude-memory-bridge)'s hard
+    limits, and it feeds text from past conversations into instructions
+    that load in later ones, which is 06g's problem made permanent.
+- **Tools** (04):
+  - Most tools sit behind one `execute` tool. The model writes a short
+    JavaScript program that calls them, from a catalog capped at about 2K
+    tokens, with a `search(...)` for the rest: "Do not guess tool names."
+    The program runs in a small interpreter for a subset of JavaScript
+    (psychoscript), not a sandbox: "Rather than trying to sandbox
+    arbitrary JavaScript, CodeMode only runs the language features we
+    implement."
+  - The edit tool depends on the model: "GPT-5+ edits with patch; every
+    other model edits with edit and write". A grammar constrains the patch
+    tool's output.
+  - Edit errors say what to try: "It must match exactly, including
+    whitespace and indentation", then either "newString is already in the
+    file, so this edit may already be applied" or the 12 closest lines.
+    That's 04b's helpful errors.
+  - Some slips are repaired before a tool runs (`plugin/tool-input-repair.ts`),
+    but only when the schema allows one reading: `'{"limit":"20"}'`
+    becomes `{ limit: 20 }`, and a `null` placeholder is dropped. Those
+    repairs are silent, so the model isn't told. A call to `bash`, a name
+    "models carry over from other harnesses", runs as `shell` when no tool
+    has that name, and then the result starts with a `<tool-repair>` note.
+    It goes first, "so it survives when a long result is cut at the tool
+    output limit."
+  - Every tool result is cut at 2,000 lines or 50 KB. The full output is
+    saved to a file for 7 days, and the model gets the path. A read keeps
+    the head, and shell keeps the tail.
+- **Control** (06):
+  - Permissions are allow, ask and deny rules, combined in three ways
+    (`permission/policy.ts`):
+    - `override` layers, where the last match wins: defaults, then the
+      agent's rules, then the session's.
+    - `restrict`, a deny that "cannot be undone by `override` or
+      `fallback`". At this commit, code search finds it only in tests.
+    - `fallback` layers, such as saved approvals, which only settle an
+      `ask` and never change a `deny` or an `allow`.
+
+    Rules on file paths ignore case on macOS, where "`.OPENCODE/x` opens
+    `.opencode/x`", and on Windows paths whatever the server runs on.
+  - Each subcommand of a shell command is checked, including inside
+    `$(...)`, backticks and subshells, by a hand-written scanner, and the
+    results combine as deny > ask > allow. A command it can't parse is
+    refused if any shell rule denies, and otherwise checked as one string.
+    One reader found nothing that scans inside `eval '…'` or `sh -c '…'`
+    (from reading, not tested).
+  - The defaults allow everything except `.env` files. That's a prototype
+    setting, in 06f's terms.
+  - Plan mode denies the edit tool outside a plan folder, and says the rest
+    in a prompt. Shell isn't denied, so a write through shell is held back
+    by the prompt alone. The explore subagent's "Shell commands MUST be
+    read-only" works the same way.
+  - Leaving plan mode can't take the plan prompt back out of the
+    history, so it appends a notice instead: "Any Plan mode instructions
+    from earlier in this conversation are no longer active." That's
+    append-only history in practice, and it's the override 06c's stale
+    sentence never got.
+  - "Always allow" saves a prefix: approving `rm -rf x` saves `rm *`.
+  - A decline with a message reaches the model as a failed tool call
+    carrying the feedback, "so the leaf can turn it into ToolFailure and
+    the model continues". A bare decline is passed around the tool's own
+    error handling on purpose, so it never becomes "model-facing tool
+    output", and it ends the call as an error.
+  - After a crash, a turn resumes with "Continue from where you left off
+    without repeating completed work", and the code says plainly:
+    "Recovery is at-least-once: local coordination prevents concurrent
+    drains, not repeated external side effects after a crash." Undo is a
+    shadow git repo, for files only.
+  - Nothing marks a fetched web page as untrusted. The system prompt says
+    `<system-update>` blocks "are harness instructions", and a reader found
+    nothing that escapes that tag in fetched content (from reading, not
+    tested).
+- **The `/goal` judge** (07): each time the session would go idle, the
+  session's model judges the goal in a side call that isn't saved. "The
+  assistant claiming the goal is met is not evidence." "When in doubt,
+  answer "continue"." A "continue" sends the next step back as a message.
+  Three stalls (the same reason twice, or no tool used since) pause the
+  goal, and it stops after 50 rounds.
+- **Subagents** (09): they always run in the background, with fresh
+  context and a depth limit of 1 by default. The parent gets only the
+  child's last message, not its trace, which is the opposite of
+  Cognition's "share full agent traces". `general` subagents can write in
+  parallel, and the docs warn they "can overwrite each other".
+- **Agents from code** (09, behind a flag; `tool/plugin/codemode-agents.md`):
+  a Code Mode program can call `agent(prompt)`, a full subagent with
+  tools, and `llm(prompt)`, "One model call: no tools, no conversation
+  history", at low effort by default.
+  - Either one can take a JSON Schema, and the model is given "the exact
+    problems to fix until it does" match.
+  - At most 16 agents and 32 `llm()` calls run at once, and 100 and 500 in
+    all.
+  - "Start agents only when the user asked for parallel agents, multi-agent
+    work or a workflow."
+  - Its advice for review: "Fan out, then verify. Finders return
+    candidates; independent agents try to disprove each one; keep what
+    survives. Verifiers that try to refute catch more than ones that
+    confirm." It gives no evidence for that last line.
+- **Off Claude** (08):
+  - GPT models get their own system prompt in place of the base one.
+    Claude's whole addition is two lines about comment density.
+  - Mid-conversation system messages go to Claude 5 natively, and
+    elsewhere, Ollama included, become escaped `<system-update>` user
+    text.
+  - Reasoning replays only on the model that wrote it ("model-scoped proof
+    of generation"). Tools go out with `strict: false`, tool IDs are
+    rewritten, and Mistral gets an assistant "Done." after tool results.
+  - Ollama models are found through `/api/tags` and `/api/show`, which give
+    each one's tool support and context length.
+  - It can also drive Claude Code itself as a model, through the Agent SDK,
+    with opencode's tools behind an MCP server.
+- **Tests without a model** (03): a scripted `TestLLM`, much like
+  `kit/anthropic/fakes.ts`. There's also an HTTP recorder whose cassettes
+  "fail instead of recording" in CI, with "intentionally no public
+  overwrite mode". That's this repo's golden-trace rule, in code.
+- **Read with care:** it's a large codebase that changes daily, read at
+  one commit, three agents a third each. Some "not found" checks used
+  GitHub's code search, which indexes the default branch, not this
+  commit. It's a coding agent with a person watching, and nothing here is
+  measured.
+- **For this repo:**
+  - 08: the kit relies on mid-conversation `role: "system"` messages, and
+    opencode turns them into user text on every route but Anthropic's.
+    Check what Ollama's Anthropic endpoint does with one before 08 relies
+    on it.
+  - 07's tool-count eval: code mode is a fourth way to load tools, next to
+    all up front, deferred and masked.
+  - 06: plan mode leaves the shell open, which is 06a's string-gate
+    problem made worse, since there's no gate at all.
+  - 06d: the resume note is the fresh restart that 06d found re-sends
+    effects, and opencode's own comment says so.
+  - 05d: the background summary is a cheaper version of 05d's `summary`
+    strategy, held until it's due so the cache survives. Measure it with
+    05b's readings.
+  - 04b: a bad argument now has three answers to compare. A helpful error
+    (04b), a silent repair (opencode), or a scored illegal move (Evalatro).
+    Count repeated slips under each, on Haiku and on a local model.
+  - 08: if Ollama here serves one request at a time (check
+    `OLLAMA_NUM_PARALLEL`), that's the case warming waits for. If 08 warms
+    a cache, it shouldn't ping during a request.
+  - 06g: home memory turns past conversations into skills that load on
+    their own. Untrusted text that becomes standing instructions is the
+    injection that outlives the session.
+  - 07: "refute, don't confirm" is a cheap comparison for "who checks the
+    work at the end": the same verifier, told to disprove or to confirm,
+    on findings with a known answer key.
+
 ## Code to read
 
 Primary sources rather than descriptions, in TypeScript where possible.
@@ -834,9 +1565,13 @@ Primary sources rather than descriptions, in TypeScript where possible.
 | repo | language | why read it |
 |---|---|---|
 | [pi](https://github.com/earendil-works/pi) (moved from `badlogic/pi-mono`) | TypeScript, MIT | The minimal end: four tools, a tiny prompt, no gates. |
-| [opencode](https://github.com/anomalyco/opencode) (moved from `sst/opencode`) | TypeScript, MIT | Allow, ask and deny rules where the last match wins. It checks every subcommand of a shell command, and has built-in `build` and `plan` agents plus a compaction agent. AGENTS.md is read up the directory tree. |
+| [opencode](https://github.com/anomalyco/opencode) (moved from `sst/opencode`) | TypeScript, MIT | Permission rules in three kinds of layer (last match wins, a deny nothing undoes, approvals that only settle an ask), and every subcommand of a shell command checked. Argument repair, per-provider cache breakpoints and cache warming, a cache-aware compactor, code mode, background subagents, and a fake model plus an HTTP recorder for tests. Read at `1a5b380`: see [its entry](#opencode). The core is in `packages/core/src`. |
 | [Gemini CLI](https://github.com/google-gemini/gemini-cli) | TypeScript, Apache-2.0 | A TOML policy engine where the first match wins across tiers (default < extension < workspace < user < admin), and a `plan` mode. GEMINI.md comes from several scopes. Denied tools are removed from the model's view, which costs the cache. |
 | [mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent) | Python, MIT | The agent loop at its smallest, scored on a public benchmark. |
+| [Evalatro](https://github.com/alesha-pro/evalatro) | TypeScript, ISC | A harness that plays a real game: a fresh request per move with a notes field, 12 tools that take indices, bad output scored as an illegal move, and a server that rescores from the transcript. Start with `src/llm/openai-adapter.ts`, `src/state/summarizer.ts` and `src/game/loop.ts`. |
+| [balatrobot](https://github.com/coder/balatrobot) and [BalatroLLM](https://github.com/coder/balatrollm) | Lua and Python | A JSON-RPC API served from inside a running LÖVE game, and a player that calls the model only on real choices, with one fresh message a turn and personas as folders of templates. Start with `src/balatrollm/bot.py`. |
+| [ponytail](https://github.com/DietrichGebert/ponytail) | Markdown, with a Python benchmark | A short behavior skill, and an isolated benchmark of 585 sessions that injects bugs to test the agent's tests. `benchmarks/agentic/`. |
+| [omp-statecompact](https://github.com/alesha-pro/omp-statecompact) | TypeScript (Bun), MIT | Compaction as a patch onto keyed state, which code checks before accepting: a deletion needs evidence, mass deletions are refused, and the host's own compaction is the fallback. `src/state.ts` and `src/extractor.txt`. |
 | [Vercel's harness course](https://vercel.com/academy/build-ai-agent-harness) | a 38-lesson course, with code | It builds a coding agent up to seven tools (read, grep, write, edit, bash, task, ask the user), and gates bash with an allow-list of safe prefixes. 06a found that kind of list leaks: `sort -o` and `find -fprint` write files. |
 
 ## Leads, not read yet
@@ -873,6 +1608,24 @@ Primary sources rather than descriptions, in TypeScript where possible.
     loop until an oracle passes
   - [awesome-agent-harness](https://github.com/RUCAIBox/awesome-agent-harness),
     a survey with 502 references
+- **[owl-fleet/labyrinth-bench](https://github.com/owl-fleet/labyrinth-bench):**
+  where [StateCompact](#alexey-fateev-statecompact)'s mutable-state test
+  came from. Its rev-2 result reportedly gave append-only memory a median
+  10 of 34, against 34 of 34 for one slot per value. Not read.
+- **From alesha-pro's repos (2026-11-28), not read past the README:**
+  - [machine-code-llm-battle](https://github.com/alesha-pro/machine-code-llm-battle):
+    Opus 5.5 in Claude Code and Gemini 4 Neon in Antigravity each wrote an
+    inference engine in hand-typed machine code, checked token for token
+    against a reference. Both passed 16 of 16. Opus took 175 turns and
+    $21.40, Gemini 90 turns and $16.72. It's one run each, and the model and
+    the harness change together, so it can't settle the harness-or-model
+    row. It does show what an exact oracle buys: both ran unattended for 90
+    to 175 turns.
+  - [agents-best-practices](https://github.com/DenisSergeevitch/agents-best-practices)
+    (Denis Sergeevitch): a provider-neutral skill on harness design, quoted
+    under [StateCompact](#alexey-fateev-statecompact). Only its compaction
+    reference was read. Its eight rules restate threads 2 and 4 ("Repeated
+    failures become harness features") and cite no evidence.
 - **Drew Breunig,
   [Manage Your Agent's Loadout with Dr. Skill](https://www.dbreunig.com/2026/07/24/manage-your-agent-s-loadout-with-dr-skill.md)**
   (July 2026). Tool loadout applied to skills. Anecdotal.
