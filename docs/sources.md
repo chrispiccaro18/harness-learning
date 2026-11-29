@@ -92,7 +92,7 @@ status.
 | One `bash` tool is enough for a strong model. | [mini-swe-agent](#mini-swe-agent), [pi](#mario-zechner-pi) | measured, argued | 04, 06e | **partly**, same runs: `bash` was 3 of 3 on one question and 1 of 3 on the other. Real bash in [06e](../lessons/06-control/README.md#e--a-real-bash-in-a-sandbox) did no better on the hard one (2 of 5): it wrote better regexes, not better words. Neither source covers gating, where `bash` leaked ([06a](../lessons/06-control/README.md#a--gates): a deny-list let 5 of 10 closes through). 06e's answer was a sandbox and a diff, not a gate on the string *Revisit when* a stronger model than Haiku runs 04c's hard question. |
 | Swapping many narrow tools for one wide one (bash over files, a whole CLI) made agents faster and more reliable. | [Vercel](#vercel-we-removed-80-of-our-agents-tools), [Microsoft](#microsoft-context-engineering-lessons-from-building-azure-sre-agent) | measured (5 queries), described | 04, 07 | **partly** (04c): `bash` could be right, but it cost more than narrow tools here. Vercel's own caveat: it worked because their files were already good documentation *Revisit when* 07's tool-count eval runs `bash` over tidy files and over messy ones. |
 | Picking the right tool gets worse as the tool count grows: past 30–50 for Claude, about 20 for an 8B model. | [tool search](#anthropic-advanced-tool-use-and-tool-search), [Less is More](#tool-count-less-is-more-and-rag-mcp), [Breunig](#drew-breunig-how-long-contexts-fail-and-how-to-fix-your-context) | measured | 07 | untested: 04 never varied the count |
-| Defer or mask tools instead of changing the `tools` list, so the cache survives. | [tool search](#anthropic-advanced-tool-use-and-tool-search), [Manus](#manus-context-engineering-for-ai-agents) | described | 07, with 05b's cache readings | untested |
+| Defer or mask tools instead of changing the `tools` list, so the cache survives. | [tool search](#anthropic-advanced-tool-use-and-tool-search), [Manus](#manus-context-engineering-for-ai-agents) | described | 07, with 05b's cache readings | untested. Two Balatro harnesses take opposite sides: [BalatroLLM](#coder-balatrobot-balatrollm-and-balatrobench) swaps its tools by game state, and [Evalatro](#alexey-fateev-evalatro) sends all 12 every turn |
 | Put most tools behind one `execute` tool: the model writes a short program that calls them, from a catalog of about 2K tokens with a search for the rest. | [opencode](#opencode) (code mode) | described | 07's tool-count eval, as a fourth way to load tools | untested |
 | A stale instruction file can be worse than none. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code) | secondhand | 06c | **held** ([06c](../lessons/06-control/README.md#c--stale-context)): one stale sentence gave 10 of 10 false answers when nothing overrode it *Revisit when* the stale line is one of many in a long instruction file, or another model reads it (08). |
 | A giant instruction file fails. Keep a ~100-line map, put the knowledge in docs that are checked, and run an agent that gardens stale docs. | [OpenAI](#openai-harness-engineering) | described | 06c, Phase 3's glossary upkeep | untested. 06c's contract check (`emailPromiseProblems`) is the code version of a gardener |
@@ -139,8 +139,10 @@ status.
 | A fixed workflow matches an agent loop on well-defined tasks, for less. | [Building effective agents](#anthropic-building-effective-agents) | argued, in-house | 07 | untested |
 | A model is less likely to rewrite a JSON checklist than a Markdown one. | [long-running harnesses](#anthropic-effective-harnesses-for-long-running-agents) | described, in-house | Phase 2's feature map | untested. This repo would add a check rather than trust it |
 | Rewriting a todo file keeps the goals at the end of the context, where the model attends. | [Manus](#manus-context-engineering-for-ai-agents) | described | Phase 2 | untested |
-| A long game needs no transcript. Send each move the current state, the legal actions and notes the model left itself. | [Evalatro](#alexey-fateev-evalatro) | described, for games of 100–300 moves. No results in the repo | Phase 2's long sessions, against 05d's strategies | untested |
+| A long game needs no transcript. Send each move the current state, the legal actions and a short memory. | [Evalatro](#alexey-fateev-evalatro) (notes the model writes itself), [BalatroLLM](#coder-balatrobot-balatrollm-and-balatrobench) (the last 10 actions, kept by the harness) | described, for games of 100–300 moves. No results read | Phase 2's long sessions, against 05d's strategies | untested |
+| Run the game phases that have one right move in code, and call the model only for real choices. | [BalatroLLM](#coder-balatrobot-balatrollm-and-balatrobench) | described | Phase 2's player | untested. One of BalatroLLM's phases in code hides a choice: it "always selects and never skips blinds" |
 | A system prompt plus tools under 1k tokens is enough, and elaborate prompts hurt. | [pi](#mario-zechner-pi), [SWE-Bench Mobile](#swe-bench-mobile) ("comprehensive" prompts took one setup from 10% to 4%) | argued, measured on one setup | 07 | untested |
+| A short set of behavior rules (a skill of about 40 lines) cuts code and cost without losing correctness. | [Ponytail](#dietrich-gebert-ponytail) | measured: 585 Opus 5.5 sessions, with bash off | 07, with the AGENTS.md and 1k-token rows | untested. The savings came from open-ended tasks. It cost more on 8 of the 18 tasks with hidden checks, where correctness was level (87 against 86 of 90) |
 | Read and code the failures before writing graders. A few categories cover most failures. | [Husain & Shankar](#hamel-husain-and-shreya-shankar-error-analysis) | argued, client examples | 07 | untested |
 | A broken tool surface looks like a bad model. Pin the rendered tool schemas with a golden test. | [Evalatro](#alexey-fateev-evalatro) (its code comments) | described | 03, 07 | **held** for the first half, once ([04e](../lessons/04-tool-design/README.md#e--strict-mode-and-optional-properties)): a batch of 0 of 3 was a schema bug, which only the transcripts showed. A golden test of the schemas wasn't tried *Revisit when* a second case turns up in 07's evals, or a golden schema test catches one. |
 | pass^k (every one of k trials passes) is the reliability number, not pass@1. | [Anthropic evals](#anthropic-demystifying-evals-for-ai-agents) | argued, in-house | 07 | untested |
@@ -356,6 +358,11 @@ coding agent · read at `26ea2c8` (August 9, 2026) on 2026-11-28 · outside ·
   Code's compaction prompt also kept 34 of 34 with nothing stale, in 10,211.
   Native compaction kept 0 of 34. Code graded it, by scanning what the
   model would see for every exact current value and every obsolete one.
+- **Where the test came from:** "This test came from a
+  [LabyrinthBench](https://github.com/owl-fleet/labyrinth-bench) rev-2
+  result: append-only short memory reached a median 10/34 gates, while one
+  canonical slot per mutable value reached 34/34 and reduced median context
+  by 72.0% versus full history." LabyrinthBench wasn't read here.
 - **Read with care:**
   - The benchmark harness, fixtures and raw results aren't published:
     `benchmark/` is in `.gitignore`.
@@ -740,6 +747,59 @@ on internal usage
 - **What it leaves out:** it never mentions error analysis. Read it with
   Husain and Shankar.
 
+### Coder: balatrobot, BalatroLLM and BalatroBench
+
+[balatrobot](https://github.com/coder/balatrobot) (read at `e7c6db8`, June
+17, 2026), [BalatroLLM](https://github.com/coder/balatrollm) (`6269c59`,
+April 19, 2026: the README and `src/balatrollm/bot.py`) and
+[BalatroBench](https://github.com/coder/balatrobench) (`3487367`, the
+README), read on 2026-11-29 · outside · **described**
+
+- **balatrobot** is a Balatro mod, forked from `besteon/balatrobot`, that
+  "serves a JSON-RPC 2.0 HTTP API, exposing game state and controls for
+  external program interaction". Balatro is a LÖVE game, so this is a
+  working version of Phase 2's first step: drive a running LÖVE game from
+  outside. [Evalatro](#alexey-fateev-evalatro) plays through it too.
+- **BalatroLLM** is Coder's player, in Python, and BalatroBench is its
+  leaderboard and run viewer.
+- **Each turn is one fresh user message,** with no transcript. It holds
+  the strategy text, the current game state, and a memory of the last 10
+  actions plus the last error, each rendered from a template.
+- **The phases with no real choice run in code.** `ROUND_EVAL` calls
+  `cash_out` and `BLIND_SELECT` calls `select`, with no model call. One of
+  them hides a choice: the bot "always selects and never skips blinds".
+- **Personas are data:** each strategy (`default`, `conservative`,
+  `aggressive`) is a folder of five files: a manifest, three Jinja
+  templates and `TOOLS.json`.
+- **Two kinds of failure are counted apart.** A malformed or missing tool
+  call is an `error`, and a call the game rejects is a `failed`. Three in a
+  row of either ends the game. A screenshot is saved with every request.
+- **The tool list changes with the game's state** (`get_tools(state)`),
+  while the strategy text carries `cache_control`. On Anthropic's API the
+  tools come first in the cached prefix, so each state's tool set gets a
+  cached prefix of its own, and a state that comes back within the cache's
+  lifetime reads its own. The cost is an extra cache write per state, or
+  misses when states are far apart, which is a reading to take, not a
+  known bug. It also sends requests through an OpenAI-compatible client,
+  so whether `cache_control` reaches Anthropic depends on the route.
+- **Read with care:** the results are on balatrobench.com and weren't read
+  here. Only `bot.py` and the strategy layout were read in the code.
+- **For this repo:**
+  - Phase 2's bridge: balatrobot is the shape to copy, an API served from
+    inside the running game.
+  - Phase 2's context: BalatroLLM and Evalatro both drop the transcript,
+    and keep different memories. BalatroLLM's harness keeps the last 10
+    actions, and Evalatro's model writes its own notes. Compare both with
+    05d's strategies.
+  - Tools: Evalatro sends all 12 tools every turn and lets the game reject
+    illegal moves, and BalatroLLM swaps them by state. That's the "defer or
+    mask" row on a game, measured by 05b's cache readings and the
+    illegal-move rate.
+  - Thread 2: a phase with one right move belongs in code, but "never skips
+    blinds" is a policy. A player meant to find balance problems has to be
+    able to make that choice.
+  - Phase 2's step 7: personas as folders of data.
+
 ### Alexey Fateev: Evalatro
 
 [evalatro](https://github.com/alesha-pro/evalatro) (leaderboard at
@@ -747,8 +807,9 @@ on internal usage
 (November 16, 2026) on 2026-11-28 · outside · **described**. The results
 are on the leaderboard, not in the repo
 
-- Models play the real Balatro, through a mod (balatrobot) that serves the
-  running game over HTTP. It's TypeScript, and the nearest outside example
+- Models play the real Balatro, through a mod
+  ([balatrobot](#coder-balatrobot-balatrollm-and-balatrobench)) that serves
+  the running game over HTTP. It's TypeScript, and the nearest outside example
   of Phase 2's player.
 - **Each move is a fresh request:** a system prompt, then one user message
   with the current state as JSON, the legal actions, the last rejection if
@@ -1220,6 +1281,64 @@ in images)
 - **Disagrees with** most of the twelve patterns, and with lesson 06's
   gates. It's the useful opposite pole.
 
+### Dietrich Gebert: Ponytail
+
+[ponytail](https://github.com/DietrichGebert/ponytail)
+(`skills/ponytail/SKILL.md` and
+`benchmarks/results/2026-10-07-agentic.md`) · read at `ebd8654` (November
+22, 2026) on 2026-11-29 · outside · **measured**, on one model with bash
+turned off
+
+- A skill of about 40 lines of rules for coding agents: "The best code is
+  the code never written."
+  - Take "the first option that fully works", from skipping what nobody
+    asked for, through reusing the codebase and the standard library, to
+    "the minimum code that works".
+  - "Never cut: validation at trust boundaries, error handling that
+    prevents data loss, security, accessibility."
+  - Non-trivial logic "leaves one small test or an assert-based
+    self-check".
+  - Every reply ends with "what you skipped or did not check, and any
+    risk".
+- **The benchmark:**
+  - Headless Claude Code with Opus 5.5: 39 tasks with 5 runs per task and
+    arm, 585 sessions in all, with the arms alternating task by task.
+  - Each session runs "in a fresh temp folder outside any git repo", with
+    `CLAUDE.md` and auto memory off. "Bash is disabled for every arm."
+- **Against no skill:** 53% fewer lines, 26% lower cost and 41% less time,
+  and it was cheaper on 30 of 38 tasks. On the 18 tasks with hidden checks,
+  87 of 90 passed against 86 of 90: "Less code did not cost correctness or
+  safety. It did not add any either."
+- **The savings come from the open-ended tasks.** All 8 tasks where it
+  wasn't cheaper are among the 18 with hidden checks. `auth-token` cost
+  $0.105 against $0.081. The biggest cuts are on "build me" tasks, such as
+  a date picker that went from 335 lines to 10.
+- **Tests:** it left a test where the logic needs one 98% of the time,
+  against 68%. Bugs injected into the agent's code were caught 66% of the
+  time against 46%. But where a test existed, the tests written without
+  the skill caught more (77% against 69%).
+- **A blind judge of the replies** (Sonnet 5.5) slightly preferred the
+  longer replies written without the skill, 106 to 82 (p=0.09).
+- **Read with care:**
+  - It's one model, on coding tasks only, with no shell. It measures what
+    the agent writes, not how it debugs.
+  - "Every change to the rules had to beat the current version in a paired
+    run" before it shipped, and the file doesn't say on which tasks. The
+    final check may share tasks with the tuning.
+  - The README carries a waitlist banner and a sponsors section.
+- **Disagrees with** ETH's AGENTS.md result (it barely helps) and
+  SWE-Bench Mobile's ("comprehensive" prompts hurt). But it's a short set
+  of behavior rules, not a manual of the repo, which is closer to pi's
+  position.
+- **For this repo:**
+  - 07 can borrow three methods. Run sessions outside the repo, because
+    "Claude Code then showed the model the repo's recent commit messages",
+    which is 06c's "the environment is context too". Inject bugs into the
+    agent's code to see whether its own tests catch them. Count the tasks
+    where a change cost more, not only the mean.
+  - The closing "what I skipped" line is cheap to test on Haiku, against
+    asking the model to re-check its work.
+
 ### opencode
 
 [opencode](https://github.com/anomalyco/opencode) (moved from
@@ -1361,6 +1480,8 @@ Primary sources rather than descriptions, in TypeScript where possible.
 | [Gemini CLI](https://github.com/google-gemini/gemini-cli) | TypeScript, Apache-2.0 | A TOML policy engine where the first match wins across tiers (default < extension < workspace < user < admin), and a `plan` mode. GEMINI.md comes from several scopes. Denied tools are removed from the model's view, which costs the cache. |
 | [mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent) | Python, MIT | The agent loop at its smallest, scored on a public benchmark. |
 | [Evalatro](https://github.com/alesha-pro/evalatro) | TypeScript, ISC | A harness that plays a real game: a fresh request per move with a notes field, 12 tools that take indices, bad output scored as an illegal move, and a server that rescores from the transcript. Start with `src/llm/openai-adapter.ts`, `src/state/summarizer.ts` and `src/game/loop.ts`. |
+| [balatrobot](https://github.com/coder/balatrobot) and [BalatroLLM](https://github.com/coder/balatrollm) | Lua and Python | A JSON-RPC API served from inside a running LÖVE game, and a player that calls the model only on real choices, with one fresh message a turn and personas as folders of templates. Start with `src/balatrollm/bot.py`. |
+| [ponytail](https://github.com/DietrichGebert/ponytail) | Markdown, with a Python benchmark | A short behavior skill, and an isolated benchmark of 585 sessions that injects bugs to test the agent's tests. `benchmarks/agentic/`. |
 | [omp-statecompact](https://github.com/alesha-pro/omp-statecompact) | TypeScript (Bun), MIT | Compaction as a patch onto keyed state, which code checks before accepting: a deletion needs evidence, mass deletions are refused, and the host's own compaction is the fallback. `src/state.ts` and `src/extractor.txt`. |
 | [Vercel's harness course](https://vercel.com/academy/build-ai-agent-harness) | a 38-lesson course, with code | It builds a coding agent up to seven tools (read, grep, write, edit, bash, task, ask the user), and gates bash with an allow-list of safe prefixes. 06a found that kind of list leaks: `sort -o` and `find -fprint` write files. |
 
@@ -1398,6 +1519,10 @@ Primary sources rather than descriptions, in TypeScript where possible.
     loop until an oracle passes
   - [awesome-agent-harness](https://github.com/RUCAIBox/awesome-agent-harness),
     a survey with 502 references
+- **[owl-fleet/labyrinth-bench](https://github.com/owl-fleet/labyrinth-bench):**
+  where [StateCompact](#alexey-fateev-statecompact)'s mutable-state test
+  came from. Its rev-2 result reportedly gave append-only memory a median
+  10 of 34, against 34 of 34 for one slot per value. Not read.
 - **From alesha-pro's repos (2026-11-28), not read past the README:**
   - [machine-code-llm-battle](https://github.com/alesha-pro/machine-code-llm-battle):
     Opus 5.5 in Claude Code and Gemini 4 Neon in Antigravity each wrote an
