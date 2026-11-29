@@ -14,6 +14,16 @@ export type TraceEnv = { kind: string; [key: string]: unknown };
 export type TraceRecord<Env extends TraceEnv = TraceEnv> = {
   ts: string;
   ms: number;
+  /**
+   * Which run this call belongs to. `recording` uses the trace file's name,
+   * so it's the same on every call in one file and different across files.
+   * Lesson 07's notes on failed runs name the run by it.
+   */
+  trace_id?: string;
+  /** The call's place in its run: 1, 2, 3… Timestamps can tie, and this can't. */
+  seq?: number;
+  /** Anthropic's ID for the request (the `request-id` header): what support asks for. */
+  request_id?: string | null;
   env?: Env;
   request: Anthropic.MessageCreateParamsNonStreaming;
   response?: Anthropic.Message;

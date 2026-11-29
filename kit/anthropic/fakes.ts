@@ -11,6 +11,7 @@
 // `Model` is the seam where another provider would plug in later. See
 // lessons/03-fake-model/ for how these are used.
 import type Anthropic from "@anthropic-ai/sdk";
+import { basename } from "node:path";
 import { firstDifference } from "../diff.ts";
 import { appendTrace, readTrace, type TraceEnv } from "./trace.ts";
 
@@ -24,12 +25,30 @@ export const realModel =
   (request) =>
     client.messages.create(request);
 
-/** Wrap any model so each call is appended to a trace, with `env` on every record. */
-export function recording(model: Model, file: string, extra: { env?: TraceEnv } = {}): Model {
+/**
+ * Wrap any model so each call is appended to a trace, with `env` on every
+ * record. Each record also gets the run's `trace_id` (the file's name, unless
+ * you pass one), its `seq` in the run, and the API's request ID when there is
+ * one. The SDK attaches that ID as a non-enumerable `_request_id`, so
+ * JSON.stringify would drop it if this didn't copy it out.
+ */
+export function recording(model: Model, file: string, extra: { env?: TraceEnv; traceId?: string } = {}): Model {
+  const trace_id = extra.traceId ?? basename(file, ".jsonl");
+  let seq = 0;
   return async (request) => {
     const started = Date.now();
     const response = await model(request);
-    appendTrace(file, { ts: new Date().toISOString(), ms: Date.now() - started, ...extra, request, response });
+    const request_id = (response as { _request_id?: string | null })._request_id;
+    appendTrace(file, {
+      ts: new Date().toISOString(),
+      ms: Date.now() - started,
+      trace_id,
+      seq: ++seq,
+      ...(request_id === undefined ? {} : { request_id }),
+      ...(extra.env ? { env: extra.env } : {}),
+      request,
+      response,
+    });
     return response;
   };
 }

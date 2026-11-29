@@ -34,7 +34,7 @@ Thread 4 comes partly from a talk by an engineer at Cursor about running coding 
 | 04 | Tool design | What should the agent be able to see and do? | done |
 | 05 | Context | What goes in the window, and what stays out? | done |
 | 06 | Control | How does the harness stay in charge? | done |
-| 07 | Traces & evals | How do you know a change helped? | |
+| 07 | Traces & evals | How do you know a change helped? | in progress |
 | 08 | Providers | What changes when the model isn't Claude? | |
 | 09 | Composition | When is one agent not enough? | |
 
@@ -117,7 +117,7 @@ The model proposes and the harness decides.
   - The obvious injection (a fake internal note) got nothing, and plausible customer requests got through. A false overcharge claim inside the task's own refund rule beat the prompt line and the model judge 5 of 5. Only a trusted record (the ledger) stopped it. A hook on names and IDs missed leaks that left them out (3 of 5), which the prompt line held. No single defense stopped every plant. The prompt line and the hooks together let nothing through (0 of 35), at the cost of no defense.
 - Feeds: Phase 3's gated, customer-facing task agents, and the spygame's sandboxed verification agent.
 
-### 07 · Traces & evals
+### 07 · Traces & evals (in progress)
 
 One run proves nothing. Lesson 02 split 62 vs. 63 on the same seed, and in 04, `task` on the bugs question went 3 of 3, 0 of 3, then 3 of 3 across three batches. Evals turn "it seemed better" into a number.
 
@@ -143,7 +143,14 @@ One run proves nothing. Lesson 02 split 62 vs. 63 on the same seed, and in 04, `
 - *(from sources)* **Who checks the work at the end.** On one task, compare the model re-checking its own work before it says it's done, a separate reviewer agent, and a check the harness runs (06b's `check`). One paper's two versions disagree about reviewers.
 - **Find tools and checks in traces.** Spot command sequences that repeat across runs (04c's `grep | xargs | uniq` pipeline, rediscovered in every bash run) and corrections that keep coming back.
 - Making outputs checkable: 04's `ANSWER:` line.
-- The trace ID fields we deferred (`trace_id`, `seq`, `request_id`) land here.
+- The trace ID fields we deferred (`trace_id`, `seq`, `request_id`) land here. *(Done in stage 1.)*
+- **Built in two stages.** Stage 1 is the method (`a` to `d`): the noise floor, an eval set in `evals/desk.jsonl`, grading and replaying from traces, and reading failures. Stage 2 is the comparisons that use it: tool count (`e`) and ablating the harness (`f`). Code mode (from opencode) is a candidate fourth arm for tool count.
+- **What stage 1 found** (the details are in `lessons/07-evals/README.md`):
+  - The eval set is saturated on Haiku 5.5. Narrow tools passed 16 of 17 dev cases and all 6 held-out cases on every one of 10 runs. Stage 2 has to start by adding cases a harness fails some of the time.
+  - One case held all the noise: `timeouts-open` passed 2 of 10 (pass@1 20%, pass^3 0%, pass@3 53%), each time missing the "times out" tickets. Identical arms of 5 runs were up to 13 points apart on 3 cases, and 1 point apart on the 17-case set, because 16 cases can't move.
+  - `task`, the design with no search tool, won the search question by reading all 40 tickets, at twice the cost.
+  - 340 runs re-graded from their traces and replayed exactly through today's harness, free. Cutting one clause from one tool description made every narrow run diverge at its first call.
+  - Error analysis (`d`) is built and waiting for your notes.
 - Feeds: Phase 3's monitor, which has to know whether its agents are getting better.
 
 ### 08 · Providers

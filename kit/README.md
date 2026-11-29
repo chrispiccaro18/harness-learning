@@ -21,10 +21,10 @@ kit/
     client.ts    MODEL, client, main()
     blocks.ts    printBlocks, isToolUse, describeCall, textOf
     usage.ts     prices, cost, usageLine
-    trace.ts     TraceRecord, newTraceFile, appendTrace, readTrace, loadTrace
+    trace.ts     TraceRecord (with trace_id, seq, request_id), newTraceFile, appendTrace, readTrace, loadTrace
     fakes.ts     the Model seam: realModel, recording, reply, scripted, replay
     loop.ts      runAgent: the tool loop, with the model as a parameter
-    measure.ts   run the agent once: turns, calls, errors, tokens, cost, and a trace
+    measure.ts   run the agent once: turns, calls, errors, tokens, cost, and a trace. Any model, the API by default
 ```
 
 - **Top level: provider-neutral.** These files never import an SDK or anything
@@ -48,5 +48,9 @@ what (if anything) should become neutral. See `docs/dependency-layers.md`.
 - **The session log** (`experiments/01-resume/session.ts`): `started`,
   `resumed` and `stopped` events. Written once so far. Its second use will be
   the spygame player.
-- **Trace IDs** (`trace_id`, `seq`, `request_id`): discussed after lesson 01,
-  but not built yet. They'd go in `anthropic/trace.ts`.
+
+**Landed in lesson 07:** trace IDs. `recording` gives every record its run's
+`trace_id` (the trace file's name), a `seq` within the run, and Anthropic's
+`request_id`. The SDK attaches that ID as a non-enumerable `_request_id`, so
+it was silently dropped from every trace before. Older traces don't have
+these fields, and nothing that reads traces needs them.

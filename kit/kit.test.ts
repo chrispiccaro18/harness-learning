@@ -11,10 +11,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { reply, replay, ReplayError, scripted } from "./anthropic/fakes.ts";
+import { recording, reply, replay, ReplayError, scripted } from "./anthropic/fakes.ts";
 import { runAgent } from "./anthropic/loop.ts";
 import { cost } from "./anthropic/usage.ts";
-import { appendTrace } from "./anthropic/trace.ts";
+import { appendTrace, readTrace } from "./anthropic/trace.ts";
 import { firstDifference } from "./diff.ts";
 import { appendJsonl, readJsonl } from "./jsonl.ts";
 
@@ -84,6 +84,28 @@ test("replay answers a matching request and throws ReplayError at the first diff
       assert.match(err.message, /diverged on call #1 at request\.max_tokens/);
       return true;
     });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("recording gives every call its run's trace_id, a seq, and the API's request ID", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "kit-test-"));
+  try {
+    const file = join(dir, "2026-11-29-run.jsonl");
+    // The SDK attaches the request ID as a non-enumerable property, like this.
+    const withId = Object.defineProperty(reply({ text: "two" }), "_request_id", { value: "req_123", enumerable: false });
+    const model = recording(scripted([reply({ text: "one" }), withId]), file, { env: { kind: "test" } });
+    const request = { model: "fake", max_tokens: 1, messages: [{ role: "user" as const, content: "a" }] };
+    await model(request);
+    await model(request);
+    const [first, second] = readTrace(file);
+    assert.equal(first?.trace_id, "2026-11-29-run");
+    assert.equal(second?.trace_id, "2026-11-29-run");
+    assert.deepEqual([first?.seq, second?.seq], [1, 2]);
+    assert.equal(first?.request_id, undefined, "a fake reply has no request ID, so none is written");
+    assert.equal(second?.request_id, "req_123");
+    assert.deepEqual(second?.env, { kind: "test" });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
