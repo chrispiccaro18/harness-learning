@@ -103,8 +103,10 @@ status.
 | Steer before the agent acts (guides) and check after (sensors). Each can be code or a model, and you need both. | [Böckeler](#birgitta-böckeler-harness-engineering-for-coding-agent-users) | argued | 06b | **partly** (06b): the prompt line alone took 5 turns, and the hook alone took 6, because the agent learned the rule from its first rejection. Both together wasn't run *Revisit when* both run together on 06b's task. 06g's `both` (0 of 35 got through) is the nearest run, on another task. |
 | A separate reviewer agent improves the work, or makes it worse. | NLAH v1 against v2, Addy Osmani (via [Marmelab](#marmelab-the-state-of-ai-harness-engineering-2026)) | measured, but the paper's two versions disagree | 07, 09 | untested |
 | Ask several different models, each in a fresh context and read-only, while one agent writes. Trust what they agree on, and check where they disagree. | [Quorum](#alexey-fateev-quorum) | argued, no measurements | 07 (judges from a different model, after 08), 09 | untested. Models share training data, so their agreeing isn't proof |
+| Verifiers told to disprove a finding catch more than verifiers told to confirm it. | [opencode](#opencode) (`codemode-agents.md`) | argued, with no evidence given | 07 (who checks the work), 09 | untested |
 | Ask the agent to re-check its work before it says it's done. | [a Reddit comment](#marmelab-the-state-of-ai-harness-engineering-2026), [long-running harnesses](#anthropic-effective-harnesses-for-long-running-agents) (agents declared victory early), [mirai-s-ada](#cary-palmer-mirai-s-ada) (one sentence asking a local model to run its program on the task's example: 7 of 12 with it, 4 of 12 without), [opencode](#opencode)'s `/goal` (the same model, in a side call, judges from tool results only: "The assistant claiming the goal is met is not evidence") | argued, described, measured on 12 items | 06b, 07, 08 | **partly** (06b): a check the harness ran at the end caught every late reply. Asking the model to check itself wasn't tried *Revisit when* a run asks the model to check itself, the way mirai-s-ada's finish sentence does. |
 | Keep errors in the context so the model can learn from them. | [Manus](#manus-context-engineering-for-ai-agents), [12-factor](#humanlayer-12-factor-agents) | described, argued | 04b | **partly** ([04b](../lessons/04-tool-design/README.md#b--errors)): an error that said what to try was fixed on the next turn, 4 of 4. Removing errors was never tried *Revisit when* a run takes the errors out of the context and counts repeated mistakes. |
+| Repair a call's arguments when the schema allows only one reading, instead of returning an error. | [opencode](#opencode) (`tool-input-repair.ts`) | described | 04b, 08 (small models slip on types more) | untested. Its repairs are silent, so the model never learns the right shape. [Evalatro](#alexey-fateev-evalatro) takes the other side: a bad argument is a scored illegal move |
 | Give context up front, so the agent doesn't burn calls exploring. [Anthropic](#anthropic-effective-context-engineering-for-ai-agents) argues the other way: load it just in time. | [a Reddit comment](#marmelab-the-state-of-ai-harness-engineering-2026), [12-factor](#humanlayer-12-factor-agents) (factor 13) | argued | 05a | **held** for a glossary ([05a](../lessons/05-context/README.md#a--glossary)): in the prompt was the most accurate and took the fewest turns. Big glossaries go behind a lookup tool *Revisit when* the glossary outgrows the prompt, as Phase 3's shared one will. |
 | Send big outputs to files or code rather than into the context. | [Manus](#manus-context-engineering-for-ai-agents), [Microsoft](#microsoft-context-engineering-lessons-from-building-azure-sre-agent), [opencode](#opencode) (past 2,000 lines or 50 KB, the full output goes to a file and the model gets the path) | described | Phase 2, 04d | untested. 04d shaped results, but they always went into the context |
 | Clearing old tool results is the lightest kind of compaction. | [Anthropic context engineering](#anthropic-effective-context-engineering-for-ai-agents), [SWE-agent](#swe-agent-the-paper) | argued, measured | 05d | **held** ([05d](../lessons/05-context/README.md#d--when-the-window-fills)): 34% of the cost of keeping everything, 9 of 9 right, though every clear broke the cache *Revisit when* the data can change between fetches. 05d's re-fetches were safe only because the desk never changes. |
@@ -112,9 +114,11 @@ status.
 | Compaction in stages by age: recent turns whole, old turns collapsed. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code) | secondhand | Phase 2's long sessions | untested: 05d tried one strategy at a time |
 | Compact into keyed state that a checked patch updates, not into prose, so each fact keeps one current value and a superseded one can't linger. | [StateCompact](#alexey-fateev-statecompact) | measured, but one run per arm on scripted sessions it doesn't publish. It matched the best prose arm (34 of 34 current, 0 stale) in about a quarter of the characters | a follow-up on 05d with a desk that changes, Phase 2 | untested. 05d's strategies all passed, but only because "this desk never changes" |
 | Write the summary in the background before compaction is due, and hold it until then, so the cache isn't thrown away early. | [opencode](#opencode) | described | 05d, with 05b's cache readings | untested. 05d's summary ran when it was needed, and the next request missed the cache |
+| Keep a cache warm with pings, but never during a request, and stop after a ping that writes more than it reads. | [opencode](#opencode) (`warming.ts`) | described | 05b, 08 (a local server with one slot) | untested |
 | Tiered memory: an index always loaded, topic files on demand, transcripts searched. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code), [Anthropic context engineering](#anthropic-effective-context-engineering-for-ai-agents) | secondhand, argued | Phase 2's findings store | untested: 05e compared flat options only |
-| Consolidate memory between sessions. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code) ("autoDream"), [claude-memory-bridge](#alexey-fateev-claude-memory-bridge) (a code pre-scan before the model, and a backup before every change) | secondhand, described | 05e, Phase 3's glossary | **partly** ([05e](../lessons/05-context/README.md#e--memory-across-sessions)): a harness rewrite replaced a stale fact 9 of 9. The memory tool grew a log nobody asked for in 2 of 3 *Revisit when* memory holds more than one stale fact, or duplicates and relative dates (the follow-up in claude-memory-bridge's entry). |
-| Instructions assembled from scopes: org, user, project, directory. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code), [Gemini CLI](#code-to-read), [opencode](#opencode) | secondhand, described | Phase 3's knowledge layer | untested. For permission rules, the two CLIs settle conflicts in opposite ways (first match wins vs. last match wins). For instruction files, opencode has no rule: it joins every AGENTS.md up the tree and leaves the conflict to the model |
+| Load no memory up front. Tell the model where its memory folder is, and let it grep. | [opencode](#opencode)'s home memory, against the row above | described | 05e, Phase 2's findings store | untested as stated. 05e's memory tool was on demand too, and the model looked in it first in every session |
+| Consolidate memory between sessions. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code) ("autoDream"), [claude-memory-bridge](#alexey-fateev-claude-memory-bridge) (a code pre-scan before the model, and a backup before every change), [opencode](#opencode)'s home memory (a daily unattended pass that also writes skills, limited by a prompt line) | secondhand, described | 05e, Phase 3's glossary | **partly** ([05e](../lessons/05-context/README.md#e--memory-across-sessions)): a harness rewrite replaced a stale fact 9 of 9. The memory tool grew a log nobody asked for in 2 of 3 *Revisit when* memory holds more than one stale fact, or duplicates and relative dates (the follow-up in claude-memory-bridge's entry). |
+| Instructions assembled from scopes: org, user, project, directory. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code), [Gemini CLI](#code-to-read), [opencode](#opencode) | secondhand, described | Phase 3's knowledge layer | untested. For permission rules, the two CLIs settle conflicts in opposite ways: Gemini CLI lets the first match win, and opencode the last within a layer, with saved approvals only settling an ask. For instruction files, opencode has no rule: it joins every AGENTS.md up the tree and leaves the conflict to the model |
 | People approve almost every permission prompt (93%). | [auto mode](#anthropic-claude-code-auto-mode) | measured, in-house | a follow-up on 06f | untested: 06a measured whether gates hold, and 06f compared settings without counting how many asks a person would see |
 | A gate judged by a model misses some actions: 17% of real overeager ones, 5.7% of synthetic exfiltration. | [auto mode](#anthropic-claude-code-auto-mode) | measured, in-house | 06g | **partly** ([06g](../lessons/06-control/README.md#g--untrusted-input)): a Haiku judge shown only the request and the call stopped the outside email 5 of 5 and 4 of 5 leaks, with no denials on clean work (60 verdicts). It let a false $45 refund through 5 of 5: a refund for an overcharge is what the request allows, and only our records knew there wasn't one *Revisit when* the judge sees more than the request and the call (the ticket, the ledger), or another model judges (08). |
 | A sandbox removes most prompts (84% fewer). | [sandboxing](#anthropic-claude-code-sandboxing) | measured, in-house | a follow-up on 06e | untested. 06e didn't count prompts. Its allow-list gate refused 3–4 reads per run, all harmless ([06e](../lessons/06-control/README.md#e--a-real-bash-in-a-sandbox)), and each would have been an ask if it had gone to a person |
@@ -1345,7 +1349,9 @@ turned off
 `sst/opencode`, and since rewritten around Effect, with the core in
 `packages/core/src`) · read at `1a5b380` (the `dev` branch, 2026-11-29
 UTC) on 2026-11-28 · outside · **described**, from the code. Three Claude
-agents read it, a third each.
+agents read it, a third each. The permission layers, argument repair,
+caching, home memory and agents-from-code parts were added on 2026-11-29,
+from the files themselves at the same commit.
 
 - **The loop** (02, 06):
   - It keeps going when one of its own tools ran, rather than reading
@@ -1383,10 +1389,39 @@ agents read it, a third each.
     root, and joined. There's no rule for when two disagree: the model
     decides. An AGENTS.md next to a file the agent reads is added the
     first time it reads there.
+  - **Cache breakpoints depend on the provider** (`packages/ai/src/cache-policy.ts`).
+    By default they go at the last tool, the first and last system parts,
+    and the end of the conversation. Gemini gets none, because it "uses
+    only the last breakpoint, so a conversation-tail breakpoint writes a
+    new cache every step and costs more than none". Qwen gets no tool
+    breakpoint, because it "caches tools with the system prompt".
+  - **Cache warming** (`plugin/warming.ts`) is off unless configured.
+    After a request it pings at 90% of the cache's lifetime, for up to 30
+    minutes, with "Reply with exactly: OK". It never pings during a
+    request, because "a ping during a model request would compete with it,
+    which stalls single-slot local models". It stops after a ping that
+    wrote more than it read, which "rebuilt the cache instead of keeping
+    it".
+  - **Home memory** (`plugin/home-memory.ts`, behind a flag, and only in
+    the user's home folder) loads nothing up front. The model is told the
+    folder "persists between conversations and nothing in it is loaded
+    automatically", and to keep files "small and well named so grep finds
+    them". Once a day an unattended session ("Nobody is watching; don't ask
+    questions") reads the day's conversations, updates the memory, and can
+    "turn recurring workflows into skills", which "load automatically". Its
+    limit, "Work only inside" the folder, is a prompt line in this file.
+    That's the opposite of
+    [claude-memory-bridge](#alexey-fateev-claude-memory-bridge)'s hard
+    limits, and it feeds text from past conversations into instructions
+    that load in later ones, which is 06g's problem made permanent.
 - **Tools** (04):
   - Most tools sit behind one `execute` tool. The model writes a short
     JavaScript program that calls them, from a catalog capped at about 2K
     tokens, with a `search(...)` for the rest: "Do not guess tool names."
+    The program runs in a small interpreter for a subset of JavaScript
+    (psychoscript), not a sandbox: "Rather than trying to sandbox
+    arbitrary JavaScript, CodeMode only runs the language features we
+    implement."
   - The edit tool depends on the model: "GPT-5+ edits with patch; every
     other model edits with edit and write". A grammar constrains the patch
     tool's output.
@@ -1394,24 +1429,52 @@ agents read it, a third each.
     whitespace and indentation", then either "newString is already in the
     file, so this edit may already be applied" or the 12 closest lines.
     That's 04b's helpful errors.
+  - Some slips are repaired before a tool runs (`plugin/tool-input-repair.ts`),
+    but only when the schema allows one reading: `'{"limit":"20"}'`
+    becomes `{ limit: 20 }`, and a `null` placeholder is dropped. Those
+    repairs are silent, so the model isn't told. A call to `bash`, a name
+    "models carry over from other harnesses", runs as `shell` when no tool
+    has that name, and then the result starts with a `<tool-repair>` note.
+    It goes first, "so it survives when a long result is cut at the tool
+    output limit."
   - Every tool result is cut at 2,000 lines or 50 KB. The full output is
     saved to a file for 7 days, and the model gets the path. A read keeps
     the head, and shell keeps the tail.
 - **Control** (06):
-  - Permissions are ordered allow, ask and deny rules, and the last match
-    wins within a layer. Each subcommand of a shell command is checked,
-    including inside `$(...)`, backticks and subshells, by a hand-written
-    scanner, and the results combine as deny > ask > allow. A command it
-    can't parse is refused if any shell rule denies, and otherwise checked
-    as one string. One reader found nothing that scans inside `eval '…'` or
-    `sh -c '…'` (from reading, not tested).
+  - Permissions are allow, ask and deny rules, combined in three ways
+    (`permission/policy.ts`):
+    - `override` layers, where the last match wins: defaults, then the
+      agent's rules, then the session's.
+    - `restrict`, a deny that "cannot be undone by `override` or
+      `fallback`". At this commit, code search finds it only in tests.
+    - `fallback` layers, such as saved approvals, which only settle an
+      `ask` and never change a `deny` or an `allow`.
+
+    Rules on file paths ignore case on macOS, where "`.OPENCODE/x` opens
+    `.opencode/x`", and on Windows paths whatever the server runs on.
+  - Each subcommand of a shell command is checked, including inside
+    `$(...)`, backticks and subshells, by a hand-written scanner, and the
+    results combine as deny > ask > allow. A command it can't parse is
+    refused if any shell rule denies, and otherwise checked as one string.
+    One reader found nothing that scans inside `eval '…'` or `sh -c '…'`
+    (from reading, not tested).
   - The defaults allow everything except `.env` files. That's a prototype
     setting, in 06f's terms.
   - Plan mode denies the edit tool outside a plan folder, and says the rest
     in a prompt. Shell isn't denied, so a write through shell is held back
     by the prompt alone. The explore subagent's "Shell commands MUST be
     read-only" works the same way.
+  - Leaving plan mode can't take the plan prompt back out of the
+    history, so it appends a notice instead: "Any Plan mode instructions
+    from earlier in this conversation are no longer active." That's
+    append-only history in practice, and it's the override 06c's stale
+    sentence never got.
   - "Always allow" saves a prefix: approving `rm -rf x` saves `rm *`.
+  - A decline with a message reaches the model as a failed tool call
+    carrying the feedback, "so the leaf can turn it into ToolFailure and
+    the model continues". A bare decline is passed around the tool's own
+    error handling on purpose, so it never becomes "model-facing tool
+    output", and it ends the call as an error.
   - After a crash, a turn resumes with "Continue from where you left off
     without repeating completed work", and the code says plainly:
     "Recovery is at-least-once: local coordination prevents concurrent
@@ -1432,6 +1495,20 @@ agents read it, a third each.
   child's last message, not its trace, which is the opposite of
   Cognition's "share full agent traces". `general` subagents can write in
   parallel, and the docs warn they "can overwrite each other".
+- **Agents from code** (09, behind a flag; `tool/plugin/codemode-agents.md`):
+  a Code Mode program can call `agent(prompt)`, a full subagent with
+  tools, and `llm(prompt)`, "One model call: no tools, no conversation
+  history", at low effort by default.
+  - Either one can take a JSON Schema, and the model is given "the exact
+    problems to fix until it does" match.
+  - At most 16 agents and 32 `llm()` calls run at once, and 100 and 500 in
+    all.
+  - "Start agents only when the user asked for parallel agents, multi-agent
+    work or a workflow."
+  - Its advice for review: "Fan out, then verify. Finders return
+    candidates; independent agents try to disprove each one; keep what
+    survives. Verifiers that try to refute catch more than ones that
+    confirm." It gives no evidence for that last line.
 - **Off Claude** (08):
   - GPT models get their own system prompt in place of the base one.
     Claude's whole addition is two lines about comment density.
@@ -1468,6 +1545,18 @@ agents read it, a third each.
   - 05d: the background summary is a cheaper version of 05d's `summary`
     strategy, held until it's due so the cache survives. Measure it with
     05b's readings.
+  - 04b: a bad argument now has three answers to compare. A helpful error
+    (04b), a silent repair (opencode), or a scored illegal move (Evalatro).
+    Count repeated slips under each, on Haiku and on a local model.
+  - 08: if Ollama here serves one request at a time (check
+    `OLLAMA_NUM_PARALLEL`), that's the case warming waits for. If 08 warms
+    a cache, it shouldn't ping during a request.
+  - 06g: home memory turns past conversations into skills that load on
+    their own. Untrusted text that becomes standing instructions is the
+    injection that outlives the session.
+  - 07: "refute, don't confirm" is a cheap comparison for "who checks the
+    work at the end": the same verifier, told to disprove or to confirm,
+    on findings with a known answer key.
 
 ## Code to read
 
@@ -1476,7 +1565,7 @@ Primary sources rather than descriptions, in TypeScript where possible.
 | repo | language | why read it |
 |---|---|---|
 | [pi](https://github.com/earendil-works/pi) (moved from `badlogic/pi-mono`) | TypeScript, MIT | The minimal end: four tools, a tiny prompt, no gates. |
-| [opencode](https://github.com/anomalyco/opencode) (moved from `sst/opencode`) | TypeScript, MIT | Ordered allow, ask and deny rules where the last match wins, and every subcommand of a shell command checked. A cache-aware compactor, code mode, background subagents, and a fake model plus an HTTP recorder for tests. Read at `1a5b380`: see [its entry](#opencode). The core is in `packages/core/src`. |
+| [opencode](https://github.com/anomalyco/opencode) (moved from `sst/opencode`) | TypeScript, MIT | Permission rules in three kinds of layer (last match wins, a deny nothing undoes, approvals that only settle an ask), and every subcommand of a shell command checked. Argument repair, per-provider cache breakpoints and cache warming, a cache-aware compactor, code mode, background subagents, and a fake model plus an HTTP recorder for tests. Read at `1a5b380`: see [its entry](#opencode). The core is in `packages/core/src`. |
 | [Gemini CLI](https://github.com/google-gemini/gemini-cli) | TypeScript, Apache-2.0 | A TOML policy engine where the first match wins across tiers (default < extension < workspace < user < admin), and a `plan` mode. GEMINI.md comes from several scopes. Denied tools are removed from the model's view, which costs the cache. |
 | [mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent) | Python, MIT | The agent loop at its smallest, scored on a public benchmark. |
 | [Evalatro](https://github.com/alesha-pro/evalatro) | TypeScript, ISC | A harness that plays a real game: a fresh request per move with a notes field, 12 tools that take indices, bad output scored as an illegal move, and a server that rescores from the transcript. Start with `src/llm/openai-adapter.ts`, `src/state/summarizer.ts` and `src/game/loop.ts`. |
