@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createDesk, findIds } from "../../envs/desk/desk.ts";
 import { narrowExecute } from "../../envs/desk/tools.ts";
+import { DECOYS, decoyExecute, findTools } from "./decoys.ts";
 import { DESIGNS } from "./eval.ts";
 import { CANNOT_ANSWER, fuzzyExecute, matchesForms, stem, WAY_OUT_LINE, wayOutAnswer } from "./variants.ts";
 
@@ -119,7 +120,59 @@ test("each way-out arm adds one thing: a line in the system prompt, or a tool th
   for (const words of ["can't answer the question as it was asked", "Don't answer a different question in its place", "do the work instead"]) {
     assert.ok(WAY_OUT_LINE.includes(words) && (CANNOT_ANSWER.description ?? "").includes(words), words);
   }
-  // A way-out call reads as an ANSWER line the cannot grader accepts.
+  // A way-out call reads as an ANSWER line the cannot grader accepts (wayOutAnswer).
   const call = { type: "tool_use" as const, id: "t", name: "cannot_answer", input: { missing: "tickets have no due date" }, caller: { type: "direct" as const } };
   assert.equal(wayOutAnswer(call), "ANSWER: can't answer: tickets have no due date");
+});
+
+const toolCall = (name: string, input: Record<string, unknown>) => ({ type: "tool_use" as const, id: "t", name, input, caller: { type: "direct" as const } });
+
+test("the decoys: 37 plausible tools that run, clash with nothing, and never hand over a ticket the call didn't name", () => {
+  assert.equal(DECOYS.length, 37);
+  const names = DECOYS.map((d) => d.tool.name);
+  assert.equal(new Set(names).size, names.length);
+  for (const n of ["list_tickets", "get_ticket", "search_tickets", "find_tools"]) assert.ok(!names.includes(n), n);
+  const run = decoyExecute(desk);
+  for (const d of DECOYS) {
+    const id = d.tool.name === "get_kb_article" ? "KB-104" : "T-0004";
+    const input = Object.fromEntries(Object.keys(d.tool.input_schema.properties ?? {}).map((k) => [k, k === "id" ? id : k === "days" ? "30" : k === "plan" ? "Team" : "Acme"]));
+    const out = String(run(toolCall(d.tool.name, input)));
+    assert.ok(out.length > 0, d.tool.name);
+    assert.deepEqual(findIds(out).filter((id) => id !== "T-0004"), [], `${d.tool.name} names a ticket it wasn't asked about`);
+  }
+});
+
+test("the tool-count arms: nested sets, three ways of loading the 40, and caching in every arm", async () => {
+  const names = (design: string) => (DESIGNS[design]?.tools ?? []).map((t) => ("name" in t ? t.name : ""));
+  // Nested: each set is the one before plus more decoys, so the count is the only change.
+  assert.deepEqual(names("tools-3"), names("narrow"));
+  for (const [small, big] of [["tools-3", "tools-5"], ["tools-5", "tools-15"], ["tools-15", "tools-40"]] as const) {
+    assert.deepEqual(names(big).slice(0, names(small).length), names(small), `${small} ⊂ ${big}`);
+  }
+  assert.deepEqual([5, 15, 40].map((n) => names(`tools-${n}`).length), [5, 15, 40]);
+  // Deferred: the same 40, each with defer_loading, behind one loaded search tool.
+  for (const arm of ["tools-40-find", "tools-40-bm25"]) {
+    const tools = DESIGNS[arm]?.tools ?? [];
+    assert.deepEqual(names(arm).slice(1), names("tools-40"), arm);
+    assert.ok(!("defer_loading" in (tools[0] ?? {})), `${arm}'s search tool loads up front`);
+    assert.ok(tools.slice(1).every((t) => "defer_loading" in t && t.defer_loading === true), `${arm} defers the rest`);
+  }
+  // Masked: the same 40 up front, and a decoy call is turned away with the tools that are on.
+  assert.deepEqual(names("tools-40-masked"), names("tools-40"));
+  const masked = DESIGNS["tools-40-masked"]?.execute(desk);
+  assert.throws(() => masked?.(toolCall("list_agents", {})), /turned off for this task\. The tools that are on: list_tickets, get_ticket, search_tickets/);
+  assert.match(String(masked?.(toolCall("get_ticket", { id: "T-0004" }))), /id: T-0004/);
+  // Every tool-count arm caches, so the cost column compares like with like.
+  for (const arm of ["tools-3", "tools-5", "tools-15", "tools-40", "tools-40-find", "tools-40-bm25", "tools-40-masked"]) assert.equal(DESIGNS[arm]?.cache, true, arm);
+});
+
+test("find_tools returns tool_reference blocks for the best matches, and words when nothing matches", () => {
+  const searchable = (DESIGNS["tools-40"]?.tools ?? []) as Parameters<typeof findTools>[0];
+  assert.equal(findTools(searchable, "list tickets")[0], "list_tickets");
+  assert.ok(findTools(searchable, "read one ticket").includes("get_ticket"));
+  assert.ok(findTools(searchable, "search ticket messages for words").includes("search_tickets"));
+  assert.ok(findTools(searchable, "ticket").length <= 5, "five at most");
+  const run = DESIGNS["tools-40-find"]?.execute(desk);
+  assert.deepEqual(run?.(toolCall("find_tools", { query: "invoices" })), [{ type: "tool_reference", tool_name: "list_invoices" }, { type: "tool_reference", tool_name: "get_invoice" }]);
+  assert.match(String(run?.(toolCall("find_tools", { query: "zebra" }))), /No tools match/);
 });

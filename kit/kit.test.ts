@@ -130,6 +130,13 @@ test("stopWhen ends the run on the response it matches, before that turn's tools
   assert.deepEqual([outcome.reason, outcome.turns, ran], ["final_answer", 2, ["look"]]);
 });
 
+test("a tool can return content blocks, which go back as its result unchanged", async () => {
+  const model = scripted([reply({ calls: [{ name: "find_tools", input: { query: "weather" } }] }), reply({ text: "done" })]);
+  await runAgent({ model, prompt: "?", tools: [], execute: () => [{ type: "tool_reference", tool_name: "get_weather" }] });
+  const result = (model.requests[1]?.messages.at(-1)?.content as { content: unknown }[])[0];
+  assert.deepEqual(result?.content, [{ type: "tool_reference", tool_name: "get_weather" }]);
+});
+
 test("cost prices cache reads per model, Haiku's long-prompt tier, and compaction's own call", () => {
   const u = (input: number, output = 0, write = 0, read = 0) => ({
     input_tokens: input,

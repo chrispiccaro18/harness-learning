@@ -13,6 +13,16 @@ import type { Model } from "./fakes.ts";
 /** Run one tool call. It may throw: the loop turns a throw into an error result. */
 export type Execute = (call: Anthropic.ToolUseBlock) => string;
 
+/**
+ * What a tool result can hold besides text: content blocks. A hand-written
+ * tool search returns `tool_reference` blocks, which the API expands into
+ * the tools they name (lesson 07h).
+ */
+export type ToolOutput = string | Exclude<Anthropic.ToolResultBlockParam["content"], string | undefined>;
+
+/** An Execute whose results may be content blocks. Every Execute is one, so the loop takes either. */
+export type ExecuteBlocks = (call: Anthropic.ToolUseBlock) => ToolOutput;
+
 export type Turn = { turn: number; response: Anthropic.Message; results: Anthropic.ToolResultBlockParam[] };
 
 export type Outcome = {
@@ -28,7 +38,7 @@ export async function runAgent(opts: {
   history?: Anthropic.MessageParam[];
   /** Your own tools, or Anthropic-defined ones such as `{ type: "bash_20250124", name: "bash" }`. */
   tools: Anthropic.ToolUnion[];
-  execute: Execute;
+  execute: ExecuteBlocks;
   system?: string;
   maxTurns?: number;
   modelId?: string;

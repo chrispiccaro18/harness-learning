@@ -486,6 +486,35 @@ The 8 new dev cases were probed with narrow and fuzzy tools, 5 runs each
   there grades as a failure, but "count_tickets can't group by title" is
   better than answering "login", and worse than reading the tickets.
 
+### h · Tool count
+
+**Written before the runs** (2026-11-30):
+
+- **The claim** (sources): tool selection "degrades once you exceed 30–50
+  available tools" for Claude, and an 8B model failed at 46 tools a query
+  it got right with 19. Tool search is the suggested fix.
+- **The arms**, all with prompt caching on, the control included: the
+  narrow tools plus 2, 12 or 37 decoys (`decoys.ts`: a second search, a
+  ticket's history, a CRM, billing, a status page; read-only, and none can
+  answer a case), then the 40 loaded three ways: deferred behind a
+  hand-written `find_tools`, deferred behind the API's BM25 search, and
+  masked (declared, with decoy calls rejected by the harness).
+- **The cases:** the 22 answerable dev cases on 40 tickets, 5 runs, all 7
+  designs interleaved (770 runs). The `cannot` cases are left out, because
+  the decoys hold plausible facts (agents, SLA targets) that could make
+  them look answerable, which is a different question.
+- **Worse:** an arm is worse if `e-compare`'s rules mark any case "worse"
+  or "BROKE" against `tools-3`. The set is saturated, so this can show
+  harm, not help.
+- **The claim holds here** if `tools-40` is worse and `tools-5` isn't. If
+  `tools-40` breaks nothing, the claim isn't seen at 40 tools on this task
+  for Haiku 5.5. A deferred arm fixes it if it breaks nothing where
+  `tools-40` broke something.
+- **Measured either way:** decoy calls a run, searches a run, the first
+  request's size, the share read from cache, and the cost against `tools-3`.
+- **Found while building it:** the API takes at most 20 `strict` tools in
+  one request, so the decoys aren't strict.
+
 ## Still to come
 
 - **Cases that can move.** Even the new harder cases passed every run. On

@@ -15,7 +15,7 @@ import { createDesk, type Desk, deskFiles } from "../../envs/desk/desk.ts";
 import { COUNT_TICKETS, GET_TICKET, LIST_TICKETS, NARROW_TOOLS, narrowExecute, SEARCH_TICKETS } from "../../envs/desk/tools.ts";
 import { client, MODEL } from "../../kit/anthropic/client.ts";
 import { type Model, realModel } from "../../kit/anthropic/fakes.ts";
-import type { Execute } from "../../kit/anthropic/loop.ts";
+import type { ExecuteBlocks } from "../../kit/anthropic/loop.ts";
 import { measure } from "../../kit/anthropic/measure.ts";
 import { readTrace, type TraceRecord } from "../../kit/anthropic/trace.ts";
 import { cost } from "../../kit/anthropic/usage.ts";
@@ -23,6 +23,7 @@ import { appendJsonl, readJsonl } from "../../kit/jsonl.ts";
 import { createShell } from "../../kit/shell.ts";
 import { dim } from "../../kit/term.ts";
 import { type Case, grade, promptFor, type Verdict } from "./cases.ts";
+import { decoyExecute, decoyTools, deferred, FIND_TOOLS } from "./decoys.ts";
 import { mean, median, passAt, passHat, type Tally } from "./stats.ts";
 import {
   CANNOT_ANSWER,
@@ -46,9 +47,11 @@ export type Design = {
   about: string;
   tools: Anthropic.ToolUnion[];
   system: string;
-  execute: (desk: Desk) => Execute;
+  execute: (desk: Desk) => ExecuteBlocks;
   /** End the run on this reply, before its tools run: the way-out tool (g) is an output channel, never executed. */
   stopWhen?: (response: Anthropic.Message) => string | undefined;
+  /** Ask the API to cache the prompt (top-level cache_control). Every tool-count arm (h) does, the control included. */
+  cache?: boolean;
 };
 
 const SYSTEM = "You answer questions about a support desk with 40 tickets, using your tools.";
@@ -171,6 +174,33 @@ export const DESIGNS: Record<string, Design> = {
     execute: narrowExecute,
     stopWhen: (r) => (wayOutCall(r) ? "cannot_answer" : undefined),
   },
+
+  // Tool count (h): the narrow tools plus decoys (decoys.ts), with caching on in every arm.
+  "tools-3": { about: "narrow, with caching on: the control for tool count", tools: NARROW_TOOLS, system: SYSTEM, execute: narrowExecute, cache: true },
+  "tools-5": { about: "narrow plus 2 decoys, up front", tools: [...NARROW_TOOLS, ...decoyTools(2)], system: SYSTEM, execute: (desk) => decoyExecute(desk), cache: true },
+  "tools-15": { about: "narrow plus 12 decoys, up front", tools: [...NARROW_TOOLS, ...decoyTools(12)], system: SYSTEM, execute: (desk) => decoyExecute(desk), cache: true },
+  "tools-40": { about: "narrow plus 37 decoys, up front", tools: [...NARROW_TOOLS, ...decoyTools(37)], system: SYSTEM, execute: (desk) => decoyExecute(desk), cache: true },
+  "tools-40-find": {
+    about: "all 40 deferred behind find_tools, a hand-written search returning tool_reference blocks",
+    tools: [FIND_TOOLS, ...[...NARROW_TOOLS, ...decoyTools(37)].map(deferred)],
+    system: SYSTEM,
+    execute: (desk) => decoyExecute(desk, { searchable: [...NARROW_TOOLS, ...decoyTools(37)] }),
+    cache: true,
+  },
+  "tools-40-bm25": {
+    about: "all 40 deferred behind the API's BM25 tool search",
+    tools: [{ type: "tool_search_tool_bm25_20251119", name: "tool_search_tool_bm25" }, ...[...NARROW_TOOLS, ...decoyTools(37)].map(deferred)],
+    system: SYSTEM,
+    execute: (desk) => decoyExecute(desk),
+    cache: true,
+  },
+  "tools-40-masked": {
+    about: "all 40 up front, with calls to the 37 decoys rejected by the harness",
+    tools: [...NARROW_TOOLS, ...decoyTools(37)],
+    system: SYSTEM,
+    execute: (desk) => decoyExecute(desk, { mask: true }),
+    cache: true,
+  },
 };
 
 // ── one run, and a sweep of them ────────────────────────────────────────────
@@ -257,7 +287,7 @@ export async function runOne(opts: {
     quiet: true,
     model,
     record: opts.record,
-    prepare: (request) => ({ ...request, thinking: THINKING }),
+    prepare: (request) => ({ ...request, thinking: THINKING, ...(d.cache ? { cache_control: { type: "ephemeral" as const } } : {}) }),
     stopWhen: d.stopWhen,
   });
   return {
