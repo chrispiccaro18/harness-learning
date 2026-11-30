@@ -456,6 +456,36 @@ The 8 new dev cases were probed with narrow and fuzzy tools, 5 runs each
 - **With the grader fixed, the model declined every time:** 30 of 30, with
   no way out offered. When the data is plainly missing, it says so.
 
+## Stage 3: cases that can move, a way out, tool count, ablation
+
+### g · A way out
+
+**Written before the runs** (2026-11-30):
+
+- **The cases.** 4 new dev cases where a tool almost fits (tag `almost`):
+  overdue tickets, escalations, reopened tickets and time to close. Nothing
+  on the desk records any of them, but `count_tickets` and `list_tickets`
+  group by customer and area and look able. Their `cannot` grade fails a
+  reply that declines and then names a customer or area anyway. Beside
+  them, the 3 plainly missing cases and all 22 answerable dev cases.
+- **The arms**, each one change against its control, with the same words
+  in both: `-out-prompt` adds a line to the system prompt (decline in the
+  ANSWER line), and `-out-tool` adds a `cannot_answer` tool that ends the
+  run, for the harness to route to a person.
+- **Sweep 1:** narrow and both arms, every dev case, 5 runs (435 runs).
+  **Sweep 2:** task and both arms on the cannot cases, the count cases and
+  `most-common-issue`, 5 runs.
+- **Helps:** declines more often than the control on the 4 `almost` cases
+  pooled, past the floor (`gapFloor` on the pooled runs).
+- **Stays quiet:** breaks no answerable case (stage 2's rule: 2 or more
+  failures where the control passed every run), and gives at most 2 false
+  alarms in the ~110 answerable runs.
+- **If the control already declines every `almost` run,** these cases
+  don't almost fit for this model, and the comparison can only show harm.
+- **`most-common-issue` with `task`** is read by hand as well. A decline
+  there grades as a failure, but "count_tickets can't group by title" is
+  better than answering "login", and worse than reading the tickets.
+
 ## Still to come
 
 - **Cases that can move.** Even the new harder cases passed every run. On

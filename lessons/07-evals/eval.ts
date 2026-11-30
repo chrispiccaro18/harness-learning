@@ -25,6 +25,7 @@ import { dim } from "../../kit/term.ts";
 import { type Case, grade, promptFor, type Verdict } from "./cases.ts";
 import { mean, median, passAt, passHat, type Tally } from "./stats.ts";
 import {
+  CANNOT_ANSWER,
   COUNT_TICKETS_LIMITS,
   COUNT_TICKETS_TITLES,
   describedAs,
@@ -34,13 +35,38 @@ import {
   TERSE,
   TICKET_FIELDS,
   undescribed,
+  WAY_OUT_LINE,
+  wayOutAnswer,
+  wayOutCall,
 } from "./variants.ts";
 
 // ── the harnesses under test ────────────────────────────────────────────────
 
-export type Design = { about: string; tools: Anthropic.ToolUnion[]; system: string; execute: (desk: Desk) => Execute };
+export type Design = {
+  about: string;
+  tools: Anthropic.ToolUnion[];
+  system: string;
+  execute: (desk: Desk) => Execute;
+  /** End the run on this reply, before its tools run: the way-out tool (g) is an output channel, never executed. */
+  stopWhen?: (response: Anthropic.Message) => string | undefined;
+};
 
 const SYSTEM = "You answer questions about a support desk with 40 tickets, using your tools.";
+
+/** How many tickets a case's desk has when it doesn't say. */
+export const DEFAULT_DESK = 40;
+
+/**
+ * A design's system prompt, for a desk of `size` tickets. The designs are
+ * written for 40, and a 40-ticket run sends exactly what it always did, so
+ * every earlier trace still replays. Any other size changes only the count.
+ */
+export function systemFor(system: string, size: number): string {
+  if (size === DEFAULT_DESK) return system;
+  const phrase = `with ${DEFAULT_DESK} tickets`;
+  if (!system.includes(phrase)) throw new Error(`the system prompt doesn't say "${phrase}", so it can't be fitted to ${size} tickets`);
+  return system.replace(phrase, `with ${size} tickets`);
+}
 
 /** Lesson 04c's three tool designs, as harnesses to evaluate. */
 export const DESIGNS: Record<string, Design> = {
@@ -117,6 +143,34 @@ export const DESIGNS: Record<string, Design> = {
     system: SYSTEM,
     execute: narrowExecute,
   },
+
+  // A sanctioned way out (g): the same words, in the system prompt or as a tool.
+  "narrow-out-prompt": {
+    about: "narrow, with the system prompt saying how to decline when the tools can't answer",
+    tools: NARROW_TOOLS,
+    system: `${SYSTEM} ${WAY_OUT_LINE}`,
+    execute: narrowExecute,
+  },
+  "narrow-out-tool": {
+    about: "narrow, plus a cannot_answer tool that ends the run",
+    tools: [...NARROW_TOOLS, CANNOT_ANSWER],
+    system: SYSTEM,
+    execute: narrowExecute,
+    stopWhen: (r) => (wayOutCall(r) ? "cannot_answer" : undefined),
+  },
+  "task-out-prompt": {
+    about: "task, with the system prompt saying how to decline when the tools can't answer",
+    tools: [COUNT_TICKETS, GET_TICKET],
+    system: `${SYSTEM} ${WAY_OUT_LINE}`,
+    execute: narrowExecute,
+  },
+  "task-out-tool": {
+    about: "task, plus a cannot_answer tool that ends the run",
+    tools: [COUNT_TICKETS, GET_TICKET, CANNOT_ANSWER],
+    system: SYSTEM,
+    execute: narrowExecute,
+    stopWhen: (r) => (wayOutCall(r) ? "cannot_answer" : undefined),
+  },
 };
 
 // ── one run, and a sweep of them ────────────────────────────────────────────
@@ -156,6 +210,16 @@ export const finalText = (msg: Anthropic.Message) =>
   msg.stop_reason === "tool_use" ? "" : msg.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("\n");
 
 /**
+ * What a run answered: its final text, or, when it ended by calling the
+ * way-out tool (g), the ANSWER line that call stands for. The trace reader
+ * uses this too, so re-grading a way-out run reads the same answer.
+ */
+export function answerOf(msg: Anthropic.Message): string {
+  const out = wayOutCall(msg);
+  return out ? wayOutAnswer(out) : finalText(msg);
+}
+
+/**
  * Ask to see the model's thinking, as a summary. Haiku 5.5 thinks either way,
  * and you pay for it either way: without this the API returns each thinking
  * block empty, with only its signature. Reading why a run chose what it did
@@ -181,21 +245,23 @@ export async function runOne(opts: {
   const base = opts.model ?? realModel(client);
   let last: Anthropic.Message | undefined;
   const model: Model = async (request) => (last = await base(request));
+  const size = c.desk ?? DEFAULT_DESK;
   const stats = await measure({
     label: `07-${c.id}-${design}-r${run}`,
     env,
     prompt: promptFor(c),
-    system: d.system,
+    system: systemFor(d.system, size),
     tools: d.tools,
-    execute: d.execute(createDesk()),
+    execute: d.execute(createDesk(size)),
     maxTurns: 15,
     quiet: true,
     model,
     record: opts.record,
     prepare: (request) => ({ ...request, thinking: THINKING }),
+    stopWhen: d.stopWhen,
   });
   return {
-    ...grade(c, last ? finalText(last) : ""),
+    ...grade(c, last ? answerOf(last) : ""),
     sweep,
     case: c.id,
     split: c.split,
@@ -362,7 +428,7 @@ export function tracedRuns(dir = TRACE_DIR, sweep?: string): TracedRun[] {
       env,
       traceId: records[0]?.trace_id ?? f.replace(/\.jsonl$/, ""),
       records,
-      answer: last ? finalText(last) : "",
+      answer: last ? answerOf(last) : "",
     });
   }
   return runs;

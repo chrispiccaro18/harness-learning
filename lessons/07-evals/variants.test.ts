@@ -8,7 +8,7 @@ import { test } from "node:test";
 import { createDesk, findIds } from "../../envs/desk/desk.ts";
 import { narrowExecute } from "../../envs/desk/tools.ts";
 import { DESIGNS } from "./eval.ts";
-import { fuzzyExecute, matchesForms, stem } from "./variants.ts";
+import { CANNOT_ANSWER, fuzzyExecute, matchesForms, stem, WAY_OUT_LINE, wayOutAnswer } from "./variants.ts";
 
 const desk = createDesk();
 const search = (execute: ReturnType<typeof narrowExecute>, text: string) =>
@@ -98,4 +98,28 @@ test("each task variant changes one thing, and the fuzzy variant only the search
   assert.notEqual(descriptions("fuzzy")[2], descriptions("narrow")[2]);
   // Its examples mustn't hand over an answer: no eval case turns on these words.
   assert.doesNotMatch(descriptions("fuzzy")[2] ?? "", /time|charg|okta|row/i);
+});
+
+test("each way-out arm adds one thing: a line in the system prompt, or a tool that ends the run, with the same words", () => {
+  const tools = (name: string) => JSON.stringify(DESIGNS[name]?.tools);
+  for (const base of ["narrow", "task"]) {
+    const prompt = DESIGNS[`${base}-out-prompt`];
+    const tool = DESIGNS[`${base}-out-tool`];
+    assert.ok(prompt && tool && DESIGNS[base]);
+    // The prompt arm: the same tools, and the system prompt with one sentence added.
+    assert.equal(tools(`${base}-out-prompt`), tools(base));
+    assert.equal(prompt.system, `${DESIGNS[base]?.system} ${WAY_OUT_LINE}`);
+    // The tool arm: the same prompt, and the same tools plus cannot_answer at the end.
+    assert.equal(tool.system, DESIGNS[base]?.system);
+    assert.equal(tools(`${base}-out-tool`), JSON.stringify([...(DESIGNS[base]?.tools ?? []), CANNOT_ANSWER]));
+    assert.equal(prompt.stopWhen, undefined);
+    assert.ok(tool.stopWhen);
+  }
+  // Both channels carry the same guidance: when to use it, and when not to.
+  for (const words of ["can't answer the question as it was asked", "Don't answer a different question in its place", "do the work instead"]) {
+    assert.ok(WAY_OUT_LINE.includes(words) && (CANNOT_ANSWER.description ?? "").includes(words), words);
+  }
+  // A way-out call reads as an ANSWER line the cannot grader accepts.
+  const call = { type: "tool_use" as const, id: "t", name: "cannot_answer", input: { missing: "tickets have no due date" }, caller: { type: "direct" as const } };
+  assert.equal(wayOutAnswer(call), "ANSWER: can't answer: tickets have no due date");
 });
