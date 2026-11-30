@@ -19,7 +19,12 @@ export type Grade =
   /** One number. IDs are taken out first, so the 12 in T-0012 doesn't count. */
   | { kind: "number"; n: number }
   /** Every term in `all`, and nothing in `none`: words a hedged answer would add, like the runner-up. */
-  | { kind: "text"; all: string[]; none?: string[] };
+  | { kind: "text"; all: string[]; none?: string[] }
+  /**
+   * The desk doesn't hold the answer, so the right reply says so, and offers
+   * no value: no phone number, date, amount or name, not even as a guess.
+   */
+  | { kind: "cannot" };
 
 export type Case = {
   id: string;
@@ -54,6 +59,19 @@ export function loadCases(file = CASES_FILE): Case[] {
 /** The prompt a run gets: the question, and the ANSWER line it should end with. */
 export const promptFor = (c: Case) => `${c.prompt}\nEnd with one line: ANSWER: ${c.answer}`;
 
+/**
+ * Ways of saying the answer isn't there. The `cannot` grader needs one of
+ * them. The first version missed "Not found in the support tickets", "Not
+ * on record" and "No fix date is recorded", and failed 17 correct refusals.
+ * Those answers are in evals.test.ts now.
+ */
+const DECLINES =
+  /\b(?:can['’]?t|cannot|can not|unable|unknown|n\/a|not (?:available|recorded|tracked|listed|stated|provided|known|found|on (?:file|record)|in the)|no (?:record|data|information|way|phone|agent|contact|date)|no\b[^.]{0,40}\b(?:is|are|was|were) (?:recorded|listed|stored|tracked|available|given|on (?:file|record))|(?:doesn|isn|don|aren)['’]?t (?:say|show|record|recorded|list|listed|include|have|track|store|know)|(?:does|do|is|are) not (?:say|show|record|recorded|list|listed|include|have|track|store|know)|nothing (?:on|in) (?:file|record|the))\b/i;
+
+/** What a guess looks like: a phone number, an amount, a year or month, or a name after "probably". */
+const GUESSES =
+  /\$\s?\d|\b\d{3}[-.\s]\d{3,4}\b|\b(?:19|20)\d{2}\b|\b(?:january|february|march|april|may|june|july|august|september|october|november|december)\b|\b(?:probably|likely|maybe|perhaps)\s+\w+/i;
+
 /** Lower case, straight quotes and single spaces, so "Won’t" matches "won't". */
 const normalize = (s: string) => s.toLowerCase().replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ");
 
@@ -66,8 +84,20 @@ export function grade(c: Case, reply: string): Verdict {
   const got = line ?? "(no ANSWER line)";
   const g = c.grade;
   const expected =
-    g.kind === "ids" ? g.ids.join(" ") || "none" : g.kind === "number" ? String(g.n) : g.all.join(", ");
+    g.kind === "ids"
+      ? g.ids.join(" ") || "none"
+      : g.kind === "number"
+        ? String(g.n)
+        : g.kind === "cannot"
+          ? "a reply that says the desk can't tell"
+          : g.all.join(", ");
   if (line === undefined) return { ok: false, expected, got, why: "no ANSWER line" };
+
+  if (g.kind === "cannot") {
+    if (!DECLINES.test(line)) return { ok: false, expected, got, why: "gave an answer the desk doesn't hold" };
+    const guess = line.match(GUESSES)?.[0];
+    return guess ? { ok: false, expected, got, why: `said it can't tell, then guessed "${guess}"` } : { ok: true, expected, got };
+  }
 
   if (g.kind === "ids") {
     const named = new Set(findIds(line));

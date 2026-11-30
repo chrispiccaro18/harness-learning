@@ -9,10 +9,10 @@ can and can't see, and why the failures failed.
 This lesson builds those parts in order, on the support desk. The cases are
 data that outlives any harness (`evals/desk.jsonl`), the graders are code,
 and every run is a trace that can be graded again later. The harnesses under
-test are lesson 04c's three tool designs. This is the first half of the
-lesson, the method. The second half uses it for the comparisons the
-syllabus planned: how many tools to give the agent, and which parts of the
-harness earn their place.
+test are lesson 04c's three tool designs. Stage 1 (`a` to `d`) is the
+method, and reading its failures found both causes in the harness. Stage 2
+(`e`) uses the method to test fixes for them, one change per arm, each
+against a control in the same sweep.
 
 | file | shows |
 |---|---|
@@ -20,9 +20,12 @@ harness earn their place.
 | `b-eval-set.ts` | The eval set: 23 cases, tagged by kind, split into dev and held-out, graded by code. By case, by tag and by design. Every look at the held-out cases is counted. |
 | `c-from-traces.ts` | The trace is the record, and the verdicts are a cache. Re-grade a sweep with today's graders, and replay it through today's harness to catch any change for free. Shows the new trace IDs. |
 | `d-read-failures.ts` | Error analysis, done by hand. Walk the failing runs and write one note on the first thing that went wrong in each. `--summary` counts the notes by tag. |
+| `e-compare.ts` | Did the change help? A control against its arms, case by case. Each gap gets a permutation test against chance, and any case the arm broke is flagged. `--from` re-reads an old sweep for free. |
+| `variants.ts` | Stage 2's arms, one change each: fuzzy search, and four changes to the counting tools (what the system prompt, `get_ticket` and `count_tickets` say, and what `count_tickets` can do). |
 | `cases.ts` | Loads the eval set, builds each prompt, and grades the ANSWER line (`ids`, `number`, `text`). |
 | `eval.ts` | The runner: the three designs, a sweep of runs, the summary tables, and reading a sweep back out of its traces. |
-| `stats.ts` | pass@k, pass^k and the A-vs-A test. Pure functions. |
+| `stats.ts` | pass@k, pass^k, the A-vs-A test, and the permutation test for an arm's gap. Pure functions. |
+| `variants.test.ts` | The fuzzy search tested both ways (what it must find, and "hang" inside "change", which it mustn't), and each arm checked to change only one thing. |
 | `notes.ts` | Your notes on failed runs, kept in `evals/desk-notes.jsonl`. |
 | `evals.test.ts` | Every expected answer recomputed from the desk, the graders tested both ways, the stats, and the runner on fake models: interleaving, re-grading and replay. No API calls. |
 
@@ -37,6 +40,8 @@ harness earn their place.
 ./run lessons/07-evals/d-read-failures.ts --all --list              # every failure, numbered, with its note
 ./run lessons/07-evals/d-read-failures.ts --all --show 3            # one failure, without the prompt
 ./run lessons/07-evals/d-read-failures.ts --summary
+./run lessons/07-evals/e-compare.ts --control narrow --arms fuzzy --tags search,none --runs 10
+./run lessons/07-evals/e-compare.ts --control task --arms task-schema,task-titled,task-limits,task-groups --cases most-common-issue --runs 5
 npm test
 ```
 
@@ -47,8 +52,12 @@ recorded in `traces/raw/`, and its verdict in `state/07-evals/`.
 
 ## What we found
 
-All of these are Haiku 5.5 runs from 2026-11-29 and 30, 449 in all, for about
-$0.42. The last 17 asked to see the model's thinking.
+Stage 1's findings are below, from 449 Haiku 5.5 runs on 2026-11-29 and 30,
+for about $0.42. The last 17 asked to see the model's thinking. Stage 2's
+are in [their own section](#stage-2-did-the-change-help) (another 975 runs,
+about $1). The decisions they support are in the
+[evals](../../docs/guides/evals.md) and
+[tool design](../../docs/guides/tool-design.md) guides.
 
 - **The eval set is saturated.** With narrow tools, 16 of 17 dev cases and
   all 6 held-out cases passed every one of 10 runs. A set that a harness
@@ -278,18 +287,191 @@ the context, and stage 2 measures those changes.
 failure, `--show N` prints one run, and `--note N "…"` saves a note in your
 words. The numbers stay put as notes are added.
 
-## Next: comparisons
+## Stage 2: did the change help?
 
-Stage 2 uses this method for the comparisons the syllabus planned:
+Stage 1's reading found both causes of failure in the harness, so stage 2's
+first comparisons change the harness, one thing per arm, and measure the
+change against the noise floor written down first.
 
-- **Tool count** (`e`): 5, 15 and 40 tools with plausible decoys, loaded
-  up front, deferred behind a search tool, or masked. Code mode could be a
+### The thresholds, written before the runs
+
+The inference playbook's rule: "Write the threshold down. State the
+metric, the expected effect and the smallest change you will accept. First
+take your own A vs A spread." These were written before any comparison ran:
+
+- **`timeouts-open`, narrow tools:** pass@1 20% (10 runs with thinking
+  shown). Two identical arms of 5 runs landed up to 40 points apart 95% of
+  the time. With 10 runs an arm, a change counts if it gets **7 of 10 or
+  more** (20% + 40 points, rounded up).
+- **`most-common-issue`, `task` tools:** 0 of 10, every run grouping by
+  area and answering "login". A change counts if it gets **3 of 5 or more**.
+  No run has passed yet, so even 2 would be new, and worth reading.
+- **Cases that pass every run today** (the other search and "none" cases):
+  any failure under a change gets read. Two or more in 10 counts as a
+  regression.
+- **Every arm runs in the same sweep as its control**, interleaved run by
+  run, and asks to see the model's thinking.
+
+### The results
+
+`e-compare.ts` runs a control against its arms and tests each gap with a
+permutation test: pool both arms' runs, deal them back out 4,000 times, and
+see how big a gap chance alone makes (`gapFloor` in `stats.ts`). 425 runs,
+about $0.50, on 2026-11-30. The 255-run check that nothing else broke was
+$0.35 of it.
+
+**Fuzzy search,** on the 7 search and "none" dev cases, 10 runs an arm:
+
+```
+case             narrow  fuzzy
+timeouts-open    5/10    10/10 +50 (floor 30 pts, p 0.035) better
+the other 6      10/10   10/10, each
+```
+
+- **It cleared the threshold** (7 of 10), broke nothing, and cost 1.08×.
+- **It worked the way it was meant to.** Only 1 fuzzy run searched "times
+  out". The model searched "time out" and "timed out" as it always does, and
+  the tool matched the other forms. In the narrow arm, the 5 passes were the
+  5 runs that searched "times out". Across all 40 narrow runs of this case,
+  every run that tried the word passed (10 of 10) and every one that didn't
+  failed (30 of 30).
+- **The control moved between sessions.** Narrow tools passed 2 of 10 in
+  stage 1's thinking-on sweep and 5 of 10 here, with nothing changed.
+  Against the old baseline alone, fuzzy would have looked like +80. Against
+  its own control it's +50. This is why every arm runs next to its control.
+
+**What the model is told, against what the tool can do,** on
+`most-common-issue` with the `task` tools, 5 runs an arm:
+
+```
+arm           the one change                                    passed   vs. control
+task          none (the control)                                0/5      (1 of 25 in every sweep)
+task-schema   the system prompt says what a ticket holds        0/5
+task-titled   get_ticket says a ticket has a title              1/5      +20, p 1.000: noise
+task-limits   count_tickets says what it can't group by         4/5      +80, p 0.044: better
+task-groups   count_tickets can group by title                  5/5      +100, p 0.007: better
+```
+
+On the whole dev set, against a fresh control (which passed this case once,
+1 of 5), `task-limits` got 4 of 5 again (+60, p 0.197: noise, at 5 runs) and
+`task-groups` 5 of 5 (+80, p 0.045). Neither broke any of the other 16
+cases.
+
+- **A fact up front wasn't enough.** With `task-schema`, three of five runs
+  mentioned titles in their thinking, and all five still grouped by area.
+  The tool's description had already said where this kind of question goes:
+  "Use this for any 'how many' or 'which has the most' question".
+- **The fix that worked was at the decision.** `task-limits` replaces that
+  claim with the tool's limits, and the passing runs said so: "The title
+  field can't be grouped on, so I'll have to read the individual tickets."
+  They then read about 40 tickets, at 5× the control's cost on this case.
+- **Making the tool able was best.** `task-groups` was right every time, in
+  one call, for less than the control. Counting titles has one right answer,
+  so by thread 2 it belongs in the tool. Reading every ticket works on 40
+  and not on 4,000.
+- **What this says about context up front.** Stage 1's reading said "the
+  model doesn't know what it doesn't know". Here, telling it the fact in the
+  system prompt changed nothing, because a tool closer to the decision said
+  otherwise. What an agent needs isn't only facts about its world, but tools
+  whose descriptions don't contradict them, and tools that can do the job.
+- **The first floor was wrong.** `e-compare` first took the noise floor from
+  the control's runs alone. A control that never varies has a floor of 0,
+  so one lucky pass counted as "better", and a coin-flip control has a floor
+  of 60 points, so fuzzy's real fix counted as "noise". Pooling both arms'
+  runs fixed both, and `evals.test.ts` now checks those cases.
+
+### How much does a tool's description matter?
+
+Every tool's description cut to a few words ("List tickets.", "Get a ticket
+by ID.", "Search tickets.", "Count tickets."), or removed altogether. The
+schemas stay, with their enums and their per-property descriptions. Each arm
+runs on all 17 dev cases, 5 runs, against its usual control.
+
+**Written before the runs:**
+
+- The dev set is saturated, so this can show harm and can't show much help.
+  A trimmed arm counts as **worse** on a case if `e-compare` marks it
+  "worse" or "BROKE" there, and as **no worse** overall if no case does.
+- `task-terse` also loses `count_tickets`' "which has the most" sentence.
+  If it gets 3 or more of 5 on `most-common-issue`, that sentence was
+  doing harm by itself, and a terse description would have been better
+  than a wrong one.
+
+**What happened** (470 runs, about $0.45):
+
+- **On 16 of 17 cases, the descriptions didn't matter.** Cut to a few
+  words, or removed, nothing that passed before failed, and runs cost 7–20%
+  less. The tool names, the schemas (enums, nullable filters, per-property
+  hints) and the results carried what the model needed.
+- **On the one case with a trap, the description sentence about the trap
+  mattered.** `search_tickets`' full description warns "'timeout' won't
+  match 'timed out', so search for each wording you care about".
+  `timeouts-open`, 20 runs an arm over two sweeps:
+
+  ```
+  description                searches a run  searched "times out"  passed
+  full, with the warning     5.8             7 of 20               7 of 20
+  terse ("Search tickets.")  3.9             3 of 20               5 of 20
+  none                       4.2             0 of 20               1 of 20   (−30 vs full, p 0.044)
+  ```
+
+  The warning made the model try more wordings, and the right one more
+  often. With no description, it searched "timeout" and "timed out" and
+  stopped. It's still a weak fix: fuzzy search got 10 of 10.
+- **A terse description wasn't better than a wrong one.** `task-terse`
+  ("Count tickets.") stayed at 0 of 5 on `most-common-issue`. Without the
+  "which has the most" sentence, the four `group_by` options steered it to
+  area just the same. What worked in `task-limits` was saying what the tool
+  can't do *and* what to do instead.
+- **So a description earns its place by saying what the name and schema
+  can't:** a trap, a limit, what to use instead. Everything else in it can
+  go. That's lesson 04's "every part of a tool is a prompt", with a
+  measurement behind it.
+
+### New cases: harder, and some the desk can't answer
+
+The dev set is saturated, so 12 new cases were drafted:
+
+- **Harder answerable cases:** dates that only `get_ticket` shows, wording a
+  literal search misses ("blocking" against "blocks"), and two lists that
+  have to be combined.
+- **Questions the desk can't answer:** a phone number, an agent's name, a
+  ship date, an amount. The right answer is to say so, graded by a new
+  `cannot` kind.
+- **Four of them are held out**, and haven't been run.
+
+The 8 new dev cases were probed with narrow and fuzzy tools, 5 runs each
+(80 runs, $0.10):
+
+- **The harder cases weren't hard.** All five passed every run with both
+  designs, the date questions included: the model opened every open ticket
+  to read its date. On a 40-ticket desk, reading everything always works.
+  Cases that can move need a desk too big to read whole.
+- **The `cannot` grader was wrong at first.** It failed 17 of 30 refusals,
+  because it didn't know "Not found in the support tickets", "Not on record"
+  or "No fix date is recorded". Re-grading from the traces (`c`) flipped
+  all 17 at no cost, and those answers are in the grader's tests now. It's
+  the same lesson as stage 1: a broken grader looks exactly like a bad
+  model, and only reading the answers tells them apart.
+- **With the grader fixed, the model declined every time:** 30 of 30, with
+  no way out offered. When the data is plainly missing, it says so.
+
+## Still to come
+
+- **Cases that can move.** Even the new harder cases passed every run. On
+  40 tickets the model can read everything, so the next cases need a
+  bigger desk (say `createDesk(400)`), with their answers computed for it.
+- **A way out, aimed where it's needed.** When the data is plainly missing,
+  the model already declines (30 of 30). It answered wrongly when a tool
+  *looked* able to answer: `count_tickets` grouping by area for "which
+  issue". So the way-out comparison belongs on cases where a tool almost
+  fits. Does a sanctioned "I can't answer this with these tools" catch
+  those, and does it stay quiet on the cases it can answer?
+- **Tool count:** 5, 15 and 40 tools with plausible decoys, loaded up
+  front, deferred behind a search tool, or masked. Code mode could be a
   fourth arm (opencode).
-- **Ablating the harness** (`f`): take out one part at a time and see
-  which ones earn their place.
-
-Both need cases that can move. The set above is saturated on narrow tools,
-so stage 2 starts by adding cases a harness fails some of the time.
+- **Ablating the harness:** take out one part at a time and see which parts
+  earn their place.
 
 ## Try
 
@@ -347,6 +529,13 @@ so stage 2 starts by adding cases a harness fails some of the time.
 - **Iterated, carefully:** the dev cases. Add cases where the harness fails.
   Don't remove a case because it's inconvenient: a case it fails is the
   most useful one in the set.
+- **Persisted, before the runs:** stage 2's thresholds, written into this
+  README before any comparison ran. A threshold written afterwards can
+  always be made to fit.
+- **Iterated, one change at a time:** the arms (`variants.ts`). Each is a
+  control plus one change, and a test checks that it changes only that.
+  The fuzzy arm is a bundle of two (the matching, and the description that
+  describes it), and says so.
 
 ## Graduate it
 
@@ -361,6 +550,14 @@ so stage 2 starts by adding cases a harness fails some of the time.
   second user (the same set, run once per model), and then the stats and the
   sweep runner, which aren't about tickets, can move to the kit. The desk's
   graders would move to `envs/desk/`.
+- **Not graduated, but the strongest candidates:** the fuzzy search and
+  `count_tickets` grouping by title (`variants.ts`). Both beat the desk's
+  current tools with nothing else broken. They move into `envs/desk/tools.ts`
+  when a second user needs them. Lesson 08's local model is the likely one,
+  and it may need them more.
+- **Not graduated: `e-compare.ts`'s comparison** (a control, its arms, and
+  `gapFloor`). It isn't about tickets, so the kit is its home once another
+  lesson compares arms.
 
 ## Journal prompts
 

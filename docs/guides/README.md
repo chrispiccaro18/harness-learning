@@ -19,6 +19,7 @@ recommendation links to the run that backs it.
 | | What it learned on Monday should still be there on Wednesday. How does memory cross sessions? | [memory.md](memory.md) | 05e, 05f |
 | **What it's allowed to do** | Its tools change things now. Where does a rule live, what happens when the harness says no, what does a stale sentence do, and what can a customer's text make it do? | [control.md](control.md) | 06a, 06b, 06c, 06e, 06f, 06g |
 | | A run with side effects stopped partway. How does the next one pick up without doing anything twice? | [recovery.md](recovery.md) | 06d |
+| **Whether it got better** | You changed something and a run looked better. Was it the change? Is the number measuring what you think? | [evals.md](evals.md) | 07 |
 
 ## Quick answers
 
@@ -57,6 +58,17 @@ recommendation links to the run that backs it.
   without a record. Then journal each effect as it happens and resume by
   continuing the old conversation, the cheapest path. A fresh restart with
   neither re-sent every email. ([recovery](recovery.md))
+
+- **You changed something and want to know if it helped** → run the
+  change and its control in the same sweep, 5–10 runs each, and test the
+  gap by pooling both arms' runs. Write the threshold first, report pass^k
+  next to pass@1, and read the failing runs and the grader's verdicts on
+  them before you trust the number. Keep the traces: re-grading and replay
+  are free. ([evals](evals.md))
+- **A tool's description** → spend it on what the name and schema can't
+  say: a trap, a limit, what to use instead. Don't claim a whole kind of
+  question. When a job has one right answer, let the tool do it.
+  ([tool design](tool-design.md))
 
 ## How to read them
 

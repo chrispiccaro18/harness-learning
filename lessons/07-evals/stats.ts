@@ -55,6 +55,46 @@ export function seeded(seed: number) {
 }
 
 /**
+ * Is an arm's gap from its control bigger than chance? A permutation test,
+ * for one case: pool both arms' runs, deal them back into groups the same
+ * sizes as before, `samples` times, and see how big a gap chance alone
+ * makes. If the change did nothing, the two arms are one pool, so any split
+ * of it is as likely as the real one.
+ *
+ * This is the right floor for comparing two arms. A floor from the
+ * control's runs alone is 0 when the control never varies, so one lucky pass
+ * would count, and it's huge when the control is a coin flip, so a real fix
+ * would be called noise.
+ */
+export function gapFloor(control: boolean[], arm: boolean[], opts: { samples?: number; seed?: number } = {}) {
+  const rate = (xs: boolean[]) => xs.filter(Boolean).length / xs.length;
+  const observed = rate(arm) - rate(control);
+  const pool = [...control, ...arm];
+  const random = seeded(opts.seed ?? 7);
+  const samples = opts.samples ?? 4000;
+  const gaps: number[] = [];
+  let asBig = 0;
+  for (let s = 0; s < samples; s++) {
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j] as boolean, pool[i] as boolean];
+    }
+    const gap = Math.abs(rate(pool.slice(control.length)) - rate(pool.slice(0, control.length)));
+    gaps.push(gap);
+    if (gap >= Math.abs(observed) - 1e-9) asBig++;
+  }
+  gaps.sort((x, y) => x - y);
+  return {
+    /** The arm's pass rate minus the control's (−1 to 1). */
+    observed,
+    /** 95% of chance gaps are this size or smaller. A gap above it clears the floor. */
+    floor: gaps[Math.min(gaps.length - 1, Math.floor(0.95 * gaps.length))] as number,
+    /** How often chance alone made a gap at least this big: the p-value. */
+    p: asBig / samples,
+  };
+}
+
+/**
  * An A-vs-A test, from runs you already have.
  *
  * Every run here used the same harness, so any difference between two groups

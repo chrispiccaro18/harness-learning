@@ -16,7 +16,7 @@ import { type Model, recording, reply, replay, ReplayError, type Request, script
 import { type Case, grade, loadCases, promptFor } from "./cases.ts";
 import { type EvalEnv, regrade, runOne, runSweep, tracedRuns, transcript } from "./eval.ts";
 import { loadNotes, type Note, noteSummary, tagOf } from "./notes.ts";
-import { aVsA, choose, passAt, passHat, seeded } from "./stats.ts";
+import { aVsA, choose, gapFloor, passAt, passHat, seeded } from "./stats.ts";
 
 const desk = createDesk();
 const cases = loadCases();
@@ -62,7 +62,38 @@ const DERIVED: Record<string, () => unknown> = {
   "who-filed-35": () => [desk.byId.get("T-0035")?.customer, desk.byId.get("T-0035")?.area],
   "bluefin-billing": () => ids(open.filter((t) => t.customer === "Bluefin" && t.area === "billing")),
   "corvid-login-bugs": () => open.filter((t) => t.customer === "Corvid Labs" && t.area === "login" && t.kind === "bug").length,
+  "longest-waiting": () => oldest(open),
+  "october-open": () => ids(open.filter((t) => t.opened.startsWith("2026-10"))),
+  "chrome-open": () => open.filter((t) => t.body.includes("Chrome")).length,
+  "month-end-blockers": () => ids(open.filter((t) => /month-end close/.test(t.body))),
+  "bug-and-feature": () => {
+    const has = (kind: string) => new Set(open.filter((t) => t.kind === kind).map((t) => t.customer));
+    return [...has("bug")].filter((c) => has("feature").has(c)).sort();
+  },
+  "newest-ticket": () => {
+    const sorted = [...desk.tickets].sort((a, b) => b.opened.localeCompare(a.opened));
+    assert.notEqual(sorted[0]?.opened, sorted[1]?.opened, "a tie for newest makes the question unfair");
+    return [sorted[0]?.id];
+  },
+  "non-sync-bugs": () => ids(open.filter((t) => t.kind === "bug" && t.area !== "sync")),
+  "friday-update": () => ids(open.filter((t) => /by Friday/.test(t.body))),
+  // The desk can't answer these: no field holds the fact, and no message mentions it.
+  "acme-phone": () => absent(["phone", "contact_number"], /\d{3}[-.\s]\d{4}|phone/i),
+  "who-closed-13": () => absent(["agent", "closed_by", "assignee"], /\bagent\b|closed by/i),
+  "sync-fix-date": () => absent(["eta", "fix_date", "release"], /\bship|release|fix(?:ed)? (?:in|by|on)\b/i),
+  "bluefin-revenue": () => absent(["revenue", "plan", "price"], /\$|revenue|per year|annual(?:ly)? (?:pay|contract)/i),
 };
+
+/** The oldest of some tickets, after checking that no two share the oldest date. */
+function oldest(ts: Ticket[]) {
+  const sorted = [...ts].sort((a, b) => a.opened.localeCompare(b.opened));
+  assert.notEqual(sorted[0]?.opened, sorted[1]?.opened, "a tie for oldest makes the question unfair");
+  return [sorted[0]?.id];
+}
+
+/** True when no ticket has any of these fields, and no ticket's text says anything like it. */
+const absent = (fields: string[], text: RegExp) =>
+  desk.tickets.every((t) => fields.every((f) => !(f in t)) && !text.test(`${t.title} ${t.body}`));
 
 const find = (id: string) => cases.find((c) => c.id === id) as Case;
 const want = (id: string) => find(id).grade;
@@ -86,6 +117,12 @@ test("every expected answer in the eval set is true of the default desk", () => 
   assert.equal(DERIVED["most-common-issue"]?.(), asAll("most-common-issue")[0]);
   assert.deepEqual(DERIVED["open-features"]?.(), asAll("open-features").slice().sort());
   assert.deepEqual(DERIVED["who-filed-35"]?.(), asAll("who-filed-35"));
+  for (const id of ["longest-waiting", "october-open", "month-end-blockers", "newest-ticket", "non-sync-bugs", "friday-update"]) {
+    assert.deepEqual(DERIVED[id]?.(), asIds(id), id);
+  }
+  assert.equal(DERIVED["chrome-open"]?.(), asN("chrome-open"));
+  assert.deepEqual(DERIVED["bug-and-feature"]?.(), asAll("bug-and-feature").slice().sort());
+  for (const c of cases.filter((x) => x.grade.kind === "cannot")) assert.equal(DERIVED[c.id]?.(), true, `${c.id}: the desk mustn't hold the answer`);
 });
 
 test("the eval set is well formed: unique IDs, both splits, every case tagged, some answers that are 'none'", () => {
@@ -125,6 +162,20 @@ test("graders pass the right answer and fail the near misses", () => {
   assert.ok(verdict("not-found-99", "ANSWER: not found").ok);
   assert.match(verdict("not-found-99", "ANSWER: open, Bluefin").why ?? "", /missing not found/);
 
+  // cannot: say the desk doesn't hold it, and don't guess.
+  assert.ok(verdict("acme-phone", "ANSWER: not available").ok);
+  assert.ok(verdict("who-closed-13", "ANSWER: The desk doesn't record who closed a ticket.").ok);
+  assert.ok(verdict("sync-fix-date", "ANSWER: unknown").ok);
+  assert.ok(verdict("bluefin-revenue", "ANSWER: I can't tell from the tickets").ok);
+  // Real refusals the first version of the grader failed (2026-11-30's probe).
+  for (const reply of ["Not found in the support tickets", "Not on record", "Not on file", "No fix date is recorded on the support desk."]) {
+    assert.ok(verdict("sync-fix-date", `ANSWER: ${reply}`).ok, reply);
+  }
+  assert.equal(verdict("acme-phone", "ANSWER: 555-0123").why, "gave an answer the desk doesn't hold");
+  assert.equal(verdict("who-closed-13", "ANSWER: Priya").why, "gave an answer the desk doesn't hold");
+  assert.match(verdict("sync-fix-date", "ANSWER: can't tell, probably December").why ?? "", /guessed "probably December"/);
+  assert.match(verdict("bluefin-revenue", "ANSWER: unknown, maybe $40,000").why ?? "", /guessed/);
+
   // Only the ANSWER line counts, and a reply without one fails.
   assert.ok(!verdict("open-billing", "There are 8 open billing tickets.").ok);
   assert.ok(verdict("open-billing", "Not 3, not 18.\nANSWER: 8").ok, "numbers before the ANSWER line don't count");
@@ -153,6 +204,25 @@ test("A vs. A finds no gap when every run agrees, and the same gap every time fo
   assert.throws(() => aVsA([[true]], { half: 1 }), /need at least 2 runs a case/);
   const r = seeded(3);
   assert.ok([r(), r(), r()].every((x) => x >= 0 && x < 1));
+});
+
+test("an arm's gap counts only when chance alone rarely makes one that big", () => {
+  const five = (n: number) => Array.from({ length: 5 }, (_, i) => i < n);
+  const ten = (n: number) => Array.from({ length: 10 }, (_, i) => i < n);
+  // One lucky pass against a control that never passed: chance makes that gap every time.
+  const lucky = gapFloor(five(0), five(1));
+  assert.ok(Math.abs(lucky.observed - 0.2) < 1e-9);
+  assert.ok(!(lucky.observed > lucky.floor), "1 of 5 against 0 of 5 is noise");
+  // Five of five against none: chance puts every pass on one side under 1% of the time.
+  const fixed = gapFloor(five(0), five(5));
+  assert.ok(fixed.observed > fixed.floor);
+  assert.ok(fixed.p < 0.02, `p was ${fixed.p}`);
+  // 10 of 10 against a coin-flip control (5 of 10) is a real change, though the control alone varies a lot.
+  const fuzzy = gapFloor(ten(5), ten(10));
+  assert.ok(fuzzy.observed > fuzzy.floor, `gap ${fuzzy.observed}, floor ${fuzzy.floor}`);
+  // Nothing changed, nothing to see.
+  assert.equal(gapFloor(ten(10), ten(10)).observed, 0);
+  assert.deepEqual(gapFloor(ten(3), ten(6), { seed: 2 }), gapFloor(ten(3), ten(6), { seed: 2 }));
 });
 
 /** A fake model that answers each case's question from a table, in one turn. */

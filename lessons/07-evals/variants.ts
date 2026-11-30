@@ -1,0 +1,139 @@
+// Stage 2's harness variants. Each is one change to a stage 1 design, and
+// each comes from what reading the failures found (d-read-failures.ts).
+//
+//   fuzzy        the narrow tools, with a search that matches words in any
+//                form instead of exact text. The model no longer has to
+//                guess "times out" as well as "timed out".
+//   task-titled  the task tools, with get_ticket saying what a ticket holds,
+//                title included
+//   task-limits  the task tools, with count_tickets saying what it can't
+//                group by, instead of claiming every "which has the most"
+//                question
+//   task-schema  the task tools, with the system prompt saying what a ticket
+//                holds
+//   task-groups  the task tools, with count_tickets able to group by title:
+//                a change to what the tool can do, not to what it says
+//   narrow-terse, task-terse   every tool's description cut to a few words
+//   narrow-bare                no tool descriptions at all
+//
+// The fuzzy arm is two changes at once, the matching and the description
+// that describes it, since a description that still said "exact text" would
+// be false. Its examples are words no eval case turns on, so the description
+// can't hand the model an answer.
+import type Anthropic from "@anthropic-ai/sdk";
+import { type Desk, EXAMPLE_ID, listResult } from "../../envs/desk/desk.ts";
+import { COUNT_TICKETS, GET_TICKET, SEARCH_TICKETS, narrowExecute } from "../../envs/desk/tools.ts";
+import type { Execute } from "../../kit/anthropic/loop.ts";
+
+// ── a search that matches words in any form ──────────────────────────────────
+
+/**
+ * A word's stem, crudely: lower case, one common ending cut, then a final
+ * "e". "time", "times", "timed" and "timing" all become "tim". It's not a
+ * real stemmer, only enough that a word's forms meet. A stem never gets
+ * shorter than three letters, so "is" and "was" stay as they are.
+ */
+export function stem(word: string): string {
+  let w = word.toLowerCase();
+  for (const ending of ["ing", "ed", "es", "s"]) {
+    if (w.endsWith(ending) && w.length - ending.length >= 3) {
+      w = w.slice(0, -ending.length);
+      break;
+    }
+  }
+  return w.endsWith("e") && w.length > 3 ? w.slice(0, -1) : w;
+}
+
+/** The stems of every word in some text. Hyphens and punctuation split words, so "time-out" is "time out". */
+export const stems = (text: string) => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(stem);
+
+/**
+ * True when every word of the query appears in the text, in any form, in
+ * order and side by side. Whole words only, so "hang" doesn't match
+ * "change".
+ */
+export function matchesForms(text: string, query: string): boolean {
+  const t = stems(text);
+  const q = stems(query);
+  if (!q.length) return false;
+  for (let i = 0; i + q.length <= t.length; i++) if (q.every((w, j) => t[i + j] === w)) return true;
+  return false;
+}
+
+export const FUZZY_SEARCH: Anthropic.Tool = {
+  ...SEARCH_TICKETS,
+  description:
+    "Find tickets whose title or message contains these words, in any form, one line per match. " +
+    "It matches whole words and their endings: 'sync' also finds 'syncs' and 'syncing', and 'invoice' finds 'invoices'. " +
+    "It matches words, not meanings, so if a problem could be described in other words, search for those too.",
+};
+
+/** The narrow tools' executor, with search_tickets matching words in any form. */
+export function fuzzyExecute(desk: Desk): Execute {
+  const narrow = narrowExecute(desk);
+  return (call) => {
+    if (call.name !== "search_tickets") return narrow(call);
+    const text = String((call.input as { text?: string }).text ?? "");
+    const hits = desk.tickets.filter((t) => matchesForms(`${t.title}\n${t.body}`, text));
+    return listResult(hits, `with the words "${text}" in any form`);
+  };
+}
+
+// ── what the task tools tell the model up front ──────────────────────────────
+
+/** get_ticket, saying what a ticket holds. The original says only "metadata and the customer's message". */
+export const GET_TICKET_TITLED: Anthropic.Tool = {
+  ...GET_TICKET,
+  description:
+    `Read one ticket in full by its ID, such as ${EXAMPLE_ID}: its customer, status, kind, area, ` +
+    "the date it was opened, its title and the customer's message.",
+};
+
+/** count_tickets, saying what it can't do, instead of "Use this for any 'how many' or 'which has the most' question". */
+export const COUNT_TICKETS_LIMITS: Anthropic.Tool = {
+  ...COUNT_TICKETS,
+  description:
+    "Count tickets on the support desk, grouped by one field, largest group first. " +
+    "Set the filters you need and pass null for the rest. " +
+    "It can only group by customer, area, kind or status. For anything else, such as a ticket's title " +
+    "or a word in its message, read the tickets with get_ticket.",
+};
+
+/**
+ * count_tickets, able to group by title as well. The other variants change
+ * what the model is told; this one changes what the tool can do, so the
+ * deterministic part (counting titles) is code instead of 31 get_ticket calls.
+ */
+export const COUNT_TICKETS_TITLES: Anthropic.Tool = {
+  ...COUNT_TICKETS,
+  input_schema: {
+    ...COUNT_TICKETS.input_schema,
+    properties: {
+      ...(COUNT_TICKETS.input_schema.properties as Record<string, unknown>),
+      group_by: { type: "string", enum: ["customer", "area", "kind", "status", "title"] },
+    },
+  },
+};
+
+// ── how much a tool's description says ───────────────────────────────────────
+
+/** A tool with a different description, and nothing else changed. */
+export const describedAs = (tool: Anthropic.Tool, description: string): Anthropic.Tool => ({ ...tool, description });
+
+/** A tool with no description at all. The schema stays, with its enums and per-property descriptions. */
+export function undescribed(tool: Anthropic.Tool): Anthropic.Tool {
+  const { description: _, ...rest } = tool;
+  return rest;
+}
+
+/** Each tool's job in as few words as possible: terse, bordering on underexplained. */
+export const TERSE: Record<string, string> = {
+  list_tickets: "List tickets.",
+  get_ticket: "Get a ticket by ID.",
+  search_tickets: "Search tickets.",
+  count_tickets: "Count tickets.",
+};
+
+/** What a ticket holds, for the system prompt. */
+export const TICKET_FIELDS =
+  "Each ticket has an ID, a customer, a status (open or closed), a kind, an area, the date it was opened, a title and the customer's message.";

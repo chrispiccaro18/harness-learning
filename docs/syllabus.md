@@ -155,7 +155,18 @@ One run proves nothing. Lesson 02 split 62 vs. 63 on the same seed, and in 04, `
   - **The first request carries what the agent needs to know about its environment.** For a subagent with one narrow job, that's the slice of the world the job touches. For an orchestrator, it's what each of its workers can see and do. Decide it on purpose, and test it.
   - **Then robustness can be measured.** Once the context is right, make a prompt a little wrong or a tool a little short of what's needed, and see how far off it can be before the answer stops coming back right.
   - **Give the agent a sanctioned way out.** Let it say "I can't answer this with what I have", "I've tried every tool and can't find it", or "something here looks broken", instead of answering anyway (the `task` runs considered asking and chose to answer). Surface those reports to a person. The tasks they come from are where the harness gets improved. Measure it both ways: does it speak up where it should, and does it stay quiet where it can answer?
-- **Stage 2 starts with what `d` found.** Fuzzy search against literal search on the search cases, and what the model is told up front (the system prompt, and what each tool says it returns and can't do) on `most-common-issue`. A way out is a natural third comparison.
+- **What stage 2 found** (`e-compare.ts`, each arm against a control in the same sweep, with a permutation test for the gap):
+  - A search that matches a word's forms fixed `timeouts-open`: 10 of 10 against 5 of 10 (p 0.035), and broke nothing else, at 1.08× the cost.
+  - On `most-common-issue` with the counting tools, a fact in the system prompt (tickets have titles) changed nothing: 0 of 5. The tool's description had already claimed "which has the most" questions. Saying the tool's limits at the decision got 8 of 10, at 5× the cost because it read every ticket. Letting the tool group by title got 10 of 10, for less than the control.
+  - So the insight above needs one more clause: the context an agent needs is facts about its world, *and* tools whose descriptions don't contradict those facts, and tools that can do the job. Of those, a capable tool is the cheapest and the surest.
+  - The same-sweep control earned its place: with nothing changed, narrow tools went from 2 of 10 to 5 of 10 between sessions.
+  - Tool descriptions mostly didn't matter: cut to a few words or removed, nothing broke, at 7–20% less cost. The one sentence that earned its place warned about a trap (7 of 20 with it, 1 of 20 with no description). A terse description didn't fix a misleading one ("Count tickets." stayed at 0 of 5).
+  - 12 new cases: the five harder answerable ones passed every run (on 40 tickets the model reads everything), and on the four the desk can't answer, the model declined every time (30 of 30). The `cannot` grader's first version failed 17 of those refusals, and re-grading from traces fixed it for free.
+- **Still to come in 07:**
+  - Cases that can move: a bigger desk (around 400 tickets) with its own case set, so reading every ticket isn't an option.
+  - A way out, aimed where it's needed. The model already declines when data is plainly missing. It answered wrongly when a tool *looked* able to answer, so test a sanctioned "I can't answer this with these tools" on cases where a tool almost fits, and check it stays quiet on the ones it can answer.
+  - Tool count, and ablating the harness.
+- **The decisions so far** are in two guides: [evals](guides/evals.md) (how to know a change helped) and [tool design](guides/tool-design.md) (search by a word's forms, spend descriptions on traps and limits, let the tool do the job).
 - Feeds: Phase 3's monitor, which has to know whether its agents are getting better.
 
 ### 08 · Providers

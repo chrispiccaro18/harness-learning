@@ -1,0 +1,118 @@
+# Evals: how do you know a change helped?
+
+**The question:** you changed a prompt, a tool or a setting, and a run
+looked better. Was it the change, or was it luck? And is the number you're
+looking at even measuring what you think?
+
+**Short answer:** run the change and its control in the same sweep,
+interleaved, 5–10 runs each. Test the gap against chance by pooling both
+arms' runs, and write the threshold down before you look. Report pass^k
+next to pass@1. Grade with code that reads only the final answer line, and
+test the grader both ways. Then read the failing runs, and the grader's
+verdicts on them, before you believe the number. Keep every trace, because
+re-grading and replaying are free.
+
+## Which number
+
+| | it's the chance that | use it when | measured (`timeouts-open`, 10 runs) |
+|---|---|---|---|
+| **pass@1** | one run passes | You want the average. | 20% |
+| **pass@k** | at least one of k runs passes | A person picks the best of k. Flattering otherwise. | pass@3 53% |
+| **pass^k** | all k runs pass | You'll rely on the harness unattended. This is the one for production. | pass^3 0% |
+
+The same ten runs gave three different stories. All three agreed on the
+cases that never failed, so the difference only shows where it matters.
+Compute the k-numbers from the runs you have, choosing k of n without
+replacement, not by raising pass@1 to a power.
+
+## How to compare
+
+| | use it when | avoid it when | measured |
+|---|---|---|---|
+| **One run each** | Never, for a decision. | Always. | The hard case's first run said "fail". Its true rate was 20%. |
+| **Many runs against an old baseline** | You have nothing else, and you say so. | The baseline came from another session. | With nothing changed, narrow tools went from 2 of 10 to 5 of 10 between sessions. Fuzzy search looked like +80 against the old baseline and was +50 against its own control. |
+| **Each arm against a control in the same sweep, interleaved run by run, with a permutation test** | The default. Drift hits both arms alike, and chance gets a fair test. | Never. It costs one extra arm. | Fuzzy search, 10 of 10 against 5 of 10: +50, chance floor 30, p 0.035. |
+
+**The permutation test:** pool both arms' runs, deal them back into groups
+the same sizes, thousands of times, and see how big a gap chance makes. A
+floor taken from the control's runs alone is wrong both ways. A control
+that never varies has a floor of 0, so one lucky pass counted as "better".
+A coin-flip control has a floor of 60 points, so a real fix counted as
+"noise". Both mistakes happened here before the test was changed.
+
+## If cost doesn't matter
+
+Run 20 or more a side on the cases that move, and keep a held-out set that
+you look at rarely and count every look at. Ask to see the model's thinking
+on every run. Read every failing run, not a sample. And put each arm's runs
+through a second sweep on another day, to see whether the gap survives the
+drift.
+
+## Rules either way
+
+- **Write the threshold before the runs.** State the metric, the smallest
+  change you'll accept, and what counts as broken. Then the result can't
+  move the goalposts. Stage 2 wrote its thresholds into the README first.
+- **Measure an A-vs-A spread first.** Two identical arms of 5 runs landed
+  up to 13 points apart on 3 cases, and 40 points apart on the one flaky
+  case. A change has to beat that before it can be seen at all.
+- **A quiet set isn't a sensitive one.** On 17 cases, identical arms were
+  within 1 point of each other, because 16 of the cases never failed. A
+  saturated set catches a change that breaks things. It can't show one that
+  helps. Add cases that a harness fails some of the time.
+- **A broken grader looks exactly like a bad model.** The `cannot` grader's
+  first version failed 17 of 30 correct refusals ("Not found in the support
+  tickets"), and it read as "the model invents answers". Read the answers
+  behind a surprising score, and put the ones the grader got wrong into its
+  tests.
+- **Test every grader both ways:** on the right answer, and on the near
+  misses (a hedged runner-up, a number inside an ID, a curly apostrophe, a
+  refusal with a guess tacked on).
+- **Grade only the final answer line,** with its line breaks kept. A grade
+  that reads the whole reply counts the runner-up a careful answer
+  mentions.
+- **Write the eval set down as data, and check it against the world.**
+  Every expected answer is in `evals/desk.jsonl`, and a test computes each
+  one again from the desk, including that no "which has the most" question
+  has a tie. A wrong case is worse than no case.
+- **Read the failures before writing anything.** Five runs read by hand
+  found both causes of 31 failures, and both were in the harness, not the
+  model. Pass or fail came down to one search word: 10 of 10 runs that
+  searched "times out" passed, and 0 of 30 that didn't. Stop reading when no
+  new category turns up.
+- **Ask to see the thinking.** Every reply had a thinking block, and the API
+  returned each one empty until the harness asked for a summary. The
+  summaries then explained the failures in the model's own words: "there's
+  no issue title field". A summary is not a log, though: twice a run said it
+  would open a ticket and didn't.
+- **One change per arm, and say so when it isn't.** The fuzzy arm changed
+  the matching and the description that describes it, because keeping a
+  false description wasn't an option. The README says it's a bundle.
+- **Keep the traces. They're the record, and the verdicts are a cache.**
+  All 340 runs of two sweeps re-graded from their traces alone, and replayed
+  exactly through today's harness, for nothing. Replay is a regression check
+  that names the line that changed: one clause cut from one tool description
+  made 170 runs diverge at `request.tools[2].description`.
+- **Keep balanced cases even when they catch nothing.** The "none" and
+  `cannot` cases haven't failed yet (71 and 30 runs). They're there for the
+  harness that invents answers, and a smaller model may be that harness.
+
+## Evidence
+
+- [07 · Traces & evals](../../lessons/07-evals/README.md): a (noise, pass^k,
+  A-vs-A), b (the eval set, saturated), c (re-grading and replay), d
+  (reading the failures), and
+  [stage 2](../../lessons/07-evals/README.md#stage-2-did-the-change-help)
+  (same-sweep controls, the permutation test, tool descriptions, the new
+  cases and the `cannot` grader).
+- [04 · Tool design](../../lessons/04-tool-design/README.md): the batch that
+  went 3 of 3, 0 of 3, then 3 of 3, and the schema bug only its trace
+  showed.
+- [06g · Untrusted input](../../lessons/06-control/README.md#g--untrusted-input):
+  a grader fixed twice after reading the emails, and 235 runs re-graded
+  from their traces.
+
+**Revisit when:** the cases can move (a bigger desk, where reading every
+ticket isn't an option), a judge from another model grades what code
+can't (08), and the same set runs on a local model (08). All of the numbers
+above are Haiku 5.5, on a 40-ticket desk, with 5–20 runs an arm.
