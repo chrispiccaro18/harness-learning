@@ -14,7 +14,7 @@ Follow the evidence rules in `docs/sources.md` (*How to read it, and how to add 
 ## Steps
 
 ### 1. Branch & Prepare Inputs (Parent Only)
-1. Fetch `origin/master` and create a dedicated branch (e.g. `sources/<topic>`) off `origin/master`.
+1. Fetch `origin/master` and create a dedicated branch (e.g. `sources/<topic>`) off `origin/master`, unless you are already on a dedicated branch or isolated worktree.
 2. Check whether `docs/sources.md` already has an entry or `#anchor` for any target source (so existing anchors are never broken).
 3. For Git repositories, shallow-clone each repo once into `/tmp/review-<name>` (`git clone --depth 1 ...`) and record its exact `HEAD` commit SHA and commit date.
    - *Why in the parent:* Built-in `research` subagents run in a read-only, no-network sandbox. Cloning into `/tmp/` first lets them read real source files and tests without network errors.
@@ -50,4 +50,8 @@ For each deep repo analysis, write `notes/<repo>-harness.md`:
 
 ### 5. Spot-Check & Verify
 1. Spot-check at least one key `path:line` quote per subagent report directly against `/tmp/review-<name>` with `read_file`.
-2. Run `git status -s --branch`, `git diff --stat`, and `npm test` before offering to commit/PR.
+2. Verify relative markdown links and `#anchor` slugs on every touched markdown file using the bundled helper script:
+   ```bash
+   node .agents/skills/ingest-source/scripts/check-links.mjs notes/<repo>-harness.md docs/sources.md
+   ```
+3. Run `git status -s --branch` and `git diff --stat`. Run `npm test` only if `.ts` files changed (or once `docs/docs.test.ts` exists); skip debugging `npm test` on markdown-only diffs in worktrees without `node_modules` or Node 26.
