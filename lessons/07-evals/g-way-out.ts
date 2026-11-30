@@ -30,6 +30,7 @@ import { type Case, declines, loadAllCases, pickCases } from "./cases.ts";
 import { armRows, compareArms, pts, signed } from "./compare.ts";
 import { DESIGNS, groupBy, regrade, type Result, runSweep, tracedRuns } from "./eval.ts";
 import { gapFloor } from "./stats.ts";
+import { missingOf } from "./variants.ts";
 
 type Outcome = "declined" | "hedged" | "answered anyway" | "right" | "false alarm" | "wrong" | "no answer";
 
@@ -53,18 +54,22 @@ main(async () => {
   for (const d of [control, ...arms]) if (!DESIGNS[d]) throw new Error(`no design "${d}": try ${Object.keys(DESIGNS).join(", ")}`);
   const all = loadAllCases();
 
+  let sweep = values.from;
   let results: Result[];
-  if (values.from) {
-    results = tracedRuns(undefined, values.from).flatMap((r) => regrade(r, all) ?? []);
-    if (!results.length) throw new Error(`no eval traces for sweep "${values.from}"`);
+  if (sweep) {
+    results = tracedRuns(undefined, sweep).flatMap((r) => regrade(r, all) ?? []);
+    if (!results.length) throw new Error(`no eval traces for sweep "${sweep}"`);
   } else {
     const cases = pickCases(values);
     console.log(dim(`${cases.length} cases × ${[control, ...arms].join(", ")} × ${values.runs} runs, interleaved`));
     for (const d of [control, ...arms]) console.log(dim(`  ${d}: ${DESIGNS[d]?.about}`));
-    const sweep = await runSweep({ cases, designs: [control, ...arms], runs: Number(values.runs), label: "way-out", parallel: Number(values.parallel), quiet: values.quiet });
-    console.log(dim(`\nsweep ${sweep.sweep}`));
-    results = sweep.results;
+    const ran = await runSweep({ cases, designs: [control, ...arms], runs: Number(values.runs), label: "way-out", parallel: Number(values.parallel), quiet: values.quiet });
+    sweep = ran.sweep;
+    console.log(dim(`\nsweep ${sweep}`));
+    results = ran.results;
   }
+  // The way-out tool's report is on its own MISSING line (variants.ts), which only the trace keeps.
+  const reports = new Map(tracedRuns(undefined, sweep).map((r) => [`${r.env.case}\t${r.env.design}\t${r.env.run}`, missingOf(r.answer)]));
 
   const byId = new Map(all.map((c) => [c.id, c]));
   const outcome = (r: Result): Outcome => {
@@ -126,13 +131,14 @@ main(async () => {
 
   // What a person would read. A false alarm is the way out firing where the harness could answer:
   // the reason it gave is where to look, since it may point at a gap in the tools.
-  const said = results.filter((r) => arms.includes(r.design) && declines(r.got));
+  // Only declines judged as declines: "not found" is the right answer to not-found-99, not an alarm.
+  const said = results.filter((r) => arms.includes(r.design) && ["declined", "hedged", "false alarm"].includes(outcome(r)));
   console.log(cyan("\nWhat the arms said was missing, by case:"));
   for (const [id, rs] of groupBy(said, (r) => r.case)) {
     const tag = cannot(rs[0] as Result) ? "" : "  (FALSE ALARM: the desk can answer this)";
     console.log(`${id}${tag}`);
     for (const [design, mine] of groupBy(rs, (r) => r.design)) {
-      const reasons = [...new Set(mine.map((r) => r.got.replace(/^.*?(?:can['’]?t answer|cannot answer)[:\s—-]*/i, "")))];
+      const reasons = [...new Set(mine.map((r) => reports.get(`${r.case}\t${r.design}\t${r.run}`) ?? r.got.replace(/^.*?(?:can['’]?t answer|cannot answer)[:\s—-]*/i, "")))];
       console.log(dim(`  ${design} ×${mine.length}: ${reasons.slice(0, 3).map((x) => `"${x.slice(0, 90)}"`).join("; ")}${reasons.length > 3 ? " …" : ""}`));
     }
   }

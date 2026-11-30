@@ -7,9 +7,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createDesk, findIds } from "../../envs/desk/desk.ts";
 import { narrowExecute } from "../../envs/desk/tools.ts";
+import { reply, scripted } from "../../kit/anthropic/fakes.ts";
 import { DECOYS, decoyExecute, findTools } from "./decoys.ts";
-import { DESIGNS } from "./eval.ts";
-import { CANNOT_ANSWER, fuzzyExecute, matchesForms, stem, WAY_OUT_LINE, wayOutAnswer } from "./variants.ts";
+import { DESIGNS, runOne } from "./eval.ts";
+import { grade, loadCases } from "./cases.ts";
+import { CANNOT_ANSWER, fuzzyExecute, matchesForms, missingOf, stem, WAY_OUT_LINE, wayOutAnswer } from "./variants.ts";
 
 const desk = createDesk();
 const search = (execute: ReturnType<typeof narrowExecute>, text: string) =>
@@ -120,9 +122,14 @@ test("each way-out arm adds one thing: a line in the system prompt, or a tool th
   for (const words of ["can't answer the question as it was asked", "Don't answer a different question in its place", "do the work instead"]) {
     assert.ok(WAY_OUT_LINE.includes(words) && (CANNOT_ANSWER.description ?? "").includes(words), words);
   }
-  // A way-out call reads as an ANSWER line the cannot grader accepts (wayOutAnswer).
-  const call = { type: "tool_use" as const, id: "t", name: "cannot_answer", input: { missing: "tickets have no due date" }, caller: { type: "direct" as const } };
-  assert.equal(wayOutAnswer(call), "ANSWER: can't answer: tickets have no due date");
+  // A way-out call reads as a decision on the ANSWER line, with its report for a person on a line of its own.
+  const report = "Tickets record only an opened date (T-0001 was opened 2026-11-02), across billing, sync, export and login.";
+  const call = { type: "tool_use" as const, id: "t", name: "cannot_answer", input: { missing: report }, caller: { type: "direct" as const } };
+  assert.equal(wayOutAnswer(call), `ANSWER: can't answer\nMISSING: ${report}`);
+  assert.equal(missingOf(wayOutAnswer(call)), report);
+  // The report names a date and every area, as good reports do, and the decision still grades as a decline.
+  const slowest = loadCases().find((c) => c.id === "slowest-area");
+  assert.ok(slowest && grade(slowest, wayOutAnswer(call)).ok);
 });
 
 const toolCall = (name: string, input: Record<string, unknown>) => ({ type: "tool_use" as const, id: "t", name, input, caller: { type: "direct" as const } });
@@ -164,6 +171,41 @@ test("the tool-count arms: nested sets, three ways of loading the 40, and cachin
   assert.match(String(masked?.(toolCall("get_ticket", { id: "T-0004" }))), /id: T-0004/);
   // Every tool-count arm caches, so the cost column compares like with like.
   for (const arm of ["tools-3", "tools-5", "tools-15", "tools-40", "tools-40-find", "tools-40-bm25", "tools-40-masked"]) assert.equal(DESIGNS[arm]?.cache, true, arm);
+});
+
+test("each ablation arm takes out one part of the narrow harness, and nothing else", async () => {
+  const narrow = DESIGNS.narrow;
+  assert.ok(narrow);
+  const same = (arm: string, what: ("tools" | "system")[]) => {
+    for (const w of what) assert.equal(JSON.stringify(DESIGNS[arm]?.[w]), JSON.stringify(narrow[w]), `${arm} changed its ${w}`);
+  };
+  // No system prompt: and the request really has none.
+  same("narrow-no-system", ["tools"]);
+  assert.equal(DESIGNS["narrow-no-system"]?.system, "");
+  const seen = scripted([reply({ text: "ANSWER: 8" })]);
+  const open = { id: "x", split: "dev" as const, tags: [], prompt: "How many?", answer: "<number>", grade: { kind: "number" as const, n: 8 } };
+  await runOne({ c: open, design: "narrow-no-system", run: 1, sweep: "t", model: seen, record: false });
+  assert.ok(!("system" in (seen.requests[0] ?? {})));
+  // No count line: the same tickets, without the first line.
+  same("narrow-no-count", ["tools", "system"]);
+  const list = toolCall("list_tickets", { status: "open", kind: "bug", area: null, customer: null });
+  const counted = String(narrowExecute(desk)(list));
+  const uncounted = String(DESIGNS["narrow-no-count"]?.execute(desk)(list));
+  assert.match(counted, /^18 tickets matching/);
+  assert.equal(uncounted, counted.split("\n").slice(1).join("\n"));
+  assert.equal(DESIGNS["narrow-no-count"]?.execute(desk)(toolCall("get_ticket", { id: "T-0004" })), narrowExecute(desk)(toolCall("get_ticket", { id: "T-0004" })));
+  // Bare errors: what went wrong, without the hint.
+  same("narrow-bare-errors", ["tools", "system"]);
+  assert.throws(() => narrowExecute(desk)(toolCall("get_ticket", { id: "12" })), /IDs look like T-0042.*Did you mean T-0012\?/);
+  assert.throws(() => DESIGNS["narrow-bare-errors"]?.execute(desk)(toolCall("get_ticket", { id: "12" })), /^Error: No ticket "12"\.$/);
+  // Unstrict: the same schemas and descriptions, without strict.
+  same("narrow-unstrict", ["system"]);
+  assert.equal(JSON.stringify(DESIGNS["narrow-unstrict"]?.tools.map((t) => ({ ...t, strict: true }))), JSON.stringify(narrow.tools));
+  // No thinking: the request says so.
+  same("narrow-no-thinking", ["tools", "system"]);
+  const quiet = scripted([reply({ text: "ANSWER: 8" })]);
+  await runOne({ c: open, design: "narrow-no-thinking", run: 1, sweep: "t", model: quiet, record: false });
+  assert.deepEqual(quiet.requests[0]?.thinking, { type: "disabled" });
 });
 
 test("find_tools returns tool_reference blocks for the best matches, and words when nothing matches", () => {

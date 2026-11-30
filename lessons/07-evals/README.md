@@ -458,6 +458,57 @@ The 8 new dev cases were probed with narrow and fuzzy tools, 5 runs each
 
 ## Stage 3: cases that can move, a way out, tool count, ablation
 
+### f · Cases that can move
+
+**In short:** a bigger desk didn't make cases move. Haiku 5.5 read whatever
+it needed, 244 tickets at a time. What moved was the wording trap again,
+and a tally kept by hand across hundreds of reads.
+
+`evals/desk-big.jsonl` has 17 cases about `createDesk(400)` (2 held out)
+and two about `createDesk(4000)`, each answer checked against its desk by
+`evals.test.ts`, with no ties at the top. They're scoped to one customer
+where a full answer would be a long list. The 17 dev cases were probed with
+narrow tools, 5 runs (the first 11 also with `fuzzy` and `bash`): 197 runs,
+$0.97, on 2026-11-30.
+
+```
+case                        what it takes                                     narrow  fuzzy  bash
+big-bluefin-timeouts        search, the "times out" trap, 6 IDs               3/5     5/5    4/5
+big-corvid-timeouts         the same, 9 IDs                                   2/5
+big-november-open           a date from each of 242 open tickets, counted     2/5
+big-oldest-open             a date from each of 242 open tickets, the oldest  5/5
+big-oldest-open-login       a date from each of 67 tickets                    5/5     5/5    5/5
+big-most-open-bugs          count 178 lines by customer: 34 against 33        5/5     5/5    5/5
+huge-most-open-bugs         4,000 tickets: 301 against 283                    5/5
+huge-bluefin-common-issue   4,000 tickets: 31 against 30, in 407 lines        5/5
+the other 9                                                                   5/5     5/5    5/5
+```
+
+- **Size alone didn't make cases move.** 14 of 17 dev cases passed every
+  narrow run. To find the oldest open ticket, the model opened all 242
+  open tickets, about 40 at a time in parallel, and was right 5 of 5. It
+  counted 31 titles against 30 from a 407-line list on 4,000 tickets,
+  every run. Lesson 04d saw the same at 400 tickets (34 against 33), and
+  it holds ten times bigger.
+- **What moved: the wording trap, and a tally kept by hand.** Both timeout
+  cases missed the "times out" tickets, as on 40 tickets, and fuzzy search
+  got 5 of 5 again. The November count read all 242 tickets over six turns,
+  keeping a running total in its replies ("Running total is 30 November
+  tickets…", "Total is 45…"), and ended at 67, 67 and 63 instead of 68.
+  Finding the oldest of 242 survived. Adding them up didn't.
+- **So cases that can move come from traps and bookkeeping, not size.**
+  Both point at the same fix as stage 2: give the deterministic part to a
+  tool (a search that matches word forms, a filter or a count by date).
+  Size made runs dearer, not harder: the November count cost $0.029 a run,
+  and the 4,000-ticket count $0.06, against about $0.001 on 40 tickets.
+- **The floor on the cases that move is wide.** With 5 runs (2 a side),
+  two identical arms landed up to 75 points apart on the two moving cases,
+  against 25 points over all six cases in that probe: the dilution stage 1
+  found, again.
+- **Cases that can move, for the comparisons below:** `timeouts-open`,
+  `big-bluefin-timeouts`, `big-corvid-timeouts` (the same trap, three
+  times) and `big-november-open` (bookkeeping, at $0.03 a run).
+
 ### g · A way out
 
 **Written before the runs** (2026-11-30):
@@ -514,6 +565,30 @@ The 8 new dev cases were probed with narrow and fuzzy tools, 5 runs each
   request's size, the share read from cache, and the cost against `tools-3`.
 - **Found while building it:** the API takes at most 20 `strict` tools in
   one request, so the decoys aren't strict.
+
+### i · Ablating the harness
+
+**Written before the runs** (2026-11-30):
+
+- **The parts**, each taken out of `narrow` on its own: the system prompt;
+  the tool descriptions (stage 2's `narrow-bare`, run again beside the
+  rest); the count at the top of every list, which lesson 04d added "so the
+  model never counts lines" and never measured; the hints in errors (04b:
+  terse errors got 0 of 4 on "tickets 12 and 31"); `strict` (04e); and
+  thinking.
+- **The cases:** every answerable dev case on 40 tickets (22) and on the
+  bigger desks (14, leaving out the three that read hundreds of tickets a
+  run, for cost), 5 runs, all 7 designs interleaved (1,260 runs).
+- **Earns its place:** taking it out makes at least one case worse or
+  broken, by `e-compare`'s rules.
+- **Candidate to delete:** taking it out moves no case past the floor. Not
+  deleted on that alone: the write-up says which cases could have shown it,
+  and what would reopen it.
+- **Guesses, written down so they can be wrong:** the count line matters
+  on the 400-ticket counts. The error hints matter nowhere here, because
+  `get_ticket`'s description already shows the ID format, and 04b found
+  that prevents the errors. No thinking is cheaper and loses some of the
+  multi-step cases.
 
 ## Still to come
 

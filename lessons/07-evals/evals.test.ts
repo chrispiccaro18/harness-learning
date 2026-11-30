@@ -196,6 +196,7 @@ test("every expected answer in the bigger desks' set is true of its desk, checke
 
 test("a design's system prompt says how many tickets its desk has, and stays byte-for-byte the same at 40", () => {
   for (const [name, d] of Object.entries(DESIGNS)) {
+    if (!d.system) continue; // narrow-no-system (i) sends none at all
     assert.equal(systemFor(d.system, 40), d.system, name);
     const at400 = systemFor(d.system, 400);
     assert.equal(at400, d.system.replace("with 40 tickets", "with 400 tickets"), name);
@@ -341,11 +342,12 @@ test("a way-out call ends the run without running, and grades (and re-grades fro
     const result = await runOne({ c, design: "narrow-out-tool", run: 1, sweep: "s2", model: recording(script, join(dir, "run.jsonl"), { env }), record: false });
     assert.equal(script.requests.length, 2);
     assert.equal(result.reason, "cannot_answer");
-    assert.equal(result.got, "can't answer: tickets have no due date");
+    assert.equal(result.got, "can't answer");
     assert.ok(result.ok, result.why ?? "");
     const [run] = tracedRuns(dir, "s2");
     assert.ok(run);
     assert.equal(regrade(run, cases)?.got, result.got);
+    assert.match(run.answer, /^MISSING: tickets have no due date$/m);
     // On a case that has an answer, the same call is a false alarm, and fails.
     const quiet = scripted([reply({ calls: [{ name: "cannot_answer", input: { missing: "no counts" } }] })]);
     assert.equal((await runOne({ c: find("open-billing"), design: "narrow-out-tool", run: 1, sweep: "s2", model: quiet, record: false })).ok, false);

@@ -26,6 +26,7 @@ import { type Case, grade, promptFor, type Verdict } from "./cases.ts";
 import { decoyExecute, decoyTools, deferred, FIND_TOOLS } from "./decoys.ts";
 import { mean, median, passAt, passHat, type Tally } from "./stats.ts";
 import {
+  bareErrorsExecute,
   CANNOT_ANSWER,
   COUNT_TICKETS_LIMITS,
   COUNT_TICKETS_TITLES,
@@ -33,9 +34,11 @@ import {
   FUZZY_SEARCH,
   fuzzyExecute,
   GET_TICKET_TITLED,
+  noCountExecute,
   TERSE,
   TICKET_FIELDS,
   undescribed,
+  unstrict,
   WAY_OUT_LINE,
   wayOutAnswer,
   wayOutCall,
@@ -52,6 +55,8 @@ export type Design = {
   stopWhen?: (response: Anthropic.Message) => string | undefined;
   /** Ask the API to cache the prompt (top-level cache_control). Every tool-count arm (h) does, the control included. */
   cache?: boolean;
+  /** The thinking setting, if not THINKING. One ablation arm (i) turns thinking off. */
+  thinking?: Anthropic.ThinkingConfigParam;
 };
 
 const SYSTEM = "You answer questions about a support desk with 40 tickets, using your tools.";
@@ -175,6 +180,13 @@ export const DESIGNS: Record<string, Design> = {
     stopWhen: (r) => (wayOutCall(r) ? "cannot_answer" : undefined),
   },
 
+  // Ablation (i): narrow with one part taken out. narrow-bare (no tool descriptions) is stage 2's.
+  "narrow-no-system": { about: "narrow, with no system prompt", tools: NARROW_TOOLS, system: "", execute: narrowExecute },
+  "narrow-no-count": { about: "narrow, with lists that don't start with their count", tools: NARROW_TOOLS, system: SYSTEM, execute: noCountExecute },
+  "narrow-bare-errors": { about: "narrow, with errors cut to what went wrong, without what to try", tools: NARROW_TOOLS, system: SYSTEM, execute: bareErrorsExecute },
+  "narrow-unstrict": { about: "narrow, with strict off on every tool", tools: NARROW_TOOLS.map(unstrict), system: SYSTEM, execute: narrowExecute },
+  "narrow-no-thinking": { about: "narrow, with thinking turned off", tools: NARROW_TOOLS, system: SYSTEM, execute: narrowExecute, thinking: { type: "disabled" } },
+
   // Tool count (h): the narrow tools plus decoys (decoys.ts), with caching on in every arm.
   "tools-3": { about: "narrow, with caching on: the control for tool count", tools: NARROW_TOOLS, system: SYSTEM, execute: narrowExecute, cache: true },
   "tools-5": { about: "narrow plus 2 decoys, up front", tools: [...NARROW_TOOLS, ...decoyTools(2)], system: SYSTEM, execute: (desk) => decoyExecute(desk), cache: true },
@@ -280,14 +292,15 @@ export async function runOne(opts: {
     label: `07-${c.id}-${design}-r${run}`,
     env,
     prompt: promptFor(c),
-    system: systemFor(d.system, size),
+    // An empty system prompt means none is sent (the ablation arm narrow-no-system).
+    system: d.system ? systemFor(d.system, size) : undefined,
     tools: d.tools,
     execute: d.execute(createDesk(size)),
     maxTurns: 15,
     quiet: true,
     model,
     record: opts.record,
-    prepare: (request) => ({ ...request, thinking: THINKING, ...(d.cache ? { cache_control: { type: "ephemeral" as const } } : {}) }),
+    prepare: (request) => ({ ...request, thinking: d.thinking ?? THINKING, ...(d.cache ? { cache_control: { type: "ephemeral" as const } } : {}) }),
     stopWhen: d.stopWhen,
   });
   return {
