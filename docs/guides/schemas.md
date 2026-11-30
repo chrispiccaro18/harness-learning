@@ -83,3 +83,15 @@ out are new. They extend "make 'I don't know' sayable" from schemas to the
 where a tool almost fits, and 5 runs a cell. *Revisit when* the way out is
 offered across a long session, where it might fire more, or to a smaller
 model (08).
+
+*Updated after 08:* Ollama's `/v1/messages` converter ignores `strict: true`.
+On `gemma4:e2b` ([08c](../../lessons/08-providers/README.md#c--do-guardrails-let-a-cheaper-model-do-the-job-gemma4e2b-3-runsarm),
+1 run of 6 inbox messages, plus `08d`), invalid enum values leaked through:
+`enum` produced 5/6 schema-valid calls (inventing `area: "feature"` outside
+the 4-area enum) and forced 2/3 out-of-domain items into wrong areas, while
+`other` produced 6/6 valid calls and routed 2/3 out-of-domain items to
+`"other"`. With thinking disabled in `08d`, `gemma4:e2b` also emitted
+capitalized enum values (`kind: "Bug", status: "Open"`). On any provider
+without constrained decoding, the harness itself must validate tool inputs
+rather than relying on `strict`. *Revisit when* testing a local provider's
+native grammar/JSON-schema mode or running larger `n`.

@@ -19,7 +19,8 @@ recommendation links to the run that backs it.
 | | What it learned on Monday should still be there on Wednesday. How does memory cross sessions? | [memory.md](memory.md) | 05e, 05f |
 | **What it's allowed to do** | Its tools change things now. Where does a rule live, what happens when the harness says no, what does a stale sentence do, and what can a customer's text make it do? | [control.md](control.md) | 06a, 06b, 06c, 06e, 06f, 06g |
 | | A run with side effects stopped partway. How does the next one pick up without doing anything twice? | [recovery.md](recovery.md) | 06d |
-| **Whether it got better** | You changed something and a run looked better. Was it the change? Is the number measuring what you think? | [evals.md](evals.md) | 07 |
+| **Whether it got better** | You changed something and a run looked better. Was it the change? Is the number measuring what you think? | [evals.md](evals.md) | 07, 08d |
+| **Which model runs it** | What breaks or changes tradeoffs when you swap Claude for a local model behind the `Model` seam? | [providers.md](providers.md) | 08 |
 
 ## Quick answers
 
@@ -79,9 +80,14 @@ recommendation links to the run that backs it.
 - **You want to know which parts of a harness matter** → take each out on
   its own, against the whole harness in the same sweep. On Haiku 5.5 only
   thinking earned its place: the system prompt, descriptions, the count
-  line, error hints and `strict` changed nothing on 36 cases. Those are
-  candidates to cut, each with the case that would prove it needed.
-  ([evals](evals.md))
+  line, error hints and `strict` changed nothing on 36 cases. On `gemma4:e2b`,
+  removing tool descriptions dropped pass rate from 4/8 to 0/8, so
+  "dead weight" depends on the model. ([evals](evals.md))
+- **You're swapping in a local model (Ollama)** → put `kit/ollama/` behind the
+  `Model` seam, probe each model live for mid-conversation `role: "system"`
+  (`in-place` vs. `as-user` — hoisting blows away Qwen3's KV cache), validate
+  tool inputs because `strict` is ignored, and prefer forgiving or task tools
+  over expecting self-correction from errors. ([providers](providers.md))
 - **A tool's description** → spend it on what the name and schema can't
   say: a trap, a limit, what to use instead. Don't claim a whole kind of
   question. When a job has one right answer, let the tool do it.
@@ -89,10 +95,10 @@ recommendation links to the run that backs it.
 
 ## How to read them
 
-- **Measured on Haiku 5.5 in November 2026,** with small batches: 3–5 runs
+- **Measured on Haiku 5.5 (lessons 01–07) and local Ollama models `qwen3:4b`
+  and `gemma4:e2b` (lesson 08) in November 2026,** with small batches: 2–5 runs
   per cell, and only one or two sessions per strategy for long sessions.
-  Directions are reliable, and exact numbers aren't. Lesson 08 (providers)
-  will test which conclusions hold on other models.
+  Directions are reliable, and exact numbers aren't.
 - **Each guide has the same shape:** the short answer, the options with when
   to use and avoid each, what to do if cost doesn't matter, rules that hold
   either way, and the evidence.
