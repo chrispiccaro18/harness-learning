@@ -1268,22 +1268,38 @@ Xiaohongshu, UIUC, Berkeley) · KDD '26
 ### Mario Zechner: pi
 
 [What I learned building an opinionated and minimal coding agent](https://www.mariozechner.at/posts/2025-11-30-pi-coding-agent/)
-· November 30, 2025 · outside · **argued** (its benchmark scores are only
-in images)
+· November 30, 2025 · plus [`earendil-works/pi`](https://github.com/earendil-works/pi)
+read first-hand at `b64d80094` on 2026-11-30 · outside · **argued** (2025
+post; benchmark scores only in images) and **described** (2026 codebase; full
+analysis in [notes/pi-harness.md](../notes/pi-harness.md))
 
-- Four tools: read, write, edit and bash. "pi's system prompt and tool
-  definitions together come in below 1000 tokens."
-- **What it argues against:**
-  - MCP: Playwright MCP's 21 tools cost 13.7k tokens
-  - built-in to-dos
-  - plan mode
-  - subagents: "a black box within a black box"
-  - background bash
-  - a max-steps limit
-  - permission prompts: it runs in "full YOLO mode" and calls other
-    agents' measures "mostly security theater"
+- **What still holds at `b64d80094`:** Four default tools (`read`, `bash`,
+  `edit`, `write`), a tiny default system prompt, no built-in permission
+  prompts ("YOLO mode", delegating isolation to Gondolin, Docker Sandboxes, or
+  OpenShell), and no built-in plan mode, subagents, or to-dos (those live in
+  `examples/extensions/`).
+- **What changed since the November 2025 post:**
+  - **MCP is now built-in** (`packages/mcp`), solved via background connect +
+    deferred **`codemode`** exposure (`packages/codemode`, QuickJS transitioning
+    to `earendil-works/djs`) so MCP tools don't bloat or mutate the prompt
+    prefix. `codemode` also exposes BM25 `searchTools()`, branch-scoped
+    `store()`/`load()`, and non-LLM classifier/image models (`models.classify()`).
+  - **Cache-preserving prompt & tool deltas:** `SystemPromptSections` diffs
+    and `toolsAdded`/`toolsRemoved` append mid-conversation `SystemMessage`s
+    instead of editing the initial prefix (`agent-loop.ts`, `system-prompt.ts`).
+  - **Cross-provider quirks (`packages/ai`):** `transformMessages()` drops
+    cross-model thinking blocks, normalizes OpenAI 450-char tool IDs for
+    Anthropic's 64-char regex, and splits images out of Anthropic error tool
+    results; `strict-tool-limits.ts` tracks Claude's 20-strict-tool /
+    16-optional-or-union-param grammar caps per session so retries don't flip
+    strict mode and bust the cache.
+  - **Virtual models & cache warming:** per-request routing (`docs/virtual-models.md`,
+    `jev-router.ts`) plus economic 1-token cache keep-alives (`cache-warmer.ts`).
+  - **Tree-structured JSONL sessions, split-span compaction, and durable
+    execution** (`@earendil-works/pi-durable` on `@earendil-works/chord`).
 - **Disagrees with** most of the twelve patterns, and with lesson 06's
-  gates. It's the useful opposite pole.
+  in-harness gates. It's the useful opposite pole—and its 2026 codebase shows
+  which features stayed out of core vs. which moved into composable packages.
 
 ### Dietrich Gebert: Ponytail
 
@@ -1565,7 +1581,7 @@ Primary sources rather than descriptions, in TypeScript where possible.
 
 | repo | language | why read it |
 |---|---|---|
-| [pi](https://github.com/earendil-works/pi) (moved from `badlogic/pi-mono`) | TypeScript, MIT | The minimal end: four tools, a tiny prompt, no gates. |
+| [pi](https://github.com/earendil-works/pi) (moved from `badlogic/pi-mono`) | TypeScript, MIT | Minimal 4-tool CLI default (`read`, `bash`, `edit`, `write`, no built-in gates) atop a 12-package harness platform: diff-based `SystemMessage.sections`, cross-provider `transformMessages()` + `strict-tool-limits.ts`, deferred MCP via `codemode` (plus classifier/image models), virtual model routers, economic `CacheWarmer`, tree-structured JSONL compaction, `faux` fake provider, `vitest-evals`, and `pi-durable`. Read at `b64d80094`: see [notes/pi-harness.md](../notes/pi-harness.md). |
 | [opencode](https://github.com/anomalyco/opencode) (moved from `sst/opencode`) | TypeScript, MIT | Permission rules in three kinds of layer (last match wins, a deny nothing undoes, approvals that only settle an ask), and every subcommand of a shell command checked. Argument repair, per-provider cache breakpoints and cache warming, a cache-aware compactor, code mode, background subagents, and a fake model plus an HTTP recorder for tests. Read at `1a5b380`: see [its entry](#opencode). The core is in `packages/core/src`. |
 | [Gemini CLI](https://github.com/google-gemini/gemini-cli) | TypeScript, Apache-2.0 | A TOML policy engine where the first match wins across tiers (default < extension < workspace < user < admin), and a `plan` mode. GEMINI.md comes from several scopes. Denied tools are removed from the model's view, which costs the cache. |
 | [mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent) | Python, MIT | The agent loop at its smallest, scored on a public benchmark. |
@@ -1630,6 +1646,14 @@ Primary sources rather than descriptions, in TypeScript where possible.
 - **Drew Breunig,
   [Manage Your Agent's Loadout with Dr. Skill](https://www.dbreunig.com/2026/07/24/manage-your-agent-s-loadout-with-dr-skill.md)**
   (July 2026). Tool loadout applied to skills. Anecdotal.
+- **Other [`earendil-works`](https://github.com/orgs/earendil-works/repositories) harness repos & references (surveyed 2026-11-30; overview in [notes/pi-harness.md](../notes/pi-harness.md)):**
+  - **[`gondolin`](https://github.com/earendil-works/gondolin)** (Rust/TS): local Linux micro-VM (`libkrun`/QEMU) sandbox with programmable JS HTTP/FS hooks and host-side secret substitution (`06e`, `06g`).
+  - **[`absurd`](https://github.com/earendil-works/absurd)** (Python/SQL) & **[`pi-durable-cloudflare`](https://github.com/earendil-works/pi-durable-cloudflare)** (TS): Postgres-only durable execution and Cloudflare Durable Object durable Pi harness (`06d`, `09`).
+  - **[`psh`](https://github.com/earendil-works/psh)** (Rust/Wasm): agent-focused bash 5.3-compatible shell with 49 in-process utilities and an AST command classifier (`--classify`: read-only, mutating, network) (`04c`, `06a`, `06e`).
+  - **[`djs`](https://github.com/earendil-works/djs)** (`no_std` Rust/Wasm) & **[`dquickts`](https://github.com/earendil-works/dquickts)**: deterministic, single-arena JS/TS VM that snapshots its heap mid-execution while waiting on async tools (`06d`, `07` code mode).
+  - **[`pi-review`](https://github.com/earendil-works/pi-review)** & **[`pi-review-loop`](https://github.com/earendil-works/pi-review-loop)**: structured `/review` extension and checkpointed incremental diff reviewer (`07` reviewers).
+  - **[`pi-claude-code`](https://github.com/earendil-works/pi-claude-code)**: routes Pi requests through `claude -p` as a thin transport provider (`08`).
+  - **External references from `pi`:** [`OpenClaw/OpenClaw`](https://github.com/OpenClaw/OpenClaw) (app built on Pi SDK), [`badlogic/pi-share-hf`](https://github.com/badlogic/pi-share-hf) + [`badlogicgames/pi-mono`](https://huggingface.co/datasets/badlogicgames/pi-mono) (public coding-agent session dataset, `07`), [`vitest-evals`](https://www.npmjs.com/package/vitest-evals) (`07`), and Docker Sandboxes ([`docker/sbx-kits-contrib`](https://github.com/docker/sbx-kits-contrib/tree/main/pi)) / [NVIDIA OpenShell](https://docs.nvidia.com/openshell/about/overview) (`06e`, `06g`).
 - **[stablyai/orca](https://github.com/stablyai/orca):** open-source ADE/workspace that orchestrates parallel coding CLIs (Claude Code, Codex, Aider, etc.) with one Git worktree per agent. Relevant to `09 · Composition` (worktree isolation vs. single-writer shared state). Not read first-hand yet; initial comparison in [notes/harness-observations.md](../notes/harness-observations.md).
 - **[NVIDIA/auto-ontology](https://github.com/NVIDIA/auto-ontology):** Python framework that builds a `pgvector` + graph semantic layer over enterprise DB schemas and exposes it via MCP/CLI/API with query provenance. Relevant to `05a · Vocabulary`, `06c · Stale context`, and Phase 3's large glossary (especially whether agents skip lookup tools on plain-English terms like "revenue" and how inferred definitions stay fresh). Not read first-hand yet; initial comparison in [notes/harness-observations.md](../notes/harness-observations.md).
 - **Google Antigravity CLI (`agy`):** observed first-hand while running inside it (2026-11-29). Relevant to `01d`, `04b`, `04d`, `05b`, `06a`, `06e`, `06f`, `07`, and `09`, plus patterns not yet on the syllabus: two-tier `run_command` sandboxing (`.git/` mounted read-only inside a writable workspace, paired with an `after`-hook that tells the model to retry with `BypassSandbox: true` and a prompt rule that shapes shell syntax for the `before`-hook's `binary + subcommand` prefix matcher); middle-truncation of large tool outputs with full spill-to-disk; append-only settings/clock updates inside user turns (`<USER_SETTINGS_CHANGE>`) to preserve the cached system prefix; 3-tier progressive skill loading; dual compact/full JSONL transcripts; reactive inbox wakeups instead of polling; orchestration-as-code (`run_workflow`); and non-syllabus patterns including mid-transcript model hot-swapping, bilateral doc-to-code lint contracts (`LINT.IfChange`/`ThenChange`), structured pre-execution disambiguation (`ask_question`), zero-turn piggybacked progress telemetry (`update_steps`), conditional watchdog timers with jittered cron (`schedule`), and user-only slash commands (`/compact`, `/learn`) that the agent can recommend but not invoke. Full write-up in [notes/antigravity-harness.md](../notes/antigravity-harness.md).
