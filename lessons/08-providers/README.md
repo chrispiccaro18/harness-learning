@@ -127,10 +127,48 @@ Live probes on `qwen3:4b` (2.50 GB, 4.0B, `completion, tools, thinking`) and
   schema-valid calls and caught 2/3 out-of-domain items cleanly. On a provider
   that ignores `strict`, the harness itself must validate tool inputs.
 
-### d · Ablating the harness on a local model
+### d · Ablating the harness on a local model (`gemma4:e2b`, 4 cases × 2 runs × 5 arms = 40 runs)
 
-`d-evals.ts` is built and unit-tested offline (`providers.test.ts`); live
-`gemma4:e2b` sweep is ready to run via the command above.
+| arm | passed | rate | avg turns | avg sec | thinking turns |
+|---|---:|---:|---:|---:|---:|
+| `narrow` (baseline) | 4/8 | 50% | 2.0 | 47.2s | 16 |
+| `no-desc` | 0/8 | 0% | 2.3 | 62.2s | 18 |
+| `no-hints` | 2/8 | 25% | 2.0 | 51.3s | 16 |
+| `no-system` | 2/8 | 25% | 1.9 | 56.2s | 15 |
+| `no-thinking` | 2/8 | 25% | 2.3 | 11.0s | 0 |
+
+By case:
+
+| case | `narrow` | `no-desc` | `no-hints` | `no-system` | `no-thinking` |
+|---|---:|---:|---:|---:|---:|
+| `most-open-bugs` | 2/2 | 0/2 | 1/2 | 1/2 | 0/2 |
+| `dunmore-questions` | 2/2 | 0/2 | 1/2 | 1/2 | 0/2 |
+| `timeouts-open` | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 |
+| `status-12` | 0/2 | 0/2 | 0/2 | 0/2 | 2/2 |
+
+- **Parts that were idle on Haiku 5.5 earned their place on `gemma4:e2b`.** In
+  lesson `07i`, removing tool descriptions changed nothing on Haiku 5.5 across
+  36 cases. On `gemma4:e2b`, removing descriptions (`no-desc`) collapsed pass
+  rate from **50% (4/8) to 0% (0/8)**: without `list_tickets`' description,
+  the model sent natural-language queries to `search_tickets` (`"open bug"`,
+  `"Dunmore & Sons open questions"`) instead of filtering with `list_tickets`.
+- **Ollama honored `thinking: { type: "disabled" }`, cutting latency 4.3× with
+  a sharp accuracy tradeoff.** `no-thinking` produced `0` thinking turns (vs.
+  `15–18`) and averaged 11.0s/run (vs. 47.2s). Without thinking, `gemma4:e2b`
+  broke both structured-filter cases (`most-open-bugs` 0/2 — passing
+  capitalized `kind: "Bug", status: "Open"` because Ollama ignores `strict` —
+  and `dunmore-questions` 0/2 — omitting `kind: "question"`). Unexpectedly,
+  `no-thinking` was the *only* arm to pass `status-12` (2/2, calling
+  `get_ticket("T-0012")` directly in 3.2s, while every thinking-on arm called
+  `get_ticket("12")` and gave up after the error).
+- **Wording traps stayed broken across every arm.** All five arms scored 0/2
+  on `timeouts-open`: `gemma4:e2b` searched `"timeout"` (or `"timing out"`)
+  once and stopped, even with the warning in `search_tickets`' description.
+- **Noise caveat:** At 2 runs per case, the 1/2 dips for `no-hints` and
+  `no-system` on `most-open-bugs` (miscounting Corvid Labs as 4 instead of 5
+  in context) and `dunmore-questions` are within noise; the clear signals are
+  `no-desc` (0/8, wrong tool choice) and `no-thinking` (0 thinking turns,
+  4.3× faster, broken enum casing / filter selection).
 
 ## Try
 
