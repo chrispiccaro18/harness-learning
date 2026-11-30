@@ -202,9 +202,22 @@ These need lessons that haven't happened yet.
     shape. The second build is Phase 3's task agents. Promote it then, in
     the template structure the tool loop uses: a type-only core, a provider
     adapter, and examples in their own folder.
-- **Orchestrator + workers (lesson 09).** The Phase 3 shape. Many agent runs
-  share one environment session (the customer), and it involves choosing a
-  model for each worker and handling the handoff between them.
+- **Orchestrator + workers (lesson 09).** The Phase 3 shape: an orchestrator
+  delegating bounded subtasks to subagents with isolated contexts, a single
+  writer enforcing shared invariants, optional mixed-model workers (Claude +
+  Ollama), and a between-sessions trace-mining eval gate.
+  - **Built once, in `lessons/09-composition/`:** `orchestrator.ts`
+    (`runSubagent` with `maxDepth` code cap, `CANNOT_ANSWER_TOOL`,
+    `stripUnsignedThinking`, `sumUsage`) plus `a`–`e` and offline fake-model
+    tests (`composition.test.ts`).
+  - **Defaults to carry into the template:** parallel read-only workers +
+    single writer (parallel writers produced 8.0 contradictions/run in `09b`),
+    explicit structured handoff schemas (prose summaries dropped 5/5 opened
+    dates in `09a`), `cannot_answer` for machine-readable worker declines,
+    `maxDepth` enforced in code, plain-text/structured boundaries across
+    providers, and between-sessions eval gating for any mined tool/check
+    proposal (`09e`).
+  - **Second build:** Phase 3's customer-ops orchestrator. Promote it then.
 
 ---
 

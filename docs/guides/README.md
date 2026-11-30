@@ -14,13 +14,14 @@ recommendation links to the run that backs it.
 | **What the model can see and do** | How many tools, how broad, and what should they return? How should they fail? | [tool-design.md](tool-design.md) | 04, 07 |
 | **What the model can say** | What shape should tool inputs and final answers have, and how should the answer come back? What if there's no answer? | [schemas.md](schemas.md) | 04a, 04e, 05c, 07g |
 | **What the model understands** | People's words don't match the data's. Where does the translation live? | [vocabulary.md](vocabulary.md) | 04b, 05a |
-| **What it costs** | When and where should the prompt be cached, and what silently breaks it? | [caching.md](caching.md) | 05b |
+| **What it costs** | When and where should the prompt be cached, and what silently breaks it? | [caching.md](caching.md) | 05b, 08a, 09c |
 | **What it remembers** | The session outgrows the window. Keep it, compact it, clear it, or summarize it yourself? | [long-sessions.md](long-sessions.md) | 05d |
 | | What it learned on Monday should still be there on Wednesday. How does memory cross sessions? | [memory.md](memory.md) | 05e, 05f |
 | **What it's allowed to do** | Its tools change things now. Where does a rule live, what happens when the harness says no, what does a stale sentence do, and what can a customer's text make it do? | [control.md](control.md) | 06a, 06b, 06c, 06e, 06f, 06g |
 | | A run with side effects stopped partway. How does the next one pick up without doing anything twice? | [recovery.md](recovery.md) | 06d |
 | **Whether it got better** | You changed something and a run looked better. Was it the change? Is the number measuring what you think? | [evals.md](evals.md) | 07, 08d |
-| **Which model runs it** | What breaks or changes tradeoffs when you swap Claude for a local model behind the `Model` seam? | [providers.md](providers.md) | 08 |
+| **Which model runs it** | What breaks or changes tradeoffs when you swap Claude for a local model behind the `Model` seam? | [providers.md](providers.md) | 08, 09d |
+| **When one agent isn't enough** | Single agent vs. parallel readers + single writer vs. parallel writers, handoff schemas, fork caching, mixed models, and trace-mining gates. | [composition.md](composition.md) | 09 |
 
 ## Quick answers
 
@@ -88,6 +89,12 @@ recommendation links to the run that backs it.
   (`in-place` vs. `as-user` — hoisting blows away Qwen3's KV cache), validate
   tool inputs because `strict` is ignored, and prefer forgiving or task tools
   over expecting self-correction from errors. ([providers](providers.md))
+- **You're splitting work across multiple agents** → stay single-agent while
+  the task fits one window; otherwise use parallel read-only workers + a single
+  writer with a structured handoff schema, `cannot_answer`, and a `maxDepth`
+  cap in code. Parallel writers on shared constraints contradicted each other
+  8 times/run. Cached-prefix forks are discounted (0.1× reads, full-price
+  output), not free. ([composition](composition.md))
 - **A tool's description** → spend it on what the name and schema can't
   say: a trap, a limit, what to use instead. Don't claim a whole kind of
   question. When a job has one right answer, let the tool do it.
@@ -95,8 +102,8 @@ recommendation links to the run that backs it.
 
 ## How to read them
 
-- **Measured on Haiku 5.5 (lessons 01–07) and local Ollama models `qwen3:4b`
-  and `gemma4:e2b` (lesson 08) in November 2026,** with small batches: 2–5 runs
+- **Measured on Haiku 5.5 (lessons 01–07, 09) and local Ollama models `qwen3:4b`
+  and `gemma4:e2b` (lessons 08, 09d) in November 2026,** with small batches: 2–5 runs
   per cell, and only one or two sessions per strategy for long sessions.
   Directions are reliable, and exact numbers aren't.
 - **Each guide has the same shape:** the short answer, the options with when

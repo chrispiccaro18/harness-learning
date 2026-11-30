@@ -65,3 +65,11 @@ the top of the prompt, blowing away the KV cache (`cache_read` fell from
 449/486 to 13/482 tokens). Rewriting it as `role: "user"` (`as-user`) kept
 92% cached, while `gemma4:e2b` kept 92% cached in place (`448/489`). See
 [providers](providers.md).
+
+*Updated after 09:* cached-prefix subagent forks are discounted, not free
+([09c](../../lessons/09-composition/README.md#c--is-a-fork-free-n--1-batch-of-3-parallel-workers)).
+Even with 96.8% cache reads (`16,664/17,216` input tokens across 3 parallel
+forks), fork-only cost was `$0.00085` (79% of 3 fresh subagents at `$0.00107`)
+because cached reads still bill at 0.1× and output tokens are never cached
+(1,248 output tokens accounted for 74% of the unrounded fork bill). See
+[composition](composition.md).

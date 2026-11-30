@@ -36,7 +36,7 @@ Thread 4 comes partly from a talk by an engineer at Cursor about running coding 
 | 06 | Control | How does the harness stay in charge? | done |
 | 07 | Traces & evals | How do you know a change helped? | done |
 | 08 | Providers | What changes when the model isn't Claude? | done |
-| 09 | Composition | When is one agent not enough? | |
+| 09 | Composition | When is one agent not enough? | done |
 
 ### 01 · Raw calls (done)
 
@@ -195,7 +195,7 @@ Swap the model behind the `Model` seam and watch what breaks.
   - On `gemma4:e2b` (`08c`), forgiving tools (`3/3` vs. `0/3` terse/helpful) and task tools (`3/3` vs. `0/3` custom `bash`, `1/3` narrow) closed the gap with Haiku, while ignored `strict` leaked invalid enum values (`area: "feature"`).
   - On `gemma4:e2b` (`08d`, 4 cases × 2 runs × 5 arms), removing tool descriptions dropped pass rate from `4/8` to `0/8` (dead weight on Haiku 5.5, critical on 4.6B), and `thinking: { type: "disabled" }` cut latency 4.3× (`11.0s` vs. `47.2s`) with a mixed `3/8` accuracy tradeoff.
 
-### 09 · Composition
+### 09 · Composition (done)
 
 Subagents with their own context, an orchestrator and its workers, and handing findings between agents.
 
@@ -207,6 +207,12 @@ Subagents with their own context, an orchestrator and its workers, and handing f
 - **A prototype agent hands off to a production agent.** The handoff is the rules and tests the prototype found, not its code.
 - **Each agent knows what it needs to know** (from 07d). A worker's first request is the only picture of the world it gets, so the orchestrator has to decide what goes in it, and the eval checks that a worker can do its job from that alone. A worker also needs a way to say "I can't do this with what I was given", which reaches the orchestrator or a person instead of becoming a confident wrong answer.
 - Template candidate: the orchestrator.
+- **What it found** (details in `lessons/09-composition/README.md`, decisions in [composition](guides/composition.md) plus updates to [caching](guides/caching.md) and [providers](guides/providers.md)):
+  - **Handoff loss, way out, and recursion cap (`09a`):** prose summaries dropped all 5 opened dates (`0/2`), while a structured line handoff kept `5/5` (`2/2`) and cut lead context `15×` (`300` vs. `4,502` tokens). `cannot_answer` gave machine-readable declines (`2/2`, `0/2` false declines) where `no-way-out` only refused in prose, and `assertCanDelegate(1, 1)` blocked depth 1→2 in code while letting the worker recover (`ANSWER: 5`).
+  - **Readers vs. writers (`09b`):** on 18 open bugs across 4 areas and 6 customers, `parallel-writers` produced `8.0` contradictions/run (`6.0` dup emails + `4.0/2` P0s, `0/2`), while `readers-writer` matched `single` (`2/2`, `0.0` contradictions) with `2.4×` smaller peak agent context (`6,748` vs. `16,339`) at `1.43×` cost.
+  - **Is a fork free? (`09c`):** discounted, not free. Even at `96.8%` cache reads (`16,664/17,216` tokens), 3 parallel forks cost `$0.00085` (79% of 3 fresh subagents at `$0.00107`, plus `$0.00065` warm write) because uncached output tokens (`1,248`) made up `74%` of the unrounded fork bill.
+  - **Mixing models (`09d`):** Claude Haiku 5.5 lead + local Ollama `gemma4:e2b` workers (`thinking: disabled`, forgiving/task tools, plain-text boundary) passed `2/2` while cutting API cost `3.3×` vs. single Claude (`$0.00012` vs. `$0.00039`) and `4.5×` vs. `claude+claude` (`$0.00054`), in `5.9s` warm.
+  - **Trace mining & eval gate (`09e`):** `mineTraceFiles` caught repeated wording-variant searches (`2×`), `assertToolsStableAcrossSession` verified tools never mutated mid-session, and the between-sessions eval gate rejected the candidate (`4/4` on both, `24` vs. `22` calls on Haiku 5.5) instead of shipping an unverified change.
 
 ## Templates
 
@@ -218,7 +224,7 @@ Whole harness shapes to fork, each with its tradeoffs written down (`templates/C
 | Resumable environment agent | built once (01-resume). Its second build is the spygame player. |
 | Context-managed agent | built once (05d). Its second build is the spygame player's long sessions. |
 | Gated agent | built once, across 06 (`lessons/06-control/`: the gated loop, plus `f`'s production setting). Its second build is Phase 3's task agents. |
-| Orchestrator | 09 |
+| Orchestrator | built once in 09 (`lessons/09-composition/`, with offline fake-model tests). Its second build is Phase 3's customer-ops orchestrator. |
 
 ## Phase 2: spygame player
 

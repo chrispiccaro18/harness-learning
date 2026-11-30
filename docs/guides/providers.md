@@ -85,3 +85,13 @@ deterministic code does the heavy lifting (`08c`: `task` tools matched Haiku's
 large directional shifts like 0/3 vs. 3/3 and 0/8 vs. 4/8, not small gaps), a
 larger local model (7B–32B) or GPU host enters the picture, or a second cloud
 provider (OpenAI/Gemini native SDK) tests what should move into neutral `kit/`.
+
+*Updated after 09:* mixing models behind the `Model` seam worked cleanly in
+[09d](../../lessons/09-composition/README.md#d--mixing-models-claude-lead--local-ollama-worker-n--2arm):
+a Claude Haiku 5.5 orchestrator delegating two bounded desk lookups to local
+`gemma4:e2b` workers (`thinking: disabled`, forgiving `get_ticket` +
+`count_tickets`) passed `2/2` while cutting API cost 3.3× vs. single Claude
+(`$0.00012` vs. `$0.00039`) and 4.5× vs. `claude+claude` (`$0.00054`), at `5.9s`
+warm wall-clock latency. Plain text crossed the boundary so unsigned Ollama
+thinking blocks never entered Claude's history. See
+[composition](composition.md).
