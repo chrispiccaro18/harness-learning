@@ -10,6 +10,11 @@ later be chosen by the tradeoffs its situation can accept. Be open to ideas
 from anywhere, and bring in ones that disagree, both with each other and with
 Anthropic's own defaults: this repo runs on Claude and is mostly written by
 Claude, so in-house conventions are the easy default and need a counterweight.
+Frame alternatives as options with tradeoffs rather than declaring winners or
+losers (avoid "refuted", "reversed course", or "strictly better"): even when
+one approach fits most cases, note where another option's tradeoffs could still
+win. Reserve formally "sunsetting" an approach for when evidence shows it has no
+remaining use case where it is the better pick.
 
 ## Layout and what persists
 
