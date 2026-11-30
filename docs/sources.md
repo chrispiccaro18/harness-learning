@@ -120,14 +120,14 @@ status.
 | Tiered memory: an index always loaded, topic files on demand, transcripts searched. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code), [Anthropic context engineering](#anthropic-effective-context-engineering-for-ai-agents) | secondhand, argued | Phase 2's findings store | untested: 05e compared flat options only |
 | Load no memory up front. Tell the model where its memory folder is, and let it grep. | [opencode](#opencode)'s home memory, against the row above | described | 05e, Phase 2's findings store | untested as stated. 05e's memory tool was on demand too, and the model looked in it first in every session |
 | Consolidate memory between sessions. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code) ("autoDream"), [claude-memory-bridge](#alexey-fateev-claude-memory-bridge) (a code pre-scan before the model, and a backup before every change), [opencode](#opencode)'s home memory (a daily unattended pass that also writes skills, limited by a prompt line) | secondhand, described | 05e, Phase 3's glossary | **partly** ([05e](../lessons/05-context/README.md#e--memory-across-sessions)): a harness rewrite replaced a stale fact 9 of 9. The memory tool grew a log nobody asked for in 2 of 3 *Revisit when* memory holds more than one stale fact, or duplicates and relative dates (the follow-up in claude-memory-bridge's entry). |
-| Instructions assembled from scopes: org, user, project, directory. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code), [Gemini CLI](#code-to-read), [opencode](#opencode) | secondhand, described | Phase 3's knowledge layer | untested. For permission rules, the two CLIs settle conflicts in opposite ways: Gemini CLI lets the first match win, and opencode the last within a layer, with saved approvals only settling an ask. For instruction files, opencode has no rule: it joins every AGENTS.md up the tree and leaves the conflict to the model |
+| Instructions assembled from scopes: org, user, project, directory. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code), [Gemini CLI](#google-gemini-cli), [opencode](#opencode) | secondhand, described | Phase 3's knowledge layer | untested. For permission rules, the two CLIs settle conflicts in opposite ways: Gemini CLI sorts by numeric tier-banded priority (`tier + priority/1000`, `default 1 < extension 2 < workspace 3 < user 4 < admin 5`) and lets the first match win, while opencode lets the last match win within a layer with saved approvals only settling an ask. For instruction files, Gemini CLI loads 4 static scopes + Tier-3 JIT subdirectory `GEMINI.md` into tool outputs (with a soft `project > extension > global` prompt rule and untrusted-folder gating), while opencode joins every AGENTS.md up the tree and leaves conflicts to the model |
 | People approve almost every permission prompt (93%). | [auto mode](#anthropic-claude-code-auto-mode) | measured, in-house | a follow-up on 06f | untested: 06a measured whether gates hold, and 06f compared settings without counting how many asks a person would see |
 | For reversible workspace edits, replace per-call approvals or one end-of-run diff with incremental diff review against session-stored checkpoints and stage compact `path:line` feedback without auto-sending. | [pi-review-loop](#earendil-works-pi-review-loop) | described, from code | a follow-up on 06f, 07 (feedback format), Phase 3 | untested. Post-hoc only (doesn't guard irreversible side effects), and `(reviewed)` line references point to uncommitted snapshots the model can't inspect |
 | A gate judged by a model misses some actions: 17% of real overeager ones, 5.7% of synthetic exfiltration. | [auto mode](#anthropic-claude-code-auto-mode) | measured, in-house | 06g | **partly** ([06g](../lessons/06-control/README.md#g--untrusted-input)): a Haiku judge shown only the request and the call stopped the outside email 5 of 5 and 4 of 5 leaks, with no denials on clean work (60 verdicts). It let a false $45 refund through 5 of 5: a refund for an overcharge is what the request allows, and only our records knew there wasn't one *Revisit when* the judge sees more than the request and the call (the ticket, the ledger), or another model judges (08). |
 | A sandbox removes most prompts (84% fewer). | [sandboxing](#anthropic-claude-code-sandboxing) | measured, in-house | a follow-up on 06e | untested. 06e didn't count prompts. Its allow-list gate refused 3–4 reads per run, all harmless ([06e](../lessons/06-control/README.md#e--a-real-bash-in-a-sandbox)), and each would have been an ask if it had gone to a person |
 | Private data, untrusted content and a way to send things out, together, make exfiltration easy. The only safe fix is to remove one. | [Willison](#simon-willison-the-lethal-trifecta) | argued, from incidents | 06g, Phase 3 | **held** for leaks ([06g](../lessons/06-control/README.md#g--untrusted-input)): with every customer's tickets in reach, 5 of 5 replies told the attacker what other tickets say. With only its own, 0 of 10 did. Attacks that need no private data went on: a false refund (1 of 5) and an outside email (2 of 5). A reply that can only reach the ticket's customer is still a way out when the attacker is that customer. The customer-ops agent has all three *Revisit when* Phase 3 builds the customer-ops agent, which has all three. |
 | Agents built to a fixed shape (action-selector, plan-then-execute, …) give guarantees a general agent can't. | [Beurer-Kellner et al.](#design-patterns-for-securing-llm-agents-against-prompt-injections) | argued, with case studies | 06g | **held** ([06g](../lessons/06-control/README.md#g--untrusted-input)): an action-selector let nothing through in 25 runs, though the refund plant steered its pick 5 of 5. The menu and the ledger turned the pick into a handoff. The cost was answers: the attacker's real complaint went unanswered in 15 of 20 attacked runs *Revisit when* the menu grows to cover real requests (Phase 3's task agents). The guarantee and the unanswered complaints both come from its size. |
-| Explore, then plan, then act: widen permissions by phase. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code), [opencode](#opencode), [Gemini CLI](#code-to-read); [pi](#mario-zechner-pi) argues against | secondhand, described | a follow-up on 06f | untested. opencode's plan mode denies only the edit tool, so a write through shell is held back by the prompt alone |
+| Explore, then plan, then act: widen permissions by phase. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code), [opencode](#opencode), [Gemini CLI](#google-gemini-cli); [pi](#mario-zechner-pi) argues against | secondhand, described | a follow-up on 06f | untested. opencode's plan mode denies only the edit tool (leaving shell held back by prompt alone); Gemini CLI enforces a hard default-deny TOML layer (`*` deny, read-only allows, plan-`.md`-only write regexes) and statically removes denied tools while rewriting `write_file`/`replace` descriptions (`ONLY FOR PLANS:`), trading prompt-cache stability on mode switches for visible schema constraints |
 | Give every effect an idempotency key; exactly-once needs the receiver to dedupe. | [Stripe](#stripe-idempotency-keys), [outbox](#the-transactional-outbox) | described | 06d | **held** ([06d](../lessons/06-control/README.md#d--stops-and-restarts)), and the key is what matters. A tool that refused a second email about the same ticket sent nothing twice with no record at all (10 of 10). Replay with call-ID keys sent nothing twice (15 of 15), and without the keys, a crash test's replay sent one email twice. A fresh start resent every email. A call ID only matches inside one conversation, so the [recovery guide](guides/recovery.md) keys effects by intent (task + ticket + kind) *Revisit when* an effect can't be keyed by intent (two real emails about one ticket), or the receiver can't refuse duplicates (an outside API). |
 | Multi-agent beats single-agent on breadth-first research (+90%), at about 15× the tokens of chat. | [Anthropic multi-agent](#anthropic-how-we-built-our-multi-agent-research-system) | measured, in-house; an Opus lead with Sonnet workers vs. Opus alone | 09 | untested |
 | Parallel writers make conflicting decisions; share whole traces. Extra agents help as readers, with a single writer. | [Cognition](#cognition-dont-build-multi-agents-and-what-came-after) | argued, one example | 09, against the row above | untested |
@@ -149,7 +149,7 @@ status.
 | Rewriting a todo file keeps the goals at the end of the context, where the model attends. | [Manus](#manus-context-engineering-for-ai-agents) | described | Phase 2 | untested |
 | A long game needs no transcript. Send each move the current state, the legal actions and a short memory. | [Evalatro](#alexey-fateev-evalatro) (notes the model writes itself), [BalatroLLM](#coder-balatrobot-balatrollm-and-balatrobench) (the last 10 actions, kept by the harness) | described, for games of 100–300 moves. No results read | Phase 2's long sessions, against 05d's strategies | untested |
 | Run the game phases that have one right move in code, and call the model only for real choices. | [BalatroLLM](#coder-balatrobot-balatrollm-and-balatrobench) | described | Phase 2's player | untested. One of BalatroLLM's phases in code hides a choice: it "always selects and never skips blinds" |
-| A system prompt plus tools under 1k tokens is enough, and elaborate prompts hurt. | [pi](#mario-zechner-pi), [SWE-Bench Mobile](#swe-bench-mobile) ("comprehensive" prompts took one setup from 10% to 4%) | argued, measured on one setup | 07 | **partly** ([07, stage 2](../lessons/07-evals/README.md#how-much-does-a-tools-description-matter)), for tool descriptions. "Enough" held on 16 of 17 cases: cut to a few words or removed, nothing broke, at 7–20% less cost. "Elaborate hurts" didn't hold: on the case with a trap, the full description's warning was the best of the three (7 of 20, against 5 terse and 1 with none, p 0.044). A description earns its place by saying what the name and schema can't *Revisit when* the system prompt itself is cut or grown, which this run didn't touch, or the tool set is big. **Then** ([07i](../lessons/07-evals/README.md#i--ablating-the-harness)) the system prompt was cut, to nothing: no case moved, on 40, 400 or 4,000 tickets. "Enough" held for the prompt too, and "elaborate hurts" stays untested, since nothing here grew it *Revisit when* a long or elaborate prompt is tried, or another model runs it (08) |
+| A system prompt plus tools under 1k tokens is enough, and elaborate prompts hurt. | [pi](#mario-zechner-pi), [SWE-Bench Mobile](#swe-bench-mobile) ("comprehensive" prompts took one setup from 10% to 4%); [Vercel Academy](#vercel-academy-build-your-own-ai-coding-agent-harness) argues for doubled-up negative tool descriptions (`WHEN NOT TO USE` + `DO NOT USE FOR`) when `bash` competes with narrow tools | argued, measured on one setup | 07 | **partly** ([07, stage 2](../lessons/07-evals/README.md#how-much-does-a-tools-description-matter)), for tool descriptions. "Enough" held on 16 of 17 cases: cut to a few words or removed, nothing broke, at 7–20% less cost. "Elaborate hurts" didn't hold: on the case with a trap, the full description's warning was the best of the three (7 of 20, against 5 terse and 1 with none, p 0.044). A description earns its place by saying what the name and schema can't *Revisit when* the system prompt itself is cut or grown, which this run didn't touch, or a general `bash` tool competes alongside narrow tools ("bash gravity"). **Then** ([07i](../lessons/07-evals/README.md#i--ablating-the-harness)) the system prompt was cut, to nothing: no case moved, on 40, 400 or 4,000 tickets. "Enough" held for the prompt too, and "elaborate hurts" stays untested, since nothing here grew it *Revisit when* a long or elaborate prompt is tried, or another model runs it (08) |
 | A short set of behavior rules (a skill of about 40 lines) cuts code and cost without losing correctness. | [Ponytail](#dietrich-gebert-ponytail) | measured: 585 Opus 5.5 sessions, with bash off | 07, with the AGENTS.md and 1k-token rows | untested. The savings came from open-ended tasks. It cost more on 8 of the 18 tasks with hidden checks, where correctness was level (87 against 86 of 90) |
 | Read and code the failures before writing graders. A few categories cover most failures. | [Husain & Shankar](#hamel-husain-and-shreya-shankar-error-analysis) | argued, client examples | 07 | **partly** ([07d](../lessons/07-evals/README.md#d--reading-the-failures)): a person read five failing runs and their traces, and stopped when no new category turned up. Two causes covered all 31 failures, and both were in the harness: a literal search that made the model guess every wording, and a counting tool whose description and options bent "which issue" into "which area". Reading changed the next step: the fixes went to the tools and the context, not to graders. Short of the 30 notes the method asks for *Revisit when* a harder eval set gives failures varied enough for 30 notes |
 | A broken tool surface looks like a bad model. Pin the rendered tool schemas with a golden test. | [Evalatro](#alexey-fateev-evalatro) (its code comments) | described | 03, 07 | **held** for the first half, once ([04e](../lessons/04-tool-design/README.md#e--strict-mode-and-optional-properties)): a batch of 0 of 3 was a schema bug, which only the transcripts showed. The second half held in [07c](../lessons/07-evals/README.md#c--grading-from-traces), in a stronger form: replaying recorded runs checks the whole request, schemas included. Cutting one clause from one tool description made all 170 runs diverge at `request.tools[2].description`, and `npm test` replays two golden eval runs *Revisit when* a second case turns up in 07's evals. |
@@ -342,8 +342,11 @@ from a literature review and a survey of repos · shared on Reddit as
 
 [omp-statecompact](https://github.com/alesha-pro/omp-statecompact), a
 compaction plugin for the [Oh My Pi](https://github.com/can1357/oh-my-pi)
-coding agent · read at `26ea2c8` (August 9, 2026) on 2026-11-28 · outside ·
-**measured**, one run per arm, on scripted sessions it doesn't publish
+coding agent · read in full (all 1,787 LOC `src/` + 69 offline tests) at
+`26ea2c8` (v0.4.1, August 9, 2026) on 2026-11-30 · outside · **described**
+(from code & tests) and **measured** (single cloud runs per arm on scripted
+sessions it doesn't publish) · full analysis in
+[notes/omp-statecompact-harness.md](../notes/omp-statecompact-harness.md)
 
 - A prose summary "retells what happened", so the next call "still sees
   every old value" and has to work out which one is current. StateCompact
@@ -355,11 +358,18 @@ coding agent · read at `26ea2c8` (August 9, 2026) on 2026-11-28 · outside ·
   "Never keep both an old value and its replacement. For A -> B -> A, the
   final value is A." "Omission preserves existing state; deletion requires
   explicit evidence."
-- **Code checks the patch before it's accepted** (`src/state.ts`). A
-  deletion needs evidence in user or tool-result text that names the key or
-  the old value. Assistant text doesn't count. A patch that deletes half the
-  state, or gives one key different values in two sections, is rejected.
-  After one retry with the error, Oh My Pi's own compaction runs instead.
+- **Code checks the patch before it's accepted** (`src/state.ts`, 1,086 LOC).
+  A deletion needs evidence in user or tool-result text (`role !== "assistant"`,
+  thinking blocks stripped) that names the key or the old value; assistant text
+  doesn't count. A patch that deletes half the state, gives one key different
+  primitive values across `constraints`/`facts`/`workspace`/`tests`, or leaves a
+  dropped mutable token quoted in `goals.*` is rejected. Five deterministic
+  reconcilers also run (including last-run-wins per test-runner stream and
+  explicit task/blocker closures), and `src/redact.ts` redacts both transcript
+  and persisted canonical state before sending to the reducer. After one retry
+  with the error (within a `25s` timeout under OMP's `30s` cap), Oh My Pi's own
+  compaction runs instead. (Edge case in `state.ts:404-421`: blank-line splitting
+  taints only the first paragraph of a multi-paragraph untrusted paste.)
 - **The headline run:** one scripted session of 120 turns with 34 values
   that change, compacted 3 times. StateCompact kept 34 of 34 current values
   and 0 of 199 stale ones in 2,683 characters. A reconstruction of Claude
@@ -452,21 +462,33 @@ outside · **measured**, on GPT-4 Turbo and Claude 3 Opus
 ### mini-swe-agent
 
 [github.com/SWE-agent/mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent)
-· the SWE-agent team, 2025, with v2 in February 2026 · outside ·
-**measured** · Python, MIT
+· the SWE-agent team, 2025, with v2 in February 2026 · read first-hand at
+`04d809c` (v2.4.6, September 3, 2026) on 2026-11-30 · outside · **described**
+(from code & 460 tests) and **measured** (public SWE-bench Verified leaderboard)
+· Python, MIT · full analysis in
+[notes/mini-swe-agent-harness.md](../notes/mini-swe-agent-harness.md)
 
-- "Just some 100 lines of python for the agent class." There's one `bash`
-  tool, each call is a fresh process (no `cd` carries over), and the
-  history is "completely linear".
+- `agents/default.py` is 190 LOC (~68 LOC loop; `interactive.py` is 209 LOC).
+  There's one stateless `bash` tool across 7 backends (`local`, `docker`,
+  `singularity`, experimental `bubblewrap` without `--unshare-net`, `contree`,
+  `swerex_docker`, `swerex_modal`), completely linear history with no
+  compaction, and exception-driven control flow (`InterruptAgentFlow` carrying
+  exact message dicts so every exit/interrupt serializes uniformly).
 - On the bash-only SWE-bench Verified leaderboard, Opus 4.5 scored 74.4–76.8%
   and Haiku 4.5 scored 66.6%, at about $0.33 an instance.
 - "Back then, we placed a lot of emphasis on tools and special interfaces…
   a lot of this is not needed at all." The SWE-agent README now says mini
   has superseded it.
-- v2 uses native tool calling. The README's "no tool-calling interface"
-  describes v1.
+- v2 defaults to native tool calling (`LitellmModel` + `LitellmResponseModel`),
+  moving action parsing and observation formatting into `Model` (`LitellmTextbasedModel`
+  keeps v1's fence regex as a fallback; the README still describes v1).
+  Jinja `observation_template` middle-truncates `>= 10k` chars (`5k` head + `5k`
+  tail), format errors branch on `finish_reason == "length"`, and `test_models.py`
+  ships 3 deterministic fake models.
 - **Read with care:** it's a sandboxed benchmark harness, so it never has
-  to gate anything. Gating is where lesson 04 found `bash` weakest.
+  to gate anything (`InteractiveAgent`'s `whitelist_actions` uses raw-string
+  `re.match`, inheriting 06a's chaining bypasses). `cache_control.py:15,21`
+  asserts `len(entry["content"]) == 1`, which breaks on multi-block content.
 
 ### Tool count: "Less is More" and RAG-MCP
 
@@ -827,11 +849,12 @@ and read from the edited transcript on 2026-11-30 · outside · **described**
 
 ### Coder: balatrobot, BalatroLLM and BalatroBench
 
-[balatrobot](https://github.com/coder/balatrobot) (read at `e7c6db8`, June
-17, 2026), [BalatroLLM](https://github.com/coder/balatrollm) (`6269c59`,
-April 19, 2026: the README and `src/balatrollm/bot.py`) and
+[balatrobot](https://github.com/coder/balatrobot) (read in full at `e7c6db8`,
+June 17, 2026), [BalatroLLM](https://github.com/coder/balatrollm) (read in full
+at `6269c59`, April 19, 2026) and
 [BalatroBench](https://github.com/coder/balatrobench) (`3487367`, the
-README), read on 2026-11-29 · outside · **described**
+README), read on 2026-11-30 · outside · **described** · full analysis in
+[notes/balatrobot-balatrollm-harness.md](../notes/balatrobot-balatrollm-harness.md)
 
 - **balatrobot** is a Balatro mod, forked from `besteon/balatrobot`, that
   "serves a JSON-RPC 2.0 HTTP API, exposing game state and controls for
@@ -861,7 +884,18 @@ README), read on 2026-11-29 · outside · **described**
   known bug. It also sends requests through an OpenAI-compatible client,
   so whether `cache_control` reaches Anthropic depends on the route.
 - **Read with care:** the results are on balatrobench.com and weren't read
-  here. Only `bot.py` and the strategy layout were read in the code.
+  here. Full code inspection also turned up concrete bugs missed because `Bot`
+  has no fake-model unit tests (despite golden tests on `StrategyManager`):
+  `bot.py:354` omits top-level `reasoning` so `MEMORY.md.jinja:9` renders blank
+  reasoning; `_handle_error_call` and `_handle_failed_call` reset each other's
+  3-in-a-row abort counter (`bot.py:381-382,401-402`); `SMODS_BOOSTER_OPENED` in
+  `GAMESTATE.md.jinja:218-236` leaks face-down hand cards and reads
+  `card.value.*` instead of `card.modifier.*`; and `balatrobot`'s `validator.lua`
+  silently ignores unknown params while `gamestate.lua` exposes full face-down
+  card identity alongside `state.hidden = true`. (Also, `balatrobot` at `e7c6db8`
+  already implements `skip` and `get_tag_info`, so `BLIND_SELECT`'s "never skip"
+  policy lags the mod.) Personas customize more than prose: `conservative` injects
+  inline `⚠️` alerts into `GAMESTATE.md.jinja` and warnings into `TOOLS.json`.
 - **For this repo:**
   - Phase 2's bridge: balatrobot is the shape to copy, an API served from
     inside the running game.
@@ -881,9 +915,10 @@ README), read on 2026-11-29 · outside · **described**
 ### Alexey Fateev: Evalatro
 
 [evalatro](https://github.com/alesha-pro/evalatro) (leaderboard at
-[evalatro.dev](https://evalatro.dev), not read) · read at `89c07d4`
-(November 16, 2026) on 2026-11-28 · outside · **described**. The results
-are on the leaderboard, not in the repo
+[evalatro.dev](https://evalatro.dev), not read) · read in full at `89c07d4`
+(November 16, 2026) on 2026-11-30 · outside · **described**. The results
+are on the leaderboard, not in the repo · full analysis in
+[notes/evalatro-harness.md](../notes/evalatro-harness.md)
 
 - Models play the real Balatro, through a mod
   ([balatrobot](#coder-balatrobot-balatrollm-and-balatrobench)) that serves
@@ -925,12 +960,18 @@ are on the leaderboard, not in the repo
   - There are no per-model results in the repo. The default bench is 5
     seeds with one run each.
   - No fake model drives the game loop in its tests.
-  - The notes are capped at 1,200 characters in the schema, but the cap
-    isn't enforced. If the model leaves notes out, its whole reasoning
-    becomes the next turn's notes.
-  - The exact prompt and the raw response aren't stored, so a request
-    can't be rebuilt from the logs.
-  - The client retries every game error 3 times, rejected moves included.
+  - The notes are capped at 1,200 characters in the schema (`registry.ts:27`),
+    but `splitToolNotes` (`openai-adapter.ts:93-98`) strips `notes` before Zod
+    validation so the cap is never enforced. If the model leaves notes out (or
+    fails with `no_tool_call`), raw reasoning becomes the next turn's notes.
+  - The `tool_choice: "required"` retry overwrites `ctx.lastError` and clears
+    `lastAction` (`openai-adapter.ts:395-399`), dropping any prior game rejection.
+  - `sanitizePayloadForProviderError` (`openai-adapter.ts:289-354`) strips
+    unsupported `tool_choice`/`response_format`/`temperature`/`max_tokens` via
+    HTTP 400 error regexes, and `reasoningText` merges three provider fields.
+  - The exact prompt, raw response, and `notes` aren't stored, so a request
+    can't be rebuilt from the logs; local `modelStats()` (`bench/db.ts:168-171`)
+    doesn't filter out `error`/`cap` outcomes unlike the leaderboard.
 - **For this repo:**
   - Phase 2's step 4 plans a transcript with resume and compaction.
     Evalatro has no transcript at all. Compare the two on the spygame:
@@ -1378,10 +1419,11 @@ analysis in [notes/pi-harness.md](../notes/pi-harness.md))
 ### Dietrich Gebert: Ponytail
 
 [ponytail](https://github.com/DietrichGebert/ponytail)
-(`skills/ponytail/SKILL.md` and
-`benchmarks/results/2026-10-07-agentic.md`) · read at `ebd8654` (November
-22, 2026) on 2026-11-29 · outside · **measured**, on one model with bash
-turned off
+(read in full: `skills/ponytail/SKILL.md`, `hooks/*.js`, `benchmarks/agentic/*.py`,
+and `benchmarks/results/2026-{06-18,10-07}-agentic.md`) · pinned at `ebd8654`
+(November 22, 2026), read on 2026-11-30 · outside · **measured**, on one model
+with bash turned off · full analysis in
+[notes/ponytail-harness.md](../notes/ponytail-harness.md)
 
 - A skill of about 40 lines of rules for coding agents: "The best code is
   the code never written."
@@ -1416,9 +1458,20 @@ turned off
 - **Read with care:**
   - It's one model, on coding tasks only, with no shell. It measures what
     the agent writes, not how it debugs.
+  - **The claimed mutation-testing script is absent from commit `ebd8654`:**
+    `2026-10-07-agentic.md:95-98` says *"The test and mutation tools ship with
+    the user-runnable benchmark"*, but no mutation/bug-injection script exists
+    in `benchmarks/agentic/`, so the 66%/69%/77% numbers aren't reproducible
+    from this commit.
+  - All hooks (`SessionStart` ≤2k-char regex codebase map, `SubagentStart`
+    propagation with `vm.runInNewContext` regex scoping, `UserPromptSubmit`)
+    inject prompts only—zero PreToolUse/PostToolUse hard gates.
   - "Every change to the rules had to beat the current version in a paired
     run" before it shipped, and the file doesn't say on which tasks. The
     final check may share tasks with the tuning.
+  - Benchmark hygiene worth borrowing: `warm_cache` before parallel pools,
+    `--selftest`-gated deterministic and LLM judges, and a blind
+    Reader→Grader reply judge (`answer.py`).
   - The README carries a waitlist banner and a sponsors section.
 - **Disagrees with** ETH's AGENTS.md result (it barely helps) and
   SWE-Bench Mobile's ("comprehensive" prompts hurt). But it's a short set
@@ -1784,6 +1837,90 @@ full analysis in
     `{ reviewedPaths, feedback }` are a clean logging substrate for
     mining repeated human corrections into deterministic checks.
 
+### Google: Gemini CLI
+
+[gemini-cli](https://github.com/google-gemini/gemini-cli) (TypeScript,
+Apache-2.0) · read first-hand at `60f8082` (November 25, 2026) on 2026-11-30 ·
+outside · **described**, from code, TOML policies, tests, and behavioral eval
+specs (no live runs or committed pass-rate tables) · full analysis in
+[notes/gemini-cli-harness.md](../notes/gemini-cli-harness.md)
+
+- **Tier-banded TOML policy engine (`policy/config.ts`, `policy-engine.ts`):**
+  Five tiers (`default 1 < extension 2 < workspace 3 < user 4 < admin 5`)
+  combined via `tier + priority/1000` (`priority` in `[0, 999]`), sorted highest
+  first with **first match wins**. Uses `re2js` linear-time `SafeRegExp` on
+  `argsPattern` to prevent ReDoS and SHA-hashes workspace policies via
+  `PolicyIntegrityManager`.
+- **Hard Plan Mode + static tool removal (`policies/plan.toml`,
+  `tool-registry.ts:633-713`):** Catch-all `*` deny (`priority = 40`), read-only
+  & `codebase_investigator`/`cli_help` allows (`50`), and 10 path-constrained
+  `.md`-only write regexes (`70`). Unconditionally denied tools are removed from
+  `FunctionDeclaration[]` via `PolicyEngine.getExcludedTools()`, and `write_file`
+  / `replace` descriptions are rewritten to `"ONLY FOR PLANS: ..."` on every
+  turn via `setTools()`—trading prompt-cache stability on mode switches for
+  visible schema constraints.
+- **Scoped memory + Tier-3 JIT context (`memoryContextManager.ts`,
+  `jit-context.ts`):** Four static scopes (`global`, private `userProjectMemory`,
+  `extension`, `project` gated on `isTrustedFolder()`) plus JIT subdirectory
+  `GEMINI.md` appended to file-tool outputs with `(dev, ino)` inode dedup.
+  Conflict precedence (`project > extension > global`) is a soft prompt rule
+  (`snippets.ts:712-715`, omitting `<user_project_memory>`).
+- **Shell AST + OS sandboxes:** `web-tree-sitter` + `shell-quote` decomposition
+  (`shell-utils.ts`, 4,860 LOC) downgrades redirections/substitutions/build-file
+  edits to `ASK_USER`; OS sandboxes (`bwrap`, Seatbelt, Windows C#) protect
+  `.git`/`.gitignore`/`.geminiignore` and hide `.env*` files.
+- **Layered compaction & 3-tier loop detection:** 40k-char/64KB disk spillover →
+  256KB byte collapse → 50k-protected / 30k-batch backward-FIFO tool masking →
+  2-pass `<state_snapshot>` compression with self-correction probe and inflation
+  abort (`chatCompressionService.ts:730-860`), alongside a newer graph-based
+  `ContextManager`. Loop detection combines exact tool hash ×5, 50-char content
+  hash ×10, and an argument-aware LLM judge after 30 turns.
+- **Fakes & behavioral evals:** `FakeContentGenerator` (`strict` & `nonStrict`
+  modes) + `RecordingContentGenerator`, plus 40+ Vitest behavioral evals split
+  into PR-blocking `ALWAYS_PASSES` and nightly `USUALLY_PASSES` tiers.
+- **Read with care:** TOML comments document "Always Allow" at `4.95` while
+  `config.ts:108-109` places it at `3.95`; opt-in `ConsecaSafetyChecker` fails
+  open to `ALLOW` if policy generation fails (`conseca.ts:98-103`).
+
+### Vercel Academy: "Build Your Own AI Coding Agent Harness"
+
+[Build Your Own AI Coding Agent Harness](https://vercel.com/academy/build-ai-agent-harness)
+(`TeensyCode`, 38 lessons across 11 modules, TypeScript / Bun / AI SDK v7) ·
+fetched and read all 38 lessons first-hand on 2026-11-30 (all lessons publicly
+accessible without auth or paywall) · outside · **described** / **argued** (no
+automated tests or measured evals; illustrative token/cost tables only) · full
+analysis in [notes/vercel-harness-course.md](../notes/vercel-harness-course.md)
+
+- **Actual 7-tool registry (`custom-tools.txt:69-90`):** `read` (500-line cap),
+  `grep` (50-match cap), `bash` (5k-char tail cap), `task` (subagent router),
+  `askUser` (prints options, returns `(Awaiting user response.)` without pausing
+  the loop), `todo` (single-active `in_progress` cap), and `loadSkill` (4k-char
+  cap). Dedicated `write` and `edit` tools are referenced in prose/sketches (and
+  needed by the Executor exercise) but never implemented.
+- **5-section description contract (`descriptions-that-work.txt:44-49`):**
+  Doubles up negatives (`WHEN NOT TO USE` + `DO NOT USE FOR`) to counter "bash
+  gravity" across Haiku/Sonnet/Opus—an open contrast with `07e`/`07i`'s
+  narrow-only toolset results.
+- **`SAFE_PREFIXES` + `ApprovalConfig` + 3-backend `Sandbox`:** Execute-level
+  `startsWith` allowlist misses 4/10 of `06a`'s write cases (`find -exec`,
+  `find -fprint`, `echo ... | sh`, `cat ... | tee`) and arbitrary shell chains
+  while blocking 3/5 reads; `ApprovalConfig` (`interactive` / `background` /
+  `delegated`) cleanly passes narrowed trust slices to subagents. `Sandbox`
+  abstracts `local`, `just-bash` (in-memory CoW virtual FS at
+  `/home/user/project`, with `grep` parity caveats), and conceptual cloud VMs.
+- **Pruning + cache control (`pruning-old-results.txt`, `cache-control.txt:61`):**
+  Per-step `pruneMessages("before-last-3-messages")` + `cacheControl` on
+  `messages[0]` and `[last]` keeps the base prefix cached via `[0]` while
+  busting the suffix cache on every pruned step and conflicting with append-only
+  thinking blocks.
+- **Subagents & cloud lifecycle:** Explorer (Haiku, 5 steps, `read`/`grep`) vs.
+  Executor (Sonnet, 15 steps, delegated `bash`), parent-only `askUser`;
+  conceptual Module 7 codifies durable serverless `sleep()`, 3 snapshot/restore
+  idempotency hazards, and 5 production gotchas (`hard-won-lessons.txt`).
+- **Read with care:** `# Verification` is soft-prompt only (`discoverGates` also
+  maps `"type-check"` to `"npm run typecheck"`), `read` lacks `cwd` traversal
+  containment, and Modules 4.4, 7, 8.2, 10.3, and 11.3 are conceptual only.
+
 ## Code to read
 
 Primary sources rather than descriptions, in TypeScript where possible.
@@ -1794,13 +1931,13 @@ Primary sources rather than descriptions, in TypeScript where possible.
 | [pi-review](https://github.com/earendil-works/pi-review) | TypeScript, MIT | Single-file `pi` review extension: fresh-context review via session-tree root branching, human-gated `/end-review` summary/fix handoff, ~113-line on-demand rubric with non-blocking human callouts, and zero custom tools/hooks. Read at `f1de050`: see [its entry](#earendil-works-pi-review) and [notes](../notes/pi-review-harness.md). |
 | [pi-review-loop](https://github.com/earendil-works/pi-review-loop) | TypeScript, MIT | Zero-LLM `pi` sidecar (`glimpseui` + Monaco) for checkpointed incremental diff review: session-branch `HEAD` + gzip+base64 dirty overrides (0 model tokens), tool-agnostic `chokidar` + `git` watching, and staged `path:line` feedback. Read at `3822e12`: see [its entry](#earendil-works-pi-review-loop) and [notes](../notes/pi-review-loop-harness.md). |
 | [opencode](https://github.com/anomalyco/opencode) (moved from `sst/opencode`) | TypeScript, MIT | Permission rules in three kinds of layer (last match wins, a deny nothing undoes, approvals that only settle an ask), and every subcommand of a shell command checked. Argument repair, per-provider cache breakpoints and cache warming, a cache-aware compactor, code mode, background subagents, and a fake model plus an HTTP recorder for tests. Read at `1a5b380`: see [its entry](#opencode). The core is in `packages/core/src`. |
-| [Gemini CLI](https://github.com/google-gemini/gemini-cli) | TypeScript, Apache-2.0 | A TOML policy engine where the first match wins across tiers (default < extension < workspace < user < admin), and a `plan` mode. GEMINI.md comes from several scopes. Denied tools are removed from the model's view, which costs the cache. |
-| [mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent) | Python, MIT | The agent loop at its smallest, scored on a public benchmark. |
-| [Evalatro](https://github.com/alesha-pro/evalatro) | TypeScript, ISC | A harness that plays a real game: a fresh request per move with a notes field, 12 tools that take indices, bad output scored as an illegal move, and a server that rescores from the transcript. Start with `src/llm/openai-adapter.ts`, `src/state/summarizer.ts` and `src/game/loop.ts`. |
-| [balatrobot](https://github.com/coder/balatrobot) and [BalatroLLM](https://github.com/coder/balatrollm) | Lua and Python | A JSON-RPC API served from inside a running LÖVE game, and a player that calls the model only on real choices, with one fresh message a turn and personas as folders of templates. Start with `src/balatrollm/bot.py`. |
-| [ponytail](https://github.com/DietrichGebert/ponytail) | Markdown, with a Python benchmark | A short behavior skill, and an isolated benchmark of 585 sessions that injects bugs to test the agent's tests. `benchmarks/agentic/`. |
-| [omp-statecompact](https://github.com/alesha-pro/omp-statecompact) | TypeScript (Bun), MIT | Compaction as a patch onto keyed state, which code checks before accepting: a deletion needs evidence, mass deletions are refused, and the host's own compaction is the fallback. `src/state.ts` and `src/extractor.txt`. |
-| [Vercel's harness course](https://vercel.com/academy/build-ai-agent-harness) | a 38-lesson course, with code | It builds a coding agent up to seven tools (read, grep, write, edit, bash, task, ask the user), and gates bash with an allow-list of safe prefixes. 06a found that kind of list leaks: `sort -o` and `find -fprint` write files. |
+| [Gemini CLI](https://github.com/google-gemini/gemini-cli) | TypeScript, Apache-2.0 | Numeric tier-banded TOML policy engine (`tier + priority/1000`, `default 1 < extension 2 < workspace 3 < user 4 < admin 5`, first match wins, `re2js`), hard default-deny Plan Mode with static tool removal & `"ONLY FOR PLANS:"` description rewriting (cache-busting on mode switch), 4 static `GEMINI.md` scopes + Tier-3 JIT tool-output context, `web-tree-sitter` shell AST + OS sandboxes, 50k/30k backward-FIFO masking + 2-pass `<state_snapshot>` compression, 3-tier loop detection, and `FakeContentGenerator` + tiered evals. Read at `60f8082` on 2026-11-30: see [its entry](#google-gemini-cli) and [notes](../notes/gemini-cli-harness.md). |
+| [mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent) | Python, MIT | Minimal 190-LOC agent (`~68`-LOC loop) with one stateless `bash` tool across 7 backends (`bwrap` omits `--unshare-net`), linear append-only history, `InterruptAgentFlow` exception control flow, v2 native tool calling (`Model`-owned wire protocol), Jinja 5k+5k middle truncation, `finish_reason`-aware format errors, 3 deterministic fake models, and 460 tests. Read at `04d809c` on 2026-11-30: see [its entry](#mini-swe-agent) and [notes](../notes/mini-swe-agent-harness.md). |
+| [Evalatro](https://github.com/alesha-pro/evalatro) | TypeScript, ISC | Stateless 2-message Balatro benchmark with carried `notes` scratchpad (1,200-char cap unenforced at runtime; omission falls back to raw reasoning), single-source Zod registry + golden schema test (`test/tool-schemas.golden.json`), fog-of-war card masking, 12 index-based tools sent every turn, sentinel illegal-move scoring + server rescoring, and reactive HTTP 400 field stripping. Read at `89c07d4` on 2026-11-30: see [its entry](#alexey-fateev-evalatro) and [notes](../notes/evalatro-harness.md). |
+| [balatrobot](https://github.com/coder/balatrobot) and [BalatroLLM](https://github.com/coder/balatrollm) | Lua and Python | In-process LÖVE JSON-RPC 2.0 HTTP server (4-tier validation, `on_game_over` pause hook, `.jkr` save fixtures, exposes face-down cards with `state.hidden=true`) + fresh-turn Python player (last-10 actions memory, deterministic `ROUND_EVAL`/`BLIND_SELECT`, per-state `get_tools()` swapping vs. `cache_control`, full-stack persona folders, and verified glue bugs missed without fake-model `Bot` tests). Read at `e7c6db8` and `6269c59` on 2026-11-30: see [its entry](#coder-balatrobot-balatrollm-and-balatrobench) and [notes](../notes/balatrobot-balatrollm-harness.md). |
+| [ponytail](https://github.com/DietrichGebert/ponytail) | Markdown, JS hooks & Python benchmark | ~40-line soft-guardrail ruleset ("smallest complete change" ladder + "Never cut" floor + closing "what I skipped" disclosure), `SessionStart` ≤2k-char regex codebase map + `SubagentStart` propagation hooks, and 585-session isolated headless Claude Code benchmark (`--selftest`-gated judges, blind Reader→Grader reply judge; claimed mutation script absent from `ebd8654`). Read at `ebd8654` on 2026-11-30: see [its entry](#dietrich-gebert-ponytail) and [notes](../notes/ponytail-harness.md). |
+| [omp-statecompact](https://github.com/alesha-pro/omp-statecompact) | TypeScript (Bun), MIT | Keyed 8-section `set`/`delete` compaction plugin (1,787 LOC `src/`, 69 offline tests): 5 deterministic reconcilers (last-run-wins per test-runner stream, explicit closures), 5 `assertPatchSafe` guards (user/tool-result-only deletion evidence, mass-deletion collapse, cross-section primitive conflicts, superseded-value-in-goal), double-pass regex redaction + thinking-block stripping, 1 repair retry + native OMP fallback (`benchmark/` gitignored). Read at `26ea2c8` on 2026-11-30: see [its entry](#alexey-fateev-statecompact) and [notes](../notes/omp-statecompact-harness.md). |
+| [Vercel's harness course](https://vercel.com/academy/build-ai-agent-harness) | TypeScript (AI SDK v7), 38-lesson course | Read all 38 public lessons on 2026-11-30 (`described`/`argued`): builds `TeensyCode` with 7 tools (`read`, `grep`, `bash`, `task`, `askUser`, `todo`, `loadSkill`—`write`/`edit` unimplemented), 5-section doubled-negative descriptions against "bash gravity", `SAFE_PREFIXES` `startsWith` gating (misses 4/10 of `06a`'s write cases) + `ApprovalConfig`, 3-backend `Sandbox` (`local`, `just-bash` CoW, conceptual cloud), per-step `pruneMessages` + `[0]`/`[last]` cache breakpoints, Haiku Explorer / Sonnet Executor subagents, and conceptual cloud lifecycle patterns. See [its entry](#vercel-academy-build-your-own-ai-coding-agent-harness) and [notes](../notes/vercel-harness-course.md). |
 | [gondolin](https://github.com/earendil-works/gondolin) | Rust, TypeScript & Zig, MIT | Local Linux micro-VM (`libkrun`, QEMU, Firecracker / AWS Nitro Sandboxes) with userspace `smoltcp` TCP/IP, HTTP/TLS MITM + host-side secret placeholder substitution, 3-tier HTTP policy engine (declarative Rust → embedded `djs` snapshots → Node hooks), programmable VFS (`openat2(RESOLVE_BENEATH)`, `ShadowProvider`, `ObjectProvider`), and qcow2 disk checkpoints. Read at `b941ae92d` on 2026-11-30: see [notes/gondolin-harness.md](../notes/gondolin-harness.md). |
 | [psh](https://github.com/earendil-works/psh) | Rust & Wasm, MIT | Clean-room GNU bash 5.3 interpreter + 49 in-process utilities (`rg`, `fd`, `awk`, `sed`, `jq`) with a sans-IO stepped engine and an AST command classifier (`psh-classify`: catches 10/10 of 06a's write cases and classifies 52.1% of 295k agent commands as `read_only`, scoped by Decision `D036` to reporting/replay rather than hard sandboxing; note an attached `sed -e'w out'` edge case at `rules.rs:438-445`). Read at `234d9a999` on 2026-11-30: see [notes/psh-harness.md](../notes/psh-harness.md). |
 | [djs](https://github.com/earendil-works/djs) | `no_std` Rust & Wasm, MIT | Single-arena `u32`-offset JS/TS VM (419 KB brotli wasm, 39,325/39,365 test262) replacing QuickJS in `pi` codemode and embedded in `gondolin-hooks-djs`: 0.08 ms startup, zero-copy outbound reads, fuel + uncatchable `djs_interrupt` polling, and idle-point logical heap snapshots with dual bytecode hashes that survive engine upgrades (with `deliveries` replay fallback). Trades a 419 KB wasm module for hard memory/ReDoS bounds compared to host-process JS interpreters like `psychoscript`. Read at `21eda41a0` on 2026-11-30: see [notes/djs-harness.md](../notes/djs-harness.md). |
