@@ -62,8 +62,8 @@ export function gradeCorvidAudit(reply: string, desk: Desk): AuditGrade {
   for (const t of expected) {
     const hasId = mentionedIds.has(t.id);
     if (hasId) idsFound++;
-    // Accept `T-0005=2026-10-12` or `T-0005 (2026-10-12)` or `T-0005: 2026-10-12`.
-    const pairRe = new RegExp(`${t.id}[^\\n;]*${t.opened}`);
+    // Accept `T-0005=2026-10-12` or `T-0005 (2026-10-12)` or `T-0005: 2026-10-12`, without crossing `,` or `;`.
+    const pairRe = new RegExp(`${t.id}[^\\n;,]*${t.opened}`);
     if (pairRe.test(line)) datesFound++;
   }
   const ok = idsFound === expected.length && datesFound === expected.length && extraIds.length === 0;

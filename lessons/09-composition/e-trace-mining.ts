@@ -13,7 +13,7 @@
 //      production worker then runs inside those hard checks.
 //
 //   ./run lessons/09-composition/e-trace-mining.ts
-//   ./run lessons/09-composition/e-trace-mining.ts --offline
+//   ./run lessons/09-composition/e-trace-mining.ts --runs 2
 import { parseArgs } from "node:util";
 import type Anthropic from "@anthropic-ai/sdk";
 import {

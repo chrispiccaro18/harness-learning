@@ -137,6 +137,10 @@ test("gradeCorvidAudit verifies every Corvid Labs open bug ID and exact opened d
   assert.equal(g.ok, false);
   assert.equal(g.idsFound, bugs.length);
   assert.equal(g.datesFound, 0);
+
+  // Comma-separated entry missing its own date must not borrow a later ticket's date
+  const borrowedDate = `ANSWER: ${bugs[0]!.id}, ${bugs[1]!.id}=${bugs[0]!.opened}`;
+  assert.equal(gradeCorvidAudit(borrowedDate, desk).datesFound, 0);
 });
 
 test("runHandoffArm structured-handoff passes end-to-end with scripted worker + lead", async () => {

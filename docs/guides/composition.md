@@ -33,7 +33,7 @@ Measured on Corvid Labs' 5 open bugs + exact `YYYY-MM-DD` opened dates (`09a`,
 |---|---|---|---|
 | **Prose summary** | Only high-level gist matters and losing exact fields is acceptable. | The lead needs exact IDs, dates, counts, or structured fields. | **0/2** passed, `0.0/5` dates kept, `352` lead in, `$0.00112`. |
 | **Structured handoff** (explicit line/JSON schema) | You want context isolation without losing specific fields across the boundary. | You haven't decided which fields the lead actually needs. | **2/2** passed, **5.0/5** dates kept, **`300`** lead in (`15×` smaller than single's `4,502`), `$0.00103`. |
-| **Sanctioned way out (`cannot_answer`)** | A worker's brief or tools might lack what the task requires and the orchestrator needs a machine-readable decline signal. | Never harmful in our runs (`0/2` false declines on the answerable task). | **2/2** structured declines (`reason: "cannot_answer"`) on unanswerable vs. `0/2` structured (prose-only) without it. |
+| **Sanctioned way out (`cannot_answer`)** | A worker's brief or tools might lack what the task requires and the orchestrator needs a machine-readable decline signal. | No false declines in our runs (`0/2` on the answerable task). | **2/2** structured declines (`reason: "cannot_answer"`) on unanswerable vs. `0/2` structured (prose-only) without it. |
 
 ## Cached-prefix forks vs. fresh subagents
 
@@ -87,6 +87,6 @@ schema, `cannot_answer`, and a hard `maxDepth` cap in code.
   and `e` (trace mining + between-sessions eval gate).
 
 **Revisit when:** sample sizes grow beyond `n = 2`/arm, tasks exceed a single
-model's context window (making `readers-writer` beat `single` on accuracy, not
+model's context window (making `readers-writer` outperform `single` on accuracy, not
 just context size), or parallel writers are tested with worktree isolation +
 automated merge checks.

@@ -106,8 +106,11 @@ escalations total**, and all 6 customers / 18 bugs covered.
 - **Parallel writers contradicted each other on every run (8.0 contradictions/run).**
   Because 5 customers have open bugs across multiple areas, independent area
   writers emailed the same customers multiple times (`6.0` duplicate emails per
-  run) and each escalated 1 ticket in its own area (`4.0` P0s total against a
-  global cap of `2`). It was the fastest wall clock (`8.2s`, no second stage)
+  run, arising organically from multi-area customers) and each escalated 1
+  ticket in its own area (`4.0` P0s total against a global cap of `2`; note
+  that each area writer's prompt explicitly asked it to escalate its area's
+  most urgent bug, making `4/2` P0s expected by design without a shared
+  coordinator). It was the fastest wall clock (`8.2s`, no second stage)
   and the most expensive (`$0.00646`, `1.85×` single) because every writer
   carried both read and write tools and full ticket bodies.
 - **Parallel readers + single writer matched single-agent correctness (`2/2`,
@@ -134,14 +137,17 @@ parallel desk questions run as cached-prefix forks vs. fresh subagents.
 | `3× fresh` (no history) | 3/3 | 8,118 | 0 | 0 | 518 | $0.00107 | 2,952 |
 
 - **A cached-prefix fork is discounted, not free.** Even with **96.8% cache
-  reads** (`16,664 / 17,216` input tokens), 3 forks cost **`$0.00085`** — 79%
-  of the cost of 3 fresh subagents (`$0.00107`), and `$0.00150` if you include
-  the parent's cache write (`$0.00065`).
+  reads** (`16,664 / 17,216` input tokens — `fork-top-bugs` took 2 turns,
+  calling `count_tickets` once, so 4 total fork requests each read the `4,166`-token
+  cached prefix), 3 forks cost **`$0.00085`** — 79% of the cost of 3 fresh
+  subagents (`$0.00107`), and `$0.00150` if you include the parent's cache
+  write (`$0.00065`).
 - **Output tokens dominated the fork bill.** Cached reads are `0.1×` input
   price (`$0.00017`), while output tokens are never cached and cost `5×` input
-  price: the 3 forks spent `1,248` output tokens (`$0.00062`, **73% of the fork
-  bill**) reasoning over the 40-ticket table in context, compared to `518`
-  output tokens for the fresh workers that called `count_tickets`/`list_tickets`.
+  price: the 3 forks spent `1,248` output tokens (`$0.000624`, **74% of the
+  unrounded `$0.000846` fork bill**) reasoning over the 40-ticket table in
+  context, compared to `518` output tokens for the fresh workers that called
+  `count_tickets`/`list_tickets`.
 - **Tradeoff:** forking wins when subagents genuinely need the parent's
   already-loaded context (avoiding redundant reads and keeping marginal input
   cost at 0.1×). Fresh subagents win when the subtask is self-contained and

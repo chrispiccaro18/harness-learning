@@ -71,5 +71,5 @@ the top of the prompt, blowing away the KV cache (`cache_read` fell from
 Even with 96.8% cache reads (`16,664/17,216` input tokens across 3 parallel
 forks), fork-only cost was `$0.00085` (79% of 3 fresh subagents at `$0.00107`)
 because cached reads still bill at 0.1× and output tokens are never cached
-(1,248 output tokens accounted for 73% of the fork bill). See
+(1,248 output tokens accounted for 74% of the unrounded fork bill). See
 [composition](composition.md).
