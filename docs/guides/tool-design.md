@@ -190,3 +190,21 @@ to 4,000" above is about cost, not correctness: on 242 tickets it found
 the oldest every time and miscounted 3 runs in 5. *Revisit when* the list
 passes 40, the tools overlap more in what they do, or a smaller model runs
 it (08).
+
+*Updated after 08:* rerunning `04b`, `04c`, and `07i`'s description ablation
+on a local 4.6B model (`gemma4:e2b`, 2–3 runs/arm,
+[08c–d](../../lessons/08-providers/README.md#c--do-guardrails-let-a-cheaper-model-do-the-job))
+sharpened three tradeoffs for weaker models:
+- **Forgiving tools vs. helpful errors shifts on a small model.** `helpful`
+  errors went from Haiku's 4/4 to 0/3 on `gemma4:e2b` (the model read the
+  format hint and stopped to ask the user instead of retrying), while
+  `forgiving` stayed 3/3 with 0 errors—trading stricter ID validation for
+  avoiding stop-and-ask failures.
+- **Dedicated tools closed the gap where wide `bash` collapsed.** On the bugs
+  question, custom-schema `bash` scored 0/3 (7.7 turns, 194.7s), `narrow`
+  scored 1/3 (miscounting in context), and `task` (`count_tickets`) scored
+  3/3 (2 turns, 35.5s).
+- **Tool descriptions carried much more weight.** Removing descriptions left
+  Haiku unchanged (`07i`) and dropped `gemma4:e2b` from 4/8 to 0/8 (`08d`).
+*Revisit when* tool counts past 5–40 or fuzzy search are tested on local
+models, or with larger `n`.

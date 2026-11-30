@@ -1,0 +1,87 @@
+# Providers: what changes when the model isn't Claude?
+
+**The question:** you built a harness behind the `Model` seam against Claude.
+What breaks, degrades silently, or changes tradeoffs when you swap in a small
+local model through Ollama?
+
+**Short answer:** keep a separate provider folder (`kit/ollama/` next to
+`kit/anthropic/`) behind the `Model` seam rather than inventing a generic
+message layer up front. Probe every local model live before trusting it—do
+not rely on `/api/show` templates—choose its mid-conversation `role: "system"`
+policy (`in-place` vs. `as-user`), validate tool inputs in the harness because
+`strict` is ignored, and move deterministic work into forgiving or task tools
+rather than expecting a small model to self-correct from errors.
+
+## Connecting a second provider
+
+| | use it when | avoid it when | observed (Ollama v0.40) |
+|---|---|---|---|
+| **Anthropic-compatible endpoint** (`/v1/messages` via `@anthropic-ai/sdk` + `kit/ollama/`) | You already own an Anthropic-typed harness (`runAgent`, `measure`, `recording`) and want to swap models with minimal adapter code. | You need provider-native controls not exposed through `/v1/messages` (for example, Ollama's `num_ctx` or custom sampling options). | Works with `runAgent` and `recording`. Silently ignores `strict`, `cache_control`, and server tools (`bash_20250124`); returns unsigned thinking blocks and omits `cache_creation_input_tokens` / `output_tokens_details`. |
+| **Native provider adapter** (direct `/api/chat` or provider SDK) | You need full control over provider-specific parameters or non-Anthropic features, and are willing to maintain a translator. | You want one trace format and minimal translation surface while comparing models. | Not built yet; `kit/ollama/` uses `/api/tags` and `/api/show` natively for inspection only. |
+
+## Mid-conversation `role: "system"` policy
+
+The harness uses mid-conversation `role: "system"` notes for runtime reminders
+(turn limits, resume notes). Ollama's `/v1/messages` keeps them as-is, but the
+model's renderer decides where they land (~485-token primed prefix, `08a`):
+
+| policy | use it when | avoid it when | measured (`cache_read` / `input`) |
+|---|---|---|---|
+| **`in-place`** | The model's renderer emits mid-conversation system turns in place (verified on `gemma4:e2b`; also `glm47`, `lfm3` in Ollama's source). | Renderers that hoist system turns to the top (`qwen3`, `deepseek`) or drop them (`.Prompt`-only templates). | `gemma4:e2b`: **448 / 41** (92% cached, 0.96s, obeyed). `qwen3:4b`: **13 / 469** (3% cached, 32.5s — KV cache blown away and override perceived as older history). |
+| **`as-user`** (rewrite to `role: "user"` with `[system]` prefix) | Default for unknown models, or any renderer that hoists or drops mid-conversation system turns. | You want the model's native system-role separation and have verified the renderer keeps it in place. | `qwen3:4b`: **449 / 37** (92% cached, 23.3s). `gemma4:e2b`: **448 / 45** (91% cached, 1.18s, obeyed). |
+
+## Thinking on vs. off on a local CPU model
+
+Ollama honors `thinking: { type: "disabled" }` (`08d`, `gemma4:e2b`, 4 cases ×
+2 runs):
+
+| setting | use it when | avoid it when | measured (`gemma4:e2b`) |
+|---|---|---|---|
+| **Thinking on** (Ollama default) | Multi-field filtering or counting where schema/enum discipline matters, and CPU latency (~45–60s/run) is acceptable. | Tight latency budgets or very small `max_tokens` (at `max_tokens: 256`, `qwen3:4b` spent the whole budget thinking and returned empty text). | `narrow`: **4/8** (50%), 47.2s/run, 16 thinking turns. |
+| **Thinking off** (`thinking: { type: "disabled" }`) | Fast local lookups where latency dominates and tool inputs are forgiving or validated in code. | Structured filtering without `strict` decoding: `gemma4:e2b` sent `kind: "Bug", status: "Open"` (wrong case on 1 of 2 `most-open-bugs` runs) and omitted `kind: "question"` (0/2 on `dunmore-questions`). | `no-thinking`: **3/8** (38%), **11.0s/run** (4.3× faster, 0 thinking turns); unexpectedly passed `status-12` 2/2 in 3.1s avg where thinking-on arms got 0/2. |
+
+## If cost doesn't matter
+
+Use a frontier model for the main loop and keep local models for offline
+smoke checks, privacy-sensitive tasks, or narrow task-tool workers where
+deterministic code does the heavy lifting (`08c`: `task` tools matched Haiku's
+3/3 on `gemma4:e2b`).
+
+## Rules either way
+
+- **Probe every local model live; don't trust `/api/show` templates.**
+  `gemma4:e2b` reports `template: "{{ .Prompt }}"` (identical to `.Prompt`-only
+  models that drop system prompts) because Ollama uses a built-in Go renderer
+  for `gemma4`. Only `a-probe.ts` shows whether system turns survive and keep
+  the KV cache.
+- **Never replay unsigned thinking blocks into Anthropic.** Ollama returns
+  `thinking` blocks with no `signature`. Keep traces provider-tagged and strip
+  or omit unsigned thinking blocks before crossing back to Anthropic.
+- **Validate tool inputs in the harness when `strict` is ignored.** On
+  `gemma4:e2b`, `enum` emitted `area: "feature"` (not in the enum). Adding
+  `"other"` + harness-side validation prevents silent bad rows.
+- **Replace server-defined tools with custom JSON schemas.** Anthropic's
+  `bash_20250124` does not exist on Ollama; `kit/ollama/compat.ts` flags
+  non-custom tools before they fail at runtime.
+- **Budget `max_tokens` for thinking models.** Local models with thinking on by
+  default can exhaust a small `max_tokens` (256) before emitting a single text
+  token (`stop_reason: "max_tokens"`).
+- **Re-check ablations after every model swap.** Removing tool descriptions was
+  harmless on Haiku 5.5 (`07i`) and dropped `gemma4:e2b` from 4/8 to 0/8
+  (`08d`). "Dead weight" is a property of a *(harness, model)* pair, not the
+  harness alone.
+
+## Evidence
+
+- [08 · Providers](../../lessons/08-providers/README.md): `a` (live probes on
+  `qwen3:4b` and `gemma4:e2b`), `b` (wire compatibility trace), `c` (errors and
+  tool design at 3 runs/arm, plus 1 run of 6 inbox messages for schemas on
+  `gemma4:e2b`), and `d` (4-case × 2-run × 5-arm ablation sweep on
+  `gemma4:e2b`).
+- [`kit/ollama/`](../../kit/ollama/model.ts): the `Model` adapter,
+  `compat.ts`, and offline fake-`fetch` tests (`ollama.test.ts`).
+
+**Revisit when:** sample sizes grow beyond 2–3 runs/arm (current numbers catch
+large directional shifts like 0/3 vs. 3/3 and 0/8 vs. 4/8, not small gaps), a
+larger local model (7B–32B) or GPU host enters the picture, or a second cloud
+provider (OpenAI/Gemini native SDK) tests what should move into neutral `kit/`.

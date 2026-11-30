@@ -35,7 +35,7 @@ Thread 4 comes partly from a talk by an engineer at Cursor about running coding 
 | 05 | Context | What goes in the window, and what stays out? | done |
 | 06 | Control | How does the harness stay in charge? | done |
 | 07 | Traces & evals | How do you know a change helped? | done |
-| 08 | Providers | What changes when the model isn't Claude? | |
+| 08 | Providers | What changes when the model isn't Claude? | done |
 | 09 | Composition | When is one agent not enough? | |
 
 ### 01 · Raw calls (done)
@@ -172,7 +172,7 @@ One run proves nothing. Lesson 02 split 62 vs. 63 on the same seed, and in 04, `
 - **The decisions** are in three guides: [evals](guides/evals.md) (how to know a change helped, and which parts earn their place), [tool design](guides/tool-design.md) (search by a word's forms, spend descriptions on traps and limits, let the tool do the job, and how many tools to load) and [schemas](guides/schemas.md) (give a text answer the words to decline).
 - Feeds: Phase 3's monitor, which has to know whether its agents are getting better, and its workers, which need a way out that reaches a person.
 
-### 08 · Providers
+### 08 · Providers (done)
 
 Swap the model behind the `Model` seam and watch what breaks.
 
@@ -189,6 +189,11 @@ Swap the model behind the `Model` seam and watch what breaks.
 - Comparing models is 07's evals, run once per model.
 - *(from sources)* **Harness or model, which matters more?** SWE-Bench Mobile found up to a 6× gap between harnesses on one model, though on small numbers. Change one harness variable with the model fixed, and swap the model with the harness fixed. Then run 07's ablation on each model: Anthropic's long-running apps write-up documents dropping context resets on Opus 4.5 and per-sprint contracts on Opus 4.6 one component at a time as older scaffolds became "dead weight". Also test VS Code Copilot's per-model harness divergence (Claude `replace_string_in_file` vs. GPT `apply_patch`, per-version system prompts, Gemini orphaned-tool-call guards) and LangChain's post-training tool overfitting (`apply_patch`) vs. task-tuned harness gains, sweep reasoning effort on 07's evals to test VS Code's VSC-Bench observation (`xhigh` spending more tokens than `high` while resolving slightly fewer), and test Vercel Academy's "bash gravity" hypothesis, `mini-swe-agent`'s `finish_reason`-aware format recovery on truncated local-model calls, `Evalatro`'s reactive HTTP 400 field-stripping, `ARML`'s prompt-taught text-block tool markup vs. native server tool calling (especially with thinking off), `pi-claude-code`'s CLI-as-transport wrapper (stripping hidden `<system-reminder>` blocks), and `LabyrinthBench`'s warning that Ollama's `/v1` endpoint can silently drop `num_ctx`.
 - Why it comes after 07: without evals, "the local model is worse" is a feeling.
+- **What it found** (details in `lessons/08-providers/README.md`, decisions in [providers](guides/providers.md) plus updates to [evals](guides/evals.md), [tool design](guides/tool-design.md), [schemas](guides/schemas.md), and [caching](guides/caching.md)):
+  - `kit/ollama/` plugs into `runAgent`, `measure`, and `recording` behind the `Model` seam via `/v1/messages`, with per-model `MidSystemPolicy` (`in-place` vs. `as-user`), compatibility inspection, normalized usage, and offline fake-`fetch` tests.
+  - Live probes on `qwen3:4b` and `gemma4:e2b` confirmed the renderer split in `cache_read_input_tokens`: `qwen3:4b` `in-place` dropped cache reads to 13/482 (3%, 32.5s) vs. `as-user` 449/486 (92%, 23.3s), while `gemma4:e2b` kept 448/489 (92%, 0.96s) in place despite `/api/show` reporting a `.Prompt`-only template.
+  - On `gemma4:e2b` (`08c`), forgiving tools (`3/3` vs. `0/3` terse/helpful) and task tools (`3/3` vs. `0/3` custom `bash`, `1/3` narrow) closed the gap with Haiku, while ignored `strict` leaked invalid enum values (`area: "feature"`).
+  - On `gemma4:e2b` (`08d`, 4 cases × 2 runs × 5 arms), removing tool descriptions dropped pass rate from `4/8` to `0/8` (dead weight on Haiku 5.5, critical on 4.6B), and `thinking: { type: "disabled" }` cut latency 4.3× (`11.0s` vs. `47.2s`) with a mixed `3/8` accuracy tradeoff.
 
 ### 09 · Composition
 

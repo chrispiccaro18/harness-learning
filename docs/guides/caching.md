@@ -53,4 +53,15 @@ prompt practical ([vocabulary](vocabulary.md)). Use both markers, and the
   on an 11k-token prefix, five questions each, with per-request detail.
 
 **Revisit when:** conversations get long (lesson 05's window-filling script),
-or a provider without prompt caching enters the picture (lesson 08).
+or a second cloud provider with different caching semantics enters the picture.
+
+*Updated after 08:* local models through Ollama (`/v1/messages`) ignore
+`cache_control` markers and prefix-cache KV state automatically, reporting
+`cache_read_input_tokens` ([08a](../../lessons/08-providers/README.md#mid-conversation-role-system-485-token-primed-prefix)).
+Because of that, the "send mid-conversation `role: "system"` at the end" rule
+above is **renderer-dependent** on Ollama: on `qwen3:4b`, sending a
+mid-conversation `role: "system"` in-place caused the renderer to hoist it to
+the top of the prompt, blowing away the KV cache (`cache_read` fell from
+449/486 to 13/482 tokens). Rewriting it as `role: "user"` (`as-user`) kept
+92% cached, while `gemma4:e2b` kept 92% cached in place (`448/489`). See
+[providers](providers.md).

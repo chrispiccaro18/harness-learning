@@ -76,7 +76,7 @@ The one-line version. The full plan, with what each lesson covers and feeds into
 - [x] **05 Context**: a glossary, prompt caching, structured outputs, compaction, memory files, message threads. The tool-loop template is promoted.
 - [x] **06 Control**: approval gates, hooks, soft vs. hard guardrails, stale context, budgets, interrupts and crash recovery, a real bash in a sandbox, prototype vs. production, untrusted input
 - [x] **07 Traces & evals**: how you know a change actually helped. Stage 1, the method: the noise floor, an eval set, grading from traces, reading failures. Stage 2, the first comparisons: fuzzy search, what a tool says and can do, and how much its description matters. Stage 3: cases that can move (traps, not size), a way out, tool count (40 broke nothing), and taking the harness apart (only thinking earned its place)
-- [ ] **08 Providers**: swapping Claude for a local model (Ollama) behind the same `Model` seam
+- [x] **08 Providers**: swapping Claude for local Ollama models (`qwen3:4b`, `gemma4:e2b`) behind the `Model` seam (`kit/ollama/`), mid-conversation `role: "system"` KV-cache tradeoffs, guardrails on a small model, and cross-model ablations
 - [ ] **09 Composition**: subagents and orchestration
 
 **Phase 2: spygame player.** A harness that plays `~/projects/love/spygame` like

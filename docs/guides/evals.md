@@ -165,3 +165,16 @@ move come from traps and bookkeeping, not size, which closes the old
 *revisit when* ("a bigger desk"): a bigger desk was tried, and it didn't
 make cases move. Buy more runs before believing a surprising gap. The
 ablation section is new, and the grader rule has a second example.
+
+*Updated after 08:* running five of `07i`'s ablation arms on a local 4.6B
+model (`gemma4:e2b`, 4 cases × 2 runs, [08d](../../lessons/08-providers/README.md#d--ablating-the-harness-on-a-local-model-gemma4e2b-4-cases--2-runs--5-arms--40-runs))
+showed that "dead weight" is model-dependent: removing tool descriptions had
+zero effect on Haiku 5.5 and dropped `gemma4:e2b` from 4/8 to 0/8 (it routed
+filtering questions to `search_tickets`). Turning thinking off cut latency
+4.3× (11.0s vs. 47.2s) with a mixed tradeoff (3/8 overall: `dunmore-questions`
+0/2, `most-open-bugs` 1/2, and unexpectedly passing `status-12` 2/2 vs. 0/2
+thinking-on). Re-run ablations
+after every model swap; `n=2` catches large drops like 4/8 → 0/8, not small
+gaps (`no-hints` and `no-system` at 2/8 each sit within noise). *Revisit when*
+more runs per cell tighten the noise floor or a judge from another model
+grades open-ended outputs.
