@@ -12,7 +12,7 @@ import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type Anthropic from "@anthropic-ai/sdk";
 import { createDesk, type Desk, deskFiles } from "../../envs/desk/desk.ts";
-import { COUNT_TICKETS, GET_TICKET, NARROW_TOOLS, narrowExecute } from "../../envs/desk/tools.ts";
+import { COUNT_TICKETS, GET_TICKET, LIST_TICKETS, NARROW_TOOLS, narrowExecute } from "../../envs/desk/tools.ts";
 import { client, MODEL } from "../../kit/anthropic/client.ts";
 import { type Model, realModel } from "../../kit/anthropic/fakes.ts";
 import type { Execute } from "../../kit/anthropic/loop.ts";
@@ -24,6 +24,7 @@ import { createShell } from "../../kit/shell.ts";
 import { dim } from "../../kit/term.ts";
 import { type Case, grade, promptFor, type Verdict } from "./cases.ts";
 import { mean, median, passAt, passHat, type Tally } from "./stats.ts";
+import { COUNT_TICKETS_LIMITS, COUNT_TICKETS_TITLES, FUZZY_SEARCH, fuzzyExecute, GET_TICKET_TITLED, TICKET_FIELDS } from "./variants.ts";
 
 // ── the harnesses under test ────────────────────────────────────────────────
 
@@ -55,6 +56,38 @@ export const DESIGNS: Record<string, Design> = {
         return shell.run(input.command ?? "");
       };
     },
+  },
+
+  // Stage 2's variants: one change each (variants.ts).
+  fuzzy: {
+    about: "narrow, with a search that matches words in any form",
+    tools: [LIST_TICKETS, GET_TICKET, FUZZY_SEARCH],
+    system: SYSTEM,
+    execute: fuzzyExecute,
+  },
+  "task-titled": {
+    about: "task, with get_ticket saying a ticket has a title",
+    tools: [COUNT_TICKETS, GET_TICKET_TITLED],
+    system: SYSTEM,
+    execute: narrowExecute,
+  },
+  "task-limits": {
+    about: "task, with count_tickets saying what it can't group by",
+    tools: [COUNT_TICKETS_LIMITS, GET_TICKET],
+    system: SYSTEM,
+    execute: narrowExecute,
+  },
+  "task-schema": {
+    about: "task, with the system prompt saying what a ticket holds",
+    tools: [COUNT_TICKETS, GET_TICKET],
+    system: `${SYSTEM} ${TICKET_FIELDS}`,
+    execute: narrowExecute,
+  },
+  "task-groups": {
+    about: "task, with count_tickets able to group by title",
+    tools: [COUNT_TICKETS_TITLES, GET_TICKET],
+    system: SYSTEM,
+    execute: narrowExecute,
   },
 };
 

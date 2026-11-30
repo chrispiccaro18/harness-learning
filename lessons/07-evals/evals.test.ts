@@ -16,7 +16,7 @@ import { type Model, recording, reply, replay, ReplayError, type Request, script
 import { type Case, grade, loadCases, promptFor } from "./cases.ts";
 import { type EvalEnv, regrade, runOne, runSweep, tracedRuns, transcript } from "./eval.ts";
 import { loadNotes, type Note, noteSummary, tagOf } from "./notes.ts";
-import { aVsA, choose, passAt, passHat, seeded } from "./stats.ts";
+import { aVsA, choose, gapFloor, passAt, passHat, seeded } from "./stats.ts";
 
 const desk = createDesk();
 const cases = loadCases();
@@ -153,6 +153,25 @@ test("A vs. A finds no gap when every run agrees, and the same gap every time fo
   assert.throws(() => aVsA([[true]], { half: 1 }), /need at least 2 runs a case/);
   const r = seeded(3);
   assert.ok([r(), r(), r()].every((x) => x >= 0 && x < 1));
+});
+
+test("an arm's gap counts only when chance alone rarely makes one that big", () => {
+  const five = (n: number) => Array.from({ length: 5 }, (_, i) => i < n);
+  const ten = (n: number) => Array.from({ length: 10 }, (_, i) => i < n);
+  // One lucky pass against a control that never passed: chance makes that gap every time.
+  const lucky = gapFloor(five(0), five(1));
+  assert.ok(Math.abs(lucky.observed - 0.2) < 1e-9);
+  assert.ok(!(lucky.observed > lucky.floor), "1 of 5 against 0 of 5 is noise");
+  // Five of five against none: chance puts every pass on one side under 1% of the time.
+  const fixed = gapFloor(five(0), five(5));
+  assert.ok(fixed.observed > fixed.floor);
+  assert.ok(fixed.p < 0.02, `p was ${fixed.p}`);
+  // 10 of 10 against a coin-flip control (5 of 10) is a real change, though the control alone varies a lot.
+  const fuzzy = gapFloor(ten(5), ten(10));
+  assert.ok(fuzzy.observed > fuzzy.floor, `gap ${fuzzy.observed}, floor ${fuzzy.floor}`);
+  // Nothing changed, nothing to see.
+  assert.equal(gapFloor(ten(10), ten(10)).observed, 0);
+  assert.deepEqual(gapFloor(ten(3), ten(6), { seed: 2 }), gapFloor(ten(3), ten(6), { seed: 2 }));
 });
 
 /** A fake model that answers each case's question from a table, in one turn. */

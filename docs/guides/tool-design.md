@@ -6,14 +6,17 @@ they return, and how should they fail?
 
 **Short answer:** narrow tools with typed inputs. Add one built for the job
 when a question is common. Errors should say what to do next, and results
-should be one line per item with a count first.
+should be one line per item with a count first. A search should match a
+word in any form, not exact text. A tool's description should say what it
+can't do, not claim a whole kind of question, and when the job has one
+right answer, it's better still for the tool to do it.
 
 ## How broad
 
 | | use it when | avoid it when | measured (open bugs per customer) |
 |---|---|---|---|
 | **One general tool** (`bash`) | Prototyping, or open-ended exploration you can't predict. Cheapest to declare. In a sandbox, real bash beat the fake one: 6 failed commands in 10 runs against 24, and shorter runs (06e). | You need to gate, log or check what it does: every call is one opaque string. It also loses track of state (`cd`), with real bash too. | fake shell: 3 of 3 right (04), 5 of 5 (06e), 5–9 turns, $0.0012–0.0029. Real bash: 5 of 5, 3–7 turns, $0.0008–0.0018. |
-| **Narrow tools** (list, get, search, count) | The default: typed inputs the harness can check, and a description per job. | Search depends on wording: it missed "times out" in 4 of 9 runs. | 3 of 3, 2 turns, $0.0005 |
+| **Narrow tools** (list, get, search, count) | The default: typed inputs the harness can check, and a description per job. | Search depends on wording: it missed "times out" in 4 of 9 runs (04), and 30 of 40 (07). A search that matches a word's forms fixed it (below). | 3 of 3, 2 turns, $0.0005 |
 | **A tool built for the job** | A question you ask all the time. | Questions it wasn't built for: without search, it read all 40 tickets, which won't scale to 4,000. | 3 of 3, 2 turns, $0.0003 |
 
 ## If cost doesn't matter
@@ -39,6 +42,48 @@ often as the fake one did.
 
 The cheapest error is the one you prevent. Showing the format in the
 description ("such as T-0042") removed every error for 36 tokens.
+
+## What a tool is for, and what it can't do
+
+Everything an agent knows about its world comes from its first request and
+what its tools return. When a tool's job doesn't match the question, a model
+bends the question to fit the tool, and doesn't say it can't answer.
+
+**Search by a word's forms.** A literal search leaves the model guessing
+every wording. On "which open tickets are about something timing out?"
+(narrow tools, 10 runs each, in the same sweep):
+
+| search | right | how |
+|---|---|---|
+| exact text (`search_tickets`) | 5 of 10 | Passed exactly when the model thought to search "times out" (10 of 10 runs that did, and 0 of 30 that didn't) |
+| whole words in any form (07's `fuzzy`) | **10 of 10** | Only 1 run searched "times out". "timed out" matched it. Nothing else broke, at 1.08× the cost |
+
+**Say what a tool can't do. Better, let it do the job.** On "which issue has
+the most open tickets?", with tools that count by area and read one ticket
+at a time (5 runs each, against the same control):
+
+| change | right | cost for the case |
+|---|---|---|
+| none: `count_tickets` says to use it "for any 'which has the most' question" | 0 of 5 (1 of 25 in every sweep) | 1× |
+| the system prompt says what a ticket holds, title included | 0 of 5 | 1.8× |
+| `get_ticket` says a ticket has a title | 1 of 5: noise | 2.1× |
+| `count_tickets` says what it can't group by, and to read the tickets for that | 4 of 5, then 4 of 5 | 5× (it read every ticket) |
+| `count_tickets` can group by title | **5 of 5, then 5 of 5** | 0.6× |
+
+- **A fact up front wasn't enough.** With the system prompt saying tickets
+  have titles, three of five runs mentioned titles in their thinking and
+  still grouped by area. The tool's own description had told them where
+  this kind of question goes.
+- **A description that claims a kind of question is a routing rule.**
+  "Use this for any 'which has the most' question" sent the model to a
+  tool that couldn't answer. Stating the limit instead ("it can only group
+  by customer, area, kind or status. For anything else… read the tickets")
+  got "The title field can't be grouped on, so I'll have to read the
+  individual tickets."
+- **Make the right path the shortest one.** Reading every ticket works on
+  40 and not on 4,000. Counting titles has one right answer, so it belongs
+  in the tool, and there it was right every time at less than the
+  control's cost.
 
 ## What it returns
 
@@ -67,6 +112,10 @@ description ("such as T-0042") removed every error for 36 tokens.
   c (one tool vs. many), d (result formats), e (strict order).
 - [06e · A real bash, in a sandbox](../../lessons/06-control/README.md#e--a-real-bash-in-a-sandbox):
   the fake shell against real bash, on 04's questions.
+- [07 · Traces & evals, stage 2](../../lessons/07-evals/README.md#stage-2-did-the-change-help):
+  fuzzy against literal search, and five ways to fix the counting tool,
+  each arm against a control in the same sweep, with a permutation test for
+  the gap. The failures that led there were read by hand in 07d.
 
 **Revisit when:** running a tool twice safely (lesson 06d), and in the
 spygame, where a fake shell may be the right tool. *Updated after 06a:* tools
@@ -74,3 +123,12 @@ that change state now have their own guide, [control](control.md). This one
 changed only to add the bash-gate numbers to "If cost doesn't matter". Its
 recommendation (narrow tools, `bash` for prototyping only) stands, and now
 has a second reason behind it.
+
+*Updated after 07, stage 2:* two recommendations added, and one weakness of
+narrow tools now has a fix. A search should match a word's forms, since
+literal search was the whole cause of the "times out" misses. A tool's
+description should state its limits rather than claim a kind of question,
+and when a job has one right answer, the tool should do it. Both rest on
+5–10 runs an arm on one case each, on Haiku 5.5, on a desk of 40 tickets.
+*Revisit when* a desk is big enough that reading every ticket isn't an
+option, and when another model runs the same arms (08).
