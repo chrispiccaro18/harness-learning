@@ -690,22 +690,26 @@ tools-40-bm25    41     106/110  0      2,709          62%         2.41         
   that prevents the errors. No thinking is cheaper and loses some of the
   multi-step cases.
 
-## Still to come
+## Left for later
 
-- **Cases that can move.** Even the new harder cases passed every run. On
-  40 tickets the model can read everything, so the next cases need a
-  bigger desk (say `createDesk(400)`), with their answers computed for it.
-- **A way out, aimed where it's needed.** When the data is plainly missing,
-  the model already declines (30 of 30). It answered wrongly when a tool
-  *looked* able to answer: `count_tickets` grouping by area for "which
-  issue". So the way-out comparison belongs on cases where a tool almost
-  fits. Does a sanctioned "I can't answer this with these tools" catch
-  those, and does it stay quiet on the cases it can answer?
-- **Tool count:** 5, 15 and 40 tools with plausible decoys, loaded up
-  front, deferred behind a search tool, or masked. Code mode could be a
-  fourth arm (opencode).
-- **Ablating the harness:** take out one part at a time and see which parts
-  earn their place.
+Stage 3 closed the lesson's list. What it opened, and where each goes:
+
+- **Every comparison here on another model** (08). The same sets, arms and
+  scripts, once per model. Two claims wait on it: that 40 tools hurt a
+  small model (an 8B one failed at 46), and that parts of a harness which
+  helped one model are dead weight on the next.
+- **More than 40 tools, and tools that overlap more** in what they do. 40
+  distinct ones broke nothing, so the count where it starts is still
+  unknown. Code mode (opencode) is the fourth way to load them, left out
+  because there was no gap to close.
+- **The way-out reports, routed to a person** (Phase 3). The tool arm's
+  `MISSING` lines are the input a reviewer needs, and the tasks they come
+  from are where the harness gets improved.
+- **The held-out cases nobody has run:** stage 2's four, `sla-breaches`,
+  and the two in `desk-big.jsonl`. They're for the end of a harness's
+  tuning, which hasn't come yet.
+- **A judge from another model** for what code can't grade (08), starting
+  with the way-out reports: did it say what was really missing?
 
 ## Try
 
@@ -725,6 +729,20 @@ tools-40-bm25    41     106/110  0      2,709          62%         2.41         
    `c --replay`. How many runs still apply?
 6. **d:** Read the failures, note at least 10, and run `--summary`. How many
    categories did you need?
+7. **f:** Write a case on `createDesk(400)` that you expect to move, with
+   its derivation in `evals.test.ts`, and run `f --cases <yours> --runs 5`.
+   Did it move? If not, what did the model do that you didn't expect?
+8. **f:** Give `list_tickets` an `opened_after` filter (or a count by
+   month) and rerun `big-november-open`. Does the miscount go, and what
+   happens to the cost?
+9. **g:** Run `g --control task --cases most-common-issue` with
+   `task-limits` as a third arm. Which reaches the case: saying the tool's
+   limits, or the way out?
+10. **h:** Make `get_ticket`'s description say it shows the date a ticket
+    was opened, and rerun `h --arms tools-40-find --cases longest-waiting
+    --runs 5`. Does the search find `get_ticket` again?
+11. **i:** Take two parts out at once (no count line and no thinking) as a
+    new design. Is the harm more than the two alone?
 
 ## Break it
 
@@ -736,6 +754,13 @@ tools-40-bm25    41     106/110  0      2,709          62%         2.41         
 - **c:** Delete `state/07-evals/` and run `c`. Is anything lost?
 - **c:** Delete `traces/raw/` and run `c`. Now is anything lost? Which of the
   two folders is the record?
+- **g:** Put `wayOutAnswer`'s report back on the ANSWER line (drop the
+  `\nMISSING:`), and run `g --from <sweep 1>`. How many declines does the
+  grader fail now, and would you have believed it?
+- **h:** Mark every decoy `strict: true` and run `h --runs 1`. What does
+  the API say?
+- **h:** Give `find_tools` `defer_loading: true` as well. What does the API
+  say, and why does it need one tool it can always see?
 
 ## Persist vs. iterate in this lesson
 
@@ -763,9 +788,15 @@ tools-40-bm25    41     106/110  0      2,709          62%         2.41         
 - **Iterated, carefully:** the dev cases. Add cases where the harness fails.
   Don't remove a case because it's inconvenient: a case it fails is the
   most useful one in the set.
-- **Persisted, before the runs:** stage 2's thresholds, written into this
-  README before any comparison ran. A threshold written afterwards can
-  always be made to fit.
+- **Persisted, before the runs:** stage 2's and stage 3's thresholds,
+  written into this README before any comparison ran. A threshold written
+  afterwards can always be made to fit. Stage 3's were committed before
+  their sweeps, so the history shows the order.
+- **Persisted, as data:** `evals/desk-big.jsonl`, each case naming its
+  desk. Most of it turned out not to move, and it stays: a saturated case
+  is still a regression check, and a smaller model may move it.
+- **Iterated:** the decoys (`decoys.ts`). They're part of the harness under
+  test, not data, and one of them turned out not to be a decoy.
 - **Iterated, one change at a time:** the arms (`variants.ts`). Each is a
   control plus one change, and a test checks that it changes only that.
   The fuzzy arm is a bundle of two (the matching, and the description that
@@ -789,9 +820,17 @@ tools-40-bm25    41     106/110  0      2,709          62%         2.41         
   current tools with nothing else broken. They move into `envs/desk/tools.ts`
   when a second user needs them. Lesson 08's local model is the likely one,
   and it may need them more.
-- **Not graduated: `e-compare.ts`'s comparison** (a control, its arms, and
-  `gapFloor`). It isn't about tickets, so the kit is its home once another
-  lesson compares arms.
+- **Not graduated: the comparison** (`compare.ts`: a control, its arms,
+  and `gapFloor`). Five scripts here use it now, all in one lesson. It
+  isn't about tickets, so the kit is its home once another lesson compares
+  arms.
+- **Graduated: tool results that are content blocks.** The kit's loop
+  takes an `ExecuteBlocks`, whose results can be blocks as well as text, so
+  `find_tools` could return `tool_reference` blocks. Every `Execute` is one,
+  so nothing else changed.
+- **Not graduated: the way-out tool** (`CANNOT_ANSWER`). It's built once.
+  Phase 3's workers are its second user, with their reports going to a
+  person, and then it's a template candidate.
 
 ## Journal prompts
 
@@ -805,3 +844,8 @@ tools-40-bm25    41     106/110  0      2,709          62%         2.41         
   would its held-out set be, and who would be allowed to look at it?
 - Write down one category from your notes in `d` that a grader could check,
   and one that it couldn't.
+- The model filled `ANSWER: <area>` with "login (a proxy…)" when it knew
+  there was no answer. Where in your own harnesses does an output format
+  leave no way to say "I can't"?
+- Which part of a harness you've built would you expect to be dead weight
+  on a newer model? What would you run to find out?

@@ -91,9 +91,9 @@ status.
 | Purpose-built tools beat a raw shell. | [SWE-agent](#swe-agent-the-paper) | measured, 2024 models | 04 | **partly** ([04c](../lessons/04-tool-design/README.md#c--one-tool-vs-many)): narrow tools were cheaper on both questions and can be gated, but `bash` got one question right 3 of 3 *Revisit when* 07 asks more than 04c's two questions, or 08 runs them on a weaker model. |
 | One `bash` tool is enough for a strong model. | [mini-swe-agent](#mini-swe-agent), [pi](#mario-zechner-pi) | measured, argued | 04, 06e | **partly**, same runs: `bash` was 3 of 3 on one question and 1 of 3 on the other. Real bash in [06e](../lessons/06-control/README.md#e--a-real-bash-in-a-sandbox) did no better on the hard one (2 of 5): it wrote better regexes, not better words. Neither source covers gating, where `bash` leaked ([06a](../lessons/06-control/README.md#a--gates): a deny-list let 5 of 10 closes through). 06e's answer was a sandbox and a diff, not a gate on the string *Revisit when* a stronger model than Haiku runs 04c's hard question. |
 | Swapping many narrow tools for one wide one (bash over files, a whole CLI) made agents faster and more reliable. | [Vercel](#vercel-we-removed-80-of-our-agents-tools), [Microsoft](#microsoft-context-engineering-lessons-from-building-azure-sre-agent) | measured (5 queries), described | 04, 07 | **partly** (04c): `bash` could be right, but it cost more than narrow tools here. Vercel's own caveat: it worked because their files were already good documentation *Revisit when* 07's tool-count eval runs `bash` over tidy files and over messy ones. |
-| Picking the right tool gets worse as the tool count grows: past 30–50 for Claude, about 20 for an 8B model. | [tool search](#anthropic-advanced-tool-use-and-tool-search), [Less is More](#tool-count-less-is-more-and-rag-mcp), [Breunig](#drew-breunig-how-long-contexts-fail-and-how-to-fix-your-context) | measured | 07 | untested: 04 never varied the count |
-| Defer or mask tools instead of changing the `tools` list, so the cache survives. | [tool search](#anthropic-advanced-tool-use-and-tool-search), [Manus](#manus-context-engineering-for-ai-agents) | described | 07, with 05b's cache readings | untested. Two Balatro harnesses take opposite sides: [BalatroLLM](#coder-balatrobot-balatrollm-and-balatrobench) swaps its tools by game state, and [Evalatro](#alexey-fateev-evalatro) sends all 12 every turn |
-| Put most tools behind one `execute` tool: the model writes a short program that calls them, from a catalog of about 2K tokens with a search for the rest. | [opencode](#opencode) (code mode) | described | 07's tool-count eval, as a fourth way to load tools | untested |
+| Picking the right tool gets worse as the tool count grows: past 30–50 for Claude, about 20 for an 8B model. | [tool search](#anthropic-advanced-tool-use-and-tool-search), [Less is More](#tool-count-less-is-more-and-rag-mcp), [Breunig](#drew-breunig-how-long-contexts-fail-and-how-to-fix-your-context) | measured | 07 | **didn't hold at 40** ([07h](../lessons/07-evals/README.md#h--tool-count)): the narrow tools plus 2, 12 or 37 plausible read-only decoys broke none of 22 cases (5 runs a design). Up front, the model called a decoy about once in nine runs and still answered right *Revisit when* the list passes 40, the tools overlap more in what they do, the tasks are harder than one desk question, or a smaller model runs it (08), where the 8B result says it should show |
+| Defer or mask tools instead of changing the `tools` list, so the cache survives. | [tool search](#anthropic-advanced-tool-use-and-tool-search), [Manus](#manus-context-engineering-for-ai-agents) | described | 07, with 05b's cache readings | **partly** ([07h](../lessons/07-evals/README.md#h--tool-count)). Nothing here changed the list mid-run, so the cache half is untested. What was measured is the cost of loading 40 tools each way, with caching on: up front, 84–90% of the prompt came from cache and a run cost 1.16–1.34× the 3-tool control. Deferring behind a hand-written search cut the first request by 86%, but cost the same (1.30×) for an extra turn, and the API's BM25 search cost the most (1.65×). Masking had nothing to catch: decoy calls were rare. Under deferral, the search picked the tool (date questions went to the one whose description named dates). Two Balatro harnesses take opposite sides: [BalatroLLM](#coder-balatrobot-balatrollm-and-balatrobench) swaps its tools by game state, and [Evalatro](#alexey-fateev-evalatro) sends all 12 every turn *Revisit when* the tools change partway through a session (the case the claim is about), or the list is big enough that its uncached part costs more than a search turn |
+| Put most tools behind one `execute` tool: the model writes a short program that calls them, from a catalog of about 2K tokens with a search for the rest. | [opencode](#opencode) (code mode) | described | 07's tool-count eval, as a fourth way to load tools | untested. 07h ran three ways to load tools and left this one out: with 40 tools breaking nothing, there was no gap for it to close. Next place to test it: a task that chains many calls, where a program saves turns |
 | A stale instruction file can be worse than none. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code) | secondhand | 06c | **held** ([06c](../lessons/06-control/README.md#c--stale-context)): one stale sentence gave 10 of 10 false answers when nothing overrode it *Revisit when* the stale line is one of many in a long instruction file, or another model reads it (08). |
 | A giant instruction file fails. Keep a ~100-line map, put the knowledge in docs that are checked, and run an agent that gardens stale docs. | [OpenAI](#openai-harness-engineering) | described | 06c, Phase 3's glossary upkeep | untested. 06c's contract check (`emailPromiseProblems`) is the code version of a gardener |
 | A hook beats a prompt line, because the model forgets instructions under pressure. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code) | secondhand | 06b | **partly** ([06b](../lessons/06-control/README.md#b--guardrails)): the hook is the guarantee, but the prompt line also held 30 of 30 in short runs. Long sessions and many rules are untested. Against injected requests ([06g](../lessons/06-control/README.md#g--untrusted-input)) neither won: the prompt line held every leak and no false refund, and the hook (with a ledger) every false refund and 2 of 5 leaks. Together they let nothing through (0 of 35) *Revisit when* a long session or many rules run: Phase 2's games, Phase 3's task agents. |
@@ -479,6 +479,9 @@ outside · **measured**, on GPT-4 Turbo and Claude 3 Opus
   Breunig reports it (not read directly here): selecting tools by retrieval
   gave 43% accuracy against a 14% baseline, with over 50% fewer prompt
   tokens.
+- **What 07h found:** on Haiku 5.5, 40 tools broke none of 22 desk
+  questions, so the drop the 8B model showed at 46 didn't appear at 40
+  here. Lesson 08's local model is the test this source is closest to.
 
 ### Anthropic: advanced tool use and tool search
 
@@ -499,6 +502,24 @@ outside · **measured**, on GPT-4 Turbo and Claude 3 Opus
   custom tool can return `tool_reference` blocks itself, which means the
   mechanism can be hand-written first.
 - Supports Haiku 4.5 and 5.5. The docs say nothing about thinking blocks.
+- **Read again on 2026-11-30** for 07h: a custom tool returns
+  `[{ "type": "tool_reference", "tool_name": … }]` as its `tool_result`
+  content, with no beta header, and at least one tool must stay loaded.
+- **What 07h found** (Haiku 5.5, 40 tools, 22 desk questions, 5 runs):
+  - Both searches worked, alongside thinking and caching. The hand-written
+    one cut the first request from 4,264 tokens to 596 (−86%, close to the
+    post's 77K to 8.7K). The server's BM25 search left it at 2,709, because
+    it brings about 2,100 tokens of its own.
+  - Accuracy had nothing to gain at 40 tools: all 40 up front broke
+    nothing either.
+  - With caching on, neither saved money: 1.30× and 1.65× the 3-tool
+    control, against 1.34× for all 40 up front. The hand-written search
+    costs a turn, and the server one doesn't.
+  - The search's result picks the tool. Date questions went to the tool
+    whose description says "when it was created", not to `get_ticket`.
+- **Also found in 07h:** the API takes at most 20 tools with `strict: true`
+  in one request ("Too many strict tools (40)"), so a big list can't be
+  strict throughout.
 
 ### Vercel: "We removed 80% of our agent's tools"
 

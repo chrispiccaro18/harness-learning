@@ -60,11 +60,24 @@ drift.
   within 1 point of each other, because 16 of the cases never failed. A
   saturated set catches a change that breaks things. It can't show one that
   helps. Add cases that a harness fails some of the time.
+- **Cases that move come from traps and bookkeeping, not size.** Ten times
+  the tickets didn't do it: on 400 and 4,000 tickets, 14 of 17 new cases
+  passed every run, because the model read what it needed, 242 tickets in
+  one run. What moved was the wording trap (2 cases) and a count kept by
+  hand across 242 reads (67 instead of 68). To find cases that move, look where
+  the tools leave the model guessing or tallying, which is also where the
+  fixes are. A bigger world mostly makes each run dearer (07f).
 - **A broken grader looks exactly like a bad model.** The `cannot` grader's
   first version failed 17 of 30 correct refusals ("Not found in the support
-  tickets"), and it read as "the model invents answers". Read the answers
-  behind a surprising score, and put the ones the grader got wrong into its
-  tests.
+  tickets"), and it read as "the model invents answers". It happened again
+  in stage 3: a way-out tool's reports named the fields and dates it had
+  checked, and the grader called 10 good declines "hedged" (07g). Read the
+  answers behind a surprising score, and put the ones the grader got wrong
+  into its tests.
+- **When a surprising gap clears the floor, buy more runs before you
+  believe it.** A way-out arm took `timeouts-open` from 4 of 5 to 0 of 5,
+  "worse" at p 0.041. 15 more runs each put it at 10 of 20 against 4 of 20,
+  on the floor and not past it (07g). Runs on one case cost a cent.
 - **Test every grader both ways:** on the right answer, and on the near
   misses (a hedged runner-up, a number inside an ID, a curly apostrophe, a
   refusal with a guess tacked on).
