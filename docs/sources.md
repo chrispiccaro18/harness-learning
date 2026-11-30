@@ -135,7 +135,7 @@ status.
 | Parts that helped an older model become dead weight on a newer one. | Anthropic's 3 patterns (via [Marmelab](#marmelab-the-state-of-ai-harness-engineering-2026)) | described, in-house | 08 | untested |
 | Guardrails around a small local model (API docs in the prompt, a lint on its code, a sandbox, a reminder to test) close much of its gap on exact work. | [mirai-s-ada](#cary-palmer-mirai-s-ada) | measured: 13 → 30 of 37 on one engine and 18 → 28 on another. One run per arm, one model, five changes at once | 08 | untested. This is 08's "do guardrails let a cheaper model do the job?" |
 | Agent apps send settings a local model can't take (effort words, small output caps). Map them and log it, or requests fail. | [mirai-s-ada](#cary-palmer-mirai-s-ada) | described | 08 (what a compatibility layer drops) | untested. The mapping also hid one of the author's own experiments: a "low effort" run replayed medium |
-| Off Claude, a harness loses things it relies on: mid-conversation system messages become user text, thinking replays only on the model that wrote it, and tools lose `strict`. | [opencode](#opencode) (its protocol layer) | described | 08 (what a compatibility layer drops) | untested. This repo's kit relies on mid-conversation `role: "system"` messages |
+| Off Claude, a harness loses things it relies on: mid-conversation system messages become user text, thinking replays only on the model that wrote it, and tools lose `strict`. | [opencode](#opencode) (its protocol layer) | described | 08 (what a compatibility layer drops) | **partly**, for Ollama 0.40.18 (a probe of 4 requests plus its source, in the [syllabus's 08 section](syllabus.md#08--providers)). The endpoint accepted mid-conversation system messages and keeps them as system messages, not user text. What the model sees depends on its renderer: of six read, three keep it in place, two move it to the top, and one keeps only the first. `cache_control` and `strict` are ignored, and thinking keeps its text but not its signature. *Revisit when* 08 pulls a tool-capable model and reads the rendered prompt |
 | On a local server, the client changing the start of the prompt is what kills the cache: 157 s to read 200K tokens again, against 3.5–3.9 s to append 2K. | [measuring on a local rig](#alexey-fateev-measuring-on-a-local-rig) | measured, in one 295-turn session on GPUs | 08, with 05b's readings | untested |
 | An AGENTS.md file barely helps: +2.4% when people write it, slightly negative when a model writes it, neither significant. | ETH (via [Marmelab](#marmelab-the-state-of-ai-harness-engineering-2026)) | measured | 05e, 07 | untested |
 | Forks are "essentially free" because they reuse the cache. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code) | secondhand, unmeasured | 09, with 05b | untested. Cached reads are discounted, not free |
@@ -1534,8 +1534,9 @@ from the files themselves at the same commit.
 - **For this repo:**
   - 08: the kit relies on mid-conversation `role: "system"` messages, and
     opencode turns them into user text on every route but Anthropic's.
-    Check what Ollama's Anthropic endpoint does with one before 08 relies
-    on it.
+    Checked on 2026-11-29: Ollama keeps them as system messages, and then
+    each model's renderer keeps, moves or drops them (the
+    [syllabus's 08 section](syllabus.md#08--providers) has the details).
   - 07's tool-count eval: code mode is a fourth way to load tools, next to
     all up front, deferred and masked.
   - 06: plan mode leaves the shell open, which is 06a's string-gate
