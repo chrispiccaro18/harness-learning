@@ -119,7 +119,7 @@ status.
 | Keep a cache warm with pings, but never during a request, and stop after a ping that writes more than it reads. | [opencode](#opencode) (`warming.ts`) | described | 05b, 08 (a local server with one slot) | untested |
 | Tiered memory: an index always loaded, topic files on demand, transcripts searched. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code), [Anthropic context engineering](#anthropic-effective-context-engineering-for-ai-agents) | secondhand, argued | Phase 2's findings store | untested: 05e compared flat options only |
 | Load no memory up front. Tell the model where its memory folder is, and let it grep. | [opencode](#opencode)'s home memory, against the row above | described | 05e, Phase 2's findings store | untested as stated. 05e's memory tool was on demand too, and the model looked in it first in every session |
-| Consolidate memory between sessions. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code) ("autoDream"), [claude-memory-bridge](#alexey-fateev-claude-memory-bridge) (a code pre-scan before the model, and a backup before every change), [opencode](#opencode)'s home memory (a daily unattended pass that also writes skills, limited by a prompt line) | secondhand, described | 05e, Phase 3's glossary | **partly** ([05e](../lessons/05-context/README.md#e--memory-across-sessions)): a harness rewrite replaced a stale fact 9 of 9. The memory tool grew a log nobody asked for in 2 of 3 *Revisit when* memory holds more than one stale fact, or duplicates and relative dates (the follow-up in claude-memory-bridge's entry). |
+| Consolidate memory between sessions. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code) ("autoDream"), [claude-memory-bridge](#alexey-fateev-claude-memory-bridge) (a code pre-scan before the model, and a backup before every change), [opencode](#opencode)'s home memory (a daily unattended pass that also writes skills, limited by a prompt line), [brainmaxxing](#poteto-brainmaxxing) (three-cadence `/reflect` → `/ruminate` → `/meditate` with aggressive LLM-audited pruning across `brain/`, `CLAUDE.md`, and `MEMORY.md`, and a bare-wikilink index) | secondhand, described | 05e, 06c, Phase 3's glossary | **partly** ([05e](../lessons/05-context/README.md#e--memory-across-sessions)): a harness rewrite replaced a stale fact 9 of 9. The memory tool grew a log nobody asked for in 2 of 3 *Revisit when* memory holds more than one stale fact, or duplicates and relative dates (the follow-up in claude-memory-bridge's entry), or when aggressive pruning (`brainmaxxing`) is compared against conservative code-first consolidation (`claude-memory-bridge`). |
 | Instructions assembled from scopes: org, user, project, directory. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code), [Gemini CLI](#google-gemini-cli), [opencode](#opencode) | secondhand, described | Phase 3's knowledge layer | untested. For permission rules, the two CLIs settle conflicts in opposite ways: Gemini CLI sorts by numeric tier-banded priority (`tier + priority/1000`, `default 1 < extension 2 < workspace 3 < user 4 < admin 5`) and lets the first match win, while opencode lets the last match win within a layer with saved approvals only settling an ask. For instruction files, Gemini CLI loads 4 static scopes + Tier-3 JIT subdirectory `GEMINI.md` into tool outputs (with a soft `project > extension > global` prompt rule and untrusted-folder gating), while opencode joins every AGENTS.md up the tree and leaves conflicts to the model |
 | People approve almost every permission prompt (93%). | [auto mode](#anthropic-claude-code-auto-mode) | measured, in-house | a follow-up on 06f | untested: 06a measured whether gates hold, and 06f compared settings without counting how many asks a person would see |
 | For reversible workspace edits, replace per-call approvals or one end-of-run diff with incremental diff review against session-stored checkpoints and stage compact `path:line` feedback without auto-sending. | [pi-review-loop](#earendil-works-pi-review-loop) | described, from code | a follow-up on 06f, 07 (feedback format), Phase 3 | untested. Post-hoc only (doesn't guard irreversible side effects), and `(reviewed)` line references point to uncommitted snapshots the model can't inspect |
@@ -145,7 +145,9 @@ status.
 | Agents stay reliable for "3-10, maybe 20 steps". Past that, split the task. | [12-factor](#humanlayer-12-factor-agents) | argued | 07, 09 | untested |
 | A fixed workflow matches an agent loop on well-defined tasks, for less. | [Building effective agents](#anthropic-building-effective-agents) | argued, in-house | 07 | untested |
 | A model is less likely to rewrite a JSON checklist than a Markdown one. | [long-running harnesses](#anthropic-effective-harnesses-for-long-running-agents) | described, in-house | Phase 2's feature map | untested. This repo would add a check rather than trust it |
-| Give the agent a user-facing feature map and a reusable CLI driver for runtime verification, and fix the inner edit-and-check loop before multiplying agents. | [Lauren Tan (poteto)](#lauren-tan-poteto-all-code-is-slop-except-mine) | described, field report | Phase 2's feature map and player, 09 | untested |
+| Give the agent a user-facing feature map and a reusable CLI driver for runtime verification, and fix the inner edit-and-check loop before multiplying agents. | [Lauren Tan (poteto)](#lauren-tan-poteto-all-code-is-slop-except-mine), [verification-skill-example](#poteto-verification-skill-example) | described, field report | Phase 2's feature map and player, 07, 09 | untested |
+| Use an LLM to plan/recover multi-stage orders from plain-English `schedule:` skills while deterministic code advances stages and gates merges per worktree (`supervised` mode), bypassing per-tool CLI approvals. | [noodle](#poteto-noodle) | described, from code | 06f, 09 | untested. Leaves non-git side effects unconstrained on local runtime unless paired with an OS/VM sandbox; at `82d2921`, `manual` mode's `CanSchedule`/`CanDispatch` and `ValidateEpoch` are unwired in `loop/` |
+| Gate parallel read-only subagent fan-out by complexity, let the synthesizer keep read-only code access to resolve contradictions, and triage explain-first 3-model critiques pragmatically instead of voting. | [how](#poteto-how) | described, from prompts | 08, 09 | untested |
 | Rewriting a todo file keeps the goals at the end of the context, where the model attends. | [Manus](#manus-context-engineering-for-ai-agents) | described | Phase 2 | untested |
 | A long game needs no transcript. Send each move the current state, the legal actions and a short memory. | [Evalatro](#alexey-fateev-evalatro) (notes the model writes itself), [BalatroLLM](#coder-balatrobot-balatrollm-and-balatrobench) (the last 10 actions, kept by the harness) | described, for games of 100–300 moves. No results read | Phase 2's long sessions, against 05d's strategies | untested |
 | Run the game phases that have one right move in code, and call the model only for real choices. | [BalatroLLM](#coder-balatrobot-balatrollm-and-balatrobench) | described | Phase 2's player | untested. One of BalatroLLM's phases in code hides a choice: it "always selects and never skips blinds" |
@@ -1921,6 +1923,117 @@ analysis in [notes/vercel-harness-course.md](../notes/vercel-harness-course.md)
   maps `"type-check"` to `"npm run typecheck"`), `read` lacks `cwd` traversal
   containment, and Modules 4.4, 7, 8.2, 10.3, and 11.3 are conceptual only.
 
+### poteto: noodle
+
+[noodle](https://github.com/poteto/noodle) (Go 1.25: 198 production `.go` files,
+125 `*_test.go` files + embedded React/TS UI + `.agents/skills/`) · read
+first-hand at `82d2921` (March 19, 2026) on 2026-11-30 · outside ·
+**described**, from code, skills, hooks, and offline tests (no live LLM runs) ·
+full analysis in [notes/noodle-harness.md](../notes/noodle-harness.md)
+
+- **Hybrid LLM scheduler + deterministic Go stage advancement (`loop/loop_cycle_pipeline.go`,
+  `internal/dispatch/dispatch.go`):** Skills with `schedule:` YAML frontmatter
+  become schedulable task types. Go assembles `.noodle/mise.json` (rewriting only
+  when substantive state changes), the `schedule` skill stages
+  `.noodle/orders-next.json`, and Go atomically validates/promotes it (with a
+  5-minute empty-schedule cooldown and repair order on validation failure). Once
+  scheduled, Go advances `execute → quality → reflect` mechanically with no LLM
+  between stages, forwarding failures back to the scheduler instead of
+  auto-retrying.
+- **Worktree isolation, serialized merge queue & `supervised` merge gate:**
+  Runs `claude` (`--permission-mode bypassPermissions`) and `codex`
+  (`--dangerously-bypass-approvals-and-sandbox`) inside linked git worktrees
+  (`ValidateLinkedCheckout` forbids primary checkouts), serializing merges
+  through a single-worker FIFO `MergeQueue` (`loop/merger.go`) and parking
+  worktree diffs in `pendingReview` when `!CanAutoMerge` (`loop/cook_completion.go:134-142`).
+- **Crash recovery & memory:** Persists `process.json` and adopts live PIDs on
+  restart (`runtime/process_recover.go`), deduplicates `.noodle/control.ndjson`
+  via `flock` + deterministic SHA-256 IDs, and bundles the bare-wikilink `brain/`
+  + `reflect`/`meditate`/`ruminate` self-learning loop.
+- **Read with care (verified doc-vs-code gaps at `82d2921`):** `manual` mode's
+  `CanSchedule`/`CanDispatch` and `ModeEpoch` (`ValidateEpoch`) are unit-tested
+  in `internal/mode/` but never called by `loop/`; parallel stage `group`s are
+  schema/doc-only (`PlanDispatches` runs at most one cook per order);
+  `monitor/derive.go:112` hardcodes `Stuck: false`; dirty-worktree rebase failure
+  runs `git rebase --abort` before `hasMergeConflicts` (`commands_merge.go:69-72`);
+  `sprites` remote VMs are WIP, and bypassed CLI approvals leave non-git side
+  effects unguarded on local `process` runtime.
+
+### poteto: verification-skill-example
+
+[verification-skill-example](https://github.com/poteto/verification-skill-example)
+(37 Markdown files, fictionalized companion sample to Lauren Tan's
+[talk](#lauren-tan-poteto-all-code-is-slop-except-mine)) · read in full at
+`d5abe70` (July 30, 2026) on 2026-11-30 · outside · **described** (CLI driver
+`control-atlas.mjs` intentionally omitted; zero executable code or tests) · full
+analysis in
+[notes/verification-skill-example-harness.md](../notes/verification-skill-example-harness.md)
+
+- **Scoped Markdown behavior map (`README.md:18-25`, 33 feature files +
+  `multi-surface-journeys.md`):** Uniform 4-H2 contract (`Sub-features`,
+  `How to get to it (user POV)`, `Driving it with control-atlas`, `Gotchas`) so
+  an agent opens only 1–2 compact files per diff instead of a whole wiki.
+- **Anti-proxy proof bar & checkout isolation (`SKILL.md:15-22,82-98`):**
+  Refuses CDP connect/launch from a linked checkout without `--checkout` (or
+  explicit `--cdp`), requires `doctor` freshness checks, forbids invoking
+  internal handlers via `eval` (read-after-act only), defines a strict mock
+  boundary, and requires structured skip reporting (`name path + blocker
+  category + closest real path`, never counting `upload-image` as OS drag).
+- **Read with care:** Zero automated validation of the 4-H2/index contract
+  (`features/README.md:72` already drifts `*.preview.tsx` vs. `*.canvas.tsx` in
+  `live-preview.md:3`), and the proof bar is prose-only aside from `--checkout`
+  and `doctor`.
+
+### poteto: brainmaxxing
+
+[brainmaxxing](https://github.com/poteto/brainmaxxing) (35 text files: Obsidian
+`brain/` vault, 16 starter principles, 6 skills, 2 shell hooks, 1 Python
+extractor) · read in full at `ec4d8e4` (February 27, 2026) on 2026-11-30 ·
+outside · **described** (zero tests or measurements) · full analysis in
+[notes/brainmaxxing-harness.md](../notes/brainmaxxing-harness.md)
+
+- **Three-cadence learning loop:** `/reflect` (end-of-session, checks for
+  structural enforcement before writing brain notes), `/ruminate` (mines
+  `~/.claude/projects/` transcripts via 2–10 parallel `opus` subagents), and
+  `/meditate` (snapshots `brain/` + `.agents/skills/` into `/tmp/`, runs a
+  read-only Auditor cross-checking `brain/`, `CLAUDE.md`, and `MEMORY.md`
+  against live code, early-exits at `< 3` items, then runs a read-only Reviewer
+  for synthesis/distillation/skill-bloat audit and applies edits directly for
+  git-diff review).
+- **Contrast with [`claude-memory-bridge`](#alexey-fateev-claude-memory-bridge):**
+  Trades deterministic code pre-scans, backups, and conservative retention for
+  aggressive LLM-audited pruning across three overlapping memory stores.
+- **Read with care (verified bugs at `ec4d8e4`):** `.claude/settings.json:15`
+  sets `PostToolUse` `"matcher": "brain/"` (matches tool names, not file paths);
+  `auto-index-brain.sh` excludes `plans/index.md` (`! -name "index.md"`) and
+  double-emits `principles` (breaking its fast-path check); `extract-conversations.py`
+  drops tool blocks and `<= 10`-char user corrections; skills contradict each
+  other on manual `brain/index.md` edits and merging principles; no eval gate
+  runs before `/meditate` edits `.agents/skills/`.
+
+### poteto: how
+
+[how](https://github.com/poteto/how) (8 files: Cursor plugin + `SKILL.md` + 4
+prompt/rubric references) · read in full at `b1ef429` (April 14, 2026) on
+2026-11-30 · outside · **described** (zero code, tests, or measurements) · full
+analysis in [notes/how-harness.md](../notes/how-harness.md)
+
+- **Complexity-gated parallel read-only fan-out (`SKILL.md:28-83`):** Simple
+  questions run 1 direct `claude-opus-4.6` (`readonly: true`) explainer; complex
+  questions spawn 2–4 parallel `gpt-5.4` (`readonly: true`) explorers returning
+  structured sections (`Components Found`, `Flow`, `Files Read`, `Boundaries`,
+  `Non-Obvious Things`, `Open Questions`), followed by a `claude-opus-4.6`
+  synthesizer that retains read-only code access to resolve contradictions.
+- **Explain-first 3-model Critique (`SKILL.md:104-140`):** Runs Explain first,
+  then spawns 3 parallel `readonly: true` critics (`claude-opus-4.6`,
+  `composer-2`, `gpt-5.4`) over a 6-lens rubric with `"An empty critique is a
+  valid outcome"` (`critic-prompt.md:44`), and has a pragmatic lead triage
+  findings into `Act on` / `Consider` / `Noted` / `Dismissed` rather than voting.
+- **Read with care:** Up to 8 subagent runs in Critique mode with no turn/token
+  budget, hardcoded Cursor model IDs, no deterministic citation verification,
+  anchoring risk from handing critics `{EXPLANATION}` + `{FILE_PATHS}` first, and
+  guess-then-explore multiplies wasted work on ambiguous complex queries.
+
 ## Code to read
 
 Primary sources rather than descriptions, in TypeScript where possible.
@@ -1941,10 +2054,10 @@ Primary sources rather than descriptions, in TypeScript where possible.
 | [gondolin](https://github.com/earendil-works/gondolin) | Rust, TypeScript & Zig, MIT | Local Linux micro-VM (`libkrun`, QEMU, Firecracker / AWS Nitro Sandboxes) with userspace `smoltcp` TCP/IP, HTTP/TLS MITM + host-side secret placeholder substitution, 3-tier HTTP policy engine (declarative Rust → embedded `djs` snapshots → Node hooks), programmable VFS (`openat2(RESOLVE_BENEATH)`, `ShadowProvider`, `ObjectProvider`), and qcow2 disk checkpoints. Read at `b941ae92d` on 2026-11-30: see [notes/gondolin-harness.md](../notes/gondolin-harness.md). |
 | [psh](https://github.com/earendil-works/psh) | Rust & Wasm, MIT | Clean-room GNU bash 5.3 interpreter + 49 in-process utilities (`rg`, `fd`, `awk`, `sed`, `jq`) with a sans-IO stepped engine and an AST command classifier (`psh-classify`: catches 10/10 of 06a's write cases and classifies 52.1% of 295k agent commands as `read_only`, scoped by Decision `D036` to reporting/replay rather than hard sandboxing; note an attached `sed -e'w out'` edge case at `rules.rs:438-445`). Read at `234d9a999` on 2026-11-30: see [notes/psh-harness.md](../notes/psh-harness.md). |
 | [djs](https://github.com/earendil-works/djs) | `no_std` Rust & Wasm, MIT | Single-arena `u32`-offset JS/TS VM (419 KB brotli wasm, 39,325/39,365 test262) replacing QuickJS in `pi` codemode and embedded in `gondolin-hooks-djs`: 0.08 ms startup, zero-copy outbound reads, fuel + uncatchable `djs_interrupt` polling, and idle-point logical heap snapshots with dual bytecode hashes that survive engine upgrades (with `deliveries` replay fallback). Trades a 419 KB wasm module for hard memory/ReDoS bounds compared to host-process JS interpreters like `psychoscript`. Read at `21eda41a0` on 2026-11-30: see [notes/djs-harness.md](../notes/djs-harness.md). |
-| [poteto/noodle](https://github.com/poteto/noodle) | Go | Skill-based agent orchestrator with LLM scheduling, persistent memory, and auto/supervised/manual execution modes (`09 · Composition`, `06f · Control`). Not read yet. |
-| [poteto/verification-skill-example](https://github.com/poteto/verification-skill-example) | Markdown / skills | Concrete project-local verification skill + large-app feature map from Lauren Tan's talk (`Phase 2`, `07 · Evals`). Not read yet. |
-| [poteto/brainmaxxing](https://github.com/poteto/brainmaxxing) | Python | Persistent memory and skill-improvement loop (`05e · Memory`, `Phase 3`). Not read yet. |
-| [poteto/how](https://github.com/poteto/how) | Markdown / skill | Architecture-explanation skill that decomposes queries across parallel read-only subagents (`09 · Composition`). Not read yet. |
+| [poteto/noodle](https://github.com/poteto/noodle) | Go | Hybrid LLM scheduler (`schedule:` frontmatter, `mise.json` → `orders-next.json`) + deterministic Go stage advancement (`execute → quality → reflect`), bypassed CLI approvals inside linked worktrees + serialized merge queue + `supervised` `pendingReview` gate, PID crash adoption, bare-wikilink `brain/` + `reflect`/`meditate` loop, and verified doc-vs-code gaps (`manual` `CanSchedule`/`CanDispatch` & `ValidateEpoch` unwired in `loop/`, parallel `group`s schema-only, `Stuck` hardcoded `false`, dirty-worktree rebase-abort bug). Read at `82d2921` on 2026-11-30: see [its entry](#poteto-noodle) and [notes](../notes/noodle-harness.md). |
+| [poteto/verification-skill-example](https://github.com/poteto/verification-skill-example) | Markdown / skills | Scoped 33-file Markdown behavior map (uniform 4-H2 contract + `multi-surface-journeys.md`), `control-atlas.mjs` CDP interface (script omitted), `--checkout` worktree refusal, `doctor` freshness gate, anti-proxy proof bar (`eval` read-after-act only + mock boundary), and structured skip reporting; zero automated map validation (`*.preview.tsx` vs. `*.canvas.tsx` drift present). Read at `d5abe70` on 2026-11-30: see [its entry](#poteto-verification-skill-example) and [notes](../notes/verification-skill-example-harness.md). |
+| [poteto/brainmaxxing](https://github.com/poteto/brainmaxxing) | Markdown, shell hooks & Python | Obsidian `brain/` vault + `SessionStart`/`PostToolUse` hooks + 16 principles + 6 skills (`/reflect`, `/ruminate`, `/meditate`, `/plan`, `/review`, `/brain`); aggressive LLM-audited pruning across `brain/`, `CLAUDE.md`, and `MEMORY.md` contrasting with `claude-memory-bridge`; verified script/hook bugs (`PostToolUse` `"brain/"` matcher, `auto-index-brain.sh` dropping `plans/index` & double-emitting `principles`, `extract-conversations.py` dropping tool blocks & `<=10`-char corrections). Read at `ec4d8e4` on 2026-11-30: see [its entry](#poteto-brainmaxxing) and [notes](../notes/brainmaxxing-harness.md). |
+| [poteto/how](https://github.com/poteto/how) | Markdown / Cursor skill | Complexity-gated `readonly: true` fan-out (1 direct Opus explainer vs. 2–4 parallel `gpt-5.4` explorers + code-verifying `claude-opus-4.6` synthesizer), explain-first 3-model Critique (`claude-opus-4.6`, `composer-2`, `gpt-5.4`) with pragmatic lead triage (`Act on`/`Consider`/`Noted`/`Dismissed`), and sanctioned way-out (`Open Questions`, valid empty critique); unbounded critique cost, hardcoded model IDs, and anchoring risk. Read at `b1ef429` on 2026-11-30: see [its entry](#poteto-how) and [notes](../notes/how-harness.md). |
 
 ## Leads, not read yet
 
