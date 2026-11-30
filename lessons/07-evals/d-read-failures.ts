@@ -19,7 +19,13 @@
 //   ./run lessons/07-evals/d-read-failures.ts                    # failing runs from the newest sweep
 //   ./run lessons/07-evals/d-read-failures.ts --sweep <sweep>
 //   ./run lessons/07-evals/d-read-failures.ts --all              # failures from every sweep in traces/raw/
+//   ./run lessons/07-evals/d-read-failures.ts --all --full       # long tool results in full, not cut to 6 lines
 //   ./run lessons/07-evals/d-read-failures.ts --summary          # count the notes by tag
+//
+// Each run is shown turn by turn. "model" lines are what the model wrote,
+// "call" lines are the tools it asked for, and the "result" (or "error")
+// under each call is what that call returned. The run is read from its
+// trace, so you never need to open the .jsonl file yourself.
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 import { main, MODEL } from "../../kit/anthropic/client.ts";
@@ -35,6 +41,7 @@ main(async () => {
       all: { type: "boolean", default: false },
       dir: { type: "string" },
       summary: { type: "boolean", default: false },
+      full: { type: "boolean", default: false },
     },
   });
   const notes = loadNotes();
@@ -73,7 +80,7 @@ main(async () => {
       console.log(c ? promptFor(c) : "");
       console.log(`expected: ${result.expected}`);
       console.log(`got:      ${result.got}  ${dim(`(${result.why})`)}\n`);
-      for (const line of transcript(run)) console.log(line);
+      for (const line of transcript(run, { full: values.full })) console.log(line);
       const answer = (await rl.question(cyan("\nfirst failure> "))).trim();
       if (answer === "q") break;
       if (!answer) continue;

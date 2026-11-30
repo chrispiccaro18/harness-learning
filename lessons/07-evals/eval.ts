@@ -326,34 +326,58 @@ export function regrade(run: TracedRun, cases: Case[]): Result | undefined {
   };
 }
 
-/** A run, step by step: what the model said and called, and what each call returned. */
-export function transcript(run: TracedRun): string[] {
+/**
+ * A run, turn by turn, for a person to read. Every line says what it is in
+ * words (model, call, result), so it still reads right when it's copied out
+ * of a terminal without its colors. Each result sits under the call it
+ * answers, even when the model made several calls at once. The model's text
+ * is never cut: it's what you're reading for. A long result is cut to its
+ * first `resultLines` lines and says how many it hid, unless `full` is set.
+ */
+export function transcript(run: TracedRun, opts: { full?: boolean; resultLines?: number } = {}): string[] {
   const last = run.records.at(-1);
   if (!last) return [];
+  // The last request holds the whole conversation, and its reply is the final turn.
   const messages: Anthropic.MessageParam[] = [
-    ...last.request.messages.slice(1), // the first is the prompt, which the reader has already seen
+    ...last.request.messages,
     ...(last.response ? [{ role: "assistant" as const, content: last.response.content }] : []),
   ];
-  const lines: string[] = [];
-  let step = 0;
+  const results = new Map<string, Anthropic.ToolResultBlockParam>();
   for (const m of messages) {
-    const blocks = typeof m.content === "string" ? [{ type: "text" as const, text: m.content }] : m.content;
-    for (const b of blocks) {
-      if (b.type === "text" && m.role === "assistant" && b.text.trim()) lines.push(`     ${dim(clip(b.text, 400))}`);
-      if (b.type === "tool_use") lines.push(`${String(++step).padStart(3)}  ${b.name}(${JSON.stringify(b.input)})`);
-      if (b.type === "tool_result") {
-        const text = typeof b.content === "string" ? b.content : JSON.stringify(b.content);
-        lines.push(dim(`     ${b.is_error ? "✗" : "→"} ${clip(text, 300)}`));
+    if (m.role === "user" && typeof m.content !== "string") {
+      for (const b of m.content) if (b.type === "tool_result") results.set(b.tool_use_id, b);
+    }
+  }
+  const keep = opts.full ? Number.POSITIVE_INFINITY : (opts.resultLines ?? 6);
+  const lines: string[] = [];
+  let turn = 0;
+  let call = 0;
+  for (const m of messages) {
+    if (m.role !== "assistant" || typeof m.content === "string") continue;
+    lines.push(`turn ${++turn}`);
+    for (const b of m.content) {
+      if (b.type === "text" && b.text.trim()) lines.push(...labelled("  model    ", b.text.trim().split("\n")));
+      if (b.type === "tool_use") {
+        lines.push(`  call ${String(++call).padEnd(4)}${b.name}(${JSON.stringify(b.input)})`);
+        const result = results.get(b.id);
+        if (!result) {
+          lines.push("  result   (none: the run ended before this call ran)");
+          continue;
+        }
+        const text = typeof result.content === "string" ? result.content : JSON.stringify(result.content);
+        const all = text.split("\n");
+        const shown = all.slice(0, keep);
+        const hidden = all.length - shown.length;
+        lines.push(...labelled(result.is_error ? "  error    " : "  result   ", shown).map(dim));
+        if (hidden > 0) lines.push(dim(`           … ${hidden} more lines (--full shows them)`));
       }
     }
   }
   return lines;
 }
 
-const clip = (text: string, max: number) => {
-  const flat = text.replace(/\s+/g, " ").trim();
-  return flat.length > max ? `${flat.slice(0, max)}…` : flat;
-};
+/** The first line gets the label, and the rest are indented to line up under it. */
+const labelled = (label: string, text: string[]) => text.map((line, i) => (i === 0 ? label : " ".repeat(label.length)) + line);
 
 /** The newest sweep with traces in `dir`. */
 export const latestSweep = (dir = TRACE_DIR) =>
