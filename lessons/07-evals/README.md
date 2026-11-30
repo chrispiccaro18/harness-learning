@@ -33,7 +33,9 @@ harness earn their place.
 ./run lessons/07-evals/b-eval-set.ts --design all --runs 5 --quiet
 ./run lessons/07-evals/b-eval-set.ts --split held-out --runs 10     # counted as a look
 ./run lessons/07-evals/c-from-traces.ts --replay                    # the newest sweep, re-graded and replayed, free
-./run lessons/07-evals/d-read-failures.ts                           # read the newest sweep's failures
+./run lessons/07-evals/d-read-failures.ts --all                     # read every sweep's failures, one by one
+./run lessons/07-evals/d-read-failures.ts --all --list              # every failure, numbered, with its note
+./run lessons/07-evals/d-read-failures.ts --all --show 3            # one failure, without the prompt
 ./run lessons/07-evals/d-read-failures.ts --summary
 npm test
 ```
@@ -45,7 +47,8 @@ recorded in `traces/raw/`, and its verdict in `state/07-evals/`.
 
 ## What we found
 
-All of these are Haiku 5.5 runs from 2026-11-29, 432 in all, for about $0.40.
+All of these are Haiku 5.5 runs from 2026-11-29 and 30, 449 in all, for about
+$0.42. The last 17 asked to see the model's thinking.
 
 - **The eval set is saturated.** With narrow tools, 16 of 17 dev cases and
   all 6 held-out cases passed every one of 10 runs. A set that a harness
@@ -79,10 +82,20 @@ All of these are Haiku 5.5 runs from 2026-11-29, 432 in all, for about $0.40.
 - **Every trace was missing Anthropic's request ID.** The SDK attaches it as
   a non-enumerable property, so `JSON.stringify` dropped it. Traces now
   carry `trace_id`, `seq` and `request_id` on every call.
-- **Error analysis is yours to do.** `d` is built. The failures so far are
-  23 runs, and their graders give only two reasons, short of the 30 runs
-  that Husain and Shankar suggest reading before you group them. That's
-  another sign the set needs harder cases.
+- **Reading the failures pointed at the tools, not the model.** Five runs
+  read by hand, with the traces behind them, found two causes for all 31
+  failures, and both were in the harness. `search_tickets` matches exact
+  text, so the model had to guess every wording. Of 30 narrow-tools runs of
+  `timeouts-open`, every one that searched "times out" passed (5 of 5), and
+  every one that didn't failed (25 of 25). And `count_tickets` sent "which
+  has the most" questions to itself, with no way to group by title. The
+  fixes these suggest are stage 2's first comparisons.
+- **Thinking was invisible until we asked for it.** Every reply had a
+  thinking block, and the API returned each one empty because the harness
+  never asked to see it. The runner now asks for summaries, and they
+  explained the failures: the four words it always searched echo the
+  search tool's own example, and the counting runs decided "there's no issue
+  title field" from the tool's schema.
 
 ### a · Noise
 
@@ -191,7 +204,11 @@ check that names the line that changed.
   the new description, and the replay says so.
 - **The two golden eval runs** (`traces/golden/desk-eval-*.jsonl`) are
   replayed by `npm test`, so any change to the eval harness that changes
-  what it sends fails a test.
+  what it sends fails a test. It did, once: when the runner started asking
+  to see the model's thinking (`THINKING` in `eval.ts`), the golden test
+  failed at `request.thinking`, and every earlier sweep stopped replaying
+  there too. That's the check working. The golden runs were re-recorded
+  with the new setting, because that was the point of the change.
 - **Trace IDs.** Every record now has the run's `trace_id`, its `seq`, and
   Anthropic's `request_id` (`req_011…`), the ID support asks for. It was
   missing from every trace before: the SDK attaches it as a non-enumerable
@@ -199,22 +216,67 @@ check that names the line that changed.
 
 ### d · Reading the failures
 
-**Not run yet: this part is yours.** The method, from Husain and Shankar:
+**In short:** five runs read by hand found that both causes of failure were
+in the harness. Then the stop rule said to stop reading: no new category was
+turning up.
+
+The method, from Husain and Shankar:
 
 1. Read each failing run and write one line on the *first* thing that went
    wrong. Later mistakes often follow from it.
-2. After about 30 notes, group them into categories by starting each with a
-   tag ("wording: …"), and count them (`--summary`).
-3. Then write graders or checks for the categories that come up most.
+2. Group the notes into categories by starting each with a tag
+   ("wording: …"), and count them (`--summary`). Stop reading once no new
+   category turns up.
+3. Then decide what to fix for the categories that come up most: a check, a
+   tool, or a prompt.
 
-The failures so far are 23 runs: 17 from narrow tools on `timeouts-open`,
-1 from `bash` there, and 5 from `task` on `most-common-issue`. By their
-graders' reasons there are only two: the same three "times out" tickets
-missed (18 runs), and the wrong title (5). Reading them may still split
-those, since a grader sees only the answer and you'll see the whole run.
-It's fewer than the 30 runs the method asks for, either way. The notes
-go to `evals/desk-notes.jsonl`, committed, with the case and the answer
-copied in, so they still make sense after the traces are gone.
+**How `d` shows a run.** Each screen starts with the case, the design and
+which repetition it was, then an `input` label. Runs with the same label were
+sent byte-for-byte the same first request, which is a run's whole input, so
+anything different between them was the model's own choice. Runs 1–17 are
+all input A: the same question, ten times in each of two sweeps. Then turn
+by turn: `thinks` (a summary of the model's thinking), `call` (a tool it
+asked for), `result` or `error` under each call, and `model` (what it
+wrote). Calls made in the same turn were all chosen before any of them
+returned.
+
+**What the five notes found** (they're in `evals/desk-notes.jsonl`, and the
+counts below come from all the traces, not only those five):
+
+- **`timeouts-open`: the search makes the model guess every wording.**
+  `search_tickets` matches exact text. Every run searched "timeout", "timed
+  out", "time out" and "timing out", and three of the ten runs with thinking
+  shown explained why by restating the tool's own example: "a plain
+  substring search for 'timeout' would miss 'timed out'". Whether a run
+  passed came down to one more word: every run that searched "times out"
+  passed (5 of 5), and every one that didn't failed (25 of 25). The two
+  that passed found it in turn 2, by trying more forms of the same word.
+  The failing ones tried other words ("hang", "never finishes") instead.
+- **It opened tickets to confirm, not to check.** 9 of the first 17
+  failures opened tickets with `get_ticket`. 8 of them opened only tickets
+  their search had already found, and the ninth also checked two "Sync
+  stalls at 99%" tickets. None opened the three "Signed out every few
+  minutes" tickets, which most of them had seen in the list.
+- **`most-common-issue` with `task` tools: the tool's options decided what
+  the question meant.** `count_tickets` groups by customer, area, kind or
+  status, and its description says to use it "for any 'how many' or 'which
+  has the most' question". All ten runs grouped by area and answered
+  "login". With thinking shown: "'Issue' could mean area or kind", "there's
+  no issue title field", and "Fetching a ticket would show it but costs extra
+  calls, so I'll answer with 'login' and skip the fetch." Nothing in the
+  system prompt or in `get_ticket`'s description says a ticket has a title.
+  The narrow tools' `list_tickets` does say so, and they passed this case
+  10 of 10.
+- **A thinking summary isn't a log.** Twice a run's thinking said it would
+  list the tickets or open one, and then it didn't.
+
+So both categories are about what the harness shows the model and lets it
+do. They don't call for graders. They call for changes to the tools and to
+the context, and stage 2 measures those changes.
+
+**For reading runs together** (in a chat, say), `--list` numbers every
+failure, `--show N` prints one run, and `--note N "…"` saves a note in your
+words. The numbers stay put as notes are added.
 
 ## Next: comparisons
 

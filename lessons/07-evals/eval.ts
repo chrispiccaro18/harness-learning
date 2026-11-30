@@ -94,6 +94,16 @@ export const newSweep = (label: string) => `${new Date().toISOString().replace(/
 export const finalText = (msg: Anthropic.Message) =>
   msg.stop_reason === "tool_use" ? "" : msg.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("\n");
 
+/**
+ * Ask to see the model's thinking, as a summary. Haiku 5.5 thinks either way,
+ * and you pay for it either way: without this the API returns each thinking
+ * block empty, with only its signature. Reading why a run chose what it did
+ * (d-read-failures.ts) needs the text. Lesson 07's first 432 runs were
+ * recorded without it, so they no longer replay through this harness, and
+ * their thinking blocks are empty.
+ */
+export const THINKING = { type: "adaptive", display: "summarized" } as const;
+
 export async function runOne(opts: {
   c: Case;
   design: string;
@@ -121,6 +131,7 @@ export async function runOne(opts: {
     quiet: true,
     model,
     record: opts.record,
+    prepare: (request) => ({ ...request, thinking: THINKING }),
   });
   return {
     ...grade(c, last ? finalText(last) : ""),
@@ -356,6 +367,12 @@ export function transcript(run: TracedRun, opts: { full?: boolean; resultLines?:
     if (m.role !== "assistant" || typeof m.content === "string") continue;
     lines.push(`turn ${++turn}`);
     for (const b of m.content) {
+      if (b.type === "thinking") {
+        // Empty when the run didn't ask to see it (THINKING): the model still thought, out of sight.
+        const text = b.thinking.trim();
+        lines.push(...(text ? labelled("  thinks   ", text.split("\n")).map(dim) : [dim("  thinks   (not shown: this run didn't ask to see its thinking)")]));
+      }
+      if (b.type === "redacted_thinking") lines.push(dim("  thinks   (redacted by the API)"));
       if (b.type === "text" && b.text.trim()) lines.push(...labelled("  model    ", b.text.trim().split("\n")));
       if (b.type === "tool_use") {
         lines.push(`  call ${String(++call).padEnd(4)}${b.name}(${JSON.stringify(b.input)})`);

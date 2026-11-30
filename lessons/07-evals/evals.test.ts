@@ -12,7 +12,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { createDesk, type Ticket } from "../../envs/desk/desk.ts";
 import { MODEL } from "../../kit/anthropic/client.ts";
-import { type Model, recording, reply, replay, ReplayError, scripted } from "../../kit/anthropic/fakes.ts";
+import { type Model, recording, reply, replay, ReplayError, type Request, scripted } from "../../kit/anthropic/fakes.ts";
 import { type Case, grade, loadCases, promptFor } from "./cases.ts";
 import { type EvalEnv, regrade, runOne, runSweep, tracedRuns, transcript } from "./eval.ts";
 import { loadNotes, type Note, noteSummary, tagOf } from "./notes.ts";
@@ -174,6 +174,16 @@ test("a sweep interleaves designs and cases run by run, grades each run, and wri
   assert.ok(results.every((r) => r.trace === ""));
 });
 
+test("every eval request asks to see the model's thinking, as a summary", async () => {
+  const seen: Request[] = [];
+  const model: Model = async (request) => {
+    seen.push(request);
+    return reply({ text: "ANSWER: 8" });
+  };
+  await runOne({ c: find("open-billing"), design: "narrow", run: 1, sweep: "test", model, record: false });
+  assert.deepEqual(seen[0]?.thinking, { type: "adaptive", display: "summarized" });
+});
+
 test("a run's verdict reads the final reply's ANSWER line, even with text after it", async () => {
   const model = answering({ [find("csv-last-row").prompt]: "ANSWER: T-0002 T-0028\n\nLet me know if you'd like T-0009 too." });
   const result = await runOne({ c: find("csv-last-row"), design: "narrow", run: 1, sweep: "test", model, record: false });
@@ -185,10 +195,9 @@ test("a recorded run re-grades from its trace alone, and replays exactly until t
   try {
     const c = find("most-open-bugs");
     const env: EvalEnv = { kind: "desk-eval", sweep: "s1", case: c.id, split: c.split, design: "narrow", run: 1, model: MODEL };
-    const script = scripted([
-      reply({ calls: [{ name: "list_tickets", input: { status: "open", kind: "bug", area: null, customer: null } }] }),
-      reply({ text: "Corvid Labs has the most.\nANSWER: Corvid Labs, 5" }),
-    ]);
+    const thought = reply({ calls: [{ name: "list_tickets", input: { status: "open", kind: "bug", area: null, customer: null } }] });
+    thought.content.unshift({ type: "thinking", thinking: "List the open bugs, then count by customer.", signature: "sig" });
+    const script = scripted([thought, reply({ text: "Corvid Labs has the most.\nANSWER: Corvid Labs, 5" })]);
     const file = join(dir, "run.jsonl");
     const recorded = await runOne({ c, design: "narrow", run: 1, sweep: "s1", model: recording(script, file, { env }), record: false });
     assert.ok(recorded.ok);
@@ -200,8 +209,10 @@ test("a recorded run re-grades from its trace alone, and replays exactly until t
     assert.deepEqual(run.records.map((r) => r.seq), [1, 2]);
     assert.equal(regrade(run, cases)?.ok, true);
     assert.equal(regrade(run, cases)?.calls, 1);
-    assert.ok(transcript(run).some((line) => line.includes("list_tickets")), "the transcript shows the call");
-    assert.ok(transcript(run).some((line) => line.includes("open bugs") || line.includes("18 tickets")), "and what it returned");
+    const lines = transcript(run);
+    assert.ok(lines.some((line) => line.includes("thinks") && line.includes("count by customer")), "the transcript shows the thinking");
+    assert.ok(lines.some((line) => line.startsWith("  call 1") && line.includes("list_tickets")), "then the call");
+    assert.ok(lines.some((line) => line.includes("result") && line.includes("18 tickets")), "and what it returned, under it");
 
     // Today's harness, against the recorded replies: the same run, for free.
     const again = replay(file);
