@@ -27,6 +27,7 @@ test("neutral kit files import no provider SDK and nothing provider-specific", (
     const src = readFileSync(join(KIT, file), "utf8");
     assert.doesNotMatch(src, /from "@anthropic-ai\//, `${file} imports the Anthropic SDK`);
     assert.doesNotMatch(src, /from "\.\/anthropic\//, `${file} imports from kit/anthropic/`);
+    assert.doesNotMatch(src, /from "\.\/ollama\//, `${file} imports from kit/ollama/`);
   }
 });
 

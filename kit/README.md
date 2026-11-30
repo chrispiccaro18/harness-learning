@@ -25,6 +25,10 @@ kit/
     fakes.ts     the Model seam: realModel, recording, reply, scripted, replay
     loop.ts      runAgent: the tool loop, with the model as a parameter. A tool returns text, or content blocks (07h's tool_reference)
     measure.ts   run the agent once: turns, calls, errors, tokens, cost, and a trace. Any model, the API by default
+  ollama/      local models behind the Model seam via Ollama's /v1/messages endpoint (lesson 08)
+    compat.ts    MidSystemPolicy, knownMidSystemPolicy, inspectRequestCompat, inspectResponseCompat
+    model.ts     OLLAMA_HOST, adaptRequest, normalizeResponse, ollamaModel, listModels, showModel
+    ollama.test.ts offline fake-fetch unit tests
 ```
 
 - **Top level: provider-neutral.** These files never import an SDK or anything
