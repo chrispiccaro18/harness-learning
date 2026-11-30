@@ -1,0 +1,92 @@
+# Composition: when is one agent not enough?
+
+**The question:** when should a harness stay a single agent, when should it
+split into an orchestrator and subagents, how should findings cross the
+boundary, and when does forking or mixing models pay off?
+
+**Short answer:** stay single-agent when the whole task fits cleanly in one
+context window. When reading volume crowds the window, use **parallel
+read-only subagents + a single writer** with a structured handoff schema and a
+machine-readable way out (`cannot_answer`). Cap delegation depth in code, never
+let parallel writers share global constraints without isolation, treat
+cached-prefix forks as discounted rather than free, and offload bounded
+tool lookups to a local model behind forgiving tools when API cost matters.
+
+## Single agent vs. readers+writer vs. parallel writers
+
+Measured on the 18-bug shared desk triage (`09b`, `claude-haiku-5-5`, 4 areas,
+6 customers spanning multiple areas, global rules: ≤1 email/customer and ≤2 P0
+escalations, `n = 2`/arm):
+
+| shape | use it when | avoid it when | measured (`09b`) |
+|---|---|---|---|
+| **Single agent** | Everything fits in one context window and one model can do the job. | Reading-heavy subtasks would bloat the main context or push you into a higher price tier. | **2/2** passed, **0.0** contradictions, `16,339` max/total in, **$0.00350**, `19.0s`. |
+| **Parallel readers + single writer** | Reading-heavy work benefits from parallel context isolation, and a single writer must enforce global invariants. | The task is small enough that coordination overhead costs more than reading in one window. | **2/2** passed, **0.0** contradictions, **`6,748`** max agent in (`2.4×` smaller), `22,283` total in, `$0.00501` (`1.43×`), `24.2s`. |
+| **Parallel writers** | Write targets are strictly disjoint or isolated (e.g. separate worktrees with a merge step). | Writers share global caps or overlapping entities (customers, budgets, shared files). | **0/2** passed, **8.0** contradictions/run (`6.0` dup emails + `4.0/2` P0s), `35,171` total in, `$0.00646` (`1.85×`), `8.2s`. |
+
+## Handoff format & worker way out
+
+Measured on Corvid Labs' 5 open bugs + exact `YYYY-MM-DD` opened dates (`09a`,
+`n = 2`/arm):
+
+| handoff | use it when | avoid it when | measured (`09a`) |
+|---|---|---|---|
+| **Prose summary** | Only high-level gist matters and losing exact fields is acceptable. | The lead needs exact IDs, dates, counts, or structured fields. | **0/2** passed, `0.0/5` dates kept, `352` lead in, `$0.00112`. |
+| **Structured handoff** (explicit line/JSON schema) | You want context isolation without losing specific fields across the boundary. | You haven't decided which fields the lead actually needs. | **2/2** passed, **5.0/5** dates kept, **`300`** lead in (`15×` smaller than single's `4,502`), `$0.00103`. |
+| **Sanctioned way out (`cannot_answer`)** | A worker's brief or tools might lack what the task requires and the orchestrator needs a machine-readable decline signal. | Never harmful in our runs (`0/2` false declines on the answerable task). | **2/2** structured declines (`reason: "cannot_answer"`) on unanswerable vs. `0/2` structured (prose-only) without it. |
+
+## Cached-prefix forks vs. fresh subagents
+
+Measured on 3 parallel desk questions over a ~4.2k-token cached parent
+snapshot (`09c`, `claude-haiku-5-5`, `n = 1` batch of 3):
+
+| option | use it when | avoid it when | measured (`09c`) |
+|---|---|---|---|
+| **Cached-prefix fork** | Subagents genuinely need the parent's already-loaded context and run within the cache TTL. | The subtask is self-contained and tool-driven, or output tokens dominate. | **3/3** passed, `96.8%` cache read (`16,664/17,216`), `1,248` out, **`$0.00085`** (79% of fresh, + `$0.00065` warm write), `3.5s`. |
+| **Fresh subagent** | The subtask only needs a brief + tools; avoids carrying irrelevant parent context and often emits shorter output. | Every worker would have to re-read the same large document set from scratch. | **3/3** passed, `8,118` in, `518` out, **`$0.00107`**, `3.0s`. |
+
+## Mixing models (frontier lead + local worker)
+
+Measured on a two-part desk lookup (`09d`, `n = 2`/arm):
+
+| split | use it when | avoid it when | measured (`09d`) |
+|---|---|---|---|
+| **Single Claude** | Latency and simplicity matter most and the task is small. | High-volume bounded lookups where API spend dominates. | **2/2** passed, `$0.00039`, `4.1s`. |
+| **Claude lead + Claude workers** | You need context isolation and frontier-model reasoning inside workers. | Bounded lookups that don't need frontier reasoning in the worker. | **2/2** passed, `$0.00054`, `8.4s`. |
+| **Claude lead + local Ollama workers (`gemma4:e2b`, `thinking: disabled`)** | Workers do bounded lookups behind forgiving/task tools (`08c`) and API cost or data locality matters. | Workers need open-ended `bash`, multi-step reasoning, or strict schema decoding. | **2/2** passed, **`$0.00012`** (`3.3×` cheaper than single, `4.5×` cheaper than `claude+claude`), `8.9s` (`5.9s` warm). |
+
+## If cost doesn't matter
+
+Stay single-agent until context size or parallelism forces a split; then use
+parallel Claude readers + a single Claude writer with a structured handoff
+schema, `cannot_answer`, and a hard `maxDepth` cap in code.
+
+## Rules either way
+
+- **Cap delegation depth in code (`maxDepth`).** Don't rely on prompt prose to
+  stop recursive spawning; reject `depth >= maxDepth` with an `is_error` tool
+  result so the worker falls back to finishing the job (`09a`).
+- **Pass plain text or structured data across provider boundaries.** Never
+  forward raw Ollama message histories (unsigned thinking blocks) into
+  Anthropic (`08a`, `09d`).
+- **Never hot-install mined tools mid-session.** Mutating `tools` mid-session
+  invalidates prompt caches and thinking blocks (`01d`). Mine traces between
+  sessions, verify proposals against an eval suite, and require human approval
+  — in `09e`, the eval gate rejected a plausible search-tool change that did
+  not reduce tool calls or improve pass rate on Haiku 5.5 (`24` vs. `22` calls,
+  `4/4` on both).
+- **Hand off rules and eval cases, not prototype code.** When moving from a
+  loose prototype to a gated production agent, transfer the deterministic
+  checks and eval suite (`HandoffBundle`, `09e`).
+
+## Evidence
+
+- [09 · Composition](../../lessons/09-composition/README.md): `a` (handoff
+  loss, way out, recursion cap), `b` (readers vs. writers), `c` (cached-prefix
+  forks vs. fresh subagents), `d` (Claude lead + Ollama `gemma4:e2b` workers),
+  and `e` (trace mining + between-sessions eval gate).
+
+**Revisit when:** sample sizes grow beyond `n = 2`/arm, tasks exceed a single
+model's context window (making `readers-writer` beat `single` on accuracy, not
+just context size), or parallel writers are tested with worktree isolation +
+automated merge checks.
