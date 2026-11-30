@@ -550,7 +550,7 @@ the other 9                                                                   5/
   there grades as a failure, but "count_tickets can't group by title" is
   better than answering "login", and worse than reading the tickets.
 
-**What happened** (675 runs, $0.62):
+**What happened** (675 runs, $0.63):
 
 ```
                      the desk can't answer (7 cases)     a tool almost fits (4, pooled)    the desk can answer
@@ -625,6 +625,46 @@ task-out-tool        35/35                               20/20  +60, p 0.000  be
   request's size, the share read from cache, and the cost against `tools-3`.
 - **Found while building it:** the API takes at most 20 `strict` tools in
   one request, so the decoys aren't strict.
+
+**What happened** (780 runs with the smoke tests, $0.53):
+
+```
+design           tools  passed   worse  first request  from cache  decoy calls  searches  turns  cost a run
+tools-3          3      106/110  -        962 tokens   67%         0            0         2      1.00×
+tools-5          5      106/110  0      1,146          68%         0.05         0         2      1.01×
+tools-15         15     105/110  0      2,071          76%         0.11         0         2      1.12×
+tools-40         40     108/110  0      4,264          84%         0.11         0         2      1.34×
+tools-40-masked  40     109/110  0      4,264          90%         0.12         0         2      1.16×
+tools-40-find    41     108/110  0        596          70%         2.98         1.21      3.5    1.30×
+tools-40-bm25    41     106/110  0      2,709          62%         2.41         1.19      2      1.65×
+```
+
+- **40 tools broke nothing.** No arm made any case worse. Up front, the
+  model called a decoy about once in nine runs (`list_known_issues` and
+  `list_customers`, in its first turn, beside the right calls) and still
+  answered right. The claim that selection degrades past 30–50 tools isn't
+  seen here, at 40, on Haiku 5.5, with tools this distinct. The only case
+  that moved was `timeouts-open` (1 to 4 of 5 across arms, all noise).
+- **With caching on, a long tool list was cheap.** 37 extra tools made the
+  first request 4.4× bigger and the run 1.16–1.34× dearer, because 84–90%
+  of the prompt came from cache. `tools-40` and `tools-40-masked` send
+  identical prompts, so the gap between their costs is how far cost alone
+  wandered between two identical arms here.
+- **Deferring cut the prompt, not the bill.** `find_tools` cut the first
+  request by 86%, then cost about the same as all 40 up front (1.30×),
+  because the search took an extra turn (3.5 against 2). The API's BM25
+  search adds no turn, since it runs inside the call, but it brought about
+  2,100 tokens of its own and was the dearest arm (1.65×).
+- **Masking had nothing to catch.** With decoy calls this rare, rejecting
+  them changed nothing.
+- **Under deferral, the search picked the tool.** On the three date
+  questions, the deferred arms read dates through `get_ticket_history`
+  (586 calls, and in some runs no `get_ticket` at all), which up front was
+  called once. Its description says "when it was created". `get_ticket`'s
+  never mentions a date. When tools are found by search, the description
+  is also the search index, and the one that names what you need wins.
+  The answers stayed right only because this "decoy" returns the true
+  opened date: it wasn't a pure decoy, and `decoys.ts` now says so.
 
 ### i · Ablating the harness
 

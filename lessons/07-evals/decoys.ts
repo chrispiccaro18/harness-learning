@@ -2,9 +2,12 @@
 //
 // A decoy is a tool a real support desk might well have (a CRM, a billing
 // system, a help center, a status page), read-only, returning canned data.
-// None of them can answer a question in the eval set, so any call to one is
-// a call the model didn't need. They're plausible on purpose: a list of
-// "foo_1 … foo_37" would be easy to ignore, and real tool lists aren't.
+// They're plausible on purpose: a list of "foo_1 … foo_37" would be easy to
+// ignore, and real tool lists aren't. All but one hold nothing the desk's
+// tools don't. The exception, found in h's sweep: get_ticket_history repeats
+// a ticket's real opened date, so it can stand in for get_ticket on a date
+// question, and with the tools deferred behind a search, the model chose it
+// (324 calls in 110 runs, against 1 with all 40 up front).
 //
 // The sets are nested, so 15 tools is 5 plus ten more, and 40 is 15 plus
 // twenty-five more: the count is the only thing that changes. The first
