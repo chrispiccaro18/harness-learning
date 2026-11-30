@@ -22,15 +22,17 @@
 //   ./run lessons/07-evals/b-eval-set.ts --design all --runs 5
 //   ./run lessons/07-evals/b-eval-set.ts --tags search,none --runs 5
 //   ./run lessons/07-evals/b-eval-set.ts --split held-out --runs 5     # counted as a look
+//   ./run lessons/07-evals/b-eval-set.ts --set big                     # the bigger desks' cases (f)
 import { parseArgs } from "node:util";
 import { main } from "../../kit/anthropic/client.ts";
 import { cyan, dim, table } from "../../kit/term.ts";
-import { CASES_FILE, loadCases } from "./cases.ts";
+import { CASE_SETS, pickCases } from "./cases.ts";
 import { caseRows, countLook, DESIGNS, designRows, runSweep, STATE_DIR, tagRows } from "./eval.ts";
 
 main(async () => {
   const { values } = parseArgs({
     options: {
+      set: { type: "string", default: "desk" },
       split: { type: "string", default: "dev" },
       design: { type: "string", default: "narrow" },
       runs: { type: "string", default: "3" },
@@ -42,20 +44,12 @@ main(async () => {
   });
   const designs = values.design === "all" ? Object.keys(DESIGNS) : values.design.split(",");
   for (const d of designs) if (!DESIGNS[d]) throw new Error(`--design must be all or one of: ${Object.keys(DESIGNS).join(", ")}`);
-  if (!["dev", "held-out", "all"].includes(values.split)) throw new Error("--split must be dev, held-out or all");
 
-  const tags = values.tags?.split(",");
-  const ids = values.cases?.split(",");
-  const cases = loadCases().filter(
-    (c) =>
-      (values.split === "all" || c.split === values.split) &&
-      (!tags || c.tags.some((t) => tags.includes(t))) &&
-      (!ids || ids.includes(c.id)),
-  );
-  if (!cases.length) throw new Error("no cases match those filters");
+  const cases = pickCases(values);
   const runs = Number(values.runs);
+  const from = values.cases ? "evals/" : values.set === "all" ? "every set" : (CASE_SETS[values.set] ?? "").replace(/.*\/evals\//, "evals/");
 
-  console.log(dim(`${cases.length} cases from ${CASES_FILE.replace(/.*\/evals\//, "evals/")} × ${designs.join(", ")} × ${runs} runs`));
+  console.log(dim(`${cases.length} cases from ${from} × ${designs.join(", ")} × ${runs} runs`));
   for (const d of designs) console.log(dim(`  ${d}: ${DESIGNS[d]?.about}`));
   const { sweep, results } = await runSweep({ cases, designs, runs, label: "set", parallel: Number(values.parallel), quiet: values.quiet });
   if (cases.some((c) => c.split === "held-out")) {

@@ -39,7 +39,7 @@ import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 import { main, MODEL } from "../../kit/anthropic/client.ts";
 import { cyan, dim, table } from "../../kit/term.ts";
-import { loadCases, promptFor } from "./cases.ts";
+import { loadAllCases, promptFor } from "./cases.ts";
 import { latestSweep, regrade, TRACE_DIR, tracedRuns, transcript } from "./eval.ts";
 import { addNote, loadNotes, noteSummary, tagOf } from "./notes.ts";
 
@@ -75,7 +75,7 @@ main(async () => {
 
   const dir = values.dir ? `${values.dir.replace(/\/$/, "")}/` : TRACE_DIR;
   const sweep = values.all ? undefined : (values.sweep ?? latestSweep(dir));
-  const cases = loadCases();
+  const cases = loadAllCases();
   const noteFor = new Map(notes.map((n) => [n.trace_id, n]));
   // Every failing run, noted or not, so each keeps its number while you work.
   const failing = tracedRuns(dir, sweep).flatMap((run) => {

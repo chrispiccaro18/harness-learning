@@ -4,18 +4,15 @@ Repeatable workflows for agents working in this repo (`.agents/skills/<name>/SKI
 
 Same bar as `kit/`: a skill only earns its place once the workflow has been done by hand, repeated across lessons, and has enough step-by-step detail that putting it in `CLAUDE.md` would bloat the ~100-line map. And if a check has one right answer that code can verify (Threads 2 & 4), make it a `*.test.ts` file under `npm test` instead of a skill.
 
+## Active skills
+
+| skill | file | when to use |
+|---|---|---|
+| **`ingest-source`** | [ingest-source/SKILL.md](ingest-source/SKILL.md) | Review outside harness repos, papers, or posts first-hand, write Tradeoffs-first notes in `notes/`, and update `docs/sources.md`. |
+
 ## Ready to write (already repeated across Lessons 01–06)
 
-### 1. `ingest-source` — Adding outside claims to `docs/sources.md`
-
-- **When to use:** You read an article, paper, talk or repo about harnesses and want to log its claims as hypotheses to test.
-- **What it enforces** (from `docs/sources.md` § *How to read it, and how to add to it*):
-  - Follow any summary or secondhand thread back to the primary source. Record the exact fetch date (or git commit for a repo) and direct quotes.
-  - Tag the evidence kind (`measured`, `described`, `secondhand`, `argued`) and note whether it is *in-house* (Anthropic) vs. outside. Look for a source that disagrees.
-  - Add a row to `## Claims at a glance` (`untested`, with where we'd test it) and a detailed section in the body.
-  - If it adds a concrete experiment to an upcoming lesson, add a `*(from sources)*` bullet in `docs/syllabus.md`.
-
-### 2. `record-findings` — Propagating run results across docs
+### 1. `record-findings` — Propagating run results across docs
 
 - **When to use:** A lesson script or experiment run finishes testing a question or a claim from `docs/sources.md`.
 - **What it keeps in sync:**
@@ -24,7 +21,7 @@ Same bar as `kit/`: a skill only earns its place once the workflow has been done
   3. **`docs/guides/`**: create or update the decision file using the standard shape (*short answer, options table with when to use / avoid, what to do if cost doesn't matter, rules that hold either way, evidence links*). Guides cite our runs, never the outside source. When a rerun changes a recommendation, say what changed and why.
   4. **`README.md` & `docs/syllabus.md`**: update lesson checkboxes and the "What it found" summary.
 
-### 3. `new-lesson` — Building and checking a reference lesson (`lessons/NN-name/`)
+### 2. `new-lesson` — Building and checking a reference lesson (`lessons/NN-name/`)
 
 - **When to use:** Starting or finishing a reference lesson in `lessons/`.
 - **What it checks:**

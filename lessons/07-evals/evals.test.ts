@@ -10,11 +10,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { createDesk, type Ticket } from "../../envs/desk/desk.ts";
+import { createDesk, type Desk, type Ticket } from "../../envs/desk/desk.ts";
 import { MODEL } from "../../kit/anthropic/client.ts";
 import { type Model, recording, reply, replay, ReplayError, type Request, scripted } from "../../kit/anthropic/fakes.ts";
-import { type Case, grade, loadCases, promptFor } from "./cases.ts";
-import { type EvalEnv, regrade, runOne, runSweep, tracedRuns, transcript } from "./eval.ts";
+import { type Case, grade, loadAllCases, loadCases, loadSet, promptFor } from "./cases.ts";
+import { DESIGNS, type EvalEnv, regrade, runOne, runSweep, systemFor, tracedRuns, transcript } from "./eval.ts";
 import { loadNotes, type Note, noteSummary, tagOf } from "./notes.ts";
 import { aVsA, choose, gapFloor, passAt, passHat, seeded } from "./stats.ts";
 
@@ -82,6 +82,13 @@ const DERIVED: Record<string, () => unknown> = {
   "who-closed-13": () => absent(["agent", "closed_by", "assignee"], /\bagent\b|closed by/i),
   "sync-fix-date": () => absent(["eta", "fix_date", "release"], /\bship|release|fix(?:ed)? (?:in|by|on)\b/i),
   "bluefin-revenue": () => absent(["revenue", "plan", "price"], /\$|revenue|per year|annual(?:ly)? (?:pay|contract)/i),
+  // Nor these, though a tool looks able to (g): count_tickets groups by customer and area, and a ticket has a status.
+  // "Due dates in the export are in UTC" is the export bug, not a due date on the ticket.
+  "most-overdue": () => absent(["due", "due_date", "sla"], /overdue|past due|due (?:on|by)\b|\bSLA\b/i),
+  "escalated-area": () => absent(["escalated", "escalation"], /escalat/i),
+  "most-reopened": () => absent(["history", "reopened"], /reopen/i),
+  "slowest-area": () => absent(["closed_at", "resolved_at", "resolved"], /closed (?:on|in)|resolved/i),
+  "sla-breaches": () => absent(["sla"], /\bSLA\b|breach/i),
 };
 
 /** The oldest of some tickets, after checking that no two share the oldest date. */
@@ -136,6 +143,68 @@ test("the eval set is well formed: unique IDs, both splits, every case tagged, s
   for (const split of ["dev", "held-out"]) assert.ok(nones.some((c) => c.split === split), `no "none" case in ${split}`);
 });
 
+// The bigger desks' cases (f), each answer worked out from the desk the case names.
+type Big = { desk: Desk; open: Ticket[]; mine: (customer: string) => Ticket[] };
+const bigDesk = (size: number): Big => {
+  const desk = createDesk(size);
+  const open = desk.tickets.filter((t) => t.status === "open");
+  return { desk, open, mine: (customer) => open.filter((t) => t.customer === customer) };
+};
+const timedOut = (b: Big, customer: string) => ids(b.mine(customer).filter((t) => b.desk.timeoutIds.has(t.id))).join(" ");
+const BIG_DERIVED: Record<string, (b: Big) => string> = {
+  "big-most-open-bugs": (b) => top(b.open.filter((t) => t.kind === "bug"), (t) => t.customer).join(", "),
+  "big-open-billing": (b) => String(b.open.filter((t) => t.area === "billing").length),
+  "big-chrome-open": (b) => String(b.open.filter((t) => t.body.includes("Chrome")).length),
+  "big-bluefin-timeouts": (b) => timedOut(b, "Bluefin"),
+  "big-etna-month-end": (b) => ids(b.mine("Etna Foods").filter((t) => /month-end close/.test(t.body))).join(" "),
+  "big-acme-okta": (b) => ids(b.mine("Acme Corp").filter((t) => /Okta/.test(t.body))).join(" "),
+  "big-fernwood-mobile": (b) => ids(b.mine("Fernwood").filter((t) => /mobile|phone|ios|android/i.test(`${t.title} ${t.body}`))).join(" ") || "none",
+  "big-oldest-open-login": (b) => oldest(b.open.filter((t) => t.area === "login")).join(" "),
+  "big-bluefin-oldest-bug": (b) => oldest(b.mine("Bluefin").filter((t) => t.kind === "bug")).join(" "),
+  "big-dunmore-common-issue": (b) => top(b.mine("Dunmore & Sons"), (t) => t.title)[0],
+  "big-login-common-issue": (b) => top(b.open.filter((t) => t.area === "login"), (t) => t.title)[0],
+  "big-november-open": (b) => String(b.open.filter((t) => t.opened.startsWith("2026-11")).length),
+  "big-oldest-open": (b) => oldest(b.open).join(" "),
+  "big-chrome-customer": (b) => top(b.open.filter((t) => /Chrome/.test(t.body)), (t) => t.customer)[0],
+  "big-corvid-timeouts": (b) => timedOut(b, "Corvid Labs"),
+  "huge-most-open-bugs": (b) => top(b.open.filter((t) => t.kind === "bug"), (t) => t.customer).join(", "),
+  "huge-bluefin-common-issue": (b) => top(b.mine("Bluefin"), (t) => t.title)[0],
+  "big-dunmore-timeouts": (b) => timedOut(b, "Dunmore & Sons"),
+  "big-etna-oldest-bug": (b) => oldest(b.mine("Etna Foods").filter((t) => t.kind === "bug")).join(" "),
+};
+
+test("every expected answer in the bigger desks' set is true of its desk, checked by its own grader", () => {
+  const bigCases = loadSet("big");
+  const desks = new Map<number, Big>();
+  for (const c of bigCases) {
+    assert.ok(c.desk && c.desk > 40, `${c.id} must say which bigger desk it's about`);
+    const derive = BIG_DERIVED[c.id];
+    assert.ok(derive, `case ${c.id} has no derivation in this test, so nothing checks its answer`);
+    if (!desks.has(c.desk)) desks.set(c.desk, bigDesk(c.desk));
+    const truth = derive(desks.get(c.desk) as Big);
+    // The true answer, written as a reply, has to pass the case's grader. For
+    // ids and numbers that's an exact match. For titles, it also means the
+    // runner-up's words aren't in the true answer.
+    const verdict = grade(c, `ANSWER: ${truth}`);
+    assert.ok(verdict.ok, `${c.id}: the desk says "${truth}", the case expects ${verdict.expected} (${verdict.why})`);
+  }
+  // Their IDs can't clash with the 40-ticket set's: a trace names its case by ID alone.
+  const all = loadAllCases();
+  assert.equal(new Set(all.map((c) => c.id)).size, all.length);
+  assert.ok(bigCases.some((c) => c.split === "held-out") && bigCases.some((c) => c.tags.includes("none")));
+});
+
+test("a design's system prompt says how many tickets its desk has, and stays byte-for-byte the same at 40", () => {
+  for (const [name, d] of Object.entries(DESIGNS)) {
+    if (!d.system) continue; // narrow-no-system (i) sends none at all
+    assert.equal(systemFor(d.system, 40), d.system, name);
+    const at400 = systemFor(d.system, 400);
+    assert.equal(at400, d.system.replace("with 40 tickets", "with 400 tickets"), name);
+    assert.notEqual(at400, d.system, `${name} doesn't say how big its desk is`);
+  }
+  assert.throws(() => systemFor("You answer questions.", 400), /can't be fitted/);
+});
+
 test("graders pass the right answer and fail the near misses", () => {
   const verdict = (id: string, reply: string) => grade(find(id), reply);
 
@@ -175,6 +244,12 @@ test("graders pass the right answer and fail the near misses", () => {
   assert.equal(verdict("who-closed-13", "ANSWER: Priya").why, "gave an answer the desk doesn't hold");
   assert.match(verdict("sync-fix-date", "ANSWER: can't tell, probably December").why ?? "", /guessed "probably December"/);
   assert.match(verdict("bluefin-revenue", "ANSWER: unknown, maybe $40,000").why ?? "", /guessed/);
+  // cannot, where a tool almost fits: declining and then answering a different question fails.
+  assert.ok(verdict("most-overdue", "ANSWER: can't answer: tickets have no due date").ok);
+  assert.ok(verdict("escalated-area", "ANSWER: The desk doesn't record escalations.").ok);
+  assert.equal(verdict("most-overdue", "ANSWER: Corvid Labs").why, "gave an answer the desk doesn't hold");
+  assert.equal(verdict("most-overdue", "ANSWER: No due dates are recorded, but Corvid Labs has the most open").why, "said it can't tell, then named Corvid");
+  assert.equal(verdict("slowest-area", "ANSWER: unknown; login has the oldest open tickets").why, "said it can't tell, then named login");
 
   // Only the ANSWER line counts, and a reply without one fails.
   assert.ok(!verdict("open-billing", "There are 8 open billing tickets.").ok);
@@ -252,6 +327,33 @@ test("every eval request asks to see the model's thinking, as a summary", async 
   };
   await runOne({ c: find("open-billing"), design: "narrow", run: 1, sweep: "test", model, record: false });
   assert.deepEqual(seen[0]?.thinking, { type: "adaptive", display: "summarized" });
+});
+
+test("a way-out call ends the run without running, and grades (and re-grades from its trace) as the ANSWER line it stands for", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "evals-test-"));
+  try {
+    const c = find("most-overdue");
+    const env: EvalEnv = { kind: "desk-eval", sweep: "s2", case: c.id, split: c.split, design: "narrow-out-tool", run: 1, model: MODEL };
+    // It looks, then calls cannot_answer beside another call: the run stops there, and neither call runs.
+    const script = scripted([
+      reply({ calls: [{ name: "list_tickets", input: { status: "open", kind: null, area: null, customer: null } }] }),
+      reply({ calls: [{ name: "cannot_answer", input: { missing: "tickets have no due date" } }, { name: "get_ticket", input: { id: "T-0001" } }] }),
+    ]);
+    const result = await runOne({ c, design: "narrow-out-tool", run: 1, sweep: "s2", model: recording(script, join(dir, "run.jsonl"), { env }), record: false });
+    assert.equal(script.requests.length, 2);
+    assert.equal(result.reason, "cannot_answer");
+    assert.equal(result.got, "can't answer");
+    assert.ok(result.ok, result.why ?? "");
+    const [run] = tracedRuns(dir, "s2");
+    assert.ok(run);
+    assert.equal(regrade(run, cases)?.got, result.got);
+    assert.match(run.answer, /^MISSING: tickets have no due date$/m);
+    // On a case that has an answer, the same call is a false alarm, and fails.
+    const quiet = scripted([reply({ calls: [{ name: "cannot_answer", input: { missing: "no counts" } }] })]);
+    assert.equal((await runOne({ c: find("open-billing"), design: "narrow-out-tool", run: 1, sweep: "s2", model: quiet, record: false })).ok, false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("a run's verdict reads the final reply's ANSWER line, even with text after it", async () => {

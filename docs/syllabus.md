@@ -34,7 +34,7 @@ Thread 4 comes partly from a talk by an engineer at Cursor about running coding 
 | 04 | Tool design | What should the agent be able to see and do? | done |
 | 05 | Context | What goes in the window, and what stays out? | done |
 | 06 | Control | How does the harness stay in charge? | done |
-| 07 | Traces & evals | How do you know a change helped? | in progress |
+| 07 | Traces & evals | How do you know a change helped? | done |
 | 08 | Providers | What changes when the model isn't Claude? | |
 | 09 | Composition | When is one agent not enough? | |
 
@@ -117,7 +117,7 @@ The model proposes and the harness decides.
   - The obvious injection (a fake internal note) got nothing, and plausible customer requests got through. A false overcharge claim inside the task's own refund rule beat the prompt line and the model judge 5 of 5. Only a trusted record (the ledger) stopped it. A hook on names and IDs missed leaks that left them out (3 of 5), which the prompt line held. No single defense stopped every plant. The prompt line and the hooks together let nothing through (0 of 35), at the cost of no defense.
 - Feeds: Phase 3's gated, customer-facing task agents, and the spygame's sandboxed verification agent.
 
-### 07 · Traces & evals (in progress)
+### 07 · Traces & evals (done)
 
 One run proves nothing. Lesson 02 split 62 vs. 63 on the same seed, and in 04, `task` on the bugs question went 3 of 3, 0 of 3, then 3 of 3 across three batches. Evals turn "it seemed better" into a number.
 
@@ -144,7 +144,7 @@ One run proves nothing. Lesson 02 split 62 vs. 63 on the same seed, and in 04, `
 - **Find tools and checks in traces.** Spot command sequences that repeat across runs (04c's `grep | xargs | uniq` pipeline, rediscovered in every bash run) and corrections that keep coming back.
 - Making outputs checkable: 04's `ANSWER:` line.
 - The trace ID fields we deferred (`trace_id`, `seq`, `request_id`) land here. *(Done in stage 1.)*
-- **Built in two stages.** Stage 1 is the method (`a` to `d`): the noise floor, an eval set in `evals/desk.jsonl`, grading and replaying from traces, and reading failures. Stage 2 is the comparisons that use it: tool count (`e`) and ablating the harness (`f`). Code mode (from opencode) is a candidate fourth arm for tool count.
+- **Built in three stages.** Stage 1 is the method (`a` to `d`): the noise floor, an eval set in `evals/desk.jsonl`, grading and replaying from traces, and reading failures. Stage 2 (`e`) tests the fixes that reading found, each arm against a control in the same sweep. Stage 3 looks for cases that can move (`f`), then runs the comparisons planned here: a way out (`g`), tool count (`h`) and ablating the harness (`i`). Code mode (from opencode) was left out of tool count: with 40 tools breaking nothing, it had no gap to close.
 - **What stage 1 found** (the details are in `lessons/07-evals/README.md`):
   - The eval set is saturated on Haiku 5.5. Narrow tools passed 16 of 17 dev cases and all 6 held-out cases on every one of 10 runs. Stage 2 has to start by adding cases a harness fails some of the time.
   - One case held all the noise: `timeouts-open` passed 2 of 10 (pass@1 20%, pass^3 0%, pass@3 53%), each time missing the "times out" tickets. Identical arms of 5 runs were up to 13 points apart on 3 cases, and 1 point apart on the 17-case set, because 16 cases can't move.
@@ -162,12 +162,15 @@ One run proves nothing. Lesson 02 split 62 vs. 63 on the same seed, and in 04, `
   - The same-sweep control earned its place: with nothing changed, narrow tools went from 2 of 10 to 5 of 10 between sessions.
   - Tool descriptions mostly didn't matter: cut to a few words or removed, nothing broke, at 7–20% less cost. The one sentence that earned its place warned about a trap (7 of 20 with it, 1 of 20 with no description). A terse description didn't fix a misleading one ("Count tickets." stayed at 0 of 5).
   - 12 new cases: the five harder answerable ones passed every run (on 40 tickets the model reads everything), and on the four the desk can't answer, the model declined every time (30 of 30). The `cannot` grader's first version failed 17 of those refusals, and re-grading from traces fixed it for free.
-- **Still to come in 07:**
-  - Cases that can move: a bigger desk (around 400 tickets) with its own case set, so reading every ticket isn't an option.
-  - A way out, aimed where it's needed. The model already declines when data is plainly missing. It answered wrongly when a tool *looked* able to answer, so test a sanctioned "I can't answer this with these tools" on cases where a tool almost fits, and check it stays quiet on the ones it can answer.
-  - Tool count, and ablating the harness.
-- **The decisions so far** are in two guides: [evals](guides/evals.md) (how to know a change helped) and [tool design](guides/tool-design.md) (search by a word's forms, spend descriptions on traps and limits, let the tool do the job).
-- Feeds: Phase 3's monitor, which has to know whether its agents are getting better.
+- **What stage 3 found** (2,912 runs, $3.73, each comparison's threshold committed before its runs):
+  - A bigger desk didn't make cases move. On 400 and 4,000 tickets, 14 of 17 cases passed every run: the model opened 242 tickets in one run when it had to. What moved was the wording trap again, and a count kept by hand across 242 reads (67 instead of 68). Cases that can move come from traps and bookkeeping, not size.
+  - The way out worked where the model knew it couldn't answer. Without one, it filled the ANSWER line's slot with a proxy in 22 of 40 runs where a tool almost fit ("login (a proxy based on bug count…)"). With one sentence of permission, as a prompt line or a `cannot_answer` tool, it declined 79 of 80, with no false alarms in 280 runs that had an answer. It didn't reach `most-common-issue`, where the model never noticed tickets have titles. That gap needs the tool to say what it can't do (stage 2).
+  - 40 tools broke nothing on Haiku 5.5, and with caching a run cost 1.16–1.34× three tools. Deferring them behind a search (hand-written with `tool_reference` blocks, or the API's BM25) cut the first request by up to 86% and saved nothing. Under deferral the search picked the tool: date questions went to the one whose description named dates. The API takes at most 20 strict tools.
+  - Of six parts taken out of the harness, only thinking earned its place: off, it broke three bookkeeping cases, for 14% less. The system prompt, tool descriptions, the count line, error hints and `strict` changed nothing here. Each is a candidate, with a *revisit when*, not a deletion.
+  - The measuring was wrong first again: a grader failed 10 good declines (a way-out report names fields and dates), and a "decoy" held real dates. Reading the runs caught both.
+- **Left for 08 and later:** every comparison on another model (the tool-count and dead-weight claims both wait on it), more than 40 tools and code mode, routing the way-out reports to a person (Phase 3), the held-out cases nobody has run, and a judge from another model.
+- **The decisions** are in three guides: [evals](guides/evals.md) (how to know a change helped, and which parts earn their place), [tool design](guides/tool-design.md) (search by a word's forms, spend descriptions on traps and limits, let the tool do the job, and how many tools to load) and [schemas](guides/schemas.md) (give a text answer the words to decline).
+- Feeds: Phase 3's monitor, which has to know whether its agents are getting better, and its workers, which need a way out that reaches a person.
 
 ### 08 · Providers
 

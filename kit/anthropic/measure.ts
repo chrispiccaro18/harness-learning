@@ -6,7 +6,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { describeCall, textOf } from "./blocks.ts";
 import { client } from "./client.ts";
 import { type Model, realModel, recording, type Request } from "./fakes.ts";
-import { type Execute, runAgent } from "./loop.ts";
+import { type ExecuteBlocks, runAgent } from "./loop.ts";
 import { newTraceFile, type TraceEnv } from "./trace.ts";
 import { cost } from "./usage.ts";
 import { cyan, dim } from "../term.ts";
@@ -45,7 +45,7 @@ export async function measure(opts: {
   prompt: string;
   system?: string;
   tools: Anthropic.ToolUnion[];
-  execute: Execute;
+  execute: ExecuteBlocks;
   maxTurns?: number;
   quiet?: boolean;
   /** Change each request just before it's sent (and recorded): add cache markers, say. */

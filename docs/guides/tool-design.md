@@ -9,7 +9,9 @@ when a question is common. Errors should say what to do next, and results
 should be one line per item with a count first. A search should match a
 word in any form, not exact text. A tool's description should say what it
 can't do, not claim a whole kind of question, and when the job has one
-right answer, it's better still for the tool to do it.
+right answer, it's better still for the tool to do it. Up to 40 distinct
+tools, load them all up front with the prompt cached: nothing broke, and
+deferring them behind a search cut the prompt, not the cost.
 
 ## How broad
 
@@ -18,6 +20,34 @@ right answer, it's better still for the tool to do it.
 | **One general tool** (`bash`) | Prototyping, or open-ended exploration you can't predict. Cheapest to declare. In a sandbox, real bash beat the fake one: 6 failed commands in 10 runs against 24, and shorter runs (06e). | You need to gate, log or check what it does: every call is one opaque string. It also loses track of state (`cd`), with real bash too. | fake shell: 3 of 3 right (04), 5 of 5 (06e), 5–9 turns, $0.0012–0.0029. Real bash: 5 of 5, 3–7 turns, $0.0008–0.0018. |
 | **Narrow tools** (list, get, search, count) | The default: typed inputs the harness can check, and a description per job. | Search depends on wording: it missed "times out" in 4 of 9 runs (04), and 30 of 40 (07). A search that matches a word's forms fixed it (below). | 3 of 3, 2 turns, $0.0005 |
 | **A tool built for the job** | A question you ask all the time. | Questions it wasn't built for: without search, it read all 40 tickets, which won't scale to 4,000. | 3 of 3, 2 turns, $0.0003 |
+
+## How many, and how to load them
+
+A tool list grows. Does the model start picking the wrong one, and should
+the tools be loaded some other way? The narrow tools plus plausible
+read-only decoys (a CRM, billing, a help center), with caching on in every
+arm, on 22 answerable questions, 5 runs each (07h):
+
+| | use it when | avoid it when | measured (40 tools) |
+|---|---|---|---|
+| **All up front, cached** | The default, up to at least 40 distinct tools. | The definitions are big enough that their uncached part costs more than a search turn. | Broke nothing. A decoy call about once in nine runs. 84% of the prompt from cache, 1.34× the 3-tool control |
+| **Deferred behind your own search** (`tool_reference` blocks) | The first request has to be small, or the list runs to hundreds. | The answers depend on which of two similar tools gets found. | Broke nothing. First request −86%, but an extra turn: 1.30× |
+| **Deferred behind the API's search** (BM25) | You don't want to write the search, and can't spare a turn. | Cost matters: it brings about 2,100 tokens of its own. | Broke nothing, no extra turn, 1.65× |
+| **Masked** (declared, with calls to the tools that are off rejected) | The model calls tools it shouldn't. | It doesn't: here there was nothing to catch. | 0.12 decoy calls a run, as up front |
+
+- **With caching, a long list is cheap.** The prefix that holds the tools
+  comes from cache at a tenth of the price. 3 tools to 40 made the first
+  request 4.4× bigger and a run 1.16–1.34× dearer. Two arms with the very
+  same prompt landed at 1.16× and 1.34×, so that's also how far cost alone
+  wanders.
+- **Under deferral, the description is also the search index.** On date
+  questions, the deferred runs read dates through `get_ticket_history`,
+  whose description says "when it was created" (586 calls), and up front
+  the model used `get_ticket` (1 call to history). Name what each tool
+  returns in words a search for that job would use, or the neighbour gets
+  found instead.
+- **At most 20 tools can be `strict`** in one request. Past that, pick the
+  ones whose inputs matter most (the desk's three kept it).
 
 ## If cost doesn't matter
 
@@ -127,6 +157,9 @@ trap, the limit, and what to use instead, and leave the rest out.
   fuzzy against literal search, and five ways to fix the counting tool,
   each arm against a control in the same sweep, with a permutation test for
   the gap. The failures that led there were read by hand in 07d.
+- [07h · Tool count](../../lessons/07-evals/README.md#h--tool-count): 3,
+  5, 15 and 40 tools, and the 40 up front, deferred two ways, or masked
+  (780 runs).
 
 **Revisit when:** running a tool twice safely (lesson 06d), and in the
 spygame, where a fake shell may be the right tool. *Updated after 06a:* tools
@@ -145,3 +178,15 @@ and when a job has one right answer, the tool should do it. Both rest on
 5–10 runs an arm on one case each, on Haiku 5.5, on a desk of 40 tickets.
 *Revisit when* a desk is big enough that reading every ticket isn't an
 option, and when another model runs the same arms (08).
+
+*Updated after 07, stage 3:* "How many, and how to load them" is new (07h),
+and replaces the short answer's silence on tool count: up to 40 distinct
+tools, all up front with caching. It rests on one model, 40 tools at most,
+and questions that each need one or two of three tools. Fuzzy search's
+case got stronger: on 400 tickets it fixed the same trap again (07f, 5 of
+5 against 3 of 5). The desk at 400 and 4,000 tickets didn't stop the model
+reading every ticket it needed (07f), so "reading every ticket won't scale
+to 4,000" above is about cost, not correctness: on 242 tickets it found
+the oldest every time and miscounted 3 runs in 5. *Revisit when* the list
+passes 40, the tools overlap more in what they do, or a smaller model runs
+it (08).
