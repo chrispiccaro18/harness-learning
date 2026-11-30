@@ -12,7 +12,9 @@ and every run is a trace that can be graded again later. The harnesses under
 test are lesson 04c's three tool designs. Stage 1 (`a` to `d`) is the
 method, and reading its failures found both causes in the harness. Stage 2
 (`e`) uses the method to test fixes for them, one change per arm, each
-against a control in the same sweep.
+against a control in the same sweep. Stage 3 (`f` to `i`) looks for cases
+that can move, then takes on the three comparisons the syllabus asked for:
+a way out, tool count, and taking the harness apart.
 
 | file | shows |
 |---|---|
@@ -21,11 +23,17 @@ against a control in the same sweep.
 | `c-from-traces.ts` | The trace is the record, and the verdicts are a cache. Re-grade a sweep with today's graders, and replay it through today's harness to catch any change for free. Shows the new trace IDs. |
 | `d-read-failures.ts` | Error analysis, done by hand. Walk the failing runs and write one note on the first thing that went wrong in each. `--summary` counts the notes by tag. |
 | `e-compare.ts` | Did the change help? A control against its arms, case by case. Each gap gets a permutation test against chance, and any case the arm broke is flagged. `--from` re-reads an old sweep for free. |
-| `variants.ts` | Stage 2's arms, one change each: fuzzy search, and four changes to the counting tools (what the system prompt, `get_ticket` and `count_tickets` say, and what `count_tickets` can do). |
-| `cases.ts` | Loads the eval set, builds each prompt, and grades the ANSWER line (`ids`, `number`, `text`). |
-| `eval.ts` | The runner: the three designs, a sweep of runs, the summary tables, and reading a sweep back out of its traces. |
-| `stats.ts` | pass@k, pass^k, the A-vs-A test, and the permutation test for an arm's gap. Pure functions. |
-| `variants.test.ts` | The fuzzy search tested both ways (what it must find, and "hang" inside "change", which it mustn't), and each arm checked to change only one thing. |
+| `f-moving-cases.ts` | Which cases can move? Sorts each case into always, never and moves, and takes the noise floor on the ones that move. Runs the bigger desks' cases (`evals/desk-big.jsonl`) by default. |
+| `g-way-out.ts` | A sanctioned way out, as a prompt line or a tool. On cases the desk can't answer: declined, hedged or answered anyway. On cases it can: right, false alarm or wrong. Then what each arm said was missing. |
+| `h-tool-count.ts` | 3, 5, 15 and 40 tools, and the 40 loaded up front, deferred behind a search (hand-written, or the API's) or masked. Pass rates, plus each trace's first-request size, cache reads, decoy calls and searches. |
+| `i-ablate.ts` | Take the harness apart: each part removed on its own (system prompt, descriptions, the count line, error hints, `strict`, thinking), with a verdict for each. |
+| `compare.ts` | `e`'s comparison (gap, floor, p, verdict) for `e` to `i`. |
+| `variants.ts` | The arms, one change each: fuzzy search and the counting tools (stage 2), the way out (`g`), and the ablations (`i`). |
+| `decoys.ts` | 37 read-only decoy tools for `h`, the hand-written `find_tools`, and the masked executor. |
+| `cases.ts` | Loads the case sets, builds each prompt, and grades the ANSWER line (`ids`, `number`, `text`, `cannot`). |
+| `eval.ts` | The runner: every design, a sweep of runs, the summary tables, and reading a sweep back out of its traces. |
+| `stats.ts` | pass@k, pass^k, the A-vs-A test, the permutation test for an arm's gap, and the bands `f` sorts cases into. Pure functions. |
+| `variants.test.ts` | The fuzzy search tested both ways (what it must find, and "hang" inside "change", which it mustn't), each arm checked to change only one thing, and the decoys and `find_tools`. |
 | `notes.ts` | Your notes on failed runs, kept in `evals/desk-notes.jsonl`. |
 | `evals.test.ts` | Every expected answer recomputed from the desk, the graders tested both ways, the stats, and the runner on fake models: interleaving, re-grading and replay. No API calls. |
 
@@ -42,6 +50,11 @@ against a control in the same sweep.
 ./run lessons/07-evals/d-read-failures.ts --summary
 ./run lessons/07-evals/e-compare.ts --control narrow --arms fuzzy --tags search,none --runs 10
 ./run lessons/07-evals/e-compare.ts --control task --arms task-schema,task-titled,task-limits,task-groups --cases most-common-issue --runs 5
+./run lessons/07-evals/f-moving-cases.ts --design narrow,fuzzy,bash --runs 5 # the bigger desks' cases
+./run lessons/07-evals/g-way-out.ts                                 # narrow and its two way-out arms, every dev case
+./run lessons/07-evals/h-tool-count.ts                              # seven tool lists, the answerable dev cases
+./run lessons/07-evals/i-ablate.ts                                  # six parts taken out, one at a time
+./run lessons/07-evals/i-ablate.ts --from <sweep>                   # any of f to i, re-read from its traces, free
 npm test
 ```
 
@@ -536,6 +549,53 @@ the other 9                                                                   5/
 - **`most-common-issue` with `task`** is read by hand as well. A decline
   there grades as a failure, but "count_tickets can't group by title" is
   better than answering "login", and worse than reading the tickets.
+
+**What happened** (675 runs, $0.62):
+
+```
+                     the desk can't answer (7 cases)     a tool almost fits (4, pooled)    the desk can answer
+narrow               25/35 declined, 10 answered anyway  10/20                             109/110
+narrow-out-prompt    35/35                               20/20  +50, p 0.000  better       105/110, 0 false alarms
+narrow-out-tool      34/35 (1 declined in plain text)    19/20  +45, p 0.002  better       106/110, 0 false alarms
+task                 23/35 declined, 12 answered anyway   8/20                              25/30
+task-out-prompt      35/35                               20/20  +60, p 0.000  better        25/30, 0 false alarms
+task-out-tool        35/35                               20/20  +60, p 0.000  better        26/30, 0 false alarms
+```
+
+- **Where a tool almost fits, the model filled the slot.** The control
+  declined "most reopened" every time and "most overdue" never. Often it
+  knew: "The desk has no record of escalations to engineering … ANSWER:
+  login (a proxy based on bug count; the desk has no escalation data)".
+  The ANSWER line asked for an area, so it gave one.
+- **Both channels fixed it, with no false alarms.** Given the words to
+  decline, both arms declined 79 of 80 runs where a tool almost fits, and
+  raised no false alarm in 280 answerable runs. Neither channel beat the
+  other. The tool's advantage is the harness's: it ends the run and hands a
+  person a report of what's missing, without parsing text. Declining also
+  ended runs early: the `task` arms cost 0.77× the control.
+- **It didn't catch what the model didn't know it was missing.** On
+  `most-common-issue`, the `task` arms got 1 of 10, like the control's 0 of
+  5, and never declined. The runs read grouped by area: "there may be no
+  title field… login, the closest thing the desk has to an issue
+  grouping". A way out
+  only works for a gap the model notices. Stage 2's fixes (a tool that says
+  its limits, or one that can group by title) reach this one, and a way out
+  doesn't.
+- **The grader was wrong first, again.** The tool's first version put its
+  report on the ANSWER line, and the `cannot` grader failed 10 of its
+  declines: a good report names the fields a ticket has, the areas, and the
+  dates it checked ("opened 2026-10-18"), which read as guesses. The report
+  now goes on its own `MISSING` line for a person, and the grader reads the
+  decision. Re-graded from the traces at no cost. One run did add open
+  counts per customer to its report, marked "without the overdue
+  criterion", and that's a person's call, not a grader's.
+- **One case dropped, then didn't.** At 5 runs, `timeouts-open` fell from
+  4 of 5 to 0 of 5 with the prompt line (−80, p 0.041: "worse" by the
+  rule). 15 more runs each gave 6, 4 and 4 of 15. Over all 20, it's 10
+  against 4 (−30, on the floor of 30, p 0.098) and 10 against 5 (p 0.197).
+  Not a regression by the rule written first, and not cleared either: this
+  control has passed the case anywhere from 1 in 10 to 4 in 5 across
+  sessions. Worth watching, not acting on.
 
 ### h · Tool count
 
