@@ -52,8 +52,12 @@ recorded in `traces/raw/`, and its verdict in `state/07-evals/`.
 
 ## What we found
 
-All of these are Haiku 5.5 runs from 2026-11-29 and 30, 449 in all, for about
-$0.42. The last 17 asked to see the model's thinking.
+Stage 1's findings are below, from 449 Haiku 5.5 runs on 2026-11-29 and 30,
+for about $0.42. The last 17 asked to see the model's thinking. Stage 2's
+are in [their own section](#stage-2-did-the-change-help) (another 975 runs,
+about $1). The decisions they support are in the
+[evals](../../docs/guides/evals.md) and
+[tool design](../../docs/guides/tool-design.md) guides.
 
 - **The eval set is saturated.** With narrow tools, 16 of 17 dev cases and
   all 6 held-out cases passed every one of 10 runs. A set that a harness
@@ -525,6 +529,13 @@ The 8 new dev cases were probed with narrow and fuzzy tools, 5 runs each
 - **Iterated, carefully:** the dev cases. Add cases where the harness fails.
   Don't remove a case because it's inconvenient: a case it fails is the
   most useful one in the set.
+- **Persisted, before the runs:** stage 2's thresholds, written into this
+  README before any comparison ran. A threshold written afterwards can
+  always be made to fit.
+- **Iterated, one change at a time:** the arms (`variants.ts`). Each is a
+  control plus one change, and a test checks that it changes only that.
+  The fuzzy arm is a bundle of two (the matching, and the description that
+  describes it), and says so.
 
 ## Graduate it
 
@@ -539,6 +550,14 @@ The 8 new dev cases were probed with narrow and fuzzy tools, 5 runs each
   second user (the same set, run once per model), and then the stats and the
   sweep runner, which aren't about tickets, can move to the kit. The desk's
   graders would move to `envs/desk/`.
+- **Not graduated, but the strongest candidates:** the fuzzy search and
+  `count_tickets` grouping by title (`variants.ts`). Both beat the desk's
+  current tools with nothing else broken. They move into `envs/desk/tools.ts`
+  when a second user needs them. Lesson 08's local model is the likely one,
+  and it may need them more.
+- **Not graduated: `e-compare.ts`'s comparison** (a control, its arms, and
+  `gapFloor`). It isn't about tickets, so the kit is its home once another
+  lesson compares arms.
 
 ## Journal prompts
 
