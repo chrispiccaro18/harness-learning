@@ -4,7 +4,8 @@
 should it be, and how should the final answer come back?
 
 **Short answer:** the schema decides what the model is *able* to say, so
-make "none of these" and "I don't know" sayable. Make every field required
+make "none of these" and "I don't know" sayable. A text answer line too:
+give it the words to decline. Make every field required
 but nullable instead of optional. Use `output_config.format` when code reads
 the answer.
 
@@ -31,6 +32,21 @@ with more context, or with a bigger model.
 - **A closed enum forces a guess.** Add `other` plus a note, or the model
   picks the least-wrong option, and you can't tell that row from a confident
   one.
+- **A text answer with a slot forces one too, so say how to decline.**
+  Asked "which area has the most tickets escalated to engineering?" with
+  `ANSWER: <area>`, the model wrote "the desk has no escalation data", and
+  then `ANSWER: login (a proxy based on bug count…)`. Where a tool looked
+  able to answer, it filled the slot in 22 of 40 runs. One sentence saying
+  how to decline, in the system prompt or as a `cannot_answer` tool the
+  harness stops on, took that to 1 of 80, with no false alarm in 280 runs
+  that had an answer (07g). Use the tool when a person should read what was
+  missing: the harness gets the report without parsing text. Keep the
+  report off the answer line, because it names fields and dates a grader
+  reads as guesses.
+- **A way out only catches what the model notices.** It answered "login"
+  for "which issue has the most tickets" with the way out in place, because
+  it didn't know tickets have titles. The fix there is the tool saying what
+  it can't do ([tool design](tool-design.md)).
 - **Required and nullable, not optional.** With `strict`, properties come
   out in schema order. An optional field the model thinks of "too late" gets
   dropped, and a field nobody asked for can appear in its place. Use
@@ -54,6 +70,16 @@ with more context, or with a bigger model.
 - [04e · Strict mode and optional properties](../../lessons/04-tool-design/README.md#e--strict-mode-and-optional-properties).
 - [05c · Structured outputs](../../lessons/05-context/README.md#c--structured-outputs):
   four ways to return the final answer × five questions × 3 runs.
+- [07g · A way out](../../lessons/07-evals/README.md#g--a-way-out): a
+  decline line or a `cannot_answer` tool, on questions the desk can't
+  answer and on ones it can (675 runs).
 
 **Revisit when:** weaker models (lesson 08), where `strict` should matter
 more, and the gated agent (lesson 06), where an answer can be an action.
+
+*Updated after 07g:* the two rules on the text answer's slot and the way
+out are new. They extend "make 'I don't know' sayable" from schemas to the
+`ANSWER:` line, and add its limit. They rest on Haiku 5.5, 4 questions
+where a tool almost fits, and 5 runs a cell. *Revisit when* the way out is
+offered across a long session, where it might fire more, or to a smaller
+model (08).

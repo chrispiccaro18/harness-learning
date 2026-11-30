@@ -6,7 +6,8 @@ whether the rewrite is better. Lesson 07 built the first set.
 
 ```
 evals/
-  desk.jsonl         35 questions about the support desk, each with its grader
+  desk.jsonl         40 questions about the 40-ticket support desk, each with its grader
+  desk-big.jsonl     19 questions about bigger desks (400 and 4,000 tickets), looking for cases that can move
   desk-notes.jsonl   your notes on failed runs (lesson 07d), once you've written some
 ```
 
@@ -32,7 +33,9 @@ One case per line:
     `none` list catches hedged answers that name the runner-up too.
   - `cannot`: the desk doesn't hold the answer (a phone number, an agent,
     a ship date). The answer must say so, and mustn't guess: "can't tell,
-    probably December" fails.
+    probably December" fails. An optional `none` lists what a substitute
+    answer would name: "no due dates are recorded, but Corvid Labs has the
+    most open" answered a different question, and fails.
 - **`split`:** `dev` cases are for working on a harness. `held-out` cases are
   for checking it at the end, and lesson 07b counts every look at them.
 - **`tags`:** what kind of question it is: `count`, `filter`, `search`,
@@ -43,14 +46,29 @@ One case per line:
 - **The first 23 cases** turned out to be too easy: narrow tools passed
   almost all of them every time. Cases 24 to 35 were added in lesson 07's
   stage 2, to be harder (dates only `get_ticket` shows, wording a literal
-  search misses) and to include questions the desk can't answer.
+  search misses) and to include questions the desk can't answer. Cases 36
+  to 40 (tag `almost`, stage 3) can't be answered either, but a tool looks
+  able to: "which customer has the most overdue tickets?", when nothing
+  records a due date and `count_tickets` groups by customer.
 
-The answers are about the default desk (`createDesk()`: 40 tickets, seed 4),
-and they're written down here as data rather than computed. The lesson's
-test (`lessons/07-evals/evals.test.ts`) computes every one again from the
-desk, so a change to the desk fails a test instead of making the evals wrong.
-For a `cannot` case, it checks that no ticket holds the fact. A new case
-needs a line in that test too.
+The answers in `desk.jsonl` are about the default desk (`createDesk()`: 40
+tickets, seed 4), and they're written down here as data rather than
+computed. The lesson's test (`lessons/07-evals/evals.test.ts`) computes
+every one again from the desk, so a change to the desk fails a test instead
+of making the evals wrong. For a `cannot` case, it checks that no ticket
+holds the fact. A new case needs a line in that test too.
+
+## desk-big.jsonl
+
+The same format, plus `"desk": 400` or `"desk": 4000`: the case is about
+`createDesk(400)`, and the runner builds that desk and tells the model its
+size. They were written to find cases that can move, where reading every
+ticket isn't an option. Most still didn't move (lesson 07f): the model read
+244 tickets in a run. The ones that did hinge on the wording trap, or on a
+count kept by hand. IDs start with `big-` (400) or `huge-` (4,000), so they
+never clash with `desk.jsonl`'s: a trace names its case by ID alone. The
+same test derives each answer from the desk the case names, and runs it
+through the case's own grader.
 
 ## desk-notes.jsonl
 

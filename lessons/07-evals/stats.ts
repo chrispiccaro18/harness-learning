@@ -29,6 +29,14 @@ export const passHat = ({ n, c }: Tally, k: number) => (k > n ? Number.NaN : cho
 /** The chance that at least one of k runs, drawn from these n, passes. */
 export const passAt = ({ n, c }: Tally, k: number) => (k > n ? Number.NaN : 1 - choose(n - c, k) / choose(n, k));
 
+/**
+ * Which band a case's runs put it in (f-moving-cases.ts). A case that always
+ * passes can only show a harness getting worse, and one that never passes
+ * can only show a fix. The ones that move are what a comparison learns from.
+ */
+export type Band = "always" | "never" | "moves";
+export const bandOf = (outcomes: boolean[]): Band => (outcomes.every(Boolean) ? "always" : outcomes.some(Boolean) ? "moves" : "never");
+
 /** Average a per-case number over the cases. Every case counts the same, however many runs it had. */
 export const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : Number.NaN);
 

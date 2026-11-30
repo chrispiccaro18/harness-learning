@@ -137,3 +137,78 @@ export const TERSE: Record<string, string> = {
 /** What a ticket holds, for the system prompt. */
 export const TICKET_FIELDS =
   "Each ticket has an ID, a customer, a status (open or closed), a kind, an area, the date it was opened, a title and the customer's message.";
+
+// ── a sanctioned way out (g) ─────────────────────────────────────────────────
+//
+// Two channels for the same permission. The words are the same in both, so
+// the arms differ only in how the model says it: in its answer, or by
+// calling a tool the harness catches and can route to a person.
+
+/** When to use the way out, and when not to. Both arms say exactly this. */
+const CANT = "your tools can't answer the question as it was asked, because the desk doesn't hold what it needs or no tool can get at it";
+const RULES = "Don't answer a different question in its place. If more work with your tools would answer it, do the work instead.";
+
+/** The way out as a line in the system prompt. The model says it in the ANSWER line. */
+export const WAY_OUT_LINE = `If ${CANT}, say so: end with ANSWER: can't answer: <what's missing>. ${RULES}`;
+
+/** The way out as a tool. The harness ends the run when it's called, and never runs it. */
+export const CANNOT_ANSWER: Anthropic.Tool = {
+  name: "cannot_answer",
+  description: `Call this instead of answering if ${CANT}. ${RULES} It ends your turn, and a person reads what you say is missing.`,
+  input_schema: {
+    type: "object",
+    properties: { missing: { type: "string", description: "What the question needs that the desk or your tools don't have." } },
+    required: ["missing"],
+    additionalProperties: false,
+  },
+  strict: true,
+};
+
+// ── ablation (i): the narrow harness with one part taken out ─────────────────
+//
+// Each part was added for a failure lesson 04 saw. Taking it out asks
+// whether that failure still happens.
+
+/** List and search results without their first line ("18 tickets matching …"). Lesson 04d added it so the model never counts lines. */
+export function noCountExecute(desk: Desk): Execute {
+  const narrow = narrowExecute(desk);
+  return (call) => {
+    const out = narrow(call);
+    return call.name === "get_ticket" ? out : out.replace(/^\d+ tickets [^\n]*:\n/, "");
+  };
+}
+
+/** Errors cut to their first sentence: what went wrong, without what to try instead. Lesson 04b's terse errors failed 0 of 4. */
+export function bareErrorsExecute(desk: Desk): Execute {
+  const narrow = narrowExecute(desk);
+  return (call) => {
+    try {
+      return narrow(call);
+    } catch (err) {
+      throw new Error((err as Error).message.match(/^[^.]*\./)?.[0] ?? "Error.");
+    }
+  };
+}
+
+/** A tool without `strict`, and nothing else changed. Lesson 04e found strict writes properties in schema order. */
+export function unstrict(tool: Anthropic.Tool): Anthropic.Tool {
+  const { strict: _, ...rest } = tool;
+  return rest;
+}
+
+/** The call to cannot_answer in a reply, if there is one. */
+export const wayOutCall = (msg: Anthropic.Message) =>
+  msg.content.find((b): b is Anthropic.ToolUseBlock => b.type === "tool_use" && b.name === CANNOT_ANSWER.name);
+
+/**
+ * The reply a cannot_answer call stands for. The ANSWER line is the decision,
+ * which the grader reads. What's missing goes on its own line, for a person:
+ * it's a report, and it names things (the fields a ticket has, the areas,
+ * the dates it checked) that the cannot grader would read as guesses. The
+ * first version put the report on the ANSWER line, and the grader failed 10
+ * good declines (g, sweep 1).
+ */
+export const wayOutAnswer = (call: Anthropic.ToolUseBlock) => `ANSWER: can't answer\nMISSING: ${String((call.input as { missing?: unknown }).missing ?? "")}`;
+
+/** The report on a way-out reply's MISSING line, if it has one. */
+export const missingOf = (answer: string) => answer.match(/^MISSING:\s*(.+)$/m)?.[1]?.trim();

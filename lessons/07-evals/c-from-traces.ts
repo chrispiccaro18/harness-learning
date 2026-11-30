@@ -26,7 +26,7 @@ import { parseArgs } from "node:util";
 import { main } from "../../kit/anthropic/client.ts";
 import { replay, ReplayError } from "../../kit/anthropic/fakes.ts";
 import { cyan, dim, table } from "../../kit/term.ts";
-import { loadCases } from "./cases.ts";
+import { loadAllCases } from "./cases.ts";
 import { caseRows, designRows, latestSweep, readResults, regrade, type Result, runOne, TRACE_DIR, tracedRuns } from "./eval.ts";
 
 main(async () => {
@@ -41,7 +41,7 @@ main(async () => {
   const sweep = values.sweep ?? (values.dir ? undefined : latestSweep(dir));
   const runs = tracedRuns(dir, sweep);
   if (!runs.length) throw new Error(`no eval traces${sweep ? ` for sweep "${sweep}"` : ""} in ${dir}. Run b-eval-set.ts first.`);
-  const cases = loadCases();
+  const cases = loadAllCases();
   console.log(dim(`${runs.length} runs${sweep ? ` from sweep ${sweep}` : ""}, read from ${dir.replace(/.*\/(traces\/)/, "$1")}`));
 
   // ── the trace IDs ───────────────────────────────────────────────────────────

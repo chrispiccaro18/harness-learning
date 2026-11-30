@@ -11,8 +11,8 @@ recommendation links to the run that backs it.
 
 | | question | guide | from |
 |---|---|---|---|
-| **What the model can see and do** | How many tools, how broad, and what should they return? How should they fail? | [tool-design.md](tool-design.md) | 04 |
-| **What the model can say** | What shape should tool inputs and final answers have, and how should the answer come back? | [schemas.md](schemas.md) | 04a, 04e, 05c |
+| **What the model can see and do** | How many tools, how broad, and what should they return? How should they fail? | [tool-design.md](tool-design.md) | 04, 07 |
+| **What the model can say** | What shape should tool inputs and final answers have, and how should the answer come back? What if there's no answer? | [schemas.md](schemas.md) | 04a, 04e, 05c, 07g |
 | **What the model understands** | People's words don't match the data's. Where does the translation live? | [vocabulary.md](vocabulary.md) | 04b, 05a |
 | **What it costs** | When and where should the prompt be cached, and what silently breaks it? | [caching.md](caching.md) | 05b |
 | **What it remembers** | The session outgrows the window. Keep it, compact it, clear it, or summarize it yourself? | [long-sessions.md](long-sessions.md) | 05d |
@@ -43,6 +43,16 @@ recommendation links to the run that backs it.
 - **You're choosing tools** → narrow tools with typed inputs, one built for
   the job when a question is common, errors that say what to do next, and
   results as one line per item with a count first. ([tool design](tool-design.md))
+- **The tool list keeps growing** → up to 40 distinct tools, send them all
+  with the prompt cached: nothing broke, and a run cost 1.16–1.34× three
+  tools. Defer them behind a search when the first request must be small,
+  and name what each returns, because the search picks the tool.
+  ([tool design](tool-design.md))
+- **The question might not have an answer** → give the model the words to
+  decline: a line in the system prompt, or a `cannot_answer` tool when a
+  person should read what's missing. Without one, it filled the answer's
+  slot with a proxy in 22 of 40 runs. It only catches a gap the model
+  notices. ([schemas](schemas.md))
 - **A tool can do damage** → a dedicated tool behind a before-hook. When the
   hook denies a call, skip the rest of that turn's calls, and say what to do
   instead. A prompt line is the cheap way to get the behavior, and the hook
@@ -64,7 +74,14 @@ recommendation links to the run that backs it.
   gap by pooling both arms' runs. Write the threshold first, report pass^k
   next to pass@1, and read the failing runs and the grader's verdicts on
   them before you trust the number. Keep the traces: re-grading and replay
-  are free. ([evals](evals.md))
+  are free. Cases that can move come from traps in the tools, not from a
+  bigger world. ([evals](evals.md))
+- **You want to know which parts of a harness matter** → take each out on
+  its own, against the whole harness in the same sweep. On Haiku 5.5 only
+  thinking earned its place: the system prompt, descriptions, the count
+  line, error hints and `strict` changed nothing on 36 cases. Those are
+  candidates to cut, each with the case that would prove it needed.
+  ([evals](evals.md))
 - **A tool's description** → spend it on what the name and schema can't
   say: a trap, a limit, what to use instead. Don't claim a whole kind of
   question. When a job has one right answer, let the tool do it.

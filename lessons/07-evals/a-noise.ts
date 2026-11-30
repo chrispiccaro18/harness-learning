@@ -19,7 +19,7 @@
 import { parseArgs } from "node:util";
 import { main } from "../../kit/anthropic/client.ts";
 import { cyan, dim, table } from "../../kit/term.ts";
-import { loadCases } from "./cases.ts";
+import { loadAllCases } from "./cases.ts";
 import { DESIGNS, groupBy, outcomesByCase, regrade, type Result, runSweep, tally, tracedRuns } from "./eval.ts";
 import { aVsA, passAt, passHat, spread } from "./stats.ts";
 
@@ -34,12 +34,12 @@ main(async () => {
       quiet: { type: "boolean", default: false },
     },
   });
-  const all = loadCases();
+  const all = loadAllCases();
   const results = values.from ? fromTraces(values.from) : await live();
 
   async function live(): Promise<Result[]> {
     const ids = values.cases.split(",").map((s) => s.trim());
-    const cases = ids.map((id) => all.find((c) => c.id === id) ?? fail(`no case "${id}" in evals/desk.jsonl`));
+    const cases = ids.map((id) => all.find((c) => c.id === id) ?? fail(`no case "${id}" in any set in evals/`));
     if (!DESIGNS[values.design]) fail(`--design must be one of ${Object.keys(DESIGNS).join(", ")}`);
     const runs = Number(values.runs);
     console.log(dim(`${cases.length} cases × ${runs} runs, ${values.design} tools (${DESIGNS[values.design]?.about}). Nothing changes between runs.\n`));
@@ -51,7 +51,7 @@ main(async () => {
   function fromTraces(sweep: string): Result[] {
     const runs = tracedRuns(undefined, sweep);
     if (!runs.length) fail(`no eval traces for sweep "${sweep}" in traces/raw/`);
-    return runs.map((r) => regrade(r, all) ?? fail(`the trace's case "${r.env.case}" isn't in evals/desk.jsonl`));
+    return runs.map((r) => regrade(r, all) ?? fail(`the trace's case "${r.env.case}" isn't in any set in evals/`));
   }
 
   const byCase = groupBy(results, (r) => r.case);

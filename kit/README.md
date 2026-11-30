@@ -23,7 +23,7 @@ kit/
     usage.ts     prices, cost, usageLine
     trace.ts     TraceRecord (with trace_id, seq, request_id), newTraceFile, appendTrace, readTrace, loadTrace
     fakes.ts     the Model seam: realModel, recording, reply, scripted, replay
-    loop.ts      runAgent: the tool loop, with the model as a parameter
+    loop.ts      runAgent: the tool loop, with the model as a parameter. A tool returns text, or content blocks (07h's tool_reference)
     measure.ts   run the agent once: turns, calls, errors, tokens, cost, and a trace. Any model, the API by default
 ```
 
