@@ -15,14 +15,19 @@ become neutral.
 |---|---|
 | `a-probe.ts` | Inspects installed Ollama models (`/api/tags`, `/api/show`) and probes top-level `system`, mid-conversation `role: "system"` (`in-place` vs `as-user` and KV cache impact), tool calling, and thinking blocks. |
 | `b-compat.ts` | Wraps `fetch` (like 03d) to show the exact wire request after `adaptRequest`, what Ollama's compatibility layer drops or changes (`strict`, `cache_control`, unsigned thinking, usage fields), and normalized usage. |
+| `c-guardrails.ts` | Reruns lesson 04's key mechanisms on a local model: terse vs. helpful vs. forgiving errors (`04b`), wide `bash` vs. `narrow` vs. `task` (`04c`), and `enum` vs. `other` without `strict` decoding (`04a`). |
+| `d-evals.ts` | Runs a slice of `evals/desk.jsonl` dev cases across lesson `07i`'s ablation arms (`narrow`, `no-desc`, `no-hints`, `no-system`, `no-thinking`) to test whether parts idle on Haiku still carry weight on a local model. |
+| `providers.test.ts` | Offline unit tests for `d-evals.ts` grading, ablation arms, and interleaved sweeps using `scripted` fake models. |
 
 ```bash
-npm test                                                               # offline unit tests, including kit/ollama/ollama.test.ts
+npm test                                                               # offline unit tests (kit/ollama + providers.test.ts)
 ./run lessons/08-providers/b-compat.ts --offline                       # inspect wire diffs & compat notes with no server
 ./run lessons/08-providers/a-probe.ts --list                           # list installed Ollama models and capabilities
 ./run lessons/08-providers/a-probe.ts --model qwen3:4b                 # probe Qwen3 4B live
 ./run lessons/08-providers/a-probe.ts --model gemma4:e2b               # probe Gemma 4 E2B live
 ./run lessons/08-providers/b-compat.ts --model qwen3:4b                # live wire + compatibility report
+./run lessons/08-providers/c-guardrails.ts --model gemma4:e2b --runs 3 --quiet
+./run lessons/08-providers/d-evals.ts --model gemma4:e2b --cases most-open-bugs,dunmore-questions,timeouts-open,status-12 --runs 2
 ```
 
 ## What we found
@@ -70,6 +75,62 @@ Live probes on `qwen3:4b` (2.50 GB, 4.0B, `completion, tools, thinking`) and
 - **Usage fields:** Ollama reported `input_tokens`, `output_tokens`, and
   `cache_read_input_tokens`, and omitted `cache_creation_input_tokens` and
   `output_tokens_details` (normalized to `null` by `normalizeResponse`).
+
+### c · Do guardrails let a cheaper model do the job? (`gemma4:e2b`, 3 runs/arm)
+
+**1. Errors (`04b`: "tickets 12 and 31" with undocumented `get_ticket`):**
+
+| variant | passed | avg turns | avg errors | avg sec |
+|---|---:|---:|---:|---:|
+| `terse` | 0/3 | 2.0 | 2.0 | 24.2s |
+| `helpful` | 0/3 | 2.0 | 2.0 | 29.5s |
+| `forgiving` | 3/3 | 2.0 | 0.0 | 24.7s |
+
+- **Helpful errors were not enough for a 4.6B model.** In `04b` on Haiku 5.5,
+  `helpful` recovered 4/4 in one extra turn. On `gemma4:e2b`, the trace shows
+  it read the helpful error (*"The system appears to use a different format
+  (e.g., T-XXXX)"*) and still stopped to ask the user to verify the IDs
+  instead of retrying. Moving ID normalization into the tool (`forgiving`)
+  closed the gap from 0/3 to 3/3 with zero errors.
+
+**2. Tool design (`04c`: bugs question, wide `bash` vs. `narrow` vs. `task`):**
+
+| design | passed | avg turns | avg calls | avg errors | avg sec |
+|---|---:|---:|---:|---:|---:|
+| `bash` (custom schema) | 0/3 | 7.7 | 6.7 | 3.0 | 194.7s |
+| `narrow` | 1/3 | 2.0 | 1.0 | 0.0 | 40.0s |
+| `task` (`count_tickets`) | 3/3 | 2.0 | 1.0 | 0.0 | 35.5s |
+
+- **Deterministic tools closed the gap with Haiku; wide tools collapsed.**
+  Because Ollama does not implement Anthropic's `bash_20250124`, `bash` had to
+  be rewritten as a custom JSON-schema tool. Over `kit/shell.ts`, `gemma4:e2b`
+  burned 7.7 turns and 195s trying `awk`/`sed`/`grep -o` pipelines and ended
+  with `"ANSWER: Dunmore & Sons, 31"` (total open tickets, not Dunmore's bugs).
+  With `narrow`, it fetched the right list in 1 call and miscounted in context
+  2 of 3 times. With `task` (`count_tickets`), it passed 3/3 in 35.5s.
+- **Tradeoff takeaway:** On a frontier model (`07b`), `bash`, `narrow`, and
+  `task` all pass `most-open-bugs` every time, so a general tool can be an
+  acceptable pick. On a small local model, moving deterministic work into a
+  dedicated or forgiving tool is the difference between 0/3 and 3/3.
+
+**3. Schemas without `strict` decoding (`04a`: 6 inbox messages, 3 out-of-domain):**
+
+| schema | calls | schema valid | OOD forced into wrong area | OOD routed to `"other"` | sec |
+|---|---:|---:|---:|---:|---:|
+| `enum` | 6 | 5/6 | 2/3 | 0/3 | 50.5s |
+| `other` | 6 | 6/6 | 1/3 | 2/3 | 51.2s |
+
+- **Without Anthropic's `strict`, invalid enum values leak through.** On
+  message 5 ("Any chance of a dark mode?"), `enum` emitted `area: "feature"`
+  (not in the 4-area enum) and forced the other two out-of-domain messages
+  into `"login"` and `"sync"`. Adding `"other"` + `area_note` produced 6/6
+  schema-valid calls and caught 2/3 out-of-domain items cleanly. On a provider
+  that ignores `strict`, the harness itself must validate tool inputs.
+
+### d · Ablating the harness on a local model
+
+`d-evals.ts` is built and unit-tested offline (`providers.test.ts`); live
+`gemma4:e2b` sweep is ready to run via the command above.
 
 ## Try
 
