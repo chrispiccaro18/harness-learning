@@ -10,7 +10,8 @@ arms' runs, and write the threshold down before you look. Report pass^k
 next to pass@1. Grade with code that reads only the final answer line, and
 test the grader both ways. Then read the failing runs, and the grader's
 verdicts on them, before you believe the number. Keep every trace, because
-re-grading and replaying are free.
+re-grading and replaying are free. To find which parts of a harness earn
+their place, take them out one at a time.
 
 ## Which number
 
@@ -39,6 +40,31 @@ floor taken from the control's runs alone is wrong both ways. A control
 that never varies has a floor of 0, so one lucky pass counted as "better".
 A coin-flip control has a floor of 60 points, so a real fix counted as
 "noise". Both mistakes happened here before the test was changed.
+
+## Which parts of the harness earn their place
+
+Take one part out at a time, keep the model fixed, and run the same cases
+against the whole harness in the same sweep. A part earns its place if
+taking it out makes a case worse or breaks one. On 36 cases, 5 runs each
+(07i):
+
+| taken out | what it was for | measured | verdict |
+|---|---|---|---|
+| thinking | Haiku 5.5's default: it thinks unless told not to | broke 3 cases: the oldest of 32 dates, one month's tickets, 31 titles against 30. 0.86× the cost | **earns its place** |
+| the system prompt | saying what the desk is | nothing moved, on 40, 400 or 4,000 tickets | candidate |
+| tool descriptions | saying when to use each tool | nothing moved (as in stage 2) | candidate |
+| the count line ("18 tickets matching …") | so the model never counts lines (04d) | counted 34 against 33 right anyway | candidate |
+| error hints ("IDs look like T-0042") | recovering from a bad ID (04b) | no run made a bad ID: the description shows the format | candidate |
+| `strict` | valid inputs always, not usually (04e) | nothing moved | candidate |
+
+- **A candidate isn't a deletion.** Each made no difference on these
+  cases, with this model, in short runs. Most were added for a failure an
+  older lesson saw, and the failure didn't happen here, sometimes because
+  another part prevented it (the description's ID example). Write down
+  which case would provoke the failure, and test it there before you cut.
+- **What stayed was the part doing the work the cases need.** The broken
+  cases were all bookkeeping over many records, the same kind 07f found
+  moves.
 
 ## If cost doesn't matter
 
@@ -124,8 +150,18 @@ drift.
 - [06g · Untrusted input](../../lessons/06-control/README.md#g--untrusted-input):
   a grader fixed twice after reading the emails, and 235 runs re-graded
   from their traces.
+- [07, stage 3](../../lessons/07-evals/README.md#stage-3-cases-that-can-move-a-way-out-tool-count-ablation):
+  f (cases on 400 and 4,000 tickets, and which moved), g (a grader fixed
+  after reading the declines, and a surprising gap checked with more
+  runs), i (six parts taken out one at a time).
 
-**Revisit when:** the cases can move (a bigger desk, where reading every
-ticket isn't an option), a judge from another model grades what code
-can't (08), and the same set runs on a local model (08). All of the numbers
-above are Haiku 5.5, on a 40-ticket desk, with 5–20 runs an arm.
+**Revisit when:** a judge from another model grades what code can't (08),
+and the same sets run on a local model (08). All of the numbers above are
+Haiku 5.5, with 5–20 runs an arm, on 40 tickets and, since stage 3, on 400
+and 4,000.
+
+*Updated after 07, stage 3:* three rules and a section added. Cases that
+move come from traps and bookkeeping, not size, which closes the old
+*revisit when* ("a bigger desk"): a bigger desk was tried, and it didn't
+make cases move. Buy more runs before believing a surprising gap. The
+ablation section is new, and the grader rule has a second example.

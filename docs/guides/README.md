@@ -74,7 +74,14 @@ recommendation links to the run that backs it.
   gap by pooling both arms' runs. Write the threshold first, report pass^k
   next to pass@1, and read the failing runs and the grader's verdicts on
   them before you trust the number. Keep the traces: re-grading and replay
-  are free. ([evals](evals.md))
+  are free. Cases that can move come from traps in the tools, not from a
+  bigger world. ([evals](evals.md))
+- **You want to know which parts of a harness matter** → take each out on
+  its own, against the whole harness in the same sweep. On Haiku 5.5 only
+  thinking earned its place: the system prompt, descriptions, the count
+  line, error hints and `strict` changed nothing on 36 cases. Those are
+  candidates to cut, each with the case that would prove it needed.
+  ([evals](evals.md))
 - **A tool's description** → spend it on what the name and schema can't
   say: a trap, a limit, what to use instead. Don't claim a whole kind of
   question. When a job has one right answer, let the tool do it.

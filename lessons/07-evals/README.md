@@ -60,17 +60,43 @@ npm test
 
 On Haiku 5.5 a run costs $0.0005–0.003. `a` as above is about 3 cents.
 `b` on the dev cases with narrow tools is about 3 cents at 3 runs, and `--design
-all --runs 5` about 30 cents. `c` and `d` make no API calls. Every run is
-recorded in `traces/raw/`, and its verdict in `state/07-evals/`.
+all --runs 5` about 30 cents. `c` and `d` make no API calls. On 400 tickets a
+run is $0.001–0.03, and on 4,000 up to $0.06. `f` as above is about 35 cents,
+`g` 40, `h` 55 and `i` $1.60. Every run is recorded in `traces/raw/`, and its
+verdict in `state/07-evals/`.
 
 ## What we found
 
 Stage 1's findings are below, from 449 Haiku 5.5 runs on 2026-11-29 and 30,
 for about $0.42. The last 17 asked to see the model's thinking. Stage 2's
 are in [their own section](#stage-2-did-the-change-help) (another 975 runs,
-about $1). The decisions they support are in the
-[evals](../../docs/guides/evals.md) and
-[tool design](../../docs/guides/tool-design.md) guides.
+about $1), and stage 3's in
+[theirs](#stage-3-cases-that-can-move-a-way-out-tool-count-ablation)
+(2,912 runs, $3.73). The decisions they support are in the
+[evals](../../docs/guides/evals.md),
+[tool design](../../docs/guides/tool-design.md) and
+[schemas](../../docs/guides/schemas.md) guides.
+
+**Stage 3, in short:**
+
+- **A bigger desk didn't make cases move** (f). On 400 and 4,000 tickets
+  the model read what it needed, 242 tickets in a run. What moved was the
+  wording trap, and a count kept by hand across 242 reads.
+- **A way out works where the model knows it can't answer** (g). Given the
+  words, it declined 79 of 80 times where a tool almost fit, with no false
+  alarms in 280 runs that had an answer. Without them, it filled the slot
+  with a proxy ("login (a proxy based on bug count…)"). It didn't reach a
+  gap the model never noticed.
+- **40 tools broke nothing** (h), and with caching a run cost 1.16–1.34×
+  three tools. Deferring them behind a search cut the first request by 86%
+  and saved nothing, and under deferral the search picked the tool.
+- **Of six parts of the harness, only thinking earned its place** (i). The
+  system prompt, the descriptions, the count line, the error hints and
+  `strict` each changed nothing here when taken out. Each was added for a
+  failure this model no longer makes on these cases.
+- **The graders and the guesses were wrong first, again.** A grader failed
+  10 good declines, a "decoy" turned out to hold real dates, and a size
+  thought to make cases hard didn't. Reading the runs caught all three.
 
 - **The eval set is saturated.** With narrow tools, 16 of 17 dev cases and
   all 6 held-out cases passed every one of 10 runs. A set that a harness
@@ -494,7 +520,7 @@ big-oldest-open-login       a date from each of 67 tickets                    5/
 big-most-open-bugs          count 178 lines by customer: 34 against 33        5/5     5/5    5/5
 huge-most-open-bugs         4,000 tickets: 301 against 283                    5/5
 huge-bluefin-common-issue   4,000 tickets: 31 against 30, in 407 lines        5/5
-the other 9                                                                   5/5     5/5    5/5
+the other 9 (8 of them also with fuzzy and bash)                              5/5     5/5    5/5
 ```
 
 - **Size alone didn't make cases move.** 14 of 17 dev cases passed every
@@ -689,6 +715,55 @@ tools-40-bm25    41     106/110  0      2,709          62%         2.41         
   `get_ticket`'s description already shows the ID format, and 04b found
   that prevents the errors. No thinking is cheaper and loses some of the
   multi-step cases.
+
+**What happened** (1,260 runs, $1.61):
+
+```
+taken out          passed   cases worse or broken  turns a run  cost   verdict
+(nothing: narrow)  171/180  -                      2.7          1.00×
+system prompt      169/180  0                      2.7          1.00×  candidate to delete
+tool descriptions  175/180  0                      2.6          1.01×  candidate to delete
+the count line     169/180  0                      2.7          1.03×  candidate to delete
+error hints        169/180  0                      2.6          1.00×  candidate to delete
+strict             172/180  0                      2.7          1.04×  candidate to delete
+thinking           158/180  3 broken               2.6          0.86×  earns its place
+```
+
+- **Only thinking earned its place.** Without it, three cases the control
+  passed every run broke: `longest-waiting` (3 of 5), `october-open` (2 of
+  5) and `huge-bluefin-common-issue` (2 of 5). The first two made the same
+  32 calls as the control and read every ticket's date, then named the
+  wrong oldest (T-0003 for T-0035) or left T-0007 out of October. The third
+  had to tell 31 titles from 30 in a 407-line list, and named the
+  runner-up. All three are bookkeeping over many records, the kind of work
+  07f found moves. Turning thinking off saved 14%.
+- **The count line didn't matter, even where it was built to.** Without
+  "18 tickets matching …", the model still got `big-most-open-bugs` (34
+  against 33) and `big-open-billing` (58) right every run. Lesson 04d added
+  the line so the model never counts lines, and Haiku 5.5 counts them
+  right. It costs a few tokens, and it's what the next guess would test on
+  a smaller model.
+- **The error hints had nothing to fix.** Every design hit exactly one kind
+  of error, on `not-found-99`, where "no such ticket" is the answer. No run
+  used a wrong ID format, because `get_ticket`'s description shows it: 04b's
+  "the cheapest error is the one you prevent", again. A candidate to delete
+  here, and not in a harness whose descriptions don't show the format.
+- **No system prompt, no descriptions and no `strict` changed nothing** on
+  these cases, as stage 2 found for descriptions on 40 tickets. The system
+  prompt tells the model the desk's size, and on 400 and 4,000 tickets it
+  did as well without being told.
+- **One direction to watch, under the floor.** With no tool descriptions,
+  the three timeout cases went 10 of 15 against the control's 6 of 15 (p
+  0.27, noise). The runs show why it might be real: half as many searches
+  (2.6 against 4.9) and more tickets read (9.7 against 2.7). On a
+  customer's 30 tickets, reading them all beats guessing words. Stage 2
+  found the opposite on 40 tickets with no customer to narrow by. It's a
+  question for more runs, not a result.
+- **So five parts are candidates, not deletions.** Each made no difference
+  on these 36 cases, with Haiku 5.5, in short runs. Each was added for a
+  failure this model no longer makes here. The *revisit when* is the same
+  for all five: another model (08), a long session, or a case built to
+  provoke the failure the part was for.
 
 ## Left for later
 
