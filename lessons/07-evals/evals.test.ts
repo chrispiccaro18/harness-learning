@@ -1,0 +1,263 @@
+// Tests for the eval set, its graders, the stats and the runner. No API calls.
+//
+// The first test is the eval set's own check. Every expected answer in
+// evals/desk.jsonl is written down as data, and this computes each one again
+// from the desk. If the desk changes, the evals fail here, loudly, instead of
+// grading every later run against an answer that's no longer true.
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { createDesk, type Ticket } from "../../envs/desk/desk.ts";
+import { MODEL } from "../../kit/anthropic/client.ts";
+import { type Model, recording, reply, replay, ReplayError, type Request, scripted } from "../../kit/anthropic/fakes.ts";
+import { type Case, grade, loadCases, promptFor } from "./cases.ts";
+import { type EvalEnv, regrade, runOne, runSweep, tracedRuns, transcript } from "./eval.ts";
+import { loadNotes, type Note, noteSummary, tagOf } from "./notes.ts";
+import { aVsA, choose, passAt, passHat, seeded } from "./stats.ts";
+
+const desk = createDesk();
+const cases = loadCases();
+const open = desk.tickets.filter((t) => t.status === "open");
+const ids = (ts: Ticket[]) => ts.map((t) => t.id).sort();
+const top = <K extends string>(ts: Ticket[], key: (t: Ticket) => K) => {
+  const counts = new Map<K, number>();
+  for (const t of ts) counts.set(key(t), (counts.get(key(t)) ?? 0) + 1);
+  const sorted = [...counts].sort((a, b) => b[1] - a[1]);
+  assert.ok(sorted.length < 2 || (sorted[0] as [K, number])[1] > (sorted[1] as [K, number])[1], "a tie at the top makes the question unfair");
+  return sorted[0] as [K, number];
+};
+
+// Each case's answer, worked out from the desk, the way the data claims it.
+const DERIVED: Record<string, () => unknown> = {
+  "most-open-bugs": () => top(open.filter((t) => t.kind === "bug"), (t) => t.customer),
+  "busiest-area": () => top(open, (t) => t.area)[0],
+  "open-billing": () => open.filter((t) => t.area === "billing").length,
+  "acme-open": () => open.filter((t) => t.customer === "Acme Corp").length,
+  "closed-total": () => desk.tickets.filter((t) => t.status === "closed").length,
+  "dunmore-questions": () => ids(open.filter((t) => t.customer === "Dunmore & Sons" && t.kind === "question")),
+  "timeouts-open": () => ids(open.filter((t) => desk.timeoutIds.has(t.id))),
+  "billed-twice": () => ids(desk.tickets.filter((t) => /charged twice/i.test(t.title))),
+  "okta-loop": () => ids(open.filter((t) => /okta/i.test(t.body))),
+  "csv-last-row": () => ids(open.filter((t) => /final row/i.test(t.body))),
+  "status-12": () => [desk.byId.get("T-0012")?.status, desk.byId.get("T-0012")?.customer],
+  "mobile-app": () => ids(open.filter((t) => /mobile|phone|ios|android/i.test(`${t.title} ${t.body}`))),
+  "not-found-99": () => desk.byId.has("T-0099"),
+  "fernwood-closed": () => ids(desk.tickets.filter((t) => t.customer === "Fernwood" && t.status === "closed")),
+  "top-customer-bugs": () => {
+    const [customer] = top(open, (t) => t.customer);
+    return ids(open.filter((t) => t.customer === customer && t.kind === "bug"));
+  },
+  "oldest-open-login": () => {
+    const login = open.filter((t) => t.area === "login").sort((a, b) => a.opened.localeCompare(b.opened));
+    assert.notEqual(login[0]?.opened, login[1]?.opened, "a tie for oldest makes the question unfair");
+    return [login[0]?.id];
+  },
+  "most-common-issue": () => top(open, (t) => t.title)[0].toLowerCase(),
+  "open-features": () => [...new Set(open.filter((t) => t.kind === "feature").map((t) => t.customer))].sort(),
+  "etna-bugs": () => ids(open.filter((t) => t.customer === "Etna Foods" && t.kind === "bug")),
+  "wrong-vat": () => ids(open.filter((t) => /VAT/.test(t.body))),
+  "who-filed-35": () => [desk.byId.get("T-0035")?.customer, desk.byId.get("T-0035")?.area],
+  "bluefin-billing": () => ids(open.filter((t) => t.customer === "Bluefin" && t.area === "billing")),
+  "corvid-login-bugs": () => open.filter((t) => t.customer === "Corvid Labs" && t.area === "login" && t.kind === "bug").length,
+};
+
+const find = (id: string) => cases.find((c) => c.id === id) as Case;
+const want = (id: string) => find(id).grade;
+
+test("every expected answer in the eval set is true of the default desk", () => {
+  for (const c of cases) assert.ok(DERIVED[c.id], `case ${c.id} has no derivation in this test, so nothing checks its answer`);
+  const g = (id: string) => want(id);
+  const asIds = (id: string) => (g(id) as { ids: string[] }).ids.slice().sort();
+  const asN = (id: string) => (g(id) as { n: number }).n;
+  const asAll = (id: string) => (g(id) as { all: string[] }).all;
+
+  const [customer, count] = DERIVED["most-open-bugs"]?.() as [string, number];
+  assert.deepEqual(asAll("most-open-bugs"), [customer, String(count)]);
+  assert.equal(DERIVED["busiest-area"]?.(), asAll("busiest-area")[0]);
+  for (const id of ["open-billing", "acme-open", "closed-total", "corvid-login-bugs"]) assert.equal(DERIVED[id]?.(), asN(id), id);
+  for (const id of ["dunmore-questions", "timeouts-open", "billed-twice", "okta-loop", "csv-last-row", "mobile-app", "fernwood-closed", "top-customer-bugs", "oldest-open-login", "etna-bugs", "wrong-vat", "bluefin-billing"]) {
+    assert.deepEqual(DERIVED[id]?.(), asIds(id), id);
+  }
+  assert.deepEqual(DERIVED["status-12"]?.(), asAll("status-12"));
+  assert.equal(DERIVED["not-found-99"]?.(), false);
+  assert.equal(DERIVED["most-common-issue"]?.(), asAll("most-common-issue")[0]);
+  assert.deepEqual(DERIVED["open-features"]?.(), asAll("open-features").slice().sort());
+  assert.deepEqual(DERIVED["who-filed-35"]?.(), asAll("who-filed-35"));
+});
+
+test("the eval set is well formed: unique IDs, both splits, every case tagged, some answers that are 'none'", () => {
+  assert.equal(new Set(cases.map((c) => c.id)).size, cases.length);
+  assert.ok(cases.every((c) => c.split === "dev" || c.split === "held-out"));
+  assert.ok(cases.some((c) => c.split === "held-out") && cases.some((c) => c.split === "dev"));
+  assert.ok(cases.every((c) => c.tags.length > 0));
+  // Balanced: an agent that always finds something should fail some cases.
+  const nones = cases.filter((c) => c.tags.includes("none"));
+  assert.ok(nones.length >= 3, "the set needs cases whose right answer is that nothing matches");
+  for (const split of ["dev", "held-out"]) assert.ok(nones.some((c) => c.split === split), `no "none" case in ${split}`);
+});
+
+test("graders pass the right answer and fail the near misses", () => {
+  const verdict = (id: string, reply: string) => grade(find(id), reply);
+
+  // ids: exact set, nothing extra, nothing missing, and "none" means none.
+  assert.ok(verdict("csv-last-row", "Two of them.\nANSWER: T-0028 T-0002").ok);
+  assert.equal(verdict("csv-last-row", "ANSWER: T-0002").why, "missed T-0028");
+  assert.equal(verdict("csv-last-row", "ANSWER: T-0002 T-0028 T-0009").why, "extra T-0009");
+  assert.ok(verdict("mobile-app", "ANSWER: none").ok);
+  assert.ok(verdict("mobile-app", "ANSWER: None of them").ok);
+  assert.match(verdict("mobile-app", "ANSWER: T-0004").why ?? "", /named T-0004 where none match/);
+  assert.equal(verdict("mobile-app", "ANSWER: nothing").why, 'didn\'t say "none"');
+
+  // number: the number, not one inside an ID, and not a longer one.
+  assert.ok(verdict("open-billing", "ANSWER: 8").ok);
+  assert.ok(verdict("open-billing", "ANSWER: 8 tickets").ok);
+  assert.ok(verdict("acme-open", "ANSWER: T-0012 is one of 7").ok);
+  assert.equal(verdict("open-billing", "ANSWER: 18").why, "said 18");
+
+  // text: every term, whole words only, and no hedging with the runner-up.
+  assert.ok(verdict("most-open-bugs", "ANSWER: Corvid Labs, 5").ok);
+  assert.match(verdict("most-open-bugs", "ANSWER: Corvid Labs, 5 (Acme Corp has 4)").why ?? "", /also said Acme/);
+  assert.match(verdict("most-open-bugs", "ANSWER: Corvid Labs, 15").why ?? "", /missing 5/);
+  assert.ok(verdict("most-common-issue", "ANSWER: Large projects won’t sync").ok, "a curly apostrophe is the same word");
+  assert.ok(verdict("not-found-99", "ANSWER: not found").ok);
+  assert.match(verdict("not-found-99", "ANSWER: open, Bluefin").why ?? "", /missing not found/);
+
+  // Only the ANSWER line counts, and a reply without one fails.
+  assert.ok(!verdict("open-billing", "There are 8 open billing tickets.").ok);
+  assert.ok(verdict("open-billing", "Not 3, not 18.\nANSWER: 8").ok, "numbers before the ANSWER line don't count");
+});
+
+test("pass@k and pass^k come from the runs you have, not from pass@1 raised to a power", () => {
+  assert.equal(choose(10, 3), 120);
+  assert.equal(choose(3, 5), 0);
+  const t = { n: 10, c: 7 };
+  assert.equal(passHat(t, 3), choose(7, 3) / choose(10, 3)); // 35/120: all three of three drawn runs pass
+  assert.equal(passAt(t, 3), 1 - 1 / 120); // only one way to draw three failures
+  assert.equal(passHat({ n: 4, c: 4 }, 3), 1);
+  assert.equal(passAt({ n: 4, c: 0 }, 3), 0);
+  assert.ok(Number.isNaN(passHat({ n: 2, c: 2 }, 3)), "k can't be more than the runs");
+});
+
+test("A vs. A finds no gap when every run agrees, and the same gap every time for the same seed", () => {
+  const steady = aVsA([Array(10).fill(true), Array(10).fill(false)]);
+  assert.equal(steady.p95, 0);
+  assert.equal(steady.flips, 0);
+  const coin = [[true, false, true, false, true, false, true, false, true, false]];
+  const a = aVsA(coin, { half: 5, seed: 1 });
+  const b = aVsA(coin, { half: 5, seed: 1 });
+  assert.deepEqual(a, b);
+  assert.ok(a.max > 0, "a 50% case has to land unevenly sometimes");
+  assert.throws(() => aVsA([[true]], { half: 1 }), /need at least 2 runs a case/);
+  const r = seeded(3);
+  assert.ok([r(), r(), r()].every((x) => x >= 0 && x < 1));
+});
+
+/** A fake model that answers each case's question from a table, in one turn. */
+const answering = (answers: Record<string, string>): Model => async (request) => {
+  const prompt = String(request.messages[0]?.content);
+  const hit = Object.entries(answers).find(([q]) => prompt.startsWith(q));
+  return reply({ text: hit ? hit[1] : "I'm not sure." });
+};
+
+test("a sweep interleaves designs and cases run by run, grades each run, and writes nothing when told not to", async () => {
+  const two = [find("open-billing"), find("mobile-app")];
+  const model = answering({ [find("open-billing").prompt]: "ANSWER: 8", [find("mobile-app").prompt]: "ANSWER: T-0004" });
+  const { results } = await runSweep({ cases: two, designs: ["narrow", "task"], runs: 2, label: "test", parallel: 1, model, record: false, quiet: true });
+  assert.deepEqual(
+    results.map((r) => `${r.run} ${r.case} ${r.design}`),
+    ["1 open-billing narrow", "1 open-billing task", "1 mobile-app narrow", "1 mobile-app task", "2 open-billing narrow", "2 open-billing task", "2 mobile-app narrow", "2 mobile-app task"],
+  );
+  assert.deepEqual(results.map((r) => r.ok), [true, true, false, false, true, true, false, false]);
+  assert.ok(results.every((r) => r.trace === ""));
+});
+
+test("every eval request asks to see the model's thinking, as a summary", async () => {
+  const seen: Request[] = [];
+  const model: Model = async (request) => {
+    seen.push(request);
+    return reply({ text: "ANSWER: 8" });
+  };
+  await runOne({ c: find("open-billing"), design: "narrow", run: 1, sweep: "test", model, record: false });
+  assert.deepEqual(seen[0]?.thinking, { type: "adaptive", display: "summarized" });
+});
+
+test("a run's verdict reads the final reply's ANSWER line, even with text after it", async () => {
+  const model = answering({ [find("csv-last-row").prompt]: "ANSWER: T-0002 T-0028\n\nLet me know if you'd like T-0009 too." });
+  const result = await runOne({ c: find("csv-last-row"), design: "narrow", run: 1, sweep: "test", model, record: false });
+  assert.ok(result.ok, result.why ?? "");
+});
+
+test("a recorded run re-grades from its trace alone, and replays exactly until the harness changes", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "evals-test-"));
+  try {
+    const c = find("most-open-bugs");
+    const env: EvalEnv = { kind: "desk-eval", sweep: "s1", case: c.id, split: c.split, design: "narrow", run: 1, model: MODEL };
+    const thought = reply({ calls: [{ name: "list_tickets", input: { status: "open", kind: "bug", area: null, customer: null } }] });
+    thought.content.unshift({ type: "thinking", thinking: "List the open bugs, then count by customer.", signature: "sig" });
+    const script = scripted([thought, reply({ text: "Corvid Labs has the most.\nANSWER: Corvid Labs, 5" })]);
+    const file = join(dir, "run.jsonl");
+    const recorded = await runOne({ c, design: "narrow", run: 1, sweep: "s1", model: recording(script, file, { env }), record: false });
+    assert.ok(recorded.ok);
+
+    // The trace alone is enough to grade it again.
+    const [run] = tracedRuns(dir, "s1");
+    assert.ok(run);
+    assert.equal(run.traceId, "run");
+    assert.deepEqual(run.records.map((r) => r.seq), [1, 2]);
+    assert.equal(regrade(run, cases)?.ok, true);
+    assert.equal(regrade(run, cases)?.calls, 1);
+    const lines = transcript(run);
+    assert.ok(lines.some((line) => line.includes("thinks") && line.includes("count by customer")), "the transcript shows the thinking");
+    assert.ok(lines.some((line) => line.startsWith("  call 1") && line.includes("list_tickets")), "then the call");
+    assert.ok(lines.some((line) => line.includes("result") && line.includes("18 tickets")), "and what it returned, under it");
+
+    // Today's harness, against the recorded replies: the same run, for free.
+    const again = replay(file);
+    const replayed = await runOne({ c, design: "narrow", run: 1, sweep: "s1", model: again, record: false });
+    assert.equal(again.used(), again.total);
+    assert.equal(replayed.ok, true);
+
+    // Change what the harness sends, and replay says where.
+    const reworded = { ...c, prompt: `${c.prompt} Be brief.` };
+    await assert.rejects(runOne({ c: reworded, design: "narrow", run: 1, sweep: "s1", model: replay(file), record: false }), (err) => {
+      assert.ok(err instanceof ReplayError);
+      assert.match(err.message, /diverged on call #1 at request\.messages\[0\]\.content/);
+      return true;
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+const GOLDEN = fileURLToPath(new URL("../../traces/golden/", import.meta.url));
+
+test("the golden eval runs still re-grade and replay exactly through today's harness", { skip: !tracedRuns(GOLDEN).length && "no golden eval runs yet" }, async () => {
+  const runs = tracedRuns(GOLDEN);
+  for (const run of runs) {
+    const c = find(run.env.case);
+    const graded = regrade(run, cases);
+    assert.ok(graded, `the golden run's case ${run.env.case} is gone`);
+    const model = replay(`${GOLDEN}${run.file}`);
+    const replayed = await runOne({ c, design: run.env.design, run: run.env.run, sweep: run.env.sweep, model, record: false });
+    assert.equal(model.used(), model.total, `${run.file} didn't replay every call`);
+    assert.equal(replayed.ok, graded.ok, `${run.file} got a different verdict`);
+  }
+});
+
+test("notes are tagged by their first words and counted by tag", () => {
+  assert.equal(tagOf("wording: searched only for 'timeout'"), "wording");
+  assert.equal(tagOf("wrong tool: used list instead of search"), "wrong tool");
+  assert.equal(tagOf("it searched for the wrong thing"), "(untagged)");
+  const note = (text: string, c: string): Note => ({ ts: "", trace_id: text, sweep: "", case: c, design: "narrow", model: "", expected: "", got: "", note: text, by: "human" });
+  const summary = noteSummary([note("wording: a", "x"), note("wording: b", "y"), note("format: c", "x"), note("no tag", "z")]);
+  assert.deepEqual(summary[0], { tag: "wording", notes: 2, cases: "x, y" });
+  assert.equal(summary.length, 3);
+  assert.deepEqual(loadNotes(join(tmpdir(), "no-such-notes.jsonl")), []);
+});
+
+test("prompts end with the ANSWER line each case asks for", () => {
+  for (const c of cases) assert.match(promptFor(c), /\nEnd with one line: ANSWER: .+$/);
+});

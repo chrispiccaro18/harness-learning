@@ -75,7 +75,7 @@ The one-line version. The full plan, with what each lesson covers and feeds into
 - [x] **04 Tool design**: schemas, errors the model can recover from, one `bash` tool vs. many narrow ones, shaping results
 - [x] **05 Context**: a glossary, prompt caching, structured outputs, compaction, memory files, message threads. The tool-loop template is promoted.
 - [x] **06 Control**: approval gates, hooks, soft vs. hard guardrails, stale context, budgets, interrupts and crash recovery, a real bash in a sandbox, prototype vs. production, untrusted input
-- [ ] **07 Traces & evals**: how you know a change actually helped
+- [ ] **07 Traces & evals**: how you know a change actually helped. Stage 1, the method, is built: the noise floor, an eval set, grading from traces, reading failures. Stage 2 is the comparisons.
 - [ ] **08 Providers**: swapping Claude for a local model (Ollama) behind the same `Model` seam
 - [ ] **09 Composition**: subagents and orchestration
 

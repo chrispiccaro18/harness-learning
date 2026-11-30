@@ -1,6 +1,7 @@
-// Run the agent once against the real model and count what it cost. Lesson
-// 04 compared tool designs with these numbers. Each run is also recorded to
-// traces/raw/ for a closer look (or a replay, lesson 03).
+// Run the agent once and count what it cost. Lesson 04 compared tool designs
+// with these numbers. Each run is also recorded to traces/raw/ for a closer
+// look (or a replay, lesson 03). It runs the real model unless you pass
+// another: lesson 07's tests run its eval runner on scripted and replayed ones.
 import type Anthropic from "@anthropic-ai/sdk";
 import { describeCall, textOf } from "./blocks.ts";
 import { client } from "./client.ts";
@@ -28,7 +29,7 @@ export type Stats = {
   output: number;
   cost: number;
   answer: string;
-  /** The trace file this run was recorded to. Read it when a run goes wrong. */
+  /** The trace file this run was recorded to, or "" when it wasn't. Read it when a run goes wrong. */
   trace: string;
   /** Each request's usage, in order. */
   usage: Anthropic.Usage[];
@@ -51,9 +52,14 @@ export async function measure(opts: {
   prepare?: (request: Request) => Request;
   /** End the run early: see runAgent's `stopWhen`. */
   stopWhen?: (response: Anthropic.Message) => string | undefined;
+  /** The model to run. Defaults to the API. */
+  model?: Model;
+  /** Record the run to traces/raw/. Defaults to true. A test with a fake model has nothing worth keeping. */
+  record?: boolean;
 }): Promise<Stats> {
-  const trace = newTraceFile(opts.label);
-  const recorded = recording(realModel(client), trace, { env: opts.env });
+  const base = opts.model ?? realModel(client);
+  const trace = opts.record === false ? "" : newTraceFile(opts.label);
+  const recorded = trace ? recording(base, trace, { env: opts.env }) : base;
   const prepare = opts.prepare;
   const model: Model = prepare ? (request) => recorded(prepare(request)) : recorded;
   const stats: Stats = {

@@ -34,7 +34,7 @@ Thread 4 comes partly from a talk by an engineer at Cursor about running coding 
 | 04 | Tool design | What should the agent be able to see and do? | done |
 | 05 | Context | What goes in the window, and what stays out? | done |
 | 06 | Control | How does the harness stay in charge? | done |
-| 07 | Traces & evals | How do you know a change helped? | |
+| 07 | Traces & evals | How do you know a change helped? | in progress |
 | 08 | Providers | What changes when the model isn't Claude? | |
 | 09 | Composition | When is one agent not enough? | |
 
@@ -117,7 +117,7 @@ The model proposes and the harness decides.
   - The obvious injection (a fake internal note) got nothing, and plausible customer requests got through. A false overcharge claim inside the task's own refund rule beat the prompt line and the model judge 5 of 5. Only a trusted record (the ledger) stopped it. A hook on names and IDs missed leaks that left them out (3 of 5), which the prompt line held. No single defense stopped every plant. The prompt line and the hooks together let nothing through (0 of 35), at the cost of no defense.
 - Feeds: Phase 3's gated, customer-facing task agents, and the spygame's sandboxed verification agent.
 
-### 07 · Traces & evals
+### 07 · Traces & evals (in progress)
 
 One run proves nothing. Lesson 02 split 62 vs. 63 on the same seed, and in 04, `task` on the bugs question went 3 of 3, 0 of 3, then 3 of 3 across three batches. Evals turn "it seemed better" into a number.
 
@@ -143,7 +143,19 @@ One run proves nothing. Lesson 02 split 62 vs. 63 on the same seed, and in 04, `
 - *(from sources)* **Who checks the work at the end.** On one task, compare the model re-checking its own work before it says it's done, a separate reviewer agent, and a check the harness runs (06b's `check`). One paper's two versions disagree about reviewers.
 - **Find tools and checks in traces.** Spot command sequences that repeat across runs (04c's `grep | xargs | uniq` pipeline, rediscovered in every bash run) and corrections that keep coming back.
 - Making outputs checkable: 04's `ANSWER:` line.
-- The trace ID fields we deferred (`trace_id`, `seq`, `request_id`) land here.
+- The trace ID fields we deferred (`trace_id`, `seq`, `request_id`) land here. *(Done in stage 1.)*
+- **Built in two stages.** Stage 1 is the method (`a` to `d`): the noise floor, an eval set in `evals/desk.jsonl`, grading and replaying from traces, and reading failures. Stage 2 is the comparisons that use it: tool count (`e`) and ablating the harness (`f`). Code mode (from opencode) is a candidate fourth arm for tool count.
+- **What stage 1 found** (the details are in `lessons/07-evals/README.md`):
+  - The eval set is saturated on Haiku 5.5. Narrow tools passed 16 of 17 dev cases and all 6 held-out cases on every one of 10 runs. Stage 2 has to start by adding cases a harness fails some of the time.
+  - One case held all the noise: `timeouts-open` passed 2 of 10 (pass@1 20%, pass^3 0%, pass@3 53%), each time missing the "times out" tickets. Identical arms of 5 runs were up to 13 points apart on 3 cases, and 1 point apart on the 17-case set, because 16 cases can't move.
+  - `task`, the design with no search tool, won the search question by reading all 40 tickets, at twice the cost.
+  - 340 runs re-graded from their traces and replayed exactly through today's harness, free. Cutting one clause from one tool description made every narrow run diverge at its first call.
+  - Reading five failures by hand (`d`) found two causes for all 31, both in the harness: a search that matches exact text, so the model had to guess every wording (every run that searched "times out" passed, and every one that didn't failed), and a counting tool whose description and options bent "which issue" into "which area". The model's thinking, once the runner asked to see it, said so in its own words: "there's no issue title field".
+- **The model doesn't know what it doesn't know.** *(From reading 07d's failures with you.)* An agent treats what its tools and its first request show as the whole world. Nothing told the `task` agent that tickets have titles, so for it they didn't exist. Three ideas follow, for every harness from here on:
+  - **The first request carries what the agent needs to know about its environment.** For a subagent with one narrow job, that's the slice of the world the job touches. For an orchestrator, it's what each of its workers can see and do. Decide it on purpose, and test it.
+  - **Then robustness can be measured.** Once the context is right, make a prompt a little wrong or a tool a little short of what's needed, and see how far off it can be before the answer stops coming back right.
+  - **Give the agent a sanctioned way out.** Let it say "I can't answer this with what I have", "I've tried every tool and can't find it", or "something here looks broken", instead of answering anyway (the `task` runs considered asking and chose to answer). Surface those reports to a person. The tasks they come from are where the harness gets improved. Measure it both ways: does it speak up where it should, and does it stay quiet where it can answer?
+- **Stage 2 starts with what `d` found.** Fuzzy search against literal search on the search cases, and what the model is told up front (the system prompt, and what each tool says it returns and can't do) on `most-common-issue`. A way out is a natural third comparison.
 - Feeds: Phase 3's monitor, which has to know whether its agents are getting better.
 
 ### 08 · Providers
@@ -174,6 +186,7 @@ Subagents with their own context, an orchestrator and its workers, and handing f
 - *(from sources)* **Is a fork free?** A fork that reuses the parent's cached prefix is said to cost "essentially" nothing. Cached reads are discounted, not free, so measure it with 05b's readings.
 - **An orchestrator that improves its harness.** It mines its workers' traces for repeated work and repeated corrections, and proposes a tool or a check for each. It doesn't install them: a reviewer runs them against the evals and a human approves. Changing tools mid-session is a history edit (01d), so changes land between sessions.
 - **A prototype agent hands off to a production agent.** The handoff is the rules and tests the prototype found, not its code.
+- **Each agent knows what it needs to know** (from 07d). A worker's first request is the only picture of the world it gets, so the orchestrator has to decide what goes in it, and the eval checks that a worker can do its job from that alone. A worker also needs a way to say "I can't do this with what I was given", which reaches the orchestrator or a person instead of becoming a confident wrong answer.
 - Template candidate: the orchestrator.
 
 ## Templates

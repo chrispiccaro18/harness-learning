@@ -40,7 +40,7 @@ See the table in README.md. The rules that matter when you change things:
   `templates/CANDIDATES.md` only once it has been built twice and has
   fake-model tests.
 - `traces/raw/` is gitignored and `traces/golden/` is committed. Trace format:
-  one JSON object per line, `{ ts, ms, env?, request, response?, error? }`.
+  one JSON object per line, `{ ts, ms, trace_id?, seq?, request_id?, env?, request, response?, error? }`.
   Golden traces are test fixtures. Never re-record one unless the user asks.
 - `docs/guides/` turns lesson findings into decisions, one file per decision,
   each linking to the runs behind it. When a lesson's results change a

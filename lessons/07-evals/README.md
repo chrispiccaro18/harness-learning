@@ -1,0 +1,376 @@
+# 07 · Traces & evals: how do you know a change helped?
+
+One run proves nothing. Lesson 02 split 62 vs. 63 on the same seed, and in
+lesson 04 `task` on the bugs question went 3 of 3, 0 of 3, then 3 of 3. An
+eval turns "it seemed better" into a number. The number is only worth
+something if you know three things: how much of it is noise, what its cases
+can and can't see, and why the failures failed.
+
+This lesson builds those parts in order, on the support desk. The cases are
+data that outlives any harness (`evals/desk.jsonl`), the graders are code,
+and every run is a trace that can be graded again later. The harnesses under
+test are lesson 04c's three tool designs. This is the first half of the
+lesson, the method. The second half uses it for the comparisons the
+syllabus planned: how many tools to give the agent, and which parts of the
+harness earn their place.
+
+| file | shows |
+|---|---|
+| `a-noise.ts` | One unchanged harness, run many times. What one run said, against what ten say. pass@1, pass^k and pass@k. An A-vs-A test: the noise floor a change has to beat. |
+| `b-eval-set.ts` | The eval set: 23 cases, tagged by kind, split into dev and held-out, graded by code. By case, by tag and by design. Every look at the held-out cases is counted. |
+| `c-from-traces.ts` | The trace is the record, and the verdicts are a cache. Re-grade a sweep with today's graders, and replay it through today's harness to catch any change for free. Shows the new trace IDs. |
+| `d-read-failures.ts` | Error analysis, done by hand. Walk the failing runs and write one note on the first thing that went wrong in each. `--summary` counts the notes by tag. |
+| `cases.ts` | Loads the eval set, builds each prompt, and grades the ANSWER line (`ids`, `number`, `text`). |
+| `eval.ts` | The runner: the three designs, a sweep of runs, the summary tables, and reading a sweep back out of its traces. |
+| `stats.ts` | pass@k, pass^k and the A-vs-A test. Pure functions. |
+| `notes.ts` | Your notes on failed runs, kept in `evals/desk-notes.jsonl`. |
+| `evals.test.ts` | Every expected answer recomputed from the desk, the graders tested both ways, the stats, and the runner on fake models: interleaving, re-grading and replay. No API calls. |
+
+```bash
+./run lessons/07-evals/a-noise.ts                                   # 3 cases × 10 runs, narrow tools
+./run lessons/07-evals/a-noise.ts --from <sweep>                    # the same tables from any sweep's traces, free
+./run lessons/07-evals/b-eval-set.ts                                # the dev cases, narrow tools, 3 runs each
+./run lessons/07-evals/b-eval-set.ts --design all --runs 5 --quiet
+./run lessons/07-evals/b-eval-set.ts --split held-out --runs 10     # counted as a look
+./run lessons/07-evals/c-from-traces.ts --replay                    # the newest sweep, re-graded and replayed, free
+./run lessons/07-evals/d-read-failures.ts --all                     # read every sweep's failures, one by one
+./run lessons/07-evals/d-read-failures.ts --all --list              # every failure, numbered, with its note
+./run lessons/07-evals/d-read-failures.ts --all --show 3            # one failure, without the prompt
+./run lessons/07-evals/d-read-failures.ts --summary
+npm test
+```
+
+On Haiku 5.5 a run costs $0.0005–0.003. `a` as above is about 3 cents.
+`b` on the dev cases with narrow tools is about 3 cents at 3 runs, and `--design
+all --runs 5` about 30 cents. `c` and `d` make no API calls. Every run is
+recorded in `traces/raw/`, and its verdict in `state/07-evals/`.
+
+## What we found
+
+All of these are Haiku 5.5 runs from 2026-11-29 and 30, 449 in all, for about
+$0.42. The last 17 asked to see the model's thinking.
+
+- **The eval set is saturated.** With narrow tools, 16 of 17 dev cases and
+  all 6 held-out cases passed every one of 10 runs. A set that a harness
+  always passes can catch it getting worse, but it can't show it getting
+  better. The cases worth adding are the ones a harness fails some of the
+  time.
+- **One case held all the noise.** `timeouts-open` passed 2 of 10 runs in
+  `a` and 1 of 10 in `b`. Every failure missed the same three "times out"
+  tickets, lesson 04's wording trap. Its pass@1 was 20%, its pass^3 0% and
+  its pass@3 53%: the same ten runs, three different stories.
+- **A quiet set isn't a sensitive one.** On those 3 cases, two identical
+  arms of 5 runs landed up to 13 points apart. On all 17 dev cases they
+  landed within 1 point, because 16 of the cases can't move. A set's noise
+  floor is diluted by its saturated cases, so write the floor down for the
+  cases that can move too.
+- **The design with no search tool won the search question.** `task` has no
+  search, so it read all 40 tickets one by one (40 calls, about twice the
+  cost) and passed `timeouts-open` 5 of 5. Narrow tools made 5 to 11 calls,
+  never searched for "times out", and passed 1 of 10. `bash` passed 4 of 5.
+  Lesson 04's `task` did the same at 3 runs. `task` lost one case instead:
+  it can't group by title, so it failed `most-common-issue` 5 of 5.
+- **The "none" cases caught nothing, yet.** All three designs passed every
+  dev case whose right answer is "none", every run, and narrow tools passed
+  the held-out one too. They're there for a harness that invents answers,
+  and none of these did.
+- **Traces made the verdicts free to check again.** All 340 runs of the two
+  big sweeps re-graded from their traces alone to the verdicts they got when
+  they ran, and replayed exactly through today's harness. Cutting one clause
+  from one tool description made all 170 narrow runs diverge at
+  `request.tools[2].description`, at no cost.
+- **Every trace was missing Anthropic's request ID.** The SDK attaches it as
+  a non-enumerable property, so `JSON.stringify` dropped it. Traces now
+  carry `trace_id`, `seq` and `request_id` on every call.
+- **Reading the failures pointed at the tools, not the model.** Five runs
+  read by hand, with the traces behind them, found two causes for all 31
+  failures, and both were in the harness. `search_tickets` matches exact
+  text, so the model had to guess every wording. Of 30 narrow-tools runs of
+  `timeouts-open`, every one that searched "times out" passed (5 of 5), and
+  every one that didn't failed (25 of 25). And `count_tickets` sent "which
+  has the most" questions to itself, with no way to group by title. The
+  fixes these suggest are stage 2's first comparisons.
+- **Thinking was invisible until we asked for it.** Every reply had a
+  thinking block, and the API returned each one empty because the harness
+  never asked to see it. The runner now asks for summaries, and they
+  explained the failures: the four words it always searched echo the
+  search tool's own example, and the counting runs decided "there's no issue
+  title field" from the tool's schema.
+
+### a · Noise
+
+**In short:** one run of the hard case said "fail", and the truth was 20%.
+The easy cases said the same thing every time.
+
+```
+case               runs        run 1 said  pass@1  pass^3  pass@3  turns  cost
+most-open-bugs     ✓✓✓✓✓✓✓✓✓✓  pass        100%    100%    100%    2–2    $0.0005–0.0005
+timeouts-open      ✗✗✗✓✓✗✗✗✗✗  fail        20%     0%      53%     2–4    $0.0007–0.0018
+oldest-open-login  ✓✓✓✓✓✓✓✓✓✓  pass        100%    100%    100%    3–3    $0.0009–0.0009
+```
+
+- **pass@1, pass^k and pass@k answer different questions.** pass@1 is the
+  chance one run passes. pass@3 is the chance that at least one of three
+  does, which is right when a person picks the best of three. pass^3 is the
+  chance all three do, which is right for a harness you'll rely on. For
+  `timeouts-open` they're 20%, 53% and 0%. Both k-numbers come from drawing
+  k of the 10 runs without replacement, so they're exact for these runs.
+- **The A-vs-A test costs nothing.** It deals the 10 runs of each case into
+  two arms, 2000 ways, and measures how far apart the arms' pass rates land.
+  Every run used the same harness, so all of the gap is noise:
+
+  ```
+  runs a side  typical gap  95% of gaps under  widest gap
+  1            0 pts        33 pts             33 pts
+  2            17 pts       17 pts             33 pts
+  3            11 pts       22 pts             22 pts
+  5            0 pts        13 pts             13 pts
+  ```
+
+  With 5 runs a side on these 3 cases, a change has to move pass@1 by more
+  than 13 points before it can be told from noise. That's the inference
+  playbook's rule: write the threshold down before you compare.
+- **The easy cases ran the same way every time.** The two that never failed
+  took the same number of turns and cost the same, to $0.0001, on every run.
+  Only the hard case varied.
+
+### b · The eval set
+
+**In short:** a set the harness passes is a regression test, not a
+benchmark. 16 of 17 dev cases never failed.
+
+`evals/desk.jsonl` has 23 questions, written like real requests ("A
+customer says they were billed twice this month. Which ticket is that?").
+Each one names its ANSWER format and its grader. They're tagged by kind
+(`count`, `filter`, `search`, `lookup`, `multi`, and `none` for questions
+whose right answer is that nothing matches) and split into 17 dev and 6
+held-out. `evals.test.ts` recomputes every expected answer from the desk,
+and checks there's no tie at the top of any "which has the most" question.
+
+The dev cases, 10 runs each with narrow tools ($0.107), then 5 each with
+`task` and `bash` ($0.238):
+
+```
+tag     narrow      task        bash
+count   100% of 5   100% of 5   100% of 5
+filter  100% of 1   100% of 1   100% of 1
+search  78% of 4    100% of 4   95% of 4
+lookup  100% of 2   100% of 2   100% of 2
+none    100% of 3   100% of 3   100% of 3
+multi   100% of 3   67% of 3    100% of 3
+
+design  runs/case  pass@1  pass^k  pass@k  every run passed  median turns
+narrow  10         95%     94%     100%    16 of 17          2
+task    5          94%     94%     94%     16 of 17          2
+bash    5          99%     94%     100%    16 of 17          5
+```
+
+- **The overall rows hide which case failed.** All three designs have 16 of
+  17 cases that never failed, but it's a different case for each: `task`
+  fails `most-common-issue` every time, while narrow and `bash` fail
+  `timeouts-open` some of the time. A table by tag shows that, and a table
+  by case shows why. Read the case table first.
+- **The held-out look:** look #1, with narrow tools, 10 runs a case, 60 of
+  60 passed ($0.028). It's the honest number for a harness that nobody
+  tuned, and it's saturated too.
+- **Interleaving is cheap insurance.** A sweep runs run 1 of every case and
+  design, then run 2, and so on, so anything that changes during a sweep
+  (load, time of day, a model update) hits every design alike. Ponytail's
+  benchmark alternates its arms for the same reason.
+
+### c · Grading from traces
+
+**In short:** a trace is enough to grade a run again, and to replay it
+through today's harness for free. A replay that diverges is a regression
+check that names the line that changed.
+
+- **Re-grading:** `c` rebuilt both big sweeps from `traces/raw/` alone, with
+  today's graders, and compared them with the verdicts `b` wrote when it
+  ran. All 340 matched. When a grader changes (06g fixed its grader twice),
+  this is how to see exactly which past verdicts flip.
+- **Replay:** each run's recorded replies answer today's harness, call by
+  call, as long as the harness sends exactly what it sent then (lesson 03's
+  `replay`). All 340 runs replayed exactly, with the same verdicts. Then one
+  clause came out of `search_tickets`' description ("so search for each
+  wording you care about"). Replay stopped every one of the 170 narrow runs
+  at its first call:
+
+  ```
+  0 of 170 runs replayed exactly, with the same verdict.
+    replay diverged on call #1 at request.tools[2].description
+  ```
+
+  That's before any money is spent. The recorded verdicts say nothing about
+  the new description, and the replay says so.
+- **The two golden eval runs** (`traces/golden/desk-eval-*.jsonl`) are
+  replayed by `npm test`, so any change to the eval harness that changes
+  what it sends fails a test. It did, once: when the runner started asking
+  to see the model's thinking (`THINKING` in `eval.ts`), the golden test
+  failed at `request.thinking`, and every earlier sweep stopped replaying
+  there too. That's the check working. The golden runs were re-recorded
+  with the new setting, because that was the point of the change.
+- **Trace IDs.** Every record now has the run's `trace_id`, its `seq`, and
+  Anthropic's `request_id` (`req_011…`), the ID support asks for. It was
+  missing from every trace before: the SDK attaches it as a non-enumerable
+  `_request_id`, and `JSON.stringify` skips those.
+
+### d · Reading the failures
+
+**In short:** five runs read by hand found that both causes of failure were
+in the harness. Then the stop rule said to stop reading: no new category was
+turning up.
+
+The method, from Husain and Shankar:
+
+1. Read each failing run and write one line on the *first* thing that went
+   wrong. Later mistakes often follow from it.
+2. Group the notes into categories by starting each with a tag
+   ("wording: …"), and count them (`--summary`). Stop reading once no new
+   category turns up.
+3. Then decide what to fix for the categories that come up most: a check, a
+   tool, or a prompt.
+
+**How `d` shows a run.** Each screen starts with the case, the design and
+which repetition it was, then an `input` label. Runs with the same label were
+sent byte-for-byte the same first request, which is a run's whole input, so
+anything different between them was the model's own choice. Runs 1–17 are
+all input A: the same question, ten times in each of two sweeps. Then turn
+by turn: `thinks` (a summary of the model's thinking), `call` (a tool it
+asked for), `result` or `error` under each call, and `model` (what it
+wrote). Calls made in the same turn were all chosen before any of them
+returned.
+
+**What the five notes found** (they're in `evals/desk-notes.jsonl`, and the
+counts below come from all the traces, not only those five):
+
+- **`timeouts-open`: the search makes the model guess every wording.**
+  `search_tickets` matches exact text. Every run searched "timeout", "timed
+  out", "time out" and "timing out", and three of the ten runs with thinking
+  shown explained why by restating the tool's own example: "a plain
+  substring search for 'timeout' would miss 'timed out'". Whether a run
+  passed came down to one more word: every run that searched "times out"
+  passed (5 of 5), and every one that didn't failed (25 of 25). The two
+  that passed found it in turn 2, by trying more forms of the same word.
+  The failing ones tried other words ("hang", "never finishes") instead.
+- **It opened tickets to confirm, not to check.** 9 of the first 17
+  failures opened tickets with `get_ticket`. 8 of them opened only tickets
+  their search had already found, and the ninth also checked two "Sync
+  stalls at 99%" tickets. None opened the three "Signed out every few
+  minutes" tickets, which most of them had seen in the list.
+- **`most-common-issue` with `task` tools: the tool's options decided what
+  the question meant.** `count_tickets` groups by customer, area, kind or
+  status, and its description says to use it "for any 'how many' or 'which
+  has the most' question". All ten runs grouped by area and answered
+  "login". With thinking shown: "'Issue' could mean area or kind", "there's
+  no issue title field", and "Fetching a ticket would show it but costs extra
+  calls, so I'll answer with 'login' and skip the fetch." Nothing in the
+  system prompt or in `get_ticket`'s description says a ticket has a title.
+  The narrow tools' `list_tickets` does say so, and they passed this case
+  10 of 10.
+- **A thinking summary isn't a log.** Twice a run's thinking said it would
+  list the tickets or open one, and then it didn't.
+
+So both categories are about what the harness shows the model and lets it
+do. They don't call for graders. They call for changes to the tools and to
+the context, and stage 2 measures those changes.
+
+**For reading runs together** (in a chat, say), `--list` numbers every
+failure, `--show N` prints one run, and `--note N "…"` saves a note in your
+words. The numbers stay put as notes are added.
+
+## Next: comparisons
+
+Stage 2 uses this method for the comparisons the syllabus planned:
+
+- **Tool count** (`e`): 5, 15 and 40 tools with plausible decoys, loaded
+  up front, deferred behind a search tool, or masked. Code mode could be a
+  fourth arm (opencode).
+- **Ablating the harness** (`f`): take out one part at a time and see
+  which ones earn their place.
+
+Both need cases that can move. The set above is saturated on narrow tools,
+so stage 2 starts by adding cases a harness fails some of the time.
+
+## Try
+
+1. **a:** Run `--cases timeouts-open --runs 20`. Does the pass rate settle,
+   and how much does the 5-a-side noise floor shrink against 10 runs?
+2. **b:** Write three cases that narrow tools fail some of the time. Add a
+   line to `evals/desk.jsonl` and a derivation to `evals.test.ts` for each.
+   (Ideas: an answer that needs every ticket's date, a customer named by a
+   nickname, a count over a search.) Rerun `a --cases <yours> --runs 10`.
+3. **b:** Run the held-out cases again after you change something. That's
+   look #2. What would you have to do for the held-out number to still mean
+   what look #1 did?
+4. **c:** Make the `text` grader match substrings instead of whole words, by
+   deleting the lookarounds in `mentions` in `cases.ts`. Run
+   `c --sweep <a b sweep>`. Which verdicts flip, and which way?
+5. **c:** Change the system prompt in `eval.ts` by one word, then run
+   `c --replay`. How many runs still apply?
+6. **d:** Read the failures, note at least 10, and run `--summary`. How many
+   categories did you need?
+
+## Break it
+
+- **a:** Run `--runs 1`. What does the A-vs-A table say, and why is that the
+  right answer?
+- **b:** Add "Which area has the most open questions?" (three areas tie at
+  3), with a derivation in `evals.test.ts` that uses `top`. What does the
+  test say, and what would a model's answer be graded against?
+- **c:** Delete `state/07-evals/` and run `c`. Is anything lost?
+- **c:** Delete `traces/raw/` and run `c`. Now is anything lost? Which of the
+  two folders is the record?
+
+## Persist vs. iterate in this lesson
+
+- **Persisted, as data:** the eval set (`evals/desk.jsonl`). It outlives every
+  harness it judges, and the cases are the slowest thing here to write well.
+  Its answers are written down rather than computed, and a test checks them
+  against the desk. A case that's wrong is worse than no case.
+- **Persisted, as code with tests:** the graders. Each is tested both ways, on
+  the right answer and on the near misses (a hedged runner-up, a number
+  inside an ID, a curly apostrophe). A grader that drifts makes every later
+  number wrong at once.
+- **Persisted:** the traces. They're the record. A sweep's verdicts and
+  summary tables can be rebuilt from them at any time, with any grader.
+  Golden ones are committed, and `npm test` replays them.
+- **A cache:** `state/07-evals/`. The verdicts as they were graded when the
+  sweep ran. Useful for seeing what a grader change flipped, and safe to
+  delete.
+- **Persisted, and the most durable:** your notes (`evals/desk-notes.jsonl`).
+  A note is a judgment nobody can recompute, so it copies in what it needs.
+- **Persisted, as a count:** looks at the held-out set
+  (`state/07-evals/held-out-looks.jsonl`). The held-out number only means
+  something if you know how many times it was looked at and acted on.
+- **Iterated:** the harness under test (tools, prompts, the turn limit). The
+  eval exists so you can change them freely and see what happened.
+- **Iterated, carefully:** the dev cases. Add cases where the harness fails.
+  Don't remove a case because it's inconvenient: a case it fails is the
+  most useful one in the set.
+
+## Graduate it
+
+- **Graduated: trace IDs**, into `kit/anthropic/trace.ts` and `recording`.
+  Every lesson's traces get them from now on.
+- **Graduated: a model seam in `measure()`.** It takes any model, and can
+  skip recording. The eval runner's tests run it on scripted and replayed
+  models, and any later script built on `measure` can be tested the same
+  way.
+- **Not graduated: the runner, the graders and the stats** (`eval.ts`,
+  `cases.ts`, `stats.ts`). They've been written once. Lesson 08 is their
+  second user (the same set, run once per model), and then the stats and the
+  sweep runner, which aren't about tickets, can move to the kit. The desk's
+  graders would move to `envs/desk/`.
+
+## Journal prompts
+
+- Which of your own harnesses has a number you trust? How many runs is it
+  from, and what would its A-vs-A gap be?
+- For the spygame player, what's its `ANSWER` line? What would a grader for a
+  "finding" read, and what can only a person judge?
+- The `none` cases caught nothing here. Name a harness where they'd catch
+  the most.
+- Phase 3's monitor has to know whether its agents are getting better. What
+  would its held-out set be, and who would be allowed to look at it?
+- Write down one category from your notes in `d` that a grader could check,
+  and one that it couldn't.
