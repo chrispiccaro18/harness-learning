@@ -85,6 +85,17 @@ at a time (5 runs each, against the same control):
   in the tool, and there it was right every time at less than the
   control's cost.
 
+**Keep descriptions for what the name and schema can't say.** Cut to a few
+words ("List tickets.") or removed, the narrow tools broke none of 16
+cases, at 7–20% less cost. The names, enums and per-property hints carried
+the rest. The one sentence that earned its place warned about a trap:
+search's "'timeout' won't match 'timed out', so search for each wording".
+With it, 7 of 20 runs found every timeout ticket. With a few words, 5 of
+20. With no description, 1 of 20. A terse description is no cure for a
+misleading one, either: "Count tickets." still got 0 of 5 on "which issue",
+because its four `group_by` options steered it just the same. Say the
+trap, the limit, and what to use instead, and leave the rest out.
+
 ## What it returns
 
 - **Lines, not JSON.** JSON cost about 4× more for the same tickets, and a
@@ -124,8 +135,10 @@ changed only to add the bash-gate numbers to "If cost doesn't matter". Its
 recommendation (narrow tools, `bash` for prototyping only) stands, and now
 has a second reason behind it.
 
-*Updated after 07, stage 2:* two recommendations added, and one weakness of
-narrow tools now has a fix. A search should match a word's forms, since
+*Updated after 07, stage 2:* three recommendations added, and one weakness
+of narrow tools now has a fix. The third, keep descriptions for what the
+name and schema can't say, came from cutting every description to a few
+words and removing them. A search should match a word's forms, since
 literal search was the whole cause of the "times out" misses. A tool's
 description should state its limits rather than claim a kind of question,
 and when a job has one right answer, the tool should do it. Both rest on

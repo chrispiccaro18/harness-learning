@@ -80,6 +80,17 @@ test("each task variant changes one thing, and the fuzzy variant only the search
   assert.match(groupBy("task-groups"), /"title"/);
   assert.doesNotMatch(groupBy("task"), /"title"/);
 
+  // The terse and bare arms: the same tools, schemas and prompt, with only the descriptions cut.
+  const schemas = (name: string) => JSON.stringify((DESIGNS[name]?.tools ?? []).map((t) => ("input_schema" in t ? t.input_schema : null)));
+  for (const [arm, base] of [["narrow-terse", "narrow"], ["narrow-bare", "narrow"], ["task-terse", "task"]] as const) {
+    assert.deepEqual(names(arm), names(base), arm);
+    assert.equal(schemas(arm), schemas(base), `${arm} keeps the schemas`);
+    assert.equal(DESIGNS[arm]?.system, DESIGNS[base]?.system, arm);
+  }
+  assert.ok(descriptions("narrow-terse").every((d) => (d ?? "").length > 0 && (d ?? "").length <= 20));
+  assert.ok((DESIGNS["narrow-bare"]?.tools ?? []).every((t) => !("description" in t)), "bare means no description at all");
+  assert.doesNotMatch(descriptions("task-terse")[0] ?? "", /which has the most/);
+
   // fuzzy: the same tools by name and the same prompt, with a different search description.
   assert.deepEqual(names("fuzzy"), names("narrow"));
   assert.equal(DESIGNS.fuzzy?.system, narrow.system);

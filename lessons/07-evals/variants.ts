@@ -13,6 +13,8 @@
 //                holds
 //   task-groups  the task tools, with count_tickets able to group by title:
 //                a change to what the tool can do, not to what it says
+//   narrow-terse, task-terse   every tool's description cut to a few words
+//   narrow-bare                no tool descriptions at all
 //
 // The fuzzy arm is two changes at once, the matching and the description
 // that describes it, since a description that still said "exact text" would
@@ -111,6 +113,25 @@ export const COUNT_TICKETS_TITLES: Anthropic.Tool = {
       group_by: { type: "string", enum: ["customer", "area", "kind", "status", "title"] },
     },
   },
+};
+
+// ── how much a tool's description says ───────────────────────────────────────
+
+/** A tool with a different description, and nothing else changed. */
+export const describedAs = (tool: Anthropic.Tool, description: string): Anthropic.Tool => ({ ...tool, description });
+
+/** A tool with no description at all. The schema stays, with its enums and per-property descriptions. */
+export function undescribed(tool: Anthropic.Tool): Anthropic.Tool {
+  const { description: _, ...rest } = tool;
+  return rest;
+}
+
+/** Each tool's job in as few words as possible: terse, bordering on underexplained. */
+export const TERSE: Record<string, string> = {
+  list_tickets: "List tickets.",
+  get_ticket: "Get a ticket by ID.",
+  search_tickets: "Search tickets.",
+  count_tickets: "Count tickets.",
 };
 
 /** What a ticket holds, for the system prompt. */

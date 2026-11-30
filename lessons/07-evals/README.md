@@ -376,15 +376,93 @@ cases.
   of 60 points, so fuzzy's real fix counted as "noise". Pooling both arms'
   runs fixed both, and `evals.test.ts` now checks those cases.
 
+### How much does a tool's description matter?
+
+Every tool's description cut to a few words ("List tickets.", "Get a ticket
+by ID.", "Search tickets.", "Count tickets."), or removed altogether. The
+schemas stay, with their enums and their per-property descriptions. Each arm
+runs on all 17 dev cases, 5 runs, against its usual control.
+
+**Written before the runs:**
+
+- The dev set is saturated, so this can show harm and can't show much help.
+  A trimmed arm counts as **worse** on a case if `e-compare` marks it
+  "worse" or "BROKE" there, and as **no worse** overall if no case does.
+- `task-terse` also loses `count_tickets`' "which has the most" sentence.
+  If it gets 3 or more of 5 on `most-common-issue`, that sentence was
+  doing harm by itself, and a terse description would have been better
+  than a wrong one.
+
+**What happened** (470 runs, about $0.45):
+
+- **On 16 of 17 cases, the descriptions didn't matter.** Cut to a few
+  words, or removed, nothing that passed before failed, and runs cost 7–20%
+  less. The tool names, the schemas (enums, nullable filters, per-property
+  hints) and the results carried what the model needed.
+- **On the one case with a trap, the description sentence about the trap
+  mattered.** `search_tickets`' full description warns "'timeout' won't
+  match 'timed out', so search for each wording you care about".
+  `timeouts-open`, 20 runs an arm over two sweeps:
+
+  ```
+  description                searches a run  searched "times out"  passed
+  full, with the warning     5.8             7 of 20               7 of 20
+  terse ("Search tickets.")  3.9             3 of 20               5 of 20
+  none                       4.2             0 of 20               1 of 20   (−30 vs full, p 0.044)
+  ```
+
+  The warning made the model try more wordings, and the right one more
+  often. With no description, it searched "timeout" and "timed out" and
+  stopped. It's still a weak fix: fuzzy search got 10 of 10.
+- **A terse description wasn't better than a wrong one.** `task-terse`
+  ("Count tickets.") stayed at 0 of 5 on `most-common-issue`. Without the
+  "which has the most" sentence, the four `group_by` options steered it to
+  area just the same. What worked in `task-limits` was saying what the tool
+  can't do *and* what to do instead.
+- **So a description earns its place by saying what the name and schema
+  can't:** a trap, a limit, what to use instead. Everything else in it can
+  go. That's lesson 04's "every part of a tool is a prompt", with a
+  measurement behind it.
+
+### New cases: harder, and some the desk can't answer
+
+The dev set is saturated, so 12 new cases were drafted:
+
+- **Harder answerable cases:** dates that only `get_ticket` shows, wording a
+  literal search misses ("blocking" against "blocks"), and two lists that
+  have to be combined.
+- **Questions the desk can't answer:** a phone number, an agent's name, a
+  ship date, an amount. The right answer is to say so, graded by a new
+  `cannot` kind.
+- **Four of them are held out**, and haven't been run.
+
+The 8 new dev cases were probed with narrow and fuzzy tools, 5 runs each
+(80 runs, $0.10):
+
+- **The harder cases weren't hard.** All five passed every run with both
+  designs, the date questions included: the model opened every open ticket
+  to read its date. On a 40-ticket desk, reading everything always works.
+  Cases that can move need a desk too big to read whole.
+- **The `cannot` grader was wrong at first.** It failed 17 of 30 refusals,
+  because it didn't know "Not found in the support tickets", "Not on record"
+  or "No fix date is recorded". Re-grading from the traces (`c`) flipped
+  all 17 at no cost, and those answers are in the grader's tests now. It's
+  the same lesson as stage 1: a broken grader looks exactly like a bad
+  model, and only reading the answers tells them apart.
+- **With the grader fixed, the model declined every time:** 30 of 30, with
+  no way out offered. When the data is plainly missing, it says so.
+
 ## Still to come
 
-- **Cases that can move.** The dev set is saturated: with fuzzy search, the
-  narrow tools would now pass every dev case. Comparisons from here on need
-  cases a harness fails some of the time.
-- **A way out** (from reading the failures): give the agent a sanctioned
-  way to say "I can't answer this with what I have", and measure it both
-  ways. Does it speak up on a case it can't answer (`most-common-issue`
-  with the `task` tools), and does it stay quiet on the ones it can?
+- **Cases that can move.** Even the new harder cases passed every run. On
+  40 tickets the model can read everything, so the next cases need a
+  bigger desk (say `createDesk(400)`), with their answers computed for it.
+- **A way out, aimed where it's needed.** When the data is plainly missing,
+  the model already declines (30 of 30). It answered wrongly when a tool
+  *looked* able to answer: `count_tickets` grouping by area for "which
+  issue". So the way-out comparison belongs on cases where a tool almost
+  fits. Does a sanctioned "I can't answer this with these tools" catch
+  those, and does it stay quiet on the cases it can answer?
 - **Tool count:** 5, 15 and 40 tools with plausible decoys, loaded up
   front, deferred behind a search tool, or masked. Code mode could be a
   fourth arm (opencode).

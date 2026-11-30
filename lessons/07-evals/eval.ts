@@ -12,7 +12,7 @@ import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type Anthropic from "@anthropic-ai/sdk";
 import { createDesk, type Desk, deskFiles } from "../../envs/desk/desk.ts";
-import { COUNT_TICKETS, GET_TICKET, LIST_TICKETS, NARROW_TOOLS, narrowExecute } from "../../envs/desk/tools.ts";
+import { COUNT_TICKETS, GET_TICKET, LIST_TICKETS, NARROW_TOOLS, narrowExecute, SEARCH_TICKETS } from "../../envs/desk/tools.ts";
 import { client, MODEL } from "../../kit/anthropic/client.ts";
 import { type Model, realModel } from "../../kit/anthropic/fakes.ts";
 import type { Execute } from "../../kit/anthropic/loop.ts";
@@ -24,7 +24,17 @@ import { createShell } from "../../kit/shell.ts";
 import { dim } from "../../kit/term.ts";
 import { type Case, grade, promptFor, type Verdict } from "./cases.ts";
 import { mean, median, passAt, passHat, type Tally } from "./stats.ts";
-import { COUNT_TICKETS_LIMITS, COUNT_TICKETS_TITLES, FUZZY_SEARCH, fuzzyExecute, GET_TICKET_TITLED, TICKET_FIELDS } from "./variants.ts";
+import {
+  COUNT_TICKETS_LIMITS,
+  COUNT_TICKETS_TITLES,
+  describedAs,
+  FUZZY_SEARCH,
+  fuzzyExecute,
+  GET_TICKET_TITLED,
+  TERSE,
+  TICKET_FIELDS,
+  undescribed,
+} from "./variants.ts";
 
 // ── the harnesses under test ────────────────────────────────────────────────
 
@@ -86,6 +96,24 @@ export const DESIGNS: Record<string, Design> = {
   "task-groups": {
     about: "task, with count_tickets able to group by title",
     tools: [COUNT_TICKETS_TITLES, GET_TICKET],
+    system: SYSTEM,
+    execute: narrowExecute,
+  },
+  "narrow-terse": {
+    about: "narrow, with each tool's description cut to a few words",
+    tools: [LIST_TICKETS, GET_TICKET, SEARCH_TICKETS].map((t) => describedAs(t, TERSE[t.name] as string)),
+    system: SYSTEM,
+    execute: narrowExecute,
+  },
+  "narrow-bare": {
+    about: "narrow, with no tool descriptions at all",
+    tools: [LIST_TICKETS, GET_TICKET, SEARCH_TICKETS].map(undescribed),
+    system: SYSTEM,
+    execute: narrowExecute,
+  },
+  "task-terse": {
+    about: "task, with each tool's description cut to a few words",
+    tools: [COUNT_TICKETS, GET_TICKET].map((t) => describedAs(t, TERSE[t.name] as string)),
     system: SYSTEM,
     execute: narrowExecute,
   },
