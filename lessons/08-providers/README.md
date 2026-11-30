@@ -27,15 +27,49 @@ npm test                                                               # offline
 
 ## What we found
 
-Initial live probe on `qwen3:4b` (2.50 GB, 4.0B, `capabilities: completion, tools, thinking`) on 2026-11-30 (CPU-only, Ollama `localhost:11434/v1/messages`):
+Live probes on `qwen3:4b` (2.50 GB, 4.0B, `completion, tools, thinking`) and
+`gemma4:e2b` (4.59 GB, 4.6B, `completion, vision, audio, tools, thinking`) on
+2026-11-30 (CPU-only, Ollama `localhost:11434/v1/messages`):
 
-- **Mid-conversation `role: "system"` blew away Qwen3's KV cache when sent in-place.** On a ~480-token primed prefix:
-  - `in-place`: `input_tokens = 469`, `cache_read_input_tokens = 13` (32.5s) — only 13 tokens came from cache because the renderer hoisted the system turn to the top of the prompt. In its thinking block, the model even treated the override as older history (*"Looking back at the history, I see they had a very specific instruction…"*).
-  - `as-user`: `input_tokens = 37`, `cache_read_input_tokens = 449` (23.3s) — 92% of the prompt came from KV cache, and the model treated `[system]` as a current override.
-- **Thinking is on by default and unsigned.** Every reply included a `thinking` block with no `signature` field (`[response:unsigned_thinking]`), so those histories cannot be replayed back to Anthropic's API. At `max_tokens: 256`, `qwen3:4b` spent the whole budget thinking and stopped with `stop_reason: "max_tokens"` and zero text blocks; `a-probe.ts` now uses `max_tokens: 1024`.
-- **`runAgent` tool calling worked end-to-end.** With `lookup_code` (`strict: true`, which Ollama accepted with HTTP 200 and ignored), `qwen3:4b` called `lookup_code({ project: "apollo" })` on turn 1 (`33.1s`) and returned `APOLLO-42` on turn 2 (`22.2s`, `cache_read_input_tokens = 150`).
-- **Usage fields:** Ollama reported `input_tokens`, `output_tokens`, and `cache_read_input_tokens`, and omitted `cache_creation_input_tokens` and `output_tokens_details` (normalized to `null` by `normalizeResponse`).
-- **Next probe:** `gemma4:e2b` (4.59 GB, `completion, vision, audio, tools, thinking`) is pulled and ready to run `./run lessons/08-providers/a-probe.ts --model gemma4:e2b` to contrast its `in-place` renderer against `qwen3:4b`.
+### Mid-conversation `role: "system"` (`~485`-token primed prefix)
+
+| model | policy | obeyed | `input_tokens` | `cache_read` | latency |
+|---|---|---|---:|---:|---:|
+| `qwen3:4b` | `in-place` | cut off at `max_tokens=256` | 469 | 13 (3%) | 32.5s |
+| `qwen3:4b` | `as-user` | cut off at `max_tokens=256` | 37 | 449 (92%) | 23.3s |
+| `gemma4:e2b` | `in-place` | yes (`… CEDAR`) | 41 | 448 (92%) | 1.0s |
+| `gemma4:e2b` | `as-user` | yes (`… CEDAR`) | 45 | 448 (91%) | 1.2s |
+
+- **The renderer split is real and measurable in `cache_read_input_tokens`.**
+  - On `qwen3:4b`, sending mid-conversation `role: "system"` `in-place` blew
+    away the KV cache (`cache_read = 13`, `input = 469`) because the renderer
+    hoisted it to the top of the prompt. In its thinking block, the model even
+    treated the override as older history (*"Looking back at the history, I see
+    they had a very specific instruction…"*). Rewriting it `as-user` kept 92%
+    of the prompt in cache (`cache_read = 449`, `input = 37`) and kept its
+    chronological position.
+  - On `gemma4:e2b`, `in-place` kept 92% of the prompt in cache
+    (`cache_read = 448`, `input = 41`, 0.96s) and obeyed the override
+    (`Hello, how may I assist you? CEDAR`), matching `as-user` (`cache_read =
+    448`, `input = 45`, 1.18s).
+- **Don't trust `/api/show`'s `template` field alone.** `gemma4:e2b` reports
+  `template: "{{ .Prompt }}"` (identical to the `.Prompt`-only cleanup models)
+  because Ollama uses a built-in Go renderer for `gemma4` rather than the Go
+  template. Only the live probe tells you whether system prompts survive and
+  stay in place.
+- **Thinking is on by default and unsigned on both models.** Every reply
+  included a `thinking` block with no `signature` field
+  (`[response:unsigned_thinking]`), so those histories cannot be replayed back
+  to Anthropic's API. At `max_tokens: 256`, `qwen3:4b` spent the whole budget
+  thinking (`stop_reason: "max_tokens"`, zero text blocks); `a-probe.ts` now
+  uses `max_tokens: 1024`.
+- **`runAgent` tool calling worked end-to-end on both models.** With
+  `lookup_code` (`strict: true`, accepted with HTTP 200 and ignored by Ollama),
+  both called `lookup_code({ project: "apollo" })` on turn 1 and returned
+  `APOLLO-42` on turn 2 (`qwen3:4b`: 55.3s; `gemma4:e2b`: 17.2s).
+- **Usage fields:** Ollama reported `input_tokens`, `output_tokens`, and
+  `cache_read_input_tokens`, and omitted `cache_creation_input_tokens` and
+  `output_tokens_details` (normalized to `null` by `normalizeResponse`).
 
 ## Try
 
