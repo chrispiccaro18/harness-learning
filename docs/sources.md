@@ -95,6 +95,7 @@ status.
 | Defer or mask tools instead of changing the `tools` list, so the cache survives. | [tool search](#anthropic-advanced-tool-use-and-tool-search), [Manus](#manus-context-engineering-for-ai-agents) | described | 07, with 05b's cache readings | **partly** ([07h](../lessons/07-evals/README.md#h--tool-count)). Nothing here changed the list mid-run, so the cache half is untested. What was measured is the cost of loading 40 tools each way, with caching on: up front, 84–90% of the prompt came from cache and a run cost 1.16–1.34× the 3-tool control. Deferring behind a hand-written search cut the first request by 86%, but cost the same (1.30×) for an extra turn, and the API's BM25 search cost the most (1.65×). Masking had nothing to catch: decoy calls were rare. Under deferral, the search picked the tool (date questions went to the one whose description named dates). Two Balatro harnesses take opposite sides: [BalatroLLM](#coder-balatrobot-balatrollm-and-balatrobench) swaps its tools by game state, and [Evalatro](#alexey-fateev-evalatro) sends all 12 every turn *Revisit when* the tools change partway through a session (the case the claim is about), or the list is big enough that its uncached part costs more than a search turn |
 | Put most tools behind one `execute` tool: the model writes a short program that calls them, from a catalog of about 2K tokens with a search for the rest. | [opencode](#opencode) (code mode) | described | 07's tool-count eval, as a fourth way to load tools | untested. 07h ran three ways to load tools and left this one out: with 40 tools breaking nothing, there was no gap for it to close. Next place to test it: a task that chains many calls, where a program saves turns |
 | A stale instruction file can be worse than none. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code) | secondhand | 06c | **held** ([06c](../lessons/06-control/README.md#c--stale-context)): one stale sentence gave 10 of 10 false answers when nothing overrode it *Revisit when* the stale line is one of many in a long instruction file, or another model reads it (08). |
+| Move recurring review fixes out of prose and comments into API constraints and lint diagnostics at the point of violation; stale workarounds in the repo act as examples agents copy. | [Lauren Tan (poteto)](#lauren-tan-poteto-all-code-is-slop-except-mine) | described, field report (~11,000 prod PRs/month, ~0.5% revert rate) | 06b, 06c | untested. 06c tested a stale instruction file, not stale code examples or comments in the repo |
 | A giant instruction file fails. Keep a ~100-line map, put the knowledge in docs that are checked, and run an agent that gardens stale docs. | [OpenAI](#openai-harness-engineering) | described | 06c, Phase 3's glossary upkeep | untested. 06c's contract check (`emailPromiseProblems`) is the code version of a gardener |
 | A hook beats a prompt line, because the model forgets instructions under pressure. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code) | secondhand | 06b | **partly** ([06b](../lessons/06-control/README.md#b--guardrails)): the hook is the guarantee, but the prompt line also held 30 of 30 in short runs. Long sessions and many rules are untested. Against injected requests ([06g](../lessons/06-control/README.md#g--untrusted-input)) neither won: the prompt line held every leak and no false refund, and the hook (with a ledger) every false refund and 2 of 5 leaks. Together they let nothing through (0 of 35) *Revisit when* a long session or many rules run: Phase 2's games, Phase 3's task agents. |
 | Most security rules people write in CLAUDE.md have no built-in control that could enforce them (4.4% matched strictly, 16.6% loosely). | [Yan](#ting-yan-when-do-not-is-not-deny) | measured, by reading 481 repos' files; no agent was run | 06b | untested. The paper never measures whether models obey the rules |
@@ -144,6 +145,7 @@ status.
 | Agents stay reliable for "3-10, maybe 20 steps". Past that, split the task. | [12-factor](#humanlayer-12-factor-agents) | argued | 07, 09 | untested |
 | A fixed workflow matches an agent loop on well-defined tasks, for less. | [Building effective agents](#anthropic-building-effective-agents) | argued, in-house | 07 | untested |
 | A model is less likely to rewrite a JSON checklist than a Markdown one. | [long-running harnesses](#anthropic-effective-harnesses-for-long-running-agents) | described, in-house | Phase 2's feature map | untested. This repo would add a check rather than trust it |
+| Give the agent a user-facing feature map and a reusable CLI driver for runtime verification, and fix the inner edit-and-check loop before multiplying agents. | [Lauren Tan (poteto)](#lauren-tan-poteto-all-code-is-slop-except-mine) | described, field report | Phase 2's feature map and player, 09 | untested |
 | Rewriting a todo file keeps the goals at the end of the context, where the model attends. | [Manus](#manus-context-engineering-for-ai-agents) | described | Phase 2 | untested |
 | A long game needs no transcript. Send each move the current state, the legal actions and a short memory. | [Evalatro](#alexey-fateev-evalatro) (notes the model writes itself), [BalatroLLM](#coder-balatrobot-balatrollm-and-balatrobench) (the last 10 actions, kept by the harness) | described, for games of 100–300 moves. No results read | Phase 2's long sessions, against 05d's strategies | untested |
 | Run the game phases that have one right move in code, and call the model only for real choices. | [BalatroLLM](#coder-balatrobot-balatrollm-and-balatrobench) | described | Phase 2's player | untested. One of BalatroLLM's phases in code hides a choice: it "always selects and never skips blinds" |
@@ -692,6 +694,55 @@ on internal usage
   rules a control backs.
 - **The Reddit summary overstates it.** "Only 4–16% are actually enforced"
   is about whether a control exists, not about what the agent does.
+
+### Lauren Tan (poteto): "All Code Is Slop (Except Mine)"
+
+[All Code Is Slop (Except Mine)](https://ai.engineer/talks/O_zcc6Xl12g-all-code-is-slop-except-mine#edited-transcript)
+· Lauren Tan (`@poteto`, SpaceXSI / Grok Bot), AI Engineer Code 2026 · fetched
+and read from the edited transcript on 2026-11-30 · outside · **described**
+(field report)
+
+- **Context and numbers:** The Grok Bot team shipped ~11,000 PRs to production
+  in a month (~3,000 hers, 227 contributors, daily stable releases), with
+  reverts settling around 0.5%, paired with user-facing perf comparisons
+  (startup, typing, chat navigation) against launch.
+- **Inverse trust pyramid:** Put most engineering time into decisions made once
+  in code, leaving prose (`AGENTS.md`, rules, skills) as the smallest layer:
+  1. **Codebase and API design:** Make the mistake hard or impossible to
+     express. Their Electron client framework (*Dune*) allows React's
+     `useEffect` only inside framework APIs (banning it in product code) and
+     splits Electron main and renderer into top-level directories enforced by a
+     dependency-graph analyzer and lint rules.
+  2. **Static analysis and lint diagnostics:** Catch choices the code still
+     permits, and put guidance inside the lint diagnostic so the agent sees it
+     at the exact violation point.
+  3. **Runtime and formal verification:** Give the agent a running app (CDP),
+     a user-facing **feature map** (shared vocabulary for what to exercise),
+     and a reusable CLI driver packaged with skills. Early experiments also
+     used TLA+ (multi-device flows), Lean (virtualization algorithm), Bombadil
+     (property-based UI fuzzing), and a `pstack` statechart skill to check
+     product intent.
+  4. **Prose and human review:** Reserved for judgment calls.
+- **Codebase as implicit few-shot context:** In Cursor, agents copied
+  `setTimeout` / `requestAnimationFrame` / `requestIdleCallback` workarounds
+  because comments justified them as intentional, turning local hacks into
+  conventions and GC lag. Grok Bot banned ~99% of comments and treats the repo
+  as a garden: *add lint rule → clean up old examples agents might copy → add
+  runtime verification → only then scale/automerge* (e.g., release-triggered
+  fuzzing PRs).
+- **Verification token budget:** Cites Cindy Sridharan's split of ~70% daily
+  tokens on verification vs. 20–30% on generation, and notes Tan spends most of
+  her tokens on verification too. Warns that scaling agents before fixing the
+  inner edit-and-check loop just multiplies repair tokens.
+- **Read with care:** The talk itself notes that the 0.5% revert figure misses
+  bugs fixed in follow-up PRs, and this is a coding-agent / desktop-app setting
+  where compiler, lint, and UI drivers exist.
+- **Agrees with** [Böckeler](#birgitta-böckeler-harness-engineering-for-coding-agent-users)
+  and [Marmelab](#marmelab-the-state-of-ai-harness-engineering-2026) on moving
+  recurring corrections into deterministic checks, and with
+  [OpenAI](#openai-harness-engineering) on gardening stale repo state. Adds a
+  concrete angle for `06c` (stale code workarounds and comments as context
+  poisoning) and Phase 2 (feature map + reusable verification CLI).
 
 ## Recovery
 
@@ -1753,6 +1804,10 @@ Primary sources rather than descriptions, in TypeScript where possible.
 | [gondolin](https://github.com/earendil-works/gondolin) | Rust, TypeScript & Zig, MIT | Local Linux micro-VM (`libkrun`, QEMU, Firecracker / AWS Nitro Sandboxes) with userspace `smoltcp` TCP/IP, HTTP/TLS MITM + host-side secret placeholder substitution, 3-tier HTTP policy engine (declarative Rust → embedded `djs` snapshots → Node hooks), programmable VFS (`openat2(RESOLVE_BENEATH)`, `ShadowProvider`, `ObjectProvider`), and qcow2 disk checkpoints. Read at `b941ae92d` on 2026-11-30: see [notes/gondolin-harness.md](../notes/gondolin-harness.md). |
 | [psh](https://github.com/earendil-works/psh) | Rust & Wasm, MIT | Clean-room GNU bash 5.3 interpreter + 49 in-process utilities (`rg`, `fd`, `awk`, `sed`, `jq`) with a sans-IO stepped engine and an AST command classifier (`psh-classify`: catches 10/10 of 06a's write cases and classifies 52.1% of 295k agent commands as `read_only`, scoped by Decision `D036` to reporting/replay rather than hard sandboxing; note an attached `sed -e'w out'` edge case at `rules.rs:438-445`). Read at `234d9a999` on 2026-11-30: see [notes/psh-harness.md](../notes/psh-harness.md). |
 | [djs](https://github.com/earendil-works/djs) | `no_std` Rust & Wasm, MIT | Single-arena `u32`-offset JS/TS VM (419 KB brotli wasm, 39,325/39,365 test262) replacing QuickJS in `pi` codemode and embedded in `gondolin-hooks-djs`: 0.08 ms startup, zero-copy outbound reads, fuel + uncatchable `djs_interrupt` polling, and idle-point logical heap snapshots with dual bytecode hashes that survive engine upgrades (with `deliveries` replay fallback). Trades a 419 KB wasm module for hard memory/ReDoS bounds compared to host-process JS interpreters like `psychoscript`. Read at `21eda41a0` on 2026-11-30: see [notes/djs-harness.md](../notes/djs-harness.md). |
+| [poteto/noodle](https://github.com/poteto/noodle) | Go | Skill-based agent orchestrator with LLM scheduling, persistent memory, and auto/supervised/manual execution modes (`09 · Composition`, `06f · Control`). Not read yet. |
+| [poteto/verification-skill-example](https://github.com/poteto/verification-skill-example) | Markdown / skills | Concrete project-local verification skill + large-app feature map from Lauren Tan's talk (`Phase 2`, `07 · Evals`). Not read yet. |
+| [poteto/brainmaxxing](https://github.com/poteto/brainmaxxing) | Python | Persistent memory and skill-improvement loop (`05e · Memory`, `Phase 3`). Not read yet. |
+| [poteto/how](https://github.com/poteto/how) | Markdown / skill | Architecture-explanation skill that decomposes queries across parallel read-only subagents (`09 · Composition`). Not read yet. |
 
 ## Leads, not read yet
 
@@ -1819,4 +1874,8 @@ Primary sources rather than descriptions, in TypeScript where possible.
   - **External references from `pi`:** [`OpenClaw/OpenClaw`](https://github.com/OpenClaw/OpenClaw) (app built on Pi SDK), [`badlogic/pi-share-hf`](https://github.com/badlogic/pi-share-hf) + [`badlogicgames/pi-mono`](https://huggingface.co/datasets/badlogicgames/pi-mono) (public coding-agent session dataset, `07`), [`vitest-evals`](https://www.npmjs.com/package/vitest-evals) (`07`), and Docker Sandboxes ([`docker/sbx-kits-contrib`](https://github.com/docker/sbx-kits-contrib/tree/main/pi)) / [NVIDIA OpenShell](https://docs.nvidia.com/openshell/about/overview) (`06e`, `06g`).
 - **[stablyai/orca](https://github.com/stablyai/orca):** open-source ADE/workspace that orchestrates parallel coding CLIs (Claude Code, Codex, Aider, etc.) with one Git worktree per agent. Relevant to `09 · Composition` (worktree isolation vs. single-writer shared state). Not read first-hand yet; initial comparison in [notes/harness-observations.md](../notes/harness-observations.md).
 - **[NVIDIA/auto-ontology](https://github.com/NVIDIA/auto-ontology):** Python framework that builds a `pgvector` + graph semantic layer over enterprise DB schemas and exposes it via MCP/CLI/API with query provenance. Relevant to `05a · Vocabulary`, `06c · Stale context`, and Phase 3's large glossary (especially whether agents skip lookup tools on plain-English terms like "revenue" and how inferred definitions stay fresh). Not read first-hand yet; initial comparison in [notes/harness-observations.md](../notes/harness-observations.md).
+- **From [`poteto`](https://github.com/poteto)'s repos & stars (surveyed 2026-11-30, not read past descriptions):**
+  - **[`poteto/plugins`](https://github.com/poteto/plugins)** (TS fork of Cursor plugins) & **`pstack`** (referenced in [her talk](#lauren-tan-poteto-all-code-is-slop-except-mine) for its statechart and verification skills).
+  - **[`dmmulroy/anti-slop`](https://github.com/dmmulroy/anti-slop)** (TypeScript): opinionated Oxlint rules for rejecting low-evidence TS/JS patterns — concrete implementation of lint-as-guardrail (`06b`).
+  - **[`anaisbetts/mcp-computer-use`](https://github.com/anaisbetts/mcp-computer-use)** (Rust): MCP server implementing OpenAI CUA for desktop runtime verification.
 - **Google Antigravity CLI (`agy`):** observed first-hand while running inside it (2026-11-29). Relevant to `01d`, `04b`, `04d`, `05b`, `06a`, `06e`, `06f`, `07`, and `09`, plus patterns not yet on the syllabus: two-tier `run_command` sandboxing (`.git/` mounted read-only inside a writable workspace, paired with an `after`-hook that tells the model to retry with `BypassSandbox: true` and a prompt rule that shapes shell syntax for the `before`-hook's `binary + subcommand` prefix matcher); middle-truncation of large tool outputs with full spill-to-disk; append-only settings/clock updates inside user turns (`<USER_SETTINGS_CHANGE>`) to preserve the cached system prefix; 3-tier progressive skill loading; dual compact/full JSONL transcripts; reactive inbox wakeups instead of polling; orchestration-as-code (`run_workflow`); and non-syllabus patterns including mid-transcript model hot-swapping, bilateral doc-to-code lint contracts (`LINT.IfChange`/`ThenChange`), structured pre-execution disambiguation (`ask_question`), zero-turn piggybacked progress telemetry (`update_steps`), conditional watchdog timers with jittered cron (`schedule`), and user-only slash commands (`/compact`, `/learn`) that the agent can recommend but not invoke. Full write-up in [notes/antigravity-harness.md](../notes/antigravity-harness.md).
