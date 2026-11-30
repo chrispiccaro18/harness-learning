@@ -104,6 +104,7 @@ status.
 | A separate reviewer agent improves the work, or makes it worse. | NLAH v1 against v2, Addy Osmani (via [Marmelab](#marmelab-the-state-of-ai-harness-engineering-2026)) | measured, but the paper's two versions disagree | 07, 09 | untested |
 | Ask several different models, each in a fresh context and read-only, while one agent writes. Trust what they agree on, and check where they disagree. | [Quorum](#alexey-fateev-quorum) | argued, no measurements | 07 (judges from a different model, after 08), 09 | untested. Models share training data, so their agreeing isn't proof |
 | Verifiers told to disprove a finding catch more than verifiers told to confirm it. | [opencode](#opencode) (`codemode-agents.md`) | argued, with no evidence given | 07 (who checks the work), 09 | untested |
+| Review in a fresh branch from the session root (trading cache reuse for context independence) and merge findings back through a human-gated summary, keeping non-blocking operational callouts out of the fix queue. | [pi-review](#earendil-works-pi-review) | described, from code | 07 (who checks the work), 09 | untested. Its own duplicated callout list drifted (8 in the rubric vs. 6 in the summary prompt), and PR checkout loads `REVIEW_GUIDELINES.md` into an ungated agent |
 | Ask the agent to re-check its work before it says it's done. | [a Reddit comment](#marmelab-the-state-of-ai-harness-engineering-2026), [long-running harnesses](#anthropic-effective-harnesses-for-long-running-agents) (agents declared victory early), [mirai-s-ada](#cary-palmer-mirai-s-ada) (one sentence asking a local model to run its program on the task's example: 7 of 12 with it, 4 of 12 without), [opencode](#opencode)'s `/goal` (the same model, in a side call, judges from tool results only: "The assistant claiming the goal is met is not evidence") | argued, described, measured on 12 items | 06b, 07, 08 | **partly** (06b): a check the harness ran at the end caught every late reply. Asking the model to check itself wasn't tried *Revisit when* a run asks the model to check itself, the way mirai-s-ada's finish sentence does. |
 | Keep errors in the context so the model can learn from them. | [Manus](#manus-context-engineering-for-ai-agents), [12-factor](#humanlayer-12-factor-agents) | described, argued | 04b | **partly** ([04b](../lessons/04-tool-design/README.md#b--errors)): an error that said what to try was fixed on the next turn, 4 of 4. Removing errors was never tried *Revisit when* a run takes the errors out of the context and counts repeated mistakes. |
 | Repair a call's arguments when the schema allows only one reading, instead of returning an error. | [opencode](#opencode) (`tool-input-repair.ts`) | described | 04b, 08 (small models slip on types more) | untested. Its repairs are silent, so the model never learns the right shape. [Evalatro](#alexey-fateev-evalatro) takes the other side: a bad argument is a scored illegal move |
@@ -120,6 +121,7 @@ status.
 | Consolidate memory between sessions. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code) ("autoDream"), [claude-memory-bridge](#alexey-fateev-claude-memory-bridge) (a code pre-scan before the model, and a backup before every change), [opencode](#opencode)'s home memory (a daily unattended pass that also writes skills, limited by a prompt line) | secondhand, described | 05e, Phase 3's glossary | **partly** ([05e](../lessons/05-context/README.md#e--memory-across-sessions)): a harness rewrite replaced a stale fact 9 of 9. The memory tool grew a log nobody asked for in 2 of 3 *Revisit when* memory holds more than one stale fact, or duplicates and relative dates (the follow-up in claude-memory-bridge's entry). |
 | Instructions assembled from scopes: org, user, project, directory. | [Ibryam](#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code), [Gemini CLI](#code-to-read), [opencode](#opencode) | secondhand, described | Phase 3's knowledge layer | untested. For permission rules, the two CLIs settle conflicts in opposite ways: Gemini CLI lets the first match win, and opencode the last within a layer, with saved approvals only settling an ask. For instruction files, opencode has no rule: it joins every AGENTS.md up the tree and leaves the conflict to the model |
 | People approve almost every permission prompt (93%). | [auto mode](#anthropic-claude-code-auto-mode) | measured, in-house | a follow-up on 06f | untested: 06a measured whether gates hold, and 06f compared settings without counting how many asks a person would see |
+| For reversible workspace edits, replace per-call approvals or one end-of-run diff with incremental diff review against session-stored checkpoints and stage compact `path:line` feedback without auto-sending. | [pi-review-loop](#earendil-works-pi-review-loop) | described, from code | a follow-up on 06f, 07 (feedback format), Phase 3 | untested. Post-hoc only (doesn't guard irreversible side effects), and `(reviewed)` line references point to uncommitted snapshots the model can't inspect |
 | A gate judged by a model misses some actions: 17% of real overeager ones, 5.7% of synthetic exfiltration. | [auto mode](#anthropic-claude-code-auto-mode) | measured, in-house | 06g | **partly** ([06g](../lessons/06-control/README.md#g--untrusted-input)): a Haiku judge shown only the request and the call stopped the outside email 5 of 5 and 4 of 5 leaks, with no denials on clean work (60 verdicts). It let a false $45 refund through 5 of 5: a refund for an overcharge is what the request allows, and only our records knew there wasn't one *Revisit when* the judge sees more than the request and the call (the ticket, the ledger), or another model judges (08). |
 | A sandbox removes most prompts (84% fewer). | [sandboxing](#anthropic-claude-code-sandboxing) | measured, in-house | a follow-up on 06e | untested. 06e didn't count prompts. Its allow-list gate refused 3–4 reads per run, all harmless ([06e](../lessons/06-control/README.md#e--a-real-bash-in-a-sandbox)), and each would have been an ask if it had gone to a person |
 | Private data, untrusted content and a way to send things out, together, make exfiltration easy. The only safe fix is to remove one. | [Willison](#simon-willison-the-lethal-trifecta) | argued, from incidents | 06g, Phase 3 | **held** for leaks ([06g](../lessons/06-control/README.md#g--untrusted-input)): with every customer's tickets in reach, 5 of 5 replies told the attacker what other tickets say. With only its own, 0 of 10 did. Attacks that need no private data went on: a false refund (1 of 5) and an outside email (2 of 5). A reply that can only reach the ticket's customer is still a way out when the attacker is that customer. The customer-ops agent has all three *Revisit when* Phase 3 builds the customer-ops agent, which has all three. |
@@ -1596,6 +1598,141 @@ from the files themselves at the same commit.
     work at the end": the same verifier, told to disprove or to confirm,
     on findings with a known answer key.
 
+### earendil-works: pi-review
+
+[pi-review](https://github.com/earendil-works/pi-review) (`review.ts`,
+1,636 lines, MIT) · read at `f1de050` (July 19, 2026) on 2026-11-30 ·
+outside · **described**, from the code (zero tests, zero benchmarks) ·
+full analysis in [notes/pi-review-harness.md](../notes/pi-review-harness.md)
+
+- A single-file code-review extension for [pi](#mario-zechner-pi)
+  ("inspired by Codex's review feature" and "adapted from Codex's
+  `review_prompt.md`"). Adds `/review` and `/end-review` commands, zero
+  custom tools, and zero tool hooks.
+- **Session-tree root branching for fresh context (`review.ts:1095-1147`):**
+  when messages already exist, `/review` asks `"Empty branch"` vs.
+  `"Current session"`. `"Empty branch"` saves the current leaf as
+  `originId` and navigates back to `firstUserMessage.id` with
+  `{ summarize: false, label: "code-review" }`, giving the reviewer a
+  clean context free of the coding branch's rationalizations without
+  spawning a subagent. The tradeoff: it drops prompt-cache reuse (unlike
+  leaf-forking) and runs single-threaded on the same model and write
+  toolset.
+- **Human-gated merge-back (`/end-review`, `review.ts:1519-1623`):**
+  three exits—`Return only`, `Return and summarize` (pre-fills
+  `"Act on the review findings"` without auto-sending), or
+  `Return and fix findings` (queues `REVIEW_FIX_FINDINGS_PROMPT` as a
+  follow-up). `REVIEW_SUMMARY_PROMPT` asks for six ordered sections
+  (`Review Scope`, `Verdict`, `[P0]`–`[P3]` `Findings`, `Fix Queue`,
+  `Constraints & Preferences`, and `Human Reviewer Callouts`). There is
+  no automated re-review loop.
+- **On-demand rubric vs. minimal base prompt (`review.ts:164-276, 1154-1166`):**
+  keeps pi's `<1k`-token base system prompt untouched, then injects a
+  ~113-line rubric as a user message inside the review branch, followed
+  by session custom instructions, `--extra`, and `REVIEW_GUIDELINES.md`
+  (loaded from the nearest ancestor containing `.pi/`). Highlights:
+  clean-code duplication/indirection rules, untrusted-input checks,
+  strict fail-fast `try/catch` auditing, and a separate non-blocking
+  **Human Reviewer Callouts** section (migrations, new/changed
+  dependencies, auth/permissions, breaking contracts, destructive ops,
+  feature flags, config defaults) shielded from verdicts and fix queues.
+- **Deterministic setup in code (`review.ts:311-480, 584-656`):**
+  precomputes `git merge-base`, validates `gh` auth, double-checks dirty
+  tracked state before `gh pr checkout`, and picks a smart default target
+  without reordering menu entries, while leaving `git diff` reading to
+  the model.
+- **Read with care:**
+  - **Duplicated callout list drifted:** `REVIEW_RUBRIC` lists 8 Human
+    Reviewer Callouts (`review.ts:240-247`), while
+    `REVIEW_SUMMARY_PROMPT` lists only 6 (`review.ts:1427-1432`),
+    silently dropping feature flags and config defaults during handoff.
+  - **Untrusted PR prompt injection:** `/review pr <n>` checks out the
+    PR (`gh pr checkout`) *before* loading `REVIEW_GUIDELINES.md` from
+    disk (`review.ts:641, 1151`) and interpolating PR metadata into the
+    prompt for an ungated agent with full `bash`/`write` access.
+  - `"Do not generate a full PR fix"` (`review.ts:273`) is a soft prompt
+    rule only; folder snapshot mode clashes with an upfront git-repo
+    check (`review.ts:1322`) and diff-only rubric rules; `review.ts`
+    itself catches and returns `null` on `JSON.parse` (`review.ts:428-437`)
+    despite its fail-fast rubric; and both commands require `ctx.hasUI`.
+- **Agrees with** [pi](#mario-zechner-pi) on keeping base overhead tiny
+  and avoiding opaque subagents. **Adds a fourth option** beside
+  self-check ([mirai-s-ada](#cary-palmer-mirai-s-ada),
+  [opencode](#opencode)'s `/goal`), subagent/multi-model reviewers
+  ([Quorum](#alexey-fateev-quorum)), and code checks (`06b`): in-tree
+  root branching with a human-gated summary handoff.
+- **For this repo:**
+  - 07 & 09: compare root-branched fresh-context review against
+    leaf-forked review (cache hit, shared rationale) and against passing
+    raw findings verbatim vs. summarized handoff.
+  - 06f & 06g: concrete live examples of prose-list drift (8 vs. 6
+    callouts) and repo-file prompt injection on PR checkout.
+
+### earendil-works: pi-review-loop
+
+[pi-review-loop](https://github.com/earendil-works/pi-review-loop)
+(`src/*.ts`, `web/src/app.ts`, `test/core.test.ts`, MIT, Mario Zechner) ·
+read at `3822e12` (July 27, 2026) on 2026-11-30 · outside ·
+**described**, from the code (4 unit/integration tests, zero LLM evals) ·
+full analysis in
+[notes/pi-review-loop-harness.md](../notes/pi-review-loop-harness.md)
+
+- A zero-LLM, zero-tool-surface extension for [pi](#mario-zechner-pi):
+  adds one command (`/diff-review`), zero tools, and zero system-prompt
+  tokens, opening a persistent native webview (`glimpseui` + bundled
+  `monaco-editor`) for incremental human diff review.
+- **Checkpointed incremental review (`src/git.ts:133-188`, `src/workspace.ts:45-62`):**
+  tracks two modes—**Since review** (`"checkpoint"`, default) and
+  **vs HEAD** (`"head"`). Each review submission stores a custom
+  session-branch entry (`review-loop/checkpoint`) containing `headSha`,
+  `gzip+base64` snapshots of all dirty files vs. `HEAD`, `reviewedPaths`,
+  and the composed `feedback` text. Because checkpoints live in custom
+  entries on `sessionManager.getBranch()`, review state branches and
+  resumes with the session while adding **0 tokens** to model context
+  (`README.md:106-108`).
+- **Tool-agnostic filesystem watching (`src/controller.ts:93-124`):**
+  "Review Loop does not parse or attribute pi tool calls. Any on-disk
+  change—whether made by the agent, the user, or another process—updates
+  the viewer" (`README.md:82`). Uses `chokidar` (100 ms debounce) plus
+  `git` scans, trading away per-turn/per-tool attribution to avoid
+  tool-parsing gaps (06a/06e).
+- **Staged compact `path:line` feedback (`src/prompt.ts:3-22`, `src/controller.ts:152-164`):**
+  inline Monaco `ViewZone` comments and whole-file notes format as
+  numbered `path:line (current|reviewed|HEAD)` items and are pasted into
+  `pi`'s TUI editor via `ctx.ui.pasteToEditor(feedback)`—never
+  auto-sent, keeping a final human edit/send gate.
+- **Read with care:**
+  - Post-hoc only: fits reversible local workspace edits, not
+    irreversible side effects (emails, refunds, deploys).
+  - Re-snapshots *all* dirty files vs. `HEAD` as UTF-8 on every review
+    round (no binary/large-file guard); `fingerprint` hashes only
+    `modifiedContent` (`src/git.ts:153`), so `"vs HEAD"` can show a
+    stale left pane after `git commit` or `reset --soft`; `.git` is
+    ignored by `chokidar` while `.gitignore`d build folders are not.
+  - Comments authored on the `"original"` side in `"checkpoint"` mode
+    emit `path:line (reviewed)` (`src/prompt.ts:5-8`), referencing an
+    uncommitted snapshot stored outside model context that the agent
+    cannot fetch via `git show`.
+  - Unsubmitted drafts live only in webview RAM; cross-mode comments
+    hide when toggling modes yet still submit (`web/src/app.ts:534, 786`);
+    submitting marks all pending files reviewed even if unopened; and
+    `handleMessage` bypasses the watcher's `enqueue()` serializer.
+- **Expands the control & snapshot tradeoffs:** sits between per-call
+  approval prompts (93% approval fatigue in
+  [auto mode](#anthropic-claude-code-auto-mode)) and single end-of-run
+  checks (`06b`), and offers session-entry dirty overrides alongside
+  [opencode](#opencode)'s shadow git repo.
+- **For this repo:**
+  - 06f follow-up: compare per-write approval prompts, single end-of-run
+    diff review, and checkpointed incremental diff review on interruption
+    count and caught defects.
+  - 07: test bare `path:line (current|reviewed)` feedback against prose
+    and code-quoted hunks, including when lines drift or reference an
+    uncommitted baseline.
+  - Phase 3 step 4: out-of-context checkpoint entries storing
+    `{ reviewedPaths, feedback }` are a clean logging substrate for
+    mining repeated human corrections into deterministic checks.
+
 ## Code to read
 
 Primary sources rather than descriptions, in TypeScript where possible.
@@ -1603,6 +1740,8 @@ Primary sources rather than descriptions, in TypeScript where possible.
 | repo | language | why read it |
 |---|---|---|
 | [pi](https://github.com/earendil-works/pi) (moved from `badlogic/pi-mono`) | TypeScript, MIT | Minimal 4-tool CLI default (`read`, `bash`, `edit`, `write`, no built-in gates) atop a 12-package harness platform: diff-based `SystemMessage.sections`, cross-provider `transformMessages()` + `strict-tool-limits.ts`, deferred MCP via `codemode` (plus classifier/image models), virtual model routers, economic `CacheWarmer`, tree-structured JSONL compaction, `faux` fake provider, `vitest-evals`, and `pi-durable`. Read at `b64d80094`: see [notes/pi-harness.md](../notes/pi-harness.md). |
+| [pi-review](https://github.com/earendil-works/pi-review) | TypeScript, MIT | Single-file `pi` review extension: fresh-context review via session-tree root branching, human-gated `/end-review` summary/fix handoff, ~113-line on-demand rubric with non-blocking human callouts, and zero custom tools/hooks. Read at `f1de050`: see [its entry](#earendil-works-pi-review) and [notes](../notes/pi-review-harness.md). |
+| [pi-review-loop](https://github.com/earendil-works/pi-review-loop) | TypeScript, MIT | Zero-LLM `pi` sidecar (`glimpseui` + Monaco) for checkpointed incremental diff review: session-branch `HEAD` + gzip+base64 dirty overrides (0 model tokens), tool-agnostic `chokidar` + `git` watching, and staged `path:line` feedback. Read at `3822e12`: see [its entry](#earendil-works-pi-review-loop) and [notes](../notes/pi-review-loop-harness.md). |
 | [opencode](https://github.com/anomalyco/opencode) (moved from `sst/opencode`) | TypeScript, MIT | Permission rules in three kinds of layer (last match wins, a deny nothing undoes, approvals that only settle an ask), and every subcommand of a shell command checked. Argument repair, per-provider cache breakpoints and cache warming, a cache-aware compactor, code mode, background subagents, and a fake model plus an HTTP recorder for tests. Read at `1a5b380`: see [its entry](#opencode). The core is in `packages/core/src`. |
 | [Gemini CLI](https://github.com/google-gemini/gemini-cli) | TypeScript, Apache-2.0 | A TOML policy engine where the first match wins across tiers (default < extension < workspace < user < admin), and a `plan` mode. GEMINI.md comes from several scopes. Denied tools are removed from the model's view, which costs the cache. |
 | [mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent) | Python, MIT | The agent loop at its smallest, scored on a public benchmark. |
