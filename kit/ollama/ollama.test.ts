@@ -144,6 +144,14 @@ test("inspectRequestCompat and inspectResponseCompat flag what Ollama drops or c
   const reqFeatures = inspectRequestCompat(req, "as-user").map((n) => n.feature);
   assert.deepEqual(reqFeatures, ["mid_system", "strict", "server_tool", "cache_control", "thinking"]);
 
+  const disabledThinkingReq: Request = {
+    model: "gemma4:e2b",
+    max_tokens: 128,
+    thinking: { type: "disabled" },
+    messages: [{ role: "user", content: "hi" }],
+  };
+  assert.deepEqual(inspectRequestCompat(disabledThinkingReq, "in-place"), []);
+
   const rawResponse = {
     id: "msg_1",
     type: "message",

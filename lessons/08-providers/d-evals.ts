@@ -48,9 +48,13 @@ export const DEFAULT_CASE_IDS = [
   "oldest-open-login",
 ];
 
-/** Extract the final ANSWER: line from the model's reply. */
+/**
+ * Extract the final ANSWER: line from the model's reply. Matches both
+ * start-of-line (`\nANSWER:`) and inline (`… ANSWER:`) because `textOf()`
+ * collapses whitespace into single spaces.
+ */
 export function answerLine(reply: string): string {
-  const matches = [...reply.matchAll(/^ANSWER:\s*(.*)$/gim)];
+  const matches = [...reply.matchAll(/(?:^|\s)ANSWER:\s*([^\n]*)/gi)];
   return matches.at(-1)?.[1]?.trim() ?? "";
 }
 

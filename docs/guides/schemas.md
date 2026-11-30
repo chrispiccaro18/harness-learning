@@ -85,7 +85,7 @@ offered across a long session, where it might fire more, or to a smaller
 model (08).
 
 *Updated after 08:* Ollama's `/v1/messages` converter ignores `strict: true`.
-On `gemma4:e2b` ([08c](../../lessons/08-providers/README.md#c--do-guardrails-let-a-cheaper-model-do-the-job-gemma4e2b-3-runsarm),
+On `gemma4:e2b` ([08c](../../lessons/08-providers/README.md#c--do-guardrails-let-a-cheaper-model-do-the-job),
 1 run of 6 inbox messages, plus `08d`), invalid enum values leaked through:
 `enum` produced 5/6 schema-valid calls (inventing `area: "feature"` outside
 the 4-area enum) and forced 2/3 out-of-domain items into wrong areas, while

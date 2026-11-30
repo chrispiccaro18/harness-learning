@@ -38,6 +38,8 @@ test("gradeCase grades ids, numbers, text, and cannot answers from the ANSWER li
   };
   assert.equal(gradeCase(textCase, "ANSWER: open, Acme Corp"), true);
   assert.equal(gradeCase(textCase, "ANSWER: closed, Acme Corp"), false);
+  // Also handles whitespace-collapsed single-line replies from `textOf()`.
+  assert.equal(gradeCase(textCase, "Checked T-0012. ANSWER: open, Acme Corp"), true);
 });
 
 test("ablation arms change only the intended part of the harness", () => {

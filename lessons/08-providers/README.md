@@ -62,12 +62,13 @@ Live probes on `qwen3:4b` (2.50 GB, 4.0B, `completion, tools, thinking`) and
   because Ollama uses a built-in Go renderer for `gemma4` rather than the Go
   template. Only the live probe tells you whether system prompts survive and
   stay in place.
-- **Thinking is on by default and unsigned on both models.** Every reply
-  included a `thinking` block with no `signature` field
-  (`[response:unsigned_thinking]`), so those histories cannot be replayed back
-  to Anthropic's API. At `max_tokens: 256`, `qwen3:4b` spent the whole budget
-  thinking (`stop_reason: "max_tokens"`, zero text blocks); `a-probe.ts` now
-  uses `max_tokens: 1024`.
+- **Thinking is unsigned whenever emitted.** Every `qwen3:4b` reply (7/7),
+  3/7 `gemma4:e2b` probe replies (the 4 mid-system turns emitted no thinking
+  block), and thinking-on `08d` replies included a `thinking` block with no
+  `signature` field (`[response:unsigned_thinking]`), so those histories
+  cannot be replayed back to Anthropic's API. At `max_tokens: 256`, `qwen3:4b`
+  spent the whole budget thinking (`stop_reason: "max_tokens"`, zero text
+  blocks); `a-probe.ts` now uses `max_tokens: 1024`.
 - **`runAgent` tool calling worked end-to-end on both models.** With
   `lookup_code` (`strict: true`, accepted with HTTP 200 and ignored by Ollama),
   both called `lookup_code({ project: "apollo" })` on turn 1 and returned
@@ -76,7 +77,10 @@ Live probes on `qwen3:4b` (2.50 GB, 4.0B, `completion, tools, thinking`) and
   `cache_read_input_tokens`, and omitted `cache_creation_input_tokens` and
   `output_tokens_details` (normalized to `null` by `normalizeResponse`).
 
-### c · Do guardrails let a cheaper model do the job? (`gemma4:e2b`, 3 runs/arm)
+### c · Do guardrails let a cheaper model do the job?
+
+Measured on `gemma4:e2b`: 3 runs/arm for errors (`04b`) and tool design
+(`04c`); 1 run of 6 inbox messages for schemas (`04a`).
 
 **1. Errors (`04b`: "tickets 12 and 31" with undocumented `get_ticket`):**
 
@@ -135,13 +139,13 @@ Live probes on `qwen3:4b` (2.50 GB, 4.0B, `completion, tools, thinking`) and
 | `no-desc` | 0/8 | 0% | 2.3 | 62.2s | 18 |
 | `no-hints` | 2/8 | 25% | 2.0 | 51.3s | 16 |
 | `no-system` | 2/8 | 25% | 1.9 | 56.2s | 15 |
-| `no-thinking` | 2/8 | 25% | 2.3 | 11.0s | 0 |
+| `no-thinking` | 3/8 | 38% | 2.3 | 11.0s | 0 |
 
 By case:
 
 | case | `narrow` | `no-desc` | `no-hints` | `no-system` | `no-thinking` |
 |---|---:|---:|---:|---:|---:|
-| `most-open-bugs` | 2/2 | 0/2 | 1/2 | 1/2 | 0/2 |
+| `most-open-bugs` | 2/2 | 0/2 | 1/2 | 1/2 | 1/2 |
 | `dunmore-questions` | 2/2 | 0/2 | 1/2 | 1/2 | 0/2 |
 | `timeouts-open` | 0/2 | 0/2 | 0/2 | 0/2 | 0/2 |
 | `status-12` | 0/2 | 0/2 | 0/2 | 0/2 | 2/2 |
@@ -153,14 +157,16 @@ By case:
   the model sent natural-language queries to `search_tickets` (`"open bug"`,
   `"Dunmore & Sons open questions"`) instead of filtering with `list_tickets`.
 - **Ollama honored `thinking: { type: "disabled" }`, cutting latency 4.3× with
-  a sharp accuracy tradeoff.** `no-thinking` produced `0` thinking turns (vs.
+  a mixed accuracy tradeoff.** `no-thinking` produced `0` thinking turns (vs.
   `15–18`) and averaged 11.0s/run (vs. 47.2s). Without thinking, `gemma4:e2b`
-  broke both structured-filter cases (`most-open-bugs` 0/2 — passing
-  capitalized `kind: "Bug", status: "Open"` because Ollama ignores `strict` —
-  and `dunmore-questions` 0/2 — omitting `kind: "question"`). Unexpectedly,
-  `no-thinking` was the *only* arm to pass `status-12` (2/2, calling
-  `get_ticket("T-0012")` directly in 3.2s, while every thinking-on arm called
-  `get_ticket("12")` and gave up after the error).
+  dropped on structured filtering (`dunmore-questions` 0/2 — omitting
+  `kind: "question"` — and `most-open-bugs` 1/2: run 1 passed capitalized
+  `kind: "Bug", status: "Open"` because Ollama ignores `strict`, while run 2
+  passed with `ANSWER: Corvid Labs, 5`; run 2 initially graded as fail because
+  `textOf()` collapsed newlines before `^ANSWER:`, fixed in `answerLine()`).
+  Unexpectedly, `no-thinking` was the *only* arm to pass `status-12` (2/2,
+  calling `get_ticket("T-0012")` directly in an average of 3.1s, while every
+  thinking-on arm called `get_ticket("12")` and gave up after the error).
 - **Wording traps stayed broken across every arm.** All five arms scored 0/2
   on `timeouts-open`: `gemma4:e2b` searched `"timeout"` (or `"timing out"`)
   once and stopped, even with the warning in `search_tickets`' description.

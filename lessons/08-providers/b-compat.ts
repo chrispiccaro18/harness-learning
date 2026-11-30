@@ -14,8 +14,6 @@ import type { Request } from "../../kit/anthropic/fakes.ts";
 import { promptTokens } from "../../kit/anthropic/measure.ts";
 import {
   type CompatNote,
-  inspectRequestCompat,
-  inspectResponseCompat,
   knownMidSystemPolicy,
   type MidSystemPolicy,
 } from "../../kit/ollama/compat.ts";
@@ -98,7 +96,12 @@ main(async () => {
   const spyingFetch: typeof fetch = async (input, init) => {
     wireBody = typeof init?.body === "string" ? JSON.parse(init.body) : null;
     const res = await innerFetch(input, init);
-    wireRawResponse = JSON.parse(await res.clone().text());
+    const rawText = await res.clone().text();
+    try {
+      wireRawResponse = JSON.parse(rawText);
+    } catch {
+      wireRawResponse = { raw: rawText };
+    }
     return res;
   };
 
@@ -124,14 +127,10 @@ main(async () => {
   }
 
   console.log(cyan("\nCompatibility notes:"));
-  const allNotes = [
-    ...inspectRequestCompat(request, policy).map((n) => ({ phase: "request", note: n })),
-    ...inspectResponseCompat(wireRawResponse as Anthropic.Message).map((n) => ({ phase: "response", note: n })),
-  ];
-  for (const { phase, note } of allNotes) {
+  for (const { phase, note } of notes) {
     console.log(`  [${phase}:${note.feature}] ${note.detail}`);
   }
-  if (notes.length === 0 && allNotes.length === 0) console.log(dim("  (none)"));
+  if (notes.length === 0) console.log(dim("  (none)"));
 
   console.log(cyan("\nUsage (raw wire vs normalized):"));
   console.log(`  raw:        ${JSON.stringify((wireRawResponse as { usage?: unknown }).usage)}`);

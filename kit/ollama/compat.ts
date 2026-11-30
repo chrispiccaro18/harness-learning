@@ -89,7 +89,7 @@ export function inspectRequestCompat(request: Request, policy: MidSystemPolicy):
     });
   }
 
-  if (request.thinking !== undefined) {
+  if (request.thinking !== undefined && request.thinking.type !== "disabled") {
     notes.push({
       feature: "thinking",
       detail: "Ollama returns thinking text without cryptographic signatures",

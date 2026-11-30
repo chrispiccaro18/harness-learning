@@ -38,7 +38,7 @@ Ollama honors `thinking: { type: "disabled" }` (`08d`, `gemma4:e2b`, 4 cases ×
 | setting | use it when | avoid it when | measured (`gemma4:e2b`) |
 |---|---|---|---|
 | **Thinking on** (Ollama default) | Multi-field filtering or counting where schema/enum discipline matters, and CPU latency (~45–60s/run) is acceptable. | Tight latency budgets or very small `max_tokens` (at `max_tokens: 256`, `qwen3:4b` spent the whole budget thinking and returned empty text). | `narrow`: **4/8** (50%), 47.2s/run, 16 thinking turns. |
-| **Thinking off** (`thinking: { type: "disabled" }`) | Fast local lookups where latency dominates and tool inputs are forgiving or validated in code. | Structured filtering without `strict` decoding: `gemma4:e2b` sent `kind: "Bug", status: "Open"` (wrong case) and omitted `kind: "question"`. | `no-thinking`: **2/8** (25%), **11.0s/run** (4.3× faster, 0 thinking turns); unexpectedly passed `status-12` 2/2 in 3.2s where thinking-on arms got 0/2. |
+| **Thinking off** (`thinking: { type: "disabled" }`) | Fast local lookups where latency dominates and tool inputs are forgiving or validated in code. | Structured filtering without `strict` decoding: `gemma4:e2b` sent `kind: "Bug", status: "Open"` (wrong case on 1 of 2 `most-open-bugs` runs) and omitted `kind: "question"` (0/2 on `dunmore-questions`). | `no-thinking`: **3/8** (38%), **11.0s/run** (4.3× faster, 0 thinking turns); unexpectedly passed `status-12` 2/2 in 3.1s avg where thinking-on arms got 0/2. |
 
 ## If cost doesn't matter
 
@@ -74,9 +74,10 @@ deterministic code does the heavy lifting (`08c`: `task` tools matched Haiku's
 ## Evidence
 
 - [08 · Providers](../../lessons/08-providers/README.md): `a` (live probes on
-  `qwen3:4b` and `gemma4:e2b`), `b` (wire compatibility trace), `c` (errors,
-  tool design, and schemas on `gemma4:e2b`, 3 runs/arm), and `d` (4-case ×
-  2-run × 5-arm ablation sweep on `gemma4:e2b`).
+  `qwen3:4b` and `gemma4:e2b`), `b` (wire compatibility trace), `c` (errors and
+  tool design at 3 runs/arm, plus 1 run of 6 inbox messages for schemas on
+  `gemma4:e2b`), and `d` (4-case × 2-run × 5-arm ablation sweep on
+  `gemma4:e2b`).
 - [`kit/ollama/`](../../kit/ollama/model.ts): the `Model` adapter,
   `compat.ts`, and offline fake-`fetch` tests (`ollama.test.ts`).
 
