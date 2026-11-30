@@ -140,7 +140,7 @@ status.
 | The harness matters as much as the model: up to a 6× gap between agents on the same model. | [SWE-Bench Mobile](#swe-bench-mobile), Composio via [Marmelab](#marmelab-the-state-of-ai-harness-engineering-2026) (68–88%) | measured, but small: 6 tasks vs. 1 of 50, and 5 tasks, mostly single runs | 07, 08 | untested |
 | Remove each part of the harness in turn to see which ones earn their place. Give every rule an expiry condition. | [Marmelab](#marmelab-the-state-of-ai-harness-engineering-2026) | argued | 07 | **held, as a method** ([07i](../lessons/07-evals/README.md#i--ablating-the-harness)): six parts taken out one at a time, 36 cases, 5 runs. Only thinking earned its place (it broke 3 bookkeeping cases when off). The system prompt, descriptions, the count line, error hints and `strict` changed nothing, each added for a failure this model didn't make here, which is the case for writing down what each part is for. Anthropic's "dead weight on a newer model" is the half not tested: it needs a second model *Revisit when* 08 runs the same arms on another model, or a long session gives the parts more to do |
 | Keep a change to the harness only if a held-out score improves, and re-run a win before you keep it. | [OpenRSI](#alexwortega-openrsi) | measured, mostly single runs. Its own self-rewrites never beat a tuned baseline on ALE-Bench | 07 (the held-out set), Phase 3's reviewer | untested |
-| Parts that helped an older model become dead weight on a newer one. | Anthropic's 3 patterns (via [Marmelab](#marmelab-the-state-of-ai-harness-engineering-2026)) | described, in-house | 08 | untested. [07i](../lessons/07-evals/README.md#i--ablating-the-harness) is the first half: on Haiku 5.5, five of six parts changed nothing when taken out, though lesson 04 added some of them for failures it saw with Haiku (terse errors, 0 of 4). So "dead weight" can also mean the failure was prevented elsewhere (a description's ID example made error hints idle). 08 runs the same arms on another model |
+| Parts that helped an older model become dead weight on a newer one. | [Anthropic long-running apps](#anthropic-harness-design-for-long-running-application-development) (Opus 4.5 dropped context resets; Opus 4.6 dropped per-sprint contracts via one-component-at-a-time ablation; n = 1 per app), Anthropic's 3 patterns (via [Marmelab](#marmelab-the-state-of-ai-harness-engineering-2026)) | described, in-house | 08 | untested. [07i](../lessons/07-evals/README.md#i--ablating-the-harness) is the first half: on Haiku 5.5, five of six parts changed nothing when taken out, though lesson 04 added some of them for failures it saw with Haiku (terse errors, 0 of 4). So "dead weight" can also mean the failure was prevented elsewhere (a description's ID example made error hints idle). 08 runs the same arms on another model |
 | Guardrails around a small local model (API docs in the prompt, a lint on its code, a sandbox, a reminder to test) close much of its gap on exact work. | [mirai-s-ada](#cary-palmer-mirai-s-ada) | measured: 13 → 30 of 37 on one engine and 18 → 28 on another. One run per arm, one model, five changes at once | 08 | untested. This is 08's "do guardrails let a cheaper model do the job?" |
 | Agent apps send settings a local model can't take (effort words, small output caps). Map them and log it, or requests fail. | [mirai-s-ada](#cary-palmer-mirai-s-ada) | described | 08 (what a compatibility layer drops) | untested. The mapping also hid one of the author's own experiments: a "low effort" run replayed medium |
 | Off Claude, a harness loses things it relies on: mid-conversation system messages become user text, thinking replays only on the model that wrote it, and tools lose `strict`. | [opencode](#opencode) (its protocol layer) | described | 08 (what a compatibility layer drops) | **partly**, for Ollama 0.40.18 (a probe of 4 requests plus its source, in the [syllabus's 08 section](syllabus.md#08--providers)). The endpoint accepted mid-conversation system messages and keeps them as system messages, not user text. What the model sees depends on its renderer: of six read, three keep it in place, two move it to the top, and one keeps only the first. `cache_control` and `strict` are ignored, and thinking keeps its text but not its signature. *Revisit when* 08 pulls a tool-capable model and reads the rendered prompt |
@@ -161,7 +161,20 @@ status.
 | Read and code the failures before writing graders. A few categories cover most failures. | [Husain & Shankar](#hamel-husain-and-shreya-shankar-error-analysis) | argued, client examples | 07 | **partly** ([07d](../lessons/07-evals/README.md#d--reading-the-failures)): a person read five failing runs and their traces, and stopped when no new category turned up. Two causes covered all 31 failures, and both were in the harness: a literal search that made the model guess every wording, and a counting tool whose description and options bent "which issue" into "which area". Reading changed the next step: the fixes went to the tools and the context, not to graders. Short of the 30 notes the method asks for *Revisit when* a harder eval set gives failures varied enough for 30 notes |
 | A broken tool surface looks like a bad model. Pin the rendered tool schemas with a golden test. | [Evalatro](#alexey-fateev-evalatro) (its code comments) | described | 03, 07 | **held** for the first half, once ([04e](../lessons/04-tool-design/README.md#e--strict-mode-and-optional-properties)): a batch of 0 of 3 was a schema bug, which only the transcripts showed. The second half held in [07c](../lessons/07-evals/README.md#c--grading-from-traces), in a stronger form: replaying recorded runs checks the whole request, schemas included. Cutting one clause from one tool description made all 170 runs diverge at `request.tools[2].description`, and `npm test` replays two golden eval runs *Revisit when* a second case turns up in 07's evals. |
 | pass^k (every one of k trials passes) is the reliability number, not pass@1. | [Anthropic evals](#anthropic-demystifying-evals-for-ai-agents) | argued, in-house | 07 | **held** ([07a](../lessons/07-evals/README.md#a--noise)): `timeouts-open` passed 2 of 10. Its pass@1 was 20%, its pass^3 0% and its pass@3 53%, three stories from the same runs. On the cases that never failed all three agreed, so the difference only shows where it matters *Revisit when* a case sits near 75% a run, where the syllabus's 42% example lives |
-| Short or synthetic tests can invert a result. Decide on real load, and measure an A-vs-A spread before you compare. | [measuring on a local rig](#alexey-fateev-measuring-on-a-local-rig) | measured, on speed only: a short test promised +27% where real generation gave +2%, and random-token prompts halved one acceptance rate | 07, 08 | **partly** ([07a](../lessons/07-evals/README.md#a--noise)): the A-vs-A half, on answers. Identical arms of 5 runs landed up to 13 points apart on 3 cases, and 1 point on the 17-case dev set, because 16 of its cases never failed. A set's floor is diluted by its saturated cases. The short-test half is untested on answers *Revisit when* stage 2 compares designs against this floor |
+| Short or synthetic tests can invert a result. Decide on real load, and measure an A-vs-A spread before you compare. | [measuring on a local rig](#alexey-fateev-measuring-on-a-local-rig) | measured, on speed only: a short test promised +27% where real generation gave +2%, and random-token prompts halved one acceptance rate | 07, 08 | **partly** ([07a](../lessons/07-evals/README.md#a--noise)): the A-vs-A half, on answers. Identical arms of 5 runs landed up to 13 points apart on 3 cases, and 1 point on the 17-case set, because 16 of its cases never failed. A set's floor is diluted by its saturated cases. The short-test half is untested on answers *Revisit when* stage 2 compares designs against this floor |
+| A separate calibrated evaluator (with live UI testing and negotiated contracts) catches silent stubs and quality gaps beyond what a model does reliably solo; drop scaffolds one at a time as models improve. | [Anthropic long-running apps](#anthropic-harness-design-for-long-running-application-development) | described, in-house (n = 1 per app; $200 V1 vs. $9 solo, $124.70 V2) | 07 (who checks the work), 07i, 08, Phase 2 | untested. Author notes Claude is a poor QA agent out of the box and needed several log-reading prompt-tuning rounds; V2 changed model, harness, and task together |
+| Consolidating multi-step APIs into workflow tools, resolving opaque UUIDs to semantic/0-indexed IDs, and exposing a `concise`/`detailed` `response_format` cut tokens (~3×) and retrieval errors; prefix vs. suffix namespacing varies by model. | [Anthropic effective tools](#anthropic-writing-effective-tools-for-agents) | described, argued, in-house (internal Slack/Asana charts in omitted images) | 04c, 04d, 07, 08, Phase 3 | untested. Its description-sensitivity claim (Sonnet 3.5) sits in tension with [07 stage 2](../lessons/07-evals/README.md#how-much-does-a-tools-description-matter) / [07i](../lessons/07-evals/README.md#i--ablating-the-harness) on Haiku 5.5, where only trap-warning sentences earned their tokens |
+| Hard blocking errors steer goal-directed agents reliably while soft `warn` fields and passive dependency files (`README.md`, dependency `AGENTS.md`) are ignored; modular on-demand skills outperformed a monolithic skill file (~10%). | [Stripe whisper](#stripe-you-cant-whisper-at-an-ai-agent) | described, measured (no sample sizes or model list published) | 04b, 05a, 06b, 06c | untested. External-DX vantage point; hard-failing on soft deprecations trades backward compatibility for agent compliance |
+| Interleaving deterministic harness steps (pre-run MCP link hydration, <5s push-linters, CI autofixes) with agent loops in isolated pre-warmed devboxes—using curated subsets of >400 MCP tools and a hard 2-round CI cap—enables unattended one-shot PRs without permission prompts. | [Stripe Minions](#stripe-minions-stripes-one-shot-end-to-end-coding-agents) | described (>1,000 merged PRs/week; no denominator, revert rate, or cost) | 06d, 06e, 07h, 09 | untested. Static curated tool subsets (vs. tool search/masking/code mode) and pre-warmed devboxes (vs. `orca`'s git worktrees) |
+| Computational sensors (custom-formatted lints, dependency rules, mutation testing) work best at the file/function/assertion level, while cross-file modularity needs inferential LLM review—and polling a sensor sidecar via `AGENTS.md` is unreliable compared to hooks/tools. | [Böckeler (sensors)](#birgitta-böckeler-maintainability-sensors-for-coding-agents) | described (one rebuilt TS/React app, no controlled metrics) | 06b, 07, Phase 2 | untested. Adds non-binary threshold ratchets, `query_stryker.py` result shaping, and sensor pass/fail history for ablation/guide-gap triage |
+| Restarting a single coding agent in a fresh context window per item (`while :; do ...`)—backed by `specs/*`, a disposable `@fix_plan.md`, test-intent docstrings, and serialized 1-subagent build/test backpressure—avoids context rot on greenfield builds at the cost of re-reading specs every loop. | [Huntley](#geoffrey-huntley-ralph-wiggum-as-a-software-engineer) | described, argued (greenfield Rust/LLVM compiler; no cost or defect metrics) | 05d, 09, Phase 2 | untested. Author explicitly warns against using it on existing codebases; trades prompt-cache/context reuse for clean per-item state |
+| Static + LLM-assisted loadout linting (`drskill scan --deep`) and trace-based usage audits (`drskill audit`) catch duplicate installs, description collisions, drift, and unused skills/MCPs at 100–600 skill loadouts. | [Breunig (Dr. Skill)](#drew-breunig-manage-your-agents-loadout-with-dr-skill) | described (one week of anecdotes, no evals) | 07h, 07i, Phase 3 | untested. Targets the exact *revisit when* gap in [07h](../lessons/07-evals/README.md#h--tool-count): >40 tools/skills and overlapping descriptions |
+| Assert on intermediate observable actions (tool calls, validators) in fast behavioral evals for single-path invariants, switching to outcome/judge checks on multi-path tasks, and track batch pass rates instead of blocking PRs on single noisy runs. | [Google Developers Blog](#google-developers-blog-the-anatomy-of-harness-engineering) | argued, no numbers | 07 (follow-up), Phase 3 | untested. Complements 07's outcome graders and 07a's noise floor; the post's self-tuning prompt loop omits a held-out set |
+| Models post-trained in-the-loop with a harness overfit to its tools and prompts (Claude `replace_string_in_file` vs. GPT `apply_patch`, Gemini orphaned-tool-call guards, per-version system prompts), yet a task-tuned harness can still outperform a model's native harness on benchmarks. | [VS Code](#vs-code-the-coding-harness-behind-github-copilot-in-vs-code), [LangChain](#langchain-the-anatomy-of-an-agent-harness) | described, secondhand (Terminal Bench 2.0) | 08 (Providers, harness vs. model) | untested |
+| Higher reasoning effort can pass a sweet spot where extra tokens resolve fewer tasks (`xhigh` used more tokens than `high` and resolved slightly fewer across 40 VSC-Bench runs). | [VS Code](#vs-code-the-coding-harness-behind-github-copilot-in-vs-code) | measured (40 runs across 8 model-effort configs; raw scores unpublished) | 01, 07, 08 (effort sweep) | untested. ~5 runs per config with no published variance |
+| Proactive phase-boundary compaction (keeping utilization at 40–60% via Research → Plan → Implement markdown artifacts, read-only search subagents, and upstream human review of research/plans) outperforms reactive compaction on large brownfield tasks. | [HumanLayer ACE](#humanlayer-advanced-context-engineering-for-coding-agents) | argued, described (uncontrolled BAML & Go case studies; ~$12k/mo Opus for 3 devs) | 05d (follow-up), 09, Phase 2 | untested. Failed on `parquet-java` without a codebase expert; trades cache reuse and review latency for clean phase contexts |
+| Agent harnesses cluster into five tradeoff bundles rather than one architecture; subagent depth co-occurs with file/hierarchical persistence (85% vs. 20%, lift 1.8) and container isolation with policy engines (100% vs. 23%, lift 3.4), while capability growth does not bring audit maturity (40% no audit, 35% basic logs). | [Hu Wei](#hu-wei-architectural-design-decisions-in-ai-agent-harnesses) (`arXiv:2604.18071v1`, 70 projects) | measured, by static code/doc reading; no agent was run (35.7% `*claw*` skew; coding matrix unpublished) | 06, 09, templates | untested. Static taxonomy only; does not measure task success, cost, or runtime safety incidents |
+| Real-world agent context files (`CLAUDE.md`, `AGENTS.md`, `copilot-instructions.md`) evolve as append-only configuration (59–67% multi-commit, median <15 words deleted), focus on functional ops (Testing 75.9%, Impl 70.8%, Architecture 68.1%), rarely specify Security (14.8%) or Performance (14.5%), and leave 7.6–11.0% formatting violations even when a 4-space rule is explicit. | [Chatlatanagulchai et al.](#chatlatanagulchai-et-al-agent-readmes) (`arXiv:2511.12884v2`, 2,303 files / 1,925 repos) | measured, by repo/git mining + 2 observational indentation case studies; no controlled agent runs | 05e, 06b, 06c, Phase 3 | untested. Recommends putting security rules in prose, which sits in tension with [Ting Yan](#ting-yan-when-do-not-is-not-deny) (4.4–16.6% control coverage) and [Lauren Tan](#lauren-tan-poteto-all-code-is-slop-except-mine) (enforce in code/CI) |
 
 ## Where this started
 
@@ -448,6 +461,117 @@ sessions it doesn't publish) · full analysis in
   and a stale path, then count the facts lost by the model alone and by the
   pre-scan plus the model.
 
+### HumanLayer: "Advanced Context Engineering for Coding Agents"
+
+[Advanced Context Engineering for Coding Agents](https://www.humanlayer.dev/blog/advanced-context-engineering)
+· Dex Horthy (HumanLayer), August 29, 2025 (adapted from an August 20, 2025
+Y Combinator talk; fetched 2026-11-30) · outside · **argued** and
+**described** (uncontrolled field case studies on BAML and internal Go
+services, plus candid failure reports)
+
+- **Context window as the sole runtime lever:** "At any given point, a turn
+  in an agent like claude code is a stateless function call. Context window
+  in, next step out. That is, the contents of your context window are the
+  ONLY lever you have to affect the quality of your output." Ranks context
+  failure modes in order: *Incorrect Information*, *Missing Information*,
+  *Too much Noise*.
+- **Frequent Intentional Compaction (FIC) & Research → Plan → Implement
+  (RPI):** Designs the workflow around keeping utilization in the **40–60%**
+  band by proactively compacting exploration noise into structured markdown
+  artifacts at phase boundaries:
+  1. *Research:* fresh context with read-only search subagents ("Subagents
+     are not about playing house and anthropomorphizing roles. Subagents are
+     about context control") writes a codebase/dataflow doc.
+  2. *Plan:* concrete file-by-file steps plus explicit per-phase testing and
+     verification steps.
+  3. *Implement:* phase-by-phase execution (the only phase needing a git
+     worktree), compacting verified status back into the plan file after each
+     phase.
+- **Upstream human review leverage:** "A bad line of code is… a bad line of
+  code. But a bad line of a plan could lead to hundreds of bad lines of code.
+  And a bad line of research… could land you with thousands of bad lines of
+  code." Reviewing ~200-line plans and tests instead of 2,000-line diffs also
+  preserves team mental alignment.
+- **Field reports & candid failures:** On BAML (300k LOC Rust), a 1-hour bug
+  fix (discarding the first wrong research doc) and a 7-hour cancellation +
+  WASM sprint (~35k LOC) paired with a core maintainer. Internal team of 3
+  averaged **~$12k/month on Opus**. Failed after 7 hours on `parquet-java`
+  Hadoop removal because shallow dependency research missed transitive
+  dependencies and neither operator was a codebase expert; also spent 2 weeks
+  stuck on a Go MCP sHTTP keepalive race.
+- **Read with care:**
+  - Ends with a commercial launch for CodeLayer and team consulting.
+  - All results are uncontrolled, human-in-the-loop `n = 1` stories (the
+    BAML comparison noted both plans "would have worked").
+  - No ablation compares 40–60% proactive compaction against reactive
+    compaction (`05d`) or keyed state (`StateCompact`), and fresh-context
+    phase boundaries reset prompt caches (`05b`) at an aggressive spend
+    profile.
+- **Tradeoffs:** Direct operational follow-up to
+  [12-Factor Agents](#humanlayer-12-factor-agents). Proactive phase-boundary
+  markdown compaction buys clean context and human-reviewable team alignment
+  at the cost of human review latency, cache resets, and prose handoff loss
+  (mitigated here by pairing plans with explicit verification steps).
+
+### Chatlatanagulchai et al.: "Agent READMEs"
+
+[Agent READMEs: An Empirical Study of Context Files for Agentic Coding](https://arxiv.org/abs/2511.12884)
+(`arXiv:2511.12884v2`, revised August 9, 2026; fetched 2026-11-30) ·
+Chatlatanagulchai, Li, Kashiwa, Reid, Thonglek, Leelaprute, Rungsawang,
+Manaskasemsak, Adams, Hassan, Iida (Kasetsart, NAIST, Queen's) · outside ·
+**measured** (static mining of **2,303** context files across **1,925**
+GitHub repos and **10,659** commits, 332 manually coded files, GPT-5
+multi-label classification, plus 2 observational indentation case studies; no
+controlled agent task runs)
+
+- **Sample & structure (RQ1):** 922 `CLAUDE.md` (median **485.0** words), 694
+  `AGENTS.md` (median **335.5** words), and 687 `copilot-instructions.md`
+  (median **535.0** words), all with shallow Markdown hierarchy (1 H1, 6–7
+  H2s, 9–12 H3s). Median Flesch Reading Ease (42.4–51.4) looks "difficult",
+  but the paper's own v2 blind human check on 100 files found only weak
+  correlation ($\rho = 0.19, p = 0.05$): bullet lists with inline commands
+  inflate FRE ("Easy") while rich architectural prose depresses it ("Hard").
+- **Append-mostly evolution (RQ2):** 59–67% of files are edited across
+  multiple commits; in 100 sampled post-adoption commits, **92%** were
+  substantive edits (66% additions, 32% fixes, 19% deletions). Median
+  deletions are **<15 words** across all three tools while Claude Code adds a
+  median **57.0** words/commit—"they risk becoming unstructured append-only
+  logs."
+- **16-category taxonomy (RQ3, 332 files):** Functional operational context
+  dominates—**Testing 75.9%**, **Implementation Details 70.8%**,
+  **Architecture 68.1%**, **Development Process 65.1%**, **Build & Run
+  63.0%**—while non-functional requirements are rare: **Security 14.8%**,
+  **Performance 14.5%**, **UI/UX 8.7%**. GPT-5 automated classification (RQ4)
+  reached 0.79 micro-F1 (strong on Testing 0.94 / Architecture 0.93, weak on
+  sparse/abstract topics like Project Management 0.42 and Security precision
+  0.60).
+- **Observational formatting compliance (2 repos):** After adding an explicit
+  4-space indentation rule, AI-authored violation rates fell from **60.82%**
+  (208/342 lines) to **11.03%** (939/8,516 lines) in `rgerhards/rsyslog`
+  (Claude Code) and from **20.17%** to **7.57%** in `NB-Core/lotgd`
+  (Copilot)—substantial reduction, yet still leaving **7.6–11.0%** violating
+  lines without a hard formatter.
+- **Read with care:**
+  - Measures what developers *write*, not whether it improves task completion
+    (pair with ETH's controlled benchmark, +2.4%, n.s.).
+  - Scans root-level context files (plus `.github/copilot-instructions.md`),
+    missing directory-scoped nested `AGENTS.md`/`CLAUDE.md` files; binary
+    topic presence treats a one-line mention the same as a full section.
+  - GPT-5's RQ4 prompt reused representative examples from the same 332-file
+    manual coding phase rather than a separate held-out split.
+  - Recommends putting rules like `"Do not commit secrets"` in context files
+    as "continuous guardrails"—in direct tension with
+    [Ting Yan](#ting-yan-when-do-not-is-not-deny) (only 4.4–16.6% of
+    `CLAUDE.md` security rules map to built-in controls) and
+    [Lauren Tan](#lauren-tan-poteto-all-code-is-slop-except-mine) (move
+    checkable rules into code/CI).
+- **Tradeoffs:** Explains empirically why static context files accumulate
+  "context debt" (`06c`, `05e`, `brainmaxxing`, OpenAI doc-gardening), and
+  proposes two concrete mechanisms worth testing in Phase 3: CI linters
+  checking `Build & Run` commands against `package.json`/`Makefile`, and
+  task-scoped semantic retrieval of context sections (trading prompt-cache
+  prefix stability in `05b` for smaller, higher-signal prompts).
+
 ## Tools
 
 ### SWE-agent: the paper
@@ -604,6 +728,95 @@ outside · **measured**, on GPT-4 Turbo and Claude 3 Opus
   to session files.
 - **Disagrees with** lesson 04 on gating: a wide `az` tool can't be gated
   per action, which is 06a's problem with `bash`.
+
+### Anthropic: "Writing effective tools for agents"
+
+[Writing effective tools for agents — with agents](https://www.anthropic.com/research/writing-tools-for-agents)
+(originally listed under `/engineering/writing-effective-tools-for-agents`,
+which 404s) · Ken A (Anthropic), September 11, 2025 (fetched 2026-11-30) ·
+**in-house** · **described** and **argued** (references internal held-out
+Slack/Asana eval charts whose numbers sit in omitted images; reports one
+token example of 206 vs. 72 tokens and Claude Code's 25,000-token cap)
+
+- **Tools as a non-deterministic contract:** "Tools are a new kind of
+  software which reflects a contract between deterministic systems and
+  non-deterministic agents." 1:1 API wrappers fail because LLMs have scarce
+  context where traditional software has abundant memory.
+- **Agent-in-the-loop tool optimization:** Build realistic multi-call eval
+  tasks grounded in real workspaces, run simple `while`-loop evals with
+  held-out test sets, track accuracy alongside runtime/tool calls/tokens/
+  errors, and inspect raw transcripts—not just model self-reports ("what
+  agents omit in their feedback and responses can often be more important
+  than what they include. LLMs don't always say what they mean"). Feed
+  concatenated transcripts into Claude Code to refactor tool implementations
+  and descriptions together.
+- **Five concrete tool-design levers:**
+  1. *Consolidate high-impact workflows:* `schedule_event` over `list_users`
+     + `list_events` + `create_event`; `get_customer_context` over three
+     separate lookups.
+  2. *Namespacing:* prefix vs. suffix namespacing (`asana_projects_search`
+     vs. suffix) had "non-trivial effects" that "vary by LLM".
+  3. *Semantic IDs & `ResponseFormat` (`concise` vs. `detailed`):* resolving
+     opaque UUIDs to meaningful strings or 0-indexed IDs reduced retrieval
+     hallucinations; `ResponseFormat.CONCISE` cut a Slack thread response
+     from **206** tokens to **72** tokens (~3×) when IDs aren't needed for
+     downstream calls. Output format (XML/JSON/Markdown) also varies by
+     model/task.
+  4. *Token budgets & steering errors:* pagination, filtering, truncation
+     (Claude Code caps tool responses at **25,000 tokens** by default), and
+     actionable validation errors instead of opaque codes.
+  5. *Unambiguous parameters & description fixes:* `user_id` over `user`;
+     fixing Claude's web search tool appending `"2025"` to queries via a
+     description edit.
+- **Read with care:**
+  - Internal Slack/Asana chart numbers, task counts, and variance are not in
+    the text.
+  - Written in September 2025 (citing Sonnet 3.5 on SWE-bench Verified); on
+    Haiku 5.5 in [07 stage 2](../lessons/07-evals/README.md#how-much-does-a-tools-description-matter)
+    and [07i](../lessons/07-evals/README.md#i--ablating-the-harness),
+    trimming or removing descriptions broke nothing on 16 of 17 cases—only
+    trap-warning sentences earned their tokens.
+  - Heavy MCP / Claude Code framing.
+- **Tradeoffs:** Consolidated workflow tools (`get_customer_context`) cut
+  turns and intermediate context at the cost of flexibility and custom tool
+  maintenance compared to raw API wrappers or a wide `bash` tool (`04c`).
+  `ResponseFormat` and 0-indexed IDs trade an extra parameter and ID-mapping
+  layer for ~3× smaller outputs and fewer UUID errors (`04d`).
+
+### Drew Breunig: "Manage Your Agent's Loadout with Dr. Skill"
+
+[Manage Your Agent's Loadout with Dr. Skill](https://www.dbreunig.com/2026/07/24/manage-your-agent-s-loadout-with-dr-skill.md)
+· Drew Breunig, July 24, 2026 (fetched 2026-11-30) · outside · **described**
+(author's own CLI `drskill` after one week of use; anecdotal, no evals)
+
+- **Skills as the new Tool Loadout problem:** Direct follow-up to his June
+  2025 [Tool Loadout](#drew-breunig-how-long-contexts-fail-and-how-to-fix-your-context)
+  post, triggered by real skill sprawl: an enterprise developer whose agent
+  "was loading over 600 skills" silently from colleagues, and Breunig's own
+  Hermes agent loading the wrong note-taking skill out of "nearly 100
+  skills".
+- **Three loadout-hygiene commands (`github.com/dbreunig/drskill`):**
+  1. `drskill scan`: checks **34 static issue categories** across Skills and
+     MCPs (missing descriptions, duplicate installs across scopes, committed
+     secrets, unpinned server packages, lockfile/description drift); adding
+     `--deep` calls a BYOK LLM to judge whether two skills' descriptions
+     collide or scopes overlap.
+  2. `drskill list --harness <name>`: prints the effective loadout a given
+     harness actually sees.
+  3. `drskill audit`: mines past traces to report which skills/MCP tools
+     were actually called and which queries triggered them.
+- **Read with care:**
+  - One-week tool announcement by the tool's author; no benchmark of routing
+    accuracy or token savings, and neither the 34-category taxonomy nor
+    `--deep` false-positive rates are published in the post.
+  - Low trace usage is not proof of dead weight: as
+    [07i](../lessons/07-evals/README.md#i--ablating-the-harness) showed, a
+    rarely triggered tool or rule may simply guard a rare failure mode.
+- **Tradeoffs:** Targets the exact *revisit when* boundary of
+  [07h](../lessons/07-evals/README.md#h--tool-count) (>40 tools/skills and
+  overlapping descriptions). Static scanning is cheap and deterministic for
+  hygiene/drift, while `--deep` collision checks and trace audits add LLM
+  cost and require human judgment before pruning rare-but-critical skills.
 
 ## Control and safety
 
@@ -773,6 +986,114 @@ and read from the edited transcript on 2026-11-30 · outside · **described**
   [OpenAI](#openai-harness-engineering) on gardening stale repo state. Adds a
   concrete angle for `06c` (stale code workarounds and comments as context
   poisoning) and Phase 2 (feature map + reusable verification CLI).
+
+### Stripe: "You can't whisper at an AI agent"
+
+[You can't whisper at an AI agent](https://stripe.dev/blog/ai-steering-experiments)
+· James Beswick and Peter Epsteen (Stripe), May 14, 2026 (fetched
+2026-11-30) · outside · **described** and **measured** (lightweight: ~12
+steering experiments, reporting ~10% modular-skill lift and 30–35% CLI
+copy-command conversion, without sample sizes, model names, or variance in
+this post)
+
+- **Passive hints failed ("contractors on a deadline"):**
+  - *SDK steering:* forked Stripe SDKs with modified READMEs, package-root
+    `AGENTS.md`, and inline comments; "agents almost never read files inside
+    dependency directories. The steering cues were invisible so we ended the
+    experiment."
+  - *API `warn` hashes & in-band hints:* "They parsed the API response for
+    the data they needed, ignored the warning, and moved on."
+- **Active distribution and blocking errors worked:**
+  - *Progressive disclosure in skills:* a modular top-level skill loading
+    sub-skills on demand "outperformed the monolith by roughly 10% across
+    our eval suite" while cutting tokens and letting product teams own
+    sub-skills independently.
+  - *Hard error steering:* returning a blocking error when new merchants hit
+    the API with an outdated version caused agents to reliably detect and
+    fix the mismatch ("errors block progress but warnings don't… A warning
+    is, from the agent's perspective, often just noise").
+  - *CLI login promotion:* a one-click `npx` skill-install prompt after
+    `stripe login` saw **30–35%** of developers copy the command.
+- **Two generalizing claims:** Agent-facing DX is a distribution funnel
+  (`awareness → install → load → follow`), not a content problem; and
+  **hard steers** (blocking errors, loaded context, CLI `--help`) work where
+  **soft steers** (warnings, adjacent files, changelogs) are ignored.
+- **Read with care:**
+  - Missing `n`, model list, and variance (defers benchmark setup to a
+    separate Stripe post); the 30–35% figure measures human command copies,
+    not agent task success.
+  - External-vendor vantage point: Stripe is steering third-party agents it
+    does not own. Inside a self-owned harness you control prompts and hooks
+    directly, though the warning-vs.-blocking-error dynamic still applies to
+    tool outputs (`04b`, `06b`).
+- **Tradeoffs:** Blocking errors force immediate correction on goal-directed
+  agents at the cost of breaking backward compatibility or deadlocking
+  legitimate edge cases (contrast `NVIDIA/auto-ontology`'s one-shot soft
+  retry). Modular on-demand skills reduce context bloat and middle-of-prompt
+  decay at the cost of an extra load step and routing dependency.
+
+### Birgitta Böckeler: "Maintainability sensors for coding agents"
+
+[Maintainability sensors for coding agents](https://martinfowler.com/articles/sensors-for-coding-agents.html)
+· Birgitta Böckeler (Thoughtworks), May 27, 2026 (three-part series: May 19,
+20, 27; fetched 2026-11-30) · outside · **described** and **argued** (one
+rebuilt TypeScript/Next.js/React internal dashboard across Cursor, Claude
+Code, and OpenCode with Sonnet / Opus 4.7 / `composer-2`; no control arm or
+token/pass-rate table)
+
+- **Pure-sensor field test across three cadences:** Rebuilt an app with
+  "hardly any guides (e.g. markdown files)" to test sensor feedback across
+  (1) *in-session* computational checks (type-checker, ESLint, Semgrep,
+  `dependency-cruiser`, tests + coverage, incremental Stryker mutation
+  testing, GitLeaks pre-commit), (2) *CI*, and (3) *periodic "garbage
+  collection"* (inferential security/data-handling/modularity reviews).
+- **Guidance-enriched diagnostics & bounded threshold ratchets:** Custom
+  ESLint formatter rewrites errors as "a good kind of prompt injection"
+  (e.g., `no-explicit-any` instructs `// eslint-disable-next-line ... -- (give reason why)`),
+  and allows slight threshold bumps so "Constraints are preserved without
+  forcing a binary suppress-or-comply choice" while leaving a focused human
+  review trail. `dependency-cruiser` embeds the full layer architecture
+  (`routes -> services -> clients + domain`) inside every error plus a
+  catch-all rule banning undeclared top-level folders. Counter-example:
+  omitting guidance on cyclomatic complexity led the AI to repeatedly bump
+  thresholds, and `max-lines` pushed React components into deep prop
+  drilling.
+- **Computational coupling vs. inferential modularity review:** A custom TS
+  compiler coupling CLI produced "quite lackluster" Opus 4.7 reports that
+  misflagged intentional DI/schema hubs (better suited for code-review risk
+  triage). Vlad Khononov's **Modularity Skills** (Opus 4.7) caught semantic
+  duplication, request params repeated across "over 40!" files, and
+  misplaced auth logic while tolerating legitimate hubs—and running it twice
+  in fresh contexts caught an extra issue ("when it matters, it's often
+  worth running an LLM-based analysis multiple times").
+- **Mutation testing + context-safe query CLI:** `mappers.ts` had **100%
+  statement / 75% branch coverage** from an acceptance test, zero unit
+  tests, and **13 surviving Stryker mutants**. She built `query_stryker.py`
+  (`summary`, `files --changed`, `hotspots`, `tests`) "to avoid accidentally
+  clogging the context window" (`04d`).
+- **Sidecar polling failure & sensor-history telemetry:** Asking the agent
+  in `AGENTS.md` or a skill to poll a watch-mode sensor sidecar was "quite
+  unreliable" (it skipped the CLI or ran tools directly; hooks and a Pi
+  extension were more promising). Logging sensor pass/fail history flags
+  *never-failing sensors* as dead-weight candidates (`07i`) and
+  *frequently-failing sensors* as missing guides.
+- **Read with care:**
+  - Single-developer, single-app qualitative experiment with no control arm
+    or cost accounting.
+  - The "pure sensors" setup still embedded rich inferential guidance inside
+    custom lint formatters and Modularity Skills, so it tests *violation-
+    site feedback* vs. *upfront prose guides* rather than pure mechanical
+    checks.
+  - Mutation testing checks assertion strength against existing code, not
+    whether tests specify the right product behavior (flagged by Böckeler
+    herself).
+- **Tradeoffs:** Direct follow-up to her
+  [April 2026 entry](#birgitta-böckeler-harness-engineering-for-coding-agent-users).
+  Computational checks win on file/function/assertion invariants, while
+  cross-file modularity needs probabilistic inferential review (with
+  multi-run coverage). Bounded threshold ratchets sit between hard blocks
+  and blanket disables, and sensor-history logs operationalize harness
+  ablation (`07i`).
 
 ## Recovery
 
@@ -1093,6 +1414,90 @@ older copy with no changes) · read at `65cfb01` (August 7, 2026) on
   The negative result is the warning: a self-improvement loop may mostly
   confirm a good baseline.
 
+### Google Developers Blog: "The Anatomy of Harness Engineering"
+
+[The Anatomy of Harness Engineering: How to Evaluate, Iterate, and Guard AI Coding Agents](https://developers.googleblog.com/the-anatomy-of-harness-engineering-how-to-evaluate-iterate-and-guard-ai-coding-agents/)
+· Taylor Mullen and Christian Gunderman (Google), September 9, 2026 (fetched
+2026-11-30) · outside · **argued** (with a short `described` pytest snippet
+on `google.antigravity`; no benchmark numbers or controlled runs)
+
+- **Behavioral micro-evals alongside macro benchmarks:** Composite scores on
+  Terminal-Bench or DeepSWE move by a few points without showing *why*;
+  behavioral unit-style evals assert on intermediate observable actions
+  (calling `SEARCH_WEB`, editing a file, asking clarifying questions,
+  running local validators) to localize regressions when prompts, tool
+  schemas, or models change.
+- **Delay evals until dogfooding works:** "Until you have built an agent
+  capable of dogfooding its own codebase… it doesn't make sense to run
+  evaluations. Evals belong to the second phase of development: ensuring
+  forward progress and guarding against regressions."
+- **Match assertion strictness to task complexity:** Use strict single-turn
+  tool-call assertions on one-path invariants (e.g., called the test
+  runner), and switch to fuzzier outcome/LLM-judge checks on multi-path
+  tasks so valid alternate trajectories aren't penalized.
+- **Batch pass-rate trends & self-tuning prompts:** Avoid blocking PRs on
+  single noisy runs—run automated batches and track aggregate pass rates
+  over time (`07a`). Also sketches an LLM loop that edits its own system
+  prompt until a failing behavioral test passes while the rest of the suite
+  acts as a regression guard.
+- **Read with care:**
+  - Zero empirical numbers (beyond a comment `# Run local behavioral suite in under 5 seconds`, which depends on fast cloud latency and a tiny live-model suite).
+  - The self-tuning prompt loop mentions no held-out eval set, creating
+    overfitting risk (contrast [OpenRSI](#alexwortega-openrsi) and `07`).
+  - The "dogfood its own codebase" bar applies to coding agents, not
+    non-coding harnesses (Phase 2/3).
+- **Tradeoffs:** Micro behavioral assertions buy fast failure localization at
+  the cost of over-constraining multi-path reasoning if applied too broadly;
+  batch pass-rate tracking absorbs nondeterminism (`07a`) at the cost of
+  letting regressions merge until batch trends flag them.
+
+### VS Code: "The Coding Harness Behind GitHub Copilot in VS Code"
+
+[The Coding Harness Behind GitHub Copilot in VS Code](https://code.visualstudio.com/blogs/2026/05/15/agent-harnesses-github-copilot-vscode)
+· Julia Kasper, Megan Rogge, and Aaron Munger (Microsoft / VS Code), May 15,
+2026 (fetched 2026-11-30) · outside · **described** (production architecture
+and CI eval pipeline) and **measured** (summary of **40 VSC-Bench runs**
+across **8 model-effort configurations**, without raw scores or chart tables
+in the text)
+
+- **Three-part harness & bounded loop:** *Context assembly* (workspace/open
+  editors, history, custom instructions, cross-session memory), *Tool
+  exposure* (dynamic per-request tool sets, model-gated tools, MCP,
+  `.agent.md` subsets), and *Tool execution*. Each user *turn* runs multiple
+  *rounds* (rebuild prompt → model → tools → check stop), bounded by
+  tool-call limits, cancellation checks, history summarization, and **stop
+  hooks** ("extension points that can inspect the agent state and either
+  allow it to finish or push it to keep working").
+- **Per-model harness divergence:** "Different models need different harness
+  behavior. Claude models use `replace_string_in_file` for edits; GPT models
+  use `apply_patch`. Gemini needs reminders to use tool-calling instead of
+  narrating it, and breaks on orphaned tool calls in history." Maintains
+  per-model-version system prompts (`Sonnet 4` vs. `4.5` vs. `Opus`), tuned
+  against early-access provider checkpoints before GA.
+- **VSC-Bench & pre-merge `evald` CI:** Because public benchmarks suffer
+  contamination (noting OpenAI stopped reporting SWE-bench Verified) and
+  narrow coverage, VSC-Bench launches the real VS Code editor inside
+  containerized workspaces across TS/Python/C++, MCP, terminal, and browser
+  workflows, measuring correctness, effort, token efficiency, and latency.
+  Harness PRs labeled `~requires-eval-assessment` build a dev eval package,
+  dispatch an issue on `github/evald`, and post private analysis links back
+  to the PR.
+- **Reasoning-effort elbow (40 runs, 8 configs):** On VSC-Bench, "`xhigh`
+  uses more tokens than `high` but resolves slightly fewer, which may
+  indicate that it is past the useful effort sweet spot where extra thinking
+  no longer converts into better outcomes."
+- **Read with care:**
+  - VSC-Bench tasks, rubrics, and `evald` outputs are private; ~5 runs per
+    configuration with no published scores or variance means the `xhigh` vs.
+    `high` dip could sit within noise (`07a`).
+  - Rebuilding the prompt every round and varying tools per request can
+    invalidate prompt caches and thinking blocks (`01d`, `05b`, `07h`); the
+    post does not explain how VS Code mitigates prefix churn.
+- **Tradeoffs:** Per-model prompts, edit tools, and history guards exploit
+  each provider's post-trained strengths (`08`) at the cost of a large
+  per-version maintenance and validation matrix. Product-specific containerized
+  evals avoid benchmark contamination at the cost of heavy CI infrastructure.
+
 ## Providers and local models
 
 ### Cary Palmer: mirai-s-ada
@@ -1297,12 +1702,12 @@ suite with one run per arm
   - whether a silent sensor means good work or weak detection
   - a coverage measure for harnesses, like mutation testing for tests
 - **Her sources worth following:** Stripe's
-  [Minions](https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents)
-  (pre-push linters and "blueprints"), LangChain's
-  [anatomy of an agent harness](https://blog.langchain.com/the-anatomy-of-an-agent-harness/),
+  [Minions](#stripe-minions-stripes-one-shot-end-to-end-coding-agents)
+  (pre-push linters and interleaved deterministic steps), LangChain's
+  [anatomy of an agent harness](#langchain-the-anatomy-of-an-agent-harness),
   and her follow-up
-  [sensors for coding agents](https://martinfowler.com/articles/sensors-for-coding-agents.html).
-  None of these have been read here yet.
+  [sensors for coding agents](#birgitta-böckeler-maintainability-sensors-for-coding-agents)
+  (all three now read here).
 
 ### SWE-Bench Mobile
 
@@ -2226,6 +2631,266 @@ agent-run benchmarks) · full analysis in
   `// SAFETY:` checks syntax only (rubber-stamp risk); uneven test depth (e.g.,
   19-line test file for 366-line `no-widen-then-assert`).
 
+### Anthropic: "Harness design for long-running application development"
+
+[Harness design for long-running application development](https://www.anthropic.com/research/harness-design-long-running-apps)
+(originally listed under `/engineering/harness-design-long-running-apps`) ·
+Prithvi Rajasekaran (Anthropic Labs), March 24, 2026 (fetched 2026-11-30) ·
+**in-house** · **described** (single-run qualitative case studies with wall-
+clock duration and dollar costs on two showcase apps—a 2D retro game maker
+on Opus 4.5 and a browser Web Audio DAW on Opus 4.6—plus qualitative
+frontend design loops; no multi-run benchmark table)
+
+- **Context resets vs. compaction ("context anxiety"):** Compares in-place
+  compaction (preserves continuity, but "doesn't give the agent a clean
+  slate, which means context anxiety can still persist") against full
+  context resets + structured handoff artifacts (clean slate, at extra
+  orchestration/token/latency cost). Model-dependent shift: Sonnet 4.5
+  needed context resets, whereas "Opus 4.5 largely removed that behavior on
+  its own, so I was able to drop context resets from this harness entirely"
+  in favor of one session with auto-compaction.
+- **GAN-inspired generator / evaluator separation:** "When asked to evaluate
+  work they've produced, agents tend to respond by confidently praising the
+  work—even when, to a human observer, the quality is obviously mediocre."
+  Separating generator and evaluator doesn't fix leniency automatically,
+  "But tuning a standalone evaluator to be skeptical turns out to be far
+  more tractable than making a generator critical of its own work."
+- **V1 three-agent harness (Opus 4.5, 2D retro game maker):** Planner (1–4
+  sentence prompt → 16 features / 10 sprints, intentionally high-level so
+  early spec errors don't cascade) + Generator + Playwright-MCP Evaluator
+  negotiating file-based **sprint contracts** before each sprint (e.g., 27
+  testable criteria in Sprint 3; caught an untriggered `fillRectangle`, a
+  `LevelEditor.tsx:892` delete-key bug, and a FastAPI route-ordering 422).
+  Solo run: **20 min / $9** (broken runtime input wiring); full harness:
+  **6 hr / $200** (>20× cost, playable game, though still had platform-
+  overlap physics and an unjumpable AI-generated wall).
+- **V2 one-component-at-a-time ablation (Opus 4.6, browser DAW):** "every
+  component in a harness encodes an assumption about what the model can't do
+  on its own, and those assumptions are worth stress testing, both because
+  they may be incorrect, and because they can quickly go stale as models
+  improve." Radical cuts hid what was load-bearing; removing one component
+  at a time on Opus 4.6 dropped the sprint construct and per-sprint
+  contracts, kept the planner (without it, the generator under-scoped), and
+  moved the evaluator to end-of-build QA passes (**3 hr 50 min / $124.70**;
+  QA caught stubbed clips/synth/recording). Conditional rule: "the evaluator
+  is not a fixed yes-or-no decision. It is worth the cost when the task sits
+  beyond what the current model does reliably solo."
+- **Read with care:**
+  - `n = 1` qualitative showcase runs; V1→V2 changed model (Opus 4.5 → 4.6),
+    harness (dropped sprints), and app (game maker → DAW) simultaneously,
+    with no solo Opus 4.6 DAW baseline.
+  - Hidden tuning cost: "Out of the box, Claude is a poor QA agent" (would
+    spot bugs and talk itself into approving anyway) and needed multiple
+    log-reading prompt-tuning rounds; modality gaps remained ("Claude can't
+    actually hear").
+  - Greenfield web apps at $124–$200/run with Playwright UI visibility and
+    in-house Claude Agent SDK framing.
+- **Tradeoffs:** Supplies primary-source backing for the "dead weight on a
+  newer model" row (`07i`, `08`). Standalone live-UI evaluators buy real bug
+  detection on tasks past a model's solo frontier at >20× cost and manual QA
+  prompt calibration.
+
+### Stripe: "Minions: Stripe's one-shot, end-to-end coding agents"
+
+[Minions: Stripe's one-shot, end-to-end coding agents](https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents)
+(Part 1 of 2) · Alistair Gray (Stripe Leverage team), February 9, 2026
+(fetched 2026-11-30) · outside · **described** (production architecture
+overview at >1,000 merged PRs/week; no denominator, merge/revert rate, cost
+per PR, or controlled ablations)
+
+- **Scale & brownfield context:** "Over a thousand pull requests merged each
+  week at Stripe are completely minion-produced, and while they're human-
+  reviewed, they contain no human-written code," operating on hundreds of
+  millions of lines of mostly non-Rails Ruby + Sorbet + homegrown libraries,
+  triggered from Slack threads, internal docs, feature flags, or flaky-test
+  tickets.
+- **Pre-warmed isolated devboxes (10s spin-up):** Pre-loaded with Stripe
+  code and services, isolated from production and the internet so minions
+  run without human permission prompts and parallelize "without the overhead
+  of something like git worktrees, which wouldn't scale at Stripe."
+- **Interleaved agent loops + deterministic code (forked `goose`):** Mixes
+  agent loops with deterministic git, linter, and test steps so required
+  checks always run (`06b`, Thread 2).
+- **Scoped rules, deterministic pre-hydration, curated MCP subsets:**
+  Conditionally applies subdirectory-scoped Cursor/Claude Code rules;
+  "deterministically run relevant MCP tools over likely-looking links
+  before a minion run even starts, to better hydrate the context"; and gives
+  minions curated subsets of Stripe's central **>400-tool** MCP hub
+  (`Toolshed`).
+- **Shift feedback left + hard 2-round CI cap:** Local heuristic linter runs
+  in **<5 seconds** on every `git push`; selective CI over **>3 million
+  tests** applies automated **autofixes** first and returns only remaining
+  failures; and CI is capped at **at most two rounds** ("there are
+  diminishing marginal returns for an LLM to run many rounds of a full CI
+  loop").
+- **Read with care:**
+  - `>1,000 merged PRs/week` omits total attempted runs, merge/revert rate,
+    task complexity mix, token cost, and underlying models; Part 2 defers
+    deeper implementation details.
+  - Relies on years of Stripe DevProd infrastructure (10s pre-warmed
+    devboxes, <5s push-linters, selective 3M-test CI, autofixes, mandatory
+    human PR review) that small teams or non-coding domains lack.
+- **Tradeoffs:** Offers static curated tool subsets (beside dynamic tool
+  search, masking, and code mode in `07h`), deterministic pre-run link
+  hydration (`05a`), pre-warmed cloud devboxes (vs. `stablyai/orca`'s local
+  git worktrees), and a concrete 2-round CI budget (`06d`).
+
+### LangChain: "The Anatomy of an Agent Harness"
+
+[The Anatomy of an Agent Harness](https://www.langchain.com/blog/the-anatomy-of-an-agent-harness)
+· Vivek Trivedy (LangChain), March 10, 2026 (fetched 2026-11-30) · outside ·
+**argued** and **described** (first-principles taxonomy of harness
+primitives; cites a prior LangChain Terminal Bench 2.0 result secondhand
+without reproducing scores or harness diffs here)
+
+- **Harness definition & five-part inventory:** "Agent = Model + Harness… If
+  you're not the model, you're the harness"—covering system prompts,
+  tools/skills/MCPs, bundled infrastructure (filesystem, sandbox, browser),
+  orchestration (subagents, handoffs, routing), and hooks/middleware.
+- **Six derived primitives:** (1) Filesystems + Git as durable ledger and
+  rollback; (2) Bash + code execution; (3) Sandboxes + pre-installed
+  verification tooling (browsers, logs, screenshots, test runners); (4)
+  `AGENTS.md` + web/MCP search; (5) Three anti-context-rot levers:
+  compaction, **head+tail tool-output truncation with full filesystem
+  spill** (compare `opencode`'s 2,000-line/50KB spill and `agy`'s middle
+  truncation), and progressive-disclosure Skills; (6) Long-horizon execution
+  via **Ralph Loops** (intercepting exit attempts via a hook and reinjecting
+  the original prompt in a clean context window over filesystem state).
+- **Model-harness co-evolution overfitting vs. task-specific harnesses:**
+  Notes Codex-5.3's `apply_patch` overfitting ("training with a harness in
+  the loop creates this overfitting"), yet argues a model's native harness
+  isn't always best for a given task—citing Terminal Bench 2.0 (Opus 4.6 in
+  Claude Code vs. other harnesses; LangChain moving Top 30 → Top 5 by
+  changing only the harness).
+- **Open problems (`deepagents`):** Scaling to hundreds of parallel agents
+  on one codebase, agents analyzing their own traces to fix harness-level
+  failure modes (`09`, Phase 3), and JIT dynamic tool/context assembly.
+- **Read with care:**
+  - Promotes LangChain's `deepagents` and LangSmith Deployment; the Terminal
+    Bench 2.0 claim is secondhand here (no scores, task count, or diffs).
+  - Treats agent-edited `AGENTS.md` as continual learning without addressing
+    stale-fact poisoning (`06c`, ETH's negative delta for model-written
+    `AGENTS.md`), and defaults to `bash` without gating/injection tradeoffs
+    (`04c`, `06a`, `06g`).
+- **Tradeoffs:** Pairs with [VS Code](#vs-code-the-coding-harness-behind-github-copilot-in-vs-code)
+  on post-trained tool overfitting (`08`), and highlights head+tail file
+  spill (`04d`, `05d`) and exit-hook fresh-context restarts (`06b`, Phase 2)
+  as concrete harness options.
+
+### Geoffrey Huntley: "Ralph Wiggum as a 'software engineer'"
+
+[Ralph Wiggum as a "software engineer"](https://ghuntley.com/ralph/) ·
+Geoffrey Huntley, July 14, 2025 (fetched 2026-11-30; primary post—the
+previously listed Dev Interrupted Substack digest from January 13, 2026 was
+a secondhand summary that misstated the loop as feeding output back into the
+same context) · outside · **described** and **argued** (author's workflow
+building the greenfield CURSED compiler in Rust/LLVM; no cost, loop-count,
+or defect metrics)
+
+- **Stateless outer `while` loop:** `while :; do cat PROMPT.md | claude-code ; done`
+  — restarts a **fresh** process and context window on every iteration,
+  doing one item per loop and persisting state only in repo files
+  (`specs/*`, disposable `@fix_plan.md`, self-edited `@AGENT.md`, source,
+  git). Motivation: Claude 3.7 quality "clips at the 147k-152k mark" (~170k
+  usable window). Explicitly accepts the token cost: "Yes, this is wasteful
+  because you're effectively burning the allocation of the specifications
+  every loop and not reusing the allocation."
+- **Monolithic scheduler + serialized 1-subagent validation:** Rejects
+  multi-agent "microservices" ("a red hot mess"); treats the primary window
+  as a scheduler fanning out parallel subagents for search/writes while
+  enforcing **only 1 subagent for build/test validation** to avoid
+  concurrent backpressure contention.
+- **Backpressure vs. wheel speed, test-intent docstrings, disposable plan:**
+  Compiler/type-checker/test backpressure rejects bad edits (warns dynamic
+  languages need static analyzers like `dialyzer`/`pyrefly` "or you will run
+  into a bonfire of outcomes"), balanced against slow compiler turn times.
+  Requires **test-intent docstrings** explaining why each test exists so
+  stateless future loops can judge whether a failing test is still valid,
+  and routinely throws out and regenerates `@fix_plan.md` by switching to a
+  planning prompt.
+- **Explicit greenfield-only boundary & recovery:** Warns "There's no way in
+  heck would I use Ralph in an existing code base… works best as a technique
+  for bootstrapping Greenfield, with the expectation you'll get 90% done."
+  Notes waking up to broken builds requiring `git reset --hard` or feeding a
+  giant compiler dump to Gemini for a recovery plan.
+- **Read with care:**
+  - Zero measurements for CURSED (the only dollar number, $297 vs. $50k, is
+    an unverified secondhand iMessage screenshot); CURSED itself is noted as
+    unfinished and "full of garbage, temporary files, and binaries".
+  - Prompt-sprawl contradiction: despite preaching "one item per loop", the
+    included CURSED build prompt asks for "the most important 10 things" and
+    accumulates 20+ numbered rules (`999` through `999999999999999999999999999999`)
+    without ablation; also had to add a rule forbidding Ralph from writing
+    status reports into `@AGENT.md` (echoing `05e`).
+  - Argues against human-legible maintainability, directly clashing with
+    [Böckeler (sensors)](#birgitta-böckeler-maintainability-sensors-for-coding-agents).
+- **Tradeoffs:** Adds a distinct long-session option beside transcript
+  compaction (`05d`), keyed-state compaction (`StateCompact`), and per-move
+  stateless prompts (`Evalatro`/`BalatroLLM`): **fresh-context outer-loop
+  restarts** backed by disk specs + disposable plans + test-intent
+  docstrings—trading prompt-cache/context reuse and brownfield safety for
+  zero cross-iteration context rot.
+
+### Hu Wei: "Architectural Design Decisions in AI Agent Harnesses"
+
+[Architectural Design Decisions in AI Agent Harnesses](https://arxiv.org/abs/2604.18071)
+(`arXiv:2604.18071v1`, April 20, 2026; corpus frozen March 23, 2026; fetched
+2026-11-30) · Hu Wei (solo author, no affiliation listed) · outside ·
+**measured** (static LLM-assisted source-code and public-material coding of
+**70** harness projects—67 OSS repos + 3 documented cases, 6 first-party lab
+CLIs + 64 community—with a 15-project human audit at 94% raw agreement; **no
+agents were run**, no task benchmarks, no token/cost/safety-incident
+measurements)
+
+- **Five focal dimensions across 70 systems:**
+  - *Subagents:* single-agent 30.0%, orchestrator-worker 18.6%, tool-based
+    delegation 17.1%, multi-level recursive 12.9%, basic spawn 7.1%,
+    event-driven 7.1%, swarm 5.7%, pipeline 1.4%. Source inspection caught
+    several "recursive" repos enforcing hard depth limits in code.
+  - *Context management:* hybrid 27.1%, file persistence 22.9%, hierarchical
+    17.1%, enterprise 12.9%, vector DB/RAG 10.0%, LLM summarization 5.7%,
+    window-only 4.3%.
+  - *Tool systems:* explicit registry 34.3%, MCP-first 14.3%, minimalist
+    11.4%, decorator 10.0%, plugin 10.0%, declarative/DSL 8.6%, enterprise
+    8.6%, proxy 2.9%.
+  - *Safety & isolation:* process 45%, container 31%, none 17%, WASM 7%;
+    **no audit 40%**, basic text logs 35%, structured audit 20%,
+    tamper-evident 5%.
+  - *Orchestration:* imperative 45%, event-driven 30%, declarative 25%;
+    ReAct 50%, plan-and-execute 35%, hierarchical 15%.
+- **Co-occurrences & non-co-occurrences (explicitly descriptive, not causal):**
+  - Container isolation $\leftrightarrow$ policy engines (lift **3.4**:
+    100% of container-isolated projects vs. 23% without); subagent
+    complexity $\leftrightarrow$ file/hierarchical persistence (lift **1.8**:
+    85% of orchestrator-worker and 78% of recursive vs. 20% of
+    single-agent); MCP-first $\leftrightarrow$ discovery (lift **2.8**).
+  - Non-co-occurrences: implementation language (TS/Python/Go/Rust) does not
+    determine architecture, use case does not fix complexity, and
+    **capability growth does not bring safety maturity** ("Intermediate
+    isolation is common, but high-assurance audit remains rare").
+- **Five tradeoff bundles (not a maturity ladder):** Multi-Agent
+  Orchestrator (31.4%), Balanced CLI Framework (25.7%), Lightweight Tool
+  (21.4%), Scenario-Verticalized/Research (11.4%), Enterprise Full-Featured
+  (10.0%)—"pluralism in Agent harness architecture is not merely a transient
+  sign of immaturity; it is at least partly a consequence of genuinely
+  competing infrastructural commitments."
+- **Read with care:**
+  - Zero runtime evidence: shows what OSS builders implemented, not what
+    performs better.
+  - **Snowball-sampling skew (`*claw*` cluster):** Appendix A.3 shows **25
+    of 70 projects (35.7%)** have `claw` in their name (snowball-expanded
+    from `openclaw`), which can skew marginal shares and co-occurrence lifts.
+  - Unpublished coding matrix and opaque 1–5 comparative scores ("retained
+    as internal audit materials"); solo preprint (not peer-reviewed),
+    includes a leaked `claude-code-src` snapshot, and samples large repos
+    rather than reading exhaustively.
+- **Tradeoffs:** Directly reinforces `templates/CANDIDATES.md`'s premise
+  that harnesses cluster into coherent tradeoff bundles rather than one
+  winning design, and flags two concrete design checks for Harness Lab:
+  auditability lags isolation (`06d`/`06e`), and real multi-agent harnesses
+  pair delegation with durable file state (`05`→`09`) and hard recursion
+  depth caps (`09`).
+
 ## Code to read
 
 Primary sources rather than descriptions, in TypeScript where possible.
@@ -2261,35 +2926,10 @@ Primary sources rather than descriptions, in TypeScript where possible.
 
 ## Leads, not read yet
 
-- **Böckeler's sources:** Stripe's Minions, LangChain's anatomy of an agent
-  harness, and her sensors follow-up (linked
-  [above](#birgitta-böckeler-harness-engineering-for-coding-agent-users)).
-- **Anthropic,
-  [Harness design for long-running application development](https://www.anthropic.com/engineering/harness-design-long-running-apps)**
-  (reportedly March 2026): planner, generator and evaluator agents. Cited
-  by Marmelab, not fetched here.
-- **From Marmelab's list, the most relevant ones not read here:**
-  - Stripe,
-    [You can't whisper at an AI agent](https://stripe.dev/blog/ai-steering-experiments):
-    mechanisms, not instructions. That's thread 4, from experiments.
-  - Anthropic,
-    [Writing effective tools for agents](https://www.anthropic.com/engineering/writing-effective-tools-for-agents)
-  - Google,
-    [The anatomy of harness engineering](https://developers.googleblog.com/the-anatomy-of-harness-engineering-how-to-evaluate-iterate-and-guard-ai-coding-agents/):
-    behavioral evals and tool-call tests
-  - VS Code,
-    [the coding harness behind Copilot](https://code.visualstudio.com/blogs/2026/05/15/agent-harnesses-github-copilot-vscode):
-    offline benchmarks, A/B tests and weekly reporting
-  - [Architectural design decisions in agent harnesses](https://arxiv.org/abs/2604.18071),
-    a study of 70 systems
-  - [Agent READMEs](https://arxiv.org/abs/2511.12884): 2,303 context files
-  - HumanLayer,
-    [Advanced context engineering for coding agents](https://humanlayer.dev/blog/advanced-context-engineering)
-  - Geoffrey Huntley's
-    ["Ralph Wiggum" loop](https://devinterrupted.substack.com/p/inventing-the-ralph-wiggum-loop-creator):
-    loop until an oracle passes
-  - [awesome-agent-harness](https://github.com/RUCAIBox/awesome-agent-harness),
-    a survey with 502 references
+- **[awesome-agent-harness](https://github.com/RUCAIBox/awesome-agent-harness)**:
+  a survey bibliography with 502 references (from Marmelab's list; all 13
+  primary blog posts and arXiv papers from Böckeler's, Marmelab's, and
+  Breunig's leads are now read first-hand above).
 - **From alesha-pro's repos (2026-11-28), not read past the README:**
   - [machine-code-llm-battle](https://github.com/alesha-pro/machine-code-llm-battle):
     Opus 5.5 in Claude Code and Gemini 4 Neon in Antigravity each wrote an
@@ -2304,9 +2944,6 @@ Primary sources rather than descriptions, in TypeScript where possible.
     under [StateCompact](#alexey-fateev-statecompact). Only its compaction
     reference was read. Its eight rules restate threads 2 and 4 ("Repeated
     failures become harness features") and cite no evidence.
-- **Drew Breunig,
-  [Manage Your Agent's Loadout with Dr. Skill](https://www.dbreunig.com/2026/07/24/manage-your-agent-s-loadout-with-dr-skill.md)**
-  (July 2026). Tool loadout applied to skills. Anecdotal.
 - **Other [`earendil-works`](https://github.com/orgs/earendil-works/repositories) harness repos & references (surveyed 2026-11-30; overview in [notes/pi-harness.md](../notes/pi-harness.md)):**
   - **[`dquickts`](https://github.com/earendil-works/dquickts)**: QuickJS companion to [`djs`](../notes/djs-harness.md) (not read yet; `gondolin`, `psh`, `djs`, `pi-review`, `pi-review-loop`, `absurd`, `pi-durable-cloudflare`, and `pi-claude-code` are now read first-hand in `## Code to read`).
   - **External references from `pi`:** [`OpenClaw/OpenClaw`](https://github.com/OpenClaw/OpenClaw) (app built on Pi SDK), [`badlogic/pi-share-hf`](https://github.com/badlogic/pi-share-hf) + [`badlogicgames/pi-mono`](https://huggingface.co/datasets/badlogicgames/pi-mono) (public coding-agent session dataset, `07`), [`vitest-evals`](https://www.npmjs.com/package/vitest-evals) (`07`), and Docker Sandboxes ([`docker/sbx-kits-contrib`](https://github.com/docker/sbx-kits-contrib/tree/main/pi)) / [NVIDIA OpenShell](https://docs.nvidia.com/openshell/about/overview) (`06e`, `06g`).
