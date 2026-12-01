@@ -123,6 +123,10 @@ main(async () => {
 
     if (preTier.tier === 2 && !values["no-dossier"]) {
       dossier = writeDossier(preTier.reasons);
+      // If the untruncated mirror found watched commits, the Compare-only drift warning was just 300-file truncation.
+      if (dossier.untruncated_commits.length > 0 && signals.code?.drift_warning) {
+        delete signals.code.drift_warning;
+      }
     }
 
     let triage = null;

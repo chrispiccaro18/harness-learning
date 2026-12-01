@@ -171,7 +171,24 @@ export function filterCodeCompare(
     }));
 
   const compareTruncated = compare.files.length >= 300 || compare.total_commits >= 250;
-  if (watchedFiles.length === 0 && !compareTruncated) return null;
+  const possibleDrift = watchedFiles.length === 0 && (compare.ahead_by >= 50 || compareTruncated);
+  if (watchedFiles.length === 0 && !possibleDrift) return null;
+
+  let driftWarning: string | undefined;
+  if (possibleDrift) {
+    const dirCounts = new Map<string, number>();
+    for (const f of compare.files) {
+      const parts = f.filename.split("/");
+      const dir = parts.length >= 2 ? parts.slice(0, 2).join("/") : parts[0] ?? ".";
+      dirCounts.set(dir, (dirCounts.get(dir) ?? 0) + 1);
+    }
+    const topDirs = [...dirCounts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([d, n]) => `${d} (${n}f)`)
+      .join(", ");
+    driftWarning = `0 watched files matched across ${compare.ahead_by} commits (${compare.files.length} compare files). Check watch_paths for repo reorgs. Top changed dirs: ${topDirs || "none"}`;
+  }
 
   const totalChangedLines = watchedFiles.reduce((sum, f) => sum + f.changes, 0);
   const rawScore = watchedFiles.length * 3 + Math.min(totalChangedLines / 50, 20) + (compareTruncated ? 5 : 0);
@@ -197,6 +214,7 @@ export function filterCodeCompare(
     watched_files: watchedFiles,
     subsystems: groupFilesBySubsystem(watchedFiles),
     commits,
+    ...(driftWarning ? { drift_warning: driftWarning } : {}),
   };
 }
 

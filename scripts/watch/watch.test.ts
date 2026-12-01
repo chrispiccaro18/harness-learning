@@ -22,7 +22,7 @@ import { parseGitNumstatLog, type GitMirrorClient } from "./git-mirror.ts";
 import type { GitHubClient } from "./github.ts";
 import { buildHandoffPacket, inferIntegrationTarget, renderHandoffMarkdown } from "./handoff.ts";
 import { buildDigestJson, renderDigest } from "./render.ts";
-import { buildTriageUserPrompt, extractSourcesSection, triageRepoSignals } from "./triage.ts";
+import { buildTriageUserPrompt, extractSourcesSection, summarizePatternsIndex, triageRepoSignals } from "./triage.ts";
 import type {
   GitHubCompareResult,
   GitHubIssue,
@@ -421,9 +421,19 @@ test("end-to-end collect -> scripted fake triage -> Tier-2 dossier -> LLM-readab
   assert.equal(next.last_commit_sha, "deadbeef1234567890");
 
   // Verify buildTriageUserPrompt includes untruncated dossier commits & PR watched counts
-  const enrichedPrompt = buildTriageUserPrompt(signals, "", DEFAULTS, dossier);
+  // and scopes settledIds strictly to IDs present in the current diff
+  const enrichedPrompt = buildTriageUserPrompt(
+    signals,
+    "",
+    DEFAULTS,
+    dossier,
+    new Set(["commit:deadbee", "commit:ancient999"]),
+  );
   assert.match(enrichedPrompt, /\[commit:deadbee\]/);
   assert.match(enrichedPrompt, /watched_files=1\/2/);
+  assert.match(enrichedPrompt, /Already Settled Finding IDs in This Range/);
+  assert.match(enrichedPrompt, /commit:deadbee/);
+  assert.doesNotMatch(enrichedPrompt, /commit:ancient999/);
 
   // Verify Handoff Packet embeds inline patch and Harness Lab integration target
   const packet = buildHandoffPacket({
@@ -545,6 +555,41 @@ test("gradeTriage scores recall, false positives, and ID grounding against rubri
   );
   assert.equal(badFp.passed, false);
   assert.deepEqual(badFp.false_positives, ["commit:noise"]);
+});
+
+test("summarizePatternsIndex compresses patterns.md into slug + mechanism bullets", () => {
+  const md = [
+    "# Patterns",
+    "### `background-pre-compaction`",
+    "- **Mechanism:** Summarize in the background before window fills.",
+    "- **Seen in:** opencode, codex.",
+    "### `tool-output-file-spill`",
+    "- **Mechanism:** Spill large outputs to disk and return path.",
+  ].join("\n");
+  const idx = summarizePatternsIndex(md);
+  assert.match(idx, /- `background-pre-compaction`: Summarize in the background before window fills\./);
+  assert.match(idx, /- `tool-output-file-spill`: Spill large outputs to disk and return path\./);
+  assert.doesNotMatch(idx, /Seen in:/);
+});
+
+test("filterCodeCompare emits drift_warning when >=50 commits match 0 watched files", () => {
+  const compare: GitHubCompareResult = {
+    status: "ahead",
+    ahead_by: 60,
+    behind_by: 0,
+    total_commits: 60,
+    html_url: "https://example.com/compare",
+    commits: [],
+    files: [
+      { filename: "packages/new-runtime/loop.ts", status: "added", additions: 100, deletions: 0, changes: 100 },
+      { filename: "packages/new-runtime/tools.ts", status: "added", additions: 80, deletions: 0, changes: 80 },
+    ],
+  };
+  const signal = filterCodeCompare(compare, "aaaaaaa", "bbbbbbb", REPO, DEFAULTS);
+  assert.ok(signal);
+  assert.equal(signal.watched_files.length, 0);
+  assert.match(signal.drift_warning ?? "", /0 watched files matched across 60 commits/);
+  assert.match(signal.drift_warning ?? "", /packages\/new-runtime \(2f\)/);
 });
 
 test("triageRepoSignals fails cleanly when response stops at max_tokens", async () => {

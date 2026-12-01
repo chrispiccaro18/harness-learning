@@ -88,6 +88,11 @@ export function renderDigest(
         `### Code Changes (weight=${s.code.weight}, score=${s.code.score}, commits=${s.code.ahead_by}, watched_files=${s.code.watched_files.length}${s.code.compare_truncated ? ", TRUNCATED_AT_300" : ""})`,
       );
       lines.push("");
+      if (s.code.drift_warning) {
+        lines.push(`> [!WARNING]`);
+        lines.push(`> **Possible \`watch_paths\` drift:** ${s.code.drift_warning}`);
+        lines.push("");
+      }
       for (const sub of s.code.subsystems) {
         const top = sub.top_files
           .slice(0, 3)

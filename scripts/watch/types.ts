@@ -164,6 +164,7 @@ export interface CodeSignal {
   watched_files: FilteredCodeFile[];
   subsystems: SubsystemSummary[];
   commits: FilteredCommit[];
+  drift_warning?: string;
 }
 
 export interface ReleaseSignal {

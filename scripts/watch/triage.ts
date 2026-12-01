@@ -115,6 +115,40 @@ export function slugifyHeading(heading: string): string {
     .replace(/\s+/g, "-");
 }
 
+/**
+ * Compress watch/patterns.md into a compact `- \`slug\`: <mechanism>` index so
+ * all tracked cross-repo patterns stay visible to triage without hitting truncation.
+ */
+export function summarizePatternsIndex(markdown: string): string {
+  const lines = markdown.split(/\r?\n/);
+  const entries: string[] = [];
+  let currentSlug: string | null = null;
+  let currentMechanism: string | null = null;
+
+  const flush = () => {
+    if (currentSlug) {
+      entries.push(`- \`${currentSlug}\`: ${currentMechanism ?? "(see watch/patterns.md)"}`);
+    }
+    currentSlug = null;
+    currentMechanism = null;
+  };
+
+  for (const line of lines) {
+    const heading = /^###\s+`?([a-z0-9-]+)`?\s*$/i.exec(line.trim());
+    if (heading) {
+      flush();
+      currentSlug = heading[1]!;
+      continue;
+    }
+    if (currentSlug && !currentMechanism) {
+      const mech = /^-\s+\*\*Mechanism:\*\*\s+(.+)$/.exec(line.trim());
+      if (mech) currentMechanism = mech[1]!.trim();
+    }
+  }
+  flush();
+  return entries.join("\n");
+}
+
 export function loadRepoBaselineContext(rootDir: string, repo: WatchedRepo): string {
   const parts: string[] = [];
   if (repo.sources_anchor) {
@@ -140,10 +174,22 @@ export function loadRepoBaselineContext(rootDir: string, repo: WatchedRepo): str
   }
   const patternsPath = join(rootDir, "watch", "patterns.md");
   if (existsSync(patternsPath)) {
-    const excerpt = truncateText(readFileSync(patternsPath, "utf8"), 2500);
-    if (excerpt) parts.push(`## Cross-Repo Pattern Index (watch/patterns.md)\n${excerpt}`);
+    const raw = readFileSync(patternsPath, "utf8");
+    const index = summarizePatternsIndex(raw) || truncateText(raw, 2500);
+    if (index) parts.push(`## Cross-Repo Pattern Index (watch/patterns.md)\n${index}`);
   }
   return parts.join("\n\n");
+}
+
+function collectCurrentInputIds(signals: CollectedRepoSignals, dossier?: Tier2Dossier): Set<string> {
+  const ids = new Set<string>();
+  for (const c of dossier?.untruncated_commits ?? []) ids.add(`commit:${c.sha}`);
+  for (const c of signals.code?.commits ?? []) ids.add(`commit:${c.sha}`);
+  for (const f of signals.code?.watched_files ?? []) ids.add(`code:${f.filename}`);
+  for (const r of signals.releases) ids.add(`release:${r.tag_name}`);
+  for (const p of signals.prs) ids.add(`pr:#${p.number}`);
+  for (const i of signals.issues) ids.add(`issue:#${i.number}`);
+  return ids;
 }
 
 export function buildTriageUserPrompt(
@@ -158,10 +204,15 @@ export function buildTriageUserPrompt(
     `Repository: ${signals.repo.repo} (branch: ${signals.repo.branch}, range: ${signals.base_sha.slice(0, 7)}..${signals.head_sha.slice(0, 7)}, total_score: ${signals.total_score})`,
   );
 
+  // Only pass settled IDs that actually appear in this run's input (keeps prompt O(current diff), not O(all time)).
   if (settledIds && settledIds.size > 0) {
-    sections.push(
-      `## Already Settled Finding IDs (DO NOT flag these again; skip them)\n${[...settledIds].join(", ")}`,
-    );
+    const currentIds = collectCurrentInputIds(signals, dossier);
+    const relevantSettled = [...settledIds].filter((id) => currentIds.has(id));
+    if (relevantSettled.length > 0) {
+      sections.push(
+        `## Already Settled Finding IDs in This Range (DO NOT flag these again; skip them)\n${relevantSettled.join(", ")}`,
+      );
+    }
   }
 
   if (baselineContext) {
