@@ -355,6 +355,605 @@
         "hook",
         "websocket"
       ]
+    },
+    {
+      "name": "hermes-agent",
+      "repo": "NousResearch/hermes-agent",
+      "branch": "main",
+      "tier": "core",
+      "seed_sha": "c700d85c",
+      "sources_anchor": "nousresearch-hermes-agent",
+      "notes_file": "notes/hermes-agent-harness.md",
+      "memory_file": "watch/memory/hermes-agent.md",
+      "subsystems": {
+        "loop-turn": [
+          "run_agent.py",
+          "agent/conversation_loop*.py",
+          "agent/turn_*.py",
+          "agent/iteration_budget*.py",
+          "agent/tool_dispatch*.py",
+          "agent/verify*.py",
+          "agent/verification_*.py"
+        ],
+        "compaction-cache": [
+          "agent/context_compressor*.py",
+          "agent/conversation_compression*.py",
+          "agent/compression_*.py",
+          "agent/compaction_*.py",
+          "agent/prompt_caching*.py",
+          "agent/cache_*.py",
+          "agent/context_*.py",
+          "trajectory_compressor.py"
+        ],
+        "memory-curator": [
+          "agent/*memory*.py",
+          "agent/background_review*.py",
+          "agent/curator*.py",
+          "tools/memory_tool*.py"
+        ],
+        "tools-codemode": [
+          "tools/code_execution*.py",
+          "tools/code_kernel*.py",
+          "tools/tool_search*.py",
+          "tools/toolsets.py",
+          "tools/tool_output_limits.py",
+          "tools/tool_result_storage.py",
+          "tools/file_operations*.py",
+          "tools/fuzzy_match.py",
+          "tools/patch_parser.py",
+          "tools/mcp*.py",
+          "tools/delegate_*.py",
+          "tools/skills_*.py",
+          "tools/terminal_*.py"
+        ],
+        "control-approval": [
+          "tools/approval*.py",
+          "tools/path_security.py",
+          "tools/self_repo_guard.py",
+          "tools/write_approval.py",
+          "tools/hosted_tool_policy.py",
+          "tools/schema_sanitizer.py"
+        ],
+        "providers-aux": [
+          "agent/anthropic_*.py",
+          "agent/codex_*.py",
+          "agent/auxiliary_*.py",
+          "agent/chat_completion*.py"
+        ],
+        "evals": ["evals/**"]
+      },
+      "watch_paths": [
+        "run_agent.py",
+        "trajectory_compressor.py",
+        "agent/conversation_loop*.py",
+        "agent/turn_*.py",
+        "agent/iteration_budget*.py",
+        "agent/tool_dispatch*.py",
+        "agent/verify*.py",
+        "agent/verification_*.py",
+        "agent/context_compressor*.py",
+        "agent/conversation_compression*.py",
+        "agent/compression_*.py",
+        "agent/compaction_*.py",
+        "agent/prompt_caching*.py",
+        "agent/cache_*.py",
+        "agent/context_*.py",
+        "agent/*memory*.py",
+        "agent/background_review*.py",
+        "agent/curator*.py",
+        "agent/anthropic_*.py",
+        "agent/codex_*.py",
+        "agent/auxiliary_*.py",
+        "agent/chat_completion*.py",
+        "tools/memory_tool*.py",
+        "tools/code_execution*.py",
+        "tools/code_kernel*.py",
+        "tools/tool_search*.py",
+        "tools/toolsets.py",
+        "tools/tool_output_limits.py",
+        "tools/tool_result_storage.py",
+        "tools/file_operations*.py",
+        "tools/fuzzy_match.py",
+        "tools/patch_parser.py",
+        "tools/mcp*.py",
+        "tools/delegate_*.py",
+        "tools/skills_*.py",
+        "tools/terminal_*.py",
+        "tools/approval*.py",
+        "tools/path_security.py",
+        "tools/self_repo_guard.py",
+        "tools/write_approval.py",
+        "tools/hosted_tool_policy.py",
+        "tools/schema_sanitizer.py",
+        "evals/**"
+      ],
+      "ignore_paths": [
+        "**/test_*.py",
+        "**/*_test.py",
+        "**/tests/**",
+        "**/browser*",
+        "**/video*",
+        "**/voice*",
+        "**/tts*",
+        "**/image_gen*",
+        "**/billing*",
+        "**/CHANGELOG.md"
+      ],
+      "keywords": [
+        "compact",
+        "compression",
+        "cache",
+        "ttl",
+        "memory",
+        "curator",
+        "approval",
+        "guardian",
+        "circuit",
+        "fuzzy",
+        "execute_code",
+        "tool_search",
+        "persist",
+        "subagent",
+        "thinking",
+        "eval"
+      ]
+    },
+    {
+      "name": "pi",
+      "repo": "earendil-works/pi",
+      "branch": "main",
+      "tier": "core",
+      "seed_sha": "b64d80094",
+      "sources_anchor": "mario-zechner-pi",
+      "notes_file": "notes/pi-harness.md",
+      "memory_file": "watch/memory/pi.md",
+      "subsystems": {
+        "ai-providers": ["packages/ai/src/**"],
+        "agent-loop": ["packages/agent/src/**"],
+        "coding-agent-core": [
+          "packages/coding-agent/src/core/**",
+          "packages/coding-agent/src/modes/**",
+          "packages/coding-agent/examples/extensions/**"
+        ],
+        "codemode-mcp": ["packages/codemode/src/**", "packages/mcp/src/**"],
+        "durable": ["packages/durable/src/**", "packages/chord/src/**"],
+        "evals": ["packages/evals/src/**"]
+      },
+      "watch_paths": [
+        "packages/ai/src/**",
+        "packages/agent/src/**",
+        "packages/coding-agent/src/core/**",
+        "packages/coding-agent/src/modes/**",
+        "packages/coding-agent/examples/extensions/**",
+        "packages/codemode/src/**",
+        "packages/mcp/src/**",
+        "packages/durable/src/**",
+        "packages/chord/src/**",
+        "packages/evals/src/**"
+      ],
+      "ignore_paths": [
+        "**/*.test.ts",
+        "**/*.spec.ts",
+        "**/test/**",
+        "**/tui/**",
+        "**/__snapshots__/**",
+        "**/*.lock"
+      ],
+      "keywords": [
+        "compact",
+        "cache",
+        "warmer",
+        "transformMessages",
+        "codemode",
+        "mcp",
+        "durable",
+        "extension",
+        "session",
+        "thinking",
+        "strict",
+        "eval"
+      ]
+    },
+    {
+      "name": "orca",
+      "repo": "stablyai/orca",
+      "branch": "main",
+      "tier": "core",
+      "seed_sha": "4821bdf7",
+      "sources_anchor": "stablyai-orca",
+      "notes_file": "notes/orca-harness.md",
+      "memory_file": "watch/memory/orca.md",
+      "subsystems": {
+        "orchestration": [
+          "src/shared/orchestration/**",
+          "src/shared/orchestration-session-workers.ts",
+          "src/shared/structured-agent-session-send-turn.ts",
+          "src/main/runtime/**",
+          "src/main/workspaces/**"
+        ],
+        "worktrees-vm": [
+          "src/shared/worktree/**",
+          "src/shared/folder-workspace-child-worktrees.ts",
+          "src/main/ephemeral-vm/**"
+        ],
+        "daemon-pty": [
+          "src/main/daemon/**",
+          "src/main/pty/**",
+          "src/main/utility-worker-host/**",
+          "src/main/hang-watchdog/**"
+        ],
+        "hooks-approvals": [
+          "src/main/agent-hooks/**",
+          "src/main/agent-launch/**",
+          "src/main/claude/**",
+          "src/shared/claude-*.ts",
+          "src/shared/tool-output-limits.ts"
+        ],
+        "bots-memory-mcp": [
+          "src/main/bots/**",
+          "src/main/memory/**",
+          "src/shared/bot-*.ts",
+          "src/main/mcp-servers/**",
+          "src/shared/mcp/**"
+        ]
+      },
+      "watch_paths": [
+        "src/shared/orchestration/**",
+        "src/shared/orchestration-session-workers.ts",
+        "src/shared/structured-agent-session-send-turn.ts",
+        "src/main/runtime/**",
+        "src/main/workspaces/**",
+        "src/shared/worktree/**",
+        "src/shared/folder-workspace-child-worktrees.ts",
+        "src/main/ephemeral-vm/**",
+        "src/main/daemon/**",
+        "src/main/pty/**",
+        "src/main/utility-worker-host/**",
+        "src/main/hang-watchdog/**",
+        "src/main/agent-hooks/**",
+        "src/main/agent-launch/**",
+        "src/main/claude/**",
+        "src/shared/claude-*.ts",
+        "src/shared/tool-output-limits.ts",
+        "src/main/bots/**",
+        "src/main/memory/**",
+        "src/shared/bot-*.ts",
+        "src/main/mcp-servers/**",
+        "src/shared/mcp/**"
+      ],
+      "ignore_paths": [
+        "**/*.test.ts",
+        "**/*.spec.ts",
+        "**/__tests__/**",
+        "**/__fixtures__/**",
+        "src/renderer/**",
+        "**/ui/**",
+        "**/*.lock"
+      ],
+      "keywords": [
+        "worktree",
+        "dispatch",
+        "mailbox",
+        "circuit",
+        "daemon",
+        "handover",
+        "hibernate",
+        "hook",
+        "osc",
+        "approval",
+        "allow_once",
+        "personOnly",
+        "bot",
+        "memory",
+        "mcp",
+        "ephemeral"
+      ]
+    },
+    {
+      "name": "auto-ontology",
+      "repo": "NVIDIA/auto-ontology",
+      "branch": "main",
+      "tier": "core",
+      "seed_sha": "a00a390",
+      "sources_anchor": "nvidia-auto-ontology",
+      "notes_file": "notes/auto-ontology-harness.md",
+      "memory_file": "watch/memory/auto-ontology.md",
+      "subsystems": {
+        "react-sql": ["auto_ontology/retrieval/**"],
+        "semantic-glossary": [
+          "auto_ontology/semantic/**",
+          "auto_ontology/catalog/**",
+          "auto_ontology/ingestion_service/**"
+        ],
+        "mcp-server": ["mcp/**"],
+        "skills": ["skills/**"]
+      },
+      "watch_paths": [
+        "auto_ontology/retrieval/**",
+        "auto_ontology/semantic/**",
+        "auto_ontology/catalog/**",
+        "auto_ontology/ingestion_service/**",
+        "mcp/**",
+        "skills/**"
+      ],
+      "ignore_paths": [
+        "**/tests/**",
+        "**/*_test.py",
+        "**/test_*.py",
+        "frontend/**",
+        "**/*.lock"
+      ],
+      "keywords": [
+        "react",
+        "retrieve",
+        "tables_not_shown",
+        "fanout",
+        "empty_result",
+        "provenance",
+        "check_answerable",
+        "semantic",
+        "glossary",
+        "mcp",
+        "sql",
+        "benchmark"
+      ]
+    },
+    {
+      "name": "open-swe",
+      "repo": "langchain-ai/open-swe",
+      "branch": "main",
+      "tier": "core",
+      "seed_sha": "8d96298",
+      "sources_anchor": "langchain-open-swe-robin",
+      "notes_file": "notes/open-swe-harness.md",
+      "memory_file": "watch/memory/open-swe.md",
+      "subsystems": {
+        "runtime-loop": [
+          "mda/agent.py",
+          "mda/rt/**"
+        ],
+        "control-plane": [
+          "openswe/reviewer.py",
+          "openswe/credential_scope.py",
+          "openswe/event_claims.py",
+          "openswe/sandboxes/**",
+          "openswe/middleware/**",
+          "openswe/agent_api/**"
+        ],
+        "bridge-quickjs": [
+          "bridge-client/src/**",
+          "vendor/langchain-quickjs/**"
+        ],
+        "formal-evals": [
+          "docs/tla/**",
+          "evals/**"
+        ]
+      },
+      "watch_paths": [
+        "mda/agent.py",
+        "mda/rt/**",
+        "openswe/reviewer.py",
+        "openswe/credential_scope.py",
+        "openswe/event_claims.py",
+        "openswe/sandboxes/**",
+        "openswe/middleware/**",
+        "openswe/agent_api/**",
+        "bridge-client/src/**",
+        "docs/tla/**",
+        "evals/**"
+      ],
+      "ignore_paths": [
+        "**/tests/**",
+        "**/test_*.py",
+        "**/*_test.py",
+        "ui/**",
+        "desktop/**",
+        "mobile/**",
+        "**/*.lock"
+      ],
+      "keywords": [
+        "quickjs",
+        "search_tools",
+        "cache",
+        "outbox",
+        "steer",
+        "sandbox",
+        "proxy",
+        "guard",
+        "subagent",
+        "review",
+        "eval",
+        "tla"
+      ]
+    },
+    {
+      "name": "deepagents",
+      "repo": "langchain-ai/deepagents",
+      "branch": "main",
+      "tier": "core",
+      "seed_sha": "865eacb",
+      "sources_anchor": "langchain-deepagents",
+      "notes_file": "notes/deepagents-harness.md",
+      "memory_file": "watch/memory/deepagents.md",
+      "subsystems": {
+        "core-middleware": ["libs/deepagents/deepagents/**"],
+        "cli-code": ["libs/code/deepagents_code/**"],
+        "talon": ["libs/talon/**"],
+        "acp": ["libs/acp/**"],
+        "evals": ["libs/evals/**"]
+      },
+      "watch_paths": [
+        "libs/deepagents/deepagents/**",
+        "libs/code/deepagents_code/**",
+        "libs/talon/**",
+        "libs/acp/**",
+        "libs/evals/**"
+      ],
+      "ignore_paths": [
+        "**/tests/**",
+        "**/test_*.py",
+        "**/*_test.py",
+        "**/*.lock"
+      ],
+      "keywords": [
+        "middleware",
+        "summarization",
+        "eviction",
+        "cache",
+        "fork",
+        "subagent",
+        "permission",
+        "rubric",
+        "profile",
+        "mcp",
+        "disclosure",
+        "eval"
+      ]
+    },
+    {
+      "name": "gemini-cli",
+      "repo": "google-gemini/gemini-cli",
+      "branch": "main",
+      "tier": "watch",
+      "seed_sha": "60f8082",
+      "sources_anchor": "google-gemini-cli",
+      "notes_file": "notes/gemini-cli-harness.md",
+      "memory_file": "watch/memory/gemini-cli.md",
+      "subsystems": {
+        "policy-safety": [
+          "packages/core/src/policy/**",
+          "packages/core/src/safety/**",
+          "packages/core/src/confirmation-bus/**",
+          "packages/core/src/sandbox/**"
+        ],
+        "agent-scheduler": [
+          "packages/core/src/agent/**",
+          "packages/core/src/agents/**",
+          "packages/core/src/core/**",
+          "packages/core/src/scheduler/**"
+        ],
+        "context-memory": [
+          "packages/core/src/context/**",
+          "packages/core/src/prompts/**",
+          "packages/core/src/services/**",
+          "packages/core/src/skills/**"
+        ],
+        "tools-hooks-mcp": [
+          "packages/core/src/tools/**",
+          "packages/core/src/hooks/**",
+          "packages/core/src/mcp/**"
+        ],
+        "evals": ["evals/**"]
+      },
+      "watch_paths": [
+        "packages/core/src/policy/**",
+        "packages/core/src/safety/**",
+        "packages/core/src/confirmation-bus/**",
+        "packages/core/src/sandbox/**",
+        "packages/core/src/agent/**",
+        "packages/core/src/agents/**",
+        "packages/core/src/core/**",
+        "packages/core/src/scheduler/**",
+        "packages/core/src/context/**",
+        "packages/core/src/prompts/**",
+        "packages/core/src/services/**",
+        "packages/core/src/skills/**",
+        "packages/core/src/tools/**",
+        "packages/core/src/hooks/**",
+        "packages/core/src/mcp/**",
+        "evals/**"
+      ],
+      "ignore_paths": [
+        "**/*.test.ts",
+        "**/*.spec.ts",
+        "**/__mocks__/**",
+        "**/mocks/**",
+        "**/test-utils/**",
+        "packages/cli/**",
+        "**/*.lock"
+      ],
+      "keywords": [
+        "policy",
+        "plan",
+        "sandbox",
+        "bwrap",
+        "shell",
+        "jit",
+        "memory",
+        "compression",
+        "masking",
+        "hook",
+        "subagent",
+        "mcp",
+        "eval"
+      ]
+    },
+    {
+      "name": "roborev",
+      "repo": "kenn-io/roborev",
+      "branch": "main",
+      "tier": "watch",
+      "seed_sha": "3582c9ab",
+      "sources_anchor": "kenn-ioroborev",
+      "notes_file": "notes/roborev-harness.md",
+      "memory_file": "watch/memory/roborev.md",
+      "subsystems": {
+        "agent-sandbox": [
+          "internal/agent/**",
+          "internal/agenthook/**",
+          "internal/sandbox/**",
+          "internal/prompt/**"
+        ],
+        "daemon-queue": [
+          "internal/daemon/**",
+          "internal/storage/**",
+          "internal/proctrack/**"
+        ],
+        "review-refine": [
+          "internal/review/**",
+          "internal/autofix/**",
+          "internal/goalreview/**",
+          "cmd/roborev/refine*.go"
+        ],
+        "config-mcp": [
+          "internal/config/**",
+          "internal/mcpserver/**"
+        ]
+      },
+      "watch_paths": [
+        "internal/agent/**",
+        "internal/agenthook/**",
+        "internal/sandbox/**",
+        "internal/prompt/**",
+        "internal/daemon/**",
+        "internal/storage/**",
+        "internal/proctrack/**",
+        "internal/review/**",
+        "internal/autofix/**",
+        "internal/goalreview/**",
+        "cmd/roborev/refine*.go",
+        "internal/config/**",
+        "internal/mcpserver/**"
+      ],
+      "ignore_paths": [
+        "**/*_test.go",
+        "web/**",
+        "**/*.lock"
+      ],
+      "keywords": [
+        "refine",
+        "stall",
+        "hook",
+        "sandbox",
+        "nono",
+        "cooldown",
+        "budget",
+        "experiment",
+        "daemon",
+        "queue",
+        "worktree",
+        "mcp"
+      ]
     }
   ]
 }
