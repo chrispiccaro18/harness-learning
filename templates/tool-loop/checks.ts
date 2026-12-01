@@ -5,7 +5,7 @@
 //
 //   assert.deepEqual(toolProblems(MY_TOOLS), []);
 //
-// Hard guardrails over soft ones (syllabus thread 4): these rules are in the
+// Hard guardrails over soft ones (thread 4, docs/ecosystem.md): these rules are in the
 // guides too, but a check is the version nobody can forget.
 import type Anthropic from "@anthropic-ai/sdk";
 

@@ -53,7 +53,8 @@ You sit at the arrows: what enters the lab's queue, what a guide recommends,
 and what changes in a harness people use all pass through you
 ([Where you sit](#where-you-sit)).
 
-Phase 3's step 4 (`docs/syllabus.md`) is this same loop inside one harness:
+Customer-ops' step 4 ([field/customer-ops.md](field/customer-ops.md)) is
+this same loop inside one harness:
 human corrections become proposed rules, evals score them, and a person
 approves them. This spec is that loop across harnesses. Whatever Phase 3 builds
 for its reviewer is a candidate mechanism here, and the other way round.
@@ -66,11 +67,35 @@ connections between the parts.
 | part | in the repo today | missing |
 |---|---|---|
 | Observatory | `watch/`: watchlist, per-repo memory, `patterns.md`, the `decisions.jsonl` ledger, handoff packets, and `npm run watch:meta`'s cross-repo picks. `docs/sources.md`: outside claims with their kind of evidence and a *revisit when* | findings from the field harnesses as an input; drift checks for new models, APIs and prices; one queue |
-| Lab | lessons 01–09, `evals/`, `envs/desk/`, 11 guides in `docs/guides/` | a strength convention a reader (or later the Builder) can check; a way to re-run a guide's evidence on a new model |
+| Lab | lessons 01–09, `evals/`, `envs/desk/`, 11 guides in `docs/guides/`, and [lab.md](lab.md): what's been run and what's open, by category | a strength convention a reader (or later the Builder) can check; a way to re-run a guide's evidence on a new model |
 | Builder | `templates/tool-loop/`, 4 candidates in `templates/CANDIDATES.md`, `npm run new -- x --from <template>` writing the template and commit into the fork's README | everything that chooses. Today you and an agent read the guides and choose |
 | Field | `envs/spygame/`: bridge, Player, and an LLM Monitor that tags findings `game_bug`, `ux_mismatch`, `perception_error`, `harness_error` or `observation`. Customer-ops isn't started | a record of which decisions a harness used; a path from its harness findings back to the lab |
 
+## Threads
+
+Four ideas run through the lab and everything built from it. They moved here
+from the syllabus on 2026-12-01 and keep their numbers, since lessons, notes
+and guides cite them as "thread N".
+
+1. **Persist vs. iterate.** What has to persist, and what can be rebuilt or thrown away? Traces, schemas of stored records, evals and rules persist. Prompts, harness code and agent runs are for iterating on.
+2. **Deterministic work becomes code.** If a step has one right answer that code can compute, code should do it. There are three places it can go:
+   - a **tool**, when the model decides whether, when or with what
+   - a **harness step**, when it should happen every time (a tool the model has to remember to call will sometimes be forgotten)
+   - a **check** (lint, CI, an eval), which judges the work whoever did it
+
+   Tools and checks get *found* in traces, as the same thing done or corrected again and again. An orchestrator can propose them. They're installed between sessions, reviewed, and shown to help on evals. The kit rule ("written once, needed again") is the same idea, applied to your own code.
+3. **Prototype → production.** A prototyping agent is loose: broad tools, few gates, disposable state. Its job is to find out what the rules should be. A production agent works from those rules inside hard guardrails. The handoff is mostly the rules themselves (tests, checks, evals, tool contracts), not a prose spec, because prose loses detail at every handoff. This repo is already split this way: `experiments/` vs. `lessons/`, `kit/` and `templates/`.
+4. **Hard guardrails over soft ones.** A prompt or a style guide is a soft constraint: the agent forgets it. A check the harness runs is a hard one. Two refinements:
+   - **Make the right path the shortest path.** Agents take shortcuts and copy whatever's nearby, so design the environment so that the shortcut is correct.
+   - **A visible constraint beats an invisible one.** A check that rejects with an explanation teaches the agent. A constraint it can't see (04e's strict decoding) just fails, and the agent can't argue its way out.
+
+   Human effort moves up a level: from correcting outputs to writing the rule that would have caught them. When you correct something by hand, ask how it could become a check.
+
+Thread 4 comes partly from a talk by an engineer at Cursor about running coding agents inside lint and CI guardrails strict enough to merge their PRs unattended.
+
 ## Ground rules
+
+These apply the threads to the loop itself.
 
 1. **One repo until seams show.** Schemas, boundaries and any repo split come
    from where the monorepo strains, not from a design up front.
@@ -90,8 +115,8 @@ connections between the parts.
    recommendation, an upgrade to a harness in use, a sunset.
 5. **No harness changes itself mid-session.** Changes land between sessions,
    after fake-model tests and an eval gate (`09e`).
-6. **Fix in this order:** the tool or environment, then a harness step or
-   hook, then a prompt line (syllabus thread 2).
+6. **Prefer code to prose.** Fix a problem with a tool, a harness step or a
+   check before reaching for a prompt line (threads 2 and 4).
 7. **Take away as well as add.** When the model changes, or a rule hasn't
    fired in a long time, run an ablation (`07i`) before adding anything. On
    Haiku 5.5 the system prompt, descriptions and error hints changed nothing
@@ -311,8 +336,10 @@ There are no dates. Each stage says what moves it on.
   guide's evidence links a run.
 - The fork record from `npm run new` gains kit file hashes.
 - Start the seam log and the weekly log (`docs/changes.md`).
-- Reshape the syllabus into the lab's map (decision 6, once its shape is
-  confirmed).
+- The lab's map ([lab.md](lab.md)) replaces the syllabus, the field
+  harnesses' plans move to `field/`, and the queue
+  ([queue.jsonl](queue.jsonl)) starts with one writer.
+- The queue keeper's first runs happen by hand. Write its skill after them.
 - *Moves on when* spygame's decision log exists and two guides use the
   strength convention.
 
@@ -361,25 +388,21 @@ not as a gate on everything else.
   project brings real data.
 - [x] **What you read to catch up** (2026-12-01): a weekly log,
   [`docs/changes.md`](changes.md).
-- [ ] **Where this spec sits next to `docs/syllabus.md`.** Direction
-  (2026-12-01): the syllabus becomes a map of the lab's categories, and this
-  spec is the zoomed-out vision. The shape is still to confirm:
-  - Categories follow the guides' decision areas (tools, schemas, context,
-    control, evals, providers, composition, …). Lesson IDs stay as run IDs,
-    since everything cites `07i`, `09c` and so on.
-  - Each category lists what's been run, what's open (the
-    `*(from sources)*` backlog the queue draws from), and what's planned.
-  - Templates leaves, since it repeats `templates/CANDIDATES.md`. Phases 2
-    and 3 move to one plan file per field harness, not into this spec, which
-    stays zoomed out.
-  - The four threads move into this spec beside the ground rules, keeping
-    their numbers (27 places cite "thread N").
-  - `.agents/skills/ingest-source` and `run-lesson` write to the syllabus, so
-    they change in the same commit.
-  - Maybe a new name (`docs/lab.md`), since it's no longer a course.
-- [ ] **Where the queue lives:** a file, a section of `docs/changes.md`, or
-  GitHub issues with a label. Agents need somewhere to open hypotheses and
-  track what each one spends.
+- [x] **This spec and the syllabus** (2026-12-01): the syllabus became
+  [lab.md](lab.md), a map of the lab's categories, and this spec is the
+  zoomed-out vision.
+  - Categories follow the guides. Each one lists what's been run and what's
+    open.
+  - Lesson IDs stay as run IDs. A more formal scheme can come later, when a
+    seam asks for one.
+  - The Templates section was dropped, since `templates/CANDIDATES.md` has it.
+  - Phases 2 and 3 moved to [field/spygame.md](field/spygame.md) and
+    [field/customer-ops.md](field/customer-ops.md).
+  - The four threads moved here, beside the ground rules.
+  - The two Gemini skills that wrote to the syllabus now write to `lab.md`.
+- [x] **Where the queue lives** (2026-12-01): its own local file,
+  [queue.jsonl](queue.jsonl). The queue keeper is the only writer, and any
+  agent can read it ([lab.md](lab.md#the-queue)).
 
 ### Investigations an agent can run
 
@@ -409,9 +432,15 @@ not as a gate on everything else.
   (`~/.gemini/antigravity/brain/6083c651-630c-42f6-9513-56d0d059a95a/ecosystem_spec_roadmap.md`)
   for anything this spec dropped that should come back.
 
+- [ ] **A check over the queue.** Once `queue.jsonl` holds entries, add a
+  `node:test` check for its format and limits (open count, spend, age), so
+  the limits are hard guardrails rather than prose (thread 4).
+- [ ] **The keeper's skill.** Write it after the first keeper runs by hand,
+  from what they actually did.
+
 ### Reconciling
 
-- [ ] Line up Stages 0–1 with Phase 2 steps 5–6 and Phase 3 step 4, so work
-  on findings and self-improvement isn't planned twice.
+- [ ] Line up Stages 0–1 with spygame's steps 5–6 and customer-ops' step 4,
+  so work on findings and self-improvement isn't planned twice.
 - [ ] Once the decisions above are made, drop "draft" from this spec's title
   and from its link in the README.

@@ -20,14 +20,17 @@ change was good. That's the reader's call.
 
 ## 2026-12-01
 
-- **Queue:** not started. The queue's limits were decided: 3 open, $10 each,
-  dropped after 14 days untouched. Where it lives is still open.
-- **Moved:** no guide or source status changed. Added the draft spec
-  [ecosystem.md](ecosystem.md), and reframed `CLAUDE.md` and the README: the
-  repo is a lab that agents run, and a person catches up by reading and
-  checking.
+- **Queue:** empty. It lives in [queue.jsonl](queue.jsonl), with one writer
+  (the queue keeper) and the limits 3 open, $10 each, dropped after 14 days
+  untouched ([lab.md](lab.md#the-queue)).
+- **Moved:** no guide or source status changed. Structure changed:
+  - Added the draft spec [ecosystem.md](ecosystem.md). `CLAUDE.md` and the
+    README now say the repo is a lab that agents run, and that a person
+    catches up by reading and checking.
+  - `docs/syllabus.md` became [lab.md](lab.md), a map of what's been run and
+    what's open, by category. The four threads moved to `ecosystem.md`, and
+    Phases 2 and 3 moved to [field/](field/). Links in `notes/`,
+    `docs/sources.md`, lessons and the `.agents/skills` were updated.
 - **Seams:** none logged yet.
-- **Needs you:**
-  - Confirm the shape for turning the syllabus into the lab's map
-    ([ecosystem.md, decision 6](ecosystem.md#decisions-for-you)).
-  - Decide where the queue lives.
+- **Needs you:** nothing waiting. The open to-dos are in
+  [ecosystem.md](ecosystem.md#before-this-spec-is-final).

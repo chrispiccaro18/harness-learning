@@ -54,6 +54,12 @@ See the table in README.md. The rules that matter when you change things:
   each linking to the runs behind it. When a lesson's results change a
   recommendation, update the guide and say what changed. A guide never
   claims more than its evidence shows.
+- `docs/lab.md` maps what the lab has run and what's open, by category. Any
+  agent can add an open item there. `docs/queue.jsonl` (the hypotheses being
+  run now) and `docs/changes.md` (the weekly log) have one writer, the queue
+  keeper. Every other agent reads them and proposes through the places
+  `docs/lab.md` lists. The four threads and the ground rules are in
+  `docs/ecosystem.md`.
 - `docs/sources.md` holds outside ideas as claims to test: who claims it,
   what kind of evidence they have, and what our runs found. When a lesson's
   question comes from a source, cite the source in the lesson README and add

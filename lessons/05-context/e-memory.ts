@@ -15,7 +15,7 @@
 //   ./run lessons/05-context/e-memory.ts --strategy all
 //   ./run lessons/05-context/e-memory.ts --strategy tool --runs 3 --verbose
 //
-// `tool` vs. `harness` is thread 2 of the syllabus: a tool the model has to
+// `tool` vs. `harness` is thread 2 in docs/ecosystem.md: a tool the model has to
 // remember to call, against a step the harness always runs. The memory goes to
 // state/05-memory/ (gitignored), so you can open it after a run.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";

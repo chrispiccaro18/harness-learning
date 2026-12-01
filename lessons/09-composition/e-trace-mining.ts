@@ -1,6 +1,6 @@
 // Trace-mining orchestrator & prototype -> production handoff.
 //
-// Demonstrates two core threads from docs/syllabus.md:
+// Demonstrates two core threads from docs/ecosystem.md:
 //   1. Deterministic work becomes code (Thread 2): an orchestrator mines worker
 //      traces for repeated tool errors and repeated workaround sequences, then
 //      proposes a tool or check. Proposals are NEVER hot-installed mid-session

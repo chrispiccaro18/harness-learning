@@ -47,6 +47,7 @@ Harness *code* is cheap. Rewrite it and throw it away often. *Data* and
 | `templates/` | durable | Whole harness shapes to fork, each with its tradeoffs written up. The first is [`tool-loop`](templates/tool-loop/README.md). Candidates are in `templates/CANDIDATES.md`. |
 | `docs/` | durable | Ideas that span lessons, e.g. [dependency layers](docs/dependency-layers.md): what to own vs. pin, from your harness down to the model. |
 | `docs/guides/` | durable | [Practical guides](docs/guides/README.md): what the lessons found, as decisions. Which option to pick when you care about what, with links to the runs behind it. |
+| `docs/lab.md` | durable | [The lab's map](docs/lab.md): what's been run and what's open, by category, plus the queue's rules. `docs/queue.jsonl` (the hypotheses being run now) and `docs/changes.md` (the weekly log) have one writer, the queue keeper. |
 | `docs/sources.md` | durable | [Outside ideas](docs/sources.md) as claims to test: who claims what, on what evidence, and what our runs found. |
 | `watch/` | durable | [External repo monitor](watch/README.md): watchlist, per-repo memory, cross-repo patterns, decision ledger, and triage eval fixtures (`npm run watch`). |
 | `traces/raw/` | disposable, gitignored | Every API call, as JSONL. |
@@ -69,7 +70,9 @@ the commit you'd use to get it back.
 
 ## Roadmap
 
-The one-line version. The full plan, with what each lesson covers and feeds into, is [docs/syllabus.md](docs/syllabus.md).
+The one-line version. What the lab has run and what's open, by category, is
+[docs/lab.md](docs/lab.md). How the lab, a harness builder and the harnesses
+it builds join into one loop is [docs/ecosystem.md](docs/ecosystem.md) (draft).
 
 **Phase 1: fundamentals.** One small, self-contained lesson each.
 
@@ -83,13 +86,12 @@ The one-line version. The full plan, with what each lesson covers and feeds into
 - [x] **08 Providers**: swapping Claude for local Ollama models (`qwen3:4b`, `gemma4:e2b`) behind the `Model` seam (`kit/ollama/`), mid-conversation `role: "system"` KV-cache tradeoffs, guardrails on a small model, and cross-model ablations
 - [x] **09 Composition**: subagent isolation and structured handoffs, `cannot_answer` way out, recursion depth cap in code, readers vs. writers contradiction checks, cached-prefix forks vs. fresh subagents, mixed-model orchestration (Claude + Ollama `gemma4:e2b`), and trace mining with a between-sessions eval gate
 
-**Phase 2: spygame player.** A harness that plays `~/projects/love/spygame` like
-a person and reports design, balance and bug findings that future agents
-building the game can use.
+- [ ] **10 Durability & async runs** and **11 Code mode & isolated execution**: planned. Their open items are in [docs/lab.md](docs/lab.md).
 
-**Phase 3: customer-ops orchestrator.** A toy version of a multi-layer harness:
-a top-level orchestrator, per-customer knowledge, a shared glossary, and a
-reviewer that improves future agents.
+**Phase 2: spygame player** ([plan](docs/field/spygame.md)). A harness that
+plays `~/projects/love/spygame` like a person and reports design, balance and
+bug findings that future agents building the game can use.
 
-**Beyond the phases (draft).** One loop joining the lab, a harness builder,
-the harnesses it builds and the watch: [docs/ecosystem.md](docs/ecosystem.md).
+**Phase 3: customer-ops orchestrator** ([plan](docs/field/customer-ops.md)). A
+toy version of a multi-layer harness: a top-level orchestrator, per-customer
+knowledge, a shared glossary, and a reviewer that improves future agents.
