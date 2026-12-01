@@ -180,6 +180,7 @@ status.
 | Have a human review the agent's numbered code review (`1.`, `2a.`) and let that same primed reviewer apply selected fixes (`"3: please fix"`, `"2b: stet"`) until reviews stabilize, reducing cognitive debt without reading every raw diff line. | [Bleecher Snyder (exe.dev)](#josh-bleecher-snyder-exedev-review-the-reviews) | described, argued (author's workflow + personal prompt n-grams; no defect metrics) | 06f, 07 (who checks the work), 09 | untested. Contrasts with [pi-review](#earendil-works-pi-review) (returns summary to coding branch) and [roborev](#kenn-ioroborev) (separate worktree fixer); trades read-only isolation for warm reviewer context |
 | Build behavioral clones ("Digital Twin Universe") of third-party SaaS APIs validated against live services to run thousands of deterministic integration and failure-mode scenarios/hour without rate limits or API costs. | [StrongDM (DTU)](#strongdm-software-factory-digital-twin-universe) | described (technique overview; no open-source code or drift/maintenance cost data) | 03 (fakes/replay), 06e, 07 | untested. Trades clone fidelity and upstream API drift maintenance for deterministic high-volume offline testing |
 | For open-source devtools and harnesses, direct agent edits + nightly upstream-rebase cron jobs replace baroque config/plugin systems ("the source code is the extension system"), while multi-bot teams protect human attention by isolating bot channels and stamping every bot post with its runtime location and source link. | [Crawshaw (devtools)](#david-crawshaw-exedev-devtools-must-be-open-source), [exe.dev (Botiquette / Factory)](#exedev-team-botiquette-and-everyone-is-building-a-software-factory) | argued, described (worked `meat.dev`-in-`Shelley` example; no rebase-breakage or cost data) | 06f, 09, Phase 3 | untested. Direct counterpoint to extension/hook architectures (`pi`, `Claude Code`); scoped by author to single-user and small-team software |
+| Have the model emit a declarative coordinate-anchored edit plan (`remove`/`replace`/`fold`) compiled by deterministic code instead of rewriting diffs, enforce mechanical passes (imports, symmetric moves, language invariants) + one-shot soft retention refinement with `fallback`, and hash the entire rendered model-visible surface (`RubricHash`) for cache invalidation and drift pinning. | [boldsoftware/meat](#boldsoftwaremeat) | described, from code; measured on 3 small demos (`gpt-5.6-sol`, 87.5–90.9% elided) and 3 larger Python commits (`claude-opus-4-8`, 29.2% elided, 471k input tokens / 234s) | 03 (golden tests), 04d, 06b, 06d, 07 | untested. Eliminates hallucinated diff lines by construction, but lacks Anthropic `cache_control` breakpoints and showed a "wrong-budget problem" on larger Python commits |
 
 ## Where this started
 
@@ -3217,6 +3218,63 @@ measurements)
   workflows"` argues for a shared isolation primitive (`06e`) over premature
   workflow standardization.
 
+### boldsoftware/meat
+
+[boldsoftware/meat](https://github.com/boldsoftware/meat) (`meat.dev`) · Go
+(`module meat.dev`, zero external dependencies; pinned commit
+`f39f41dfe7b5b37a12b35fdfbaecc7e779855bd3`, committed 2026-08-03, read
+first-hand 2026-11-30) · outside · **described** and **measured** (unit/golden
+tests + checked-in live runs on 3 cherry-picked <25-row demos with
+`gpt-5.6-sol` and 3 larger Python commits with `claude-opus-4-8`) · full notes
+in [notes/meat-harness.md](../notes/meat-harness.md)
+
+- **Source-anchored edit-plan compiler:** Instead of letting the model rewrite
+  a diff, `meat` has the agent submit declarative 1-based coordinate operations
+  (`remove[]`, `replace[]` exact-substring elisions, `fold[]` ≥2 same-polarity
+  lines → indented `...`) compiled mechanically against the immutable original
+  diff (`meat/editplan.go:1-8`), making hallucinated code or altered logic
+  structurally impossible.
+- **Deterministic passes + trusted manifest:** Strips imports automatically
+  across 7+ languages (`imports.go`), enforces symmetric treatment of exact
+  cross-hunk/cross-file moves (`moves.go`), enforces Python structural rules
+  (no swallowing decorators/suite owners, triple-quote parity, or hiding
+  referenced tables, `python.go`), and prints a machine-computed `ElisionLine`
+  (`kept X/Y changed lines in A/B files`, `elision.go:9-31`).
+- **One-shot soft retention refinement with `fallback`:** If a valid `submit`
+  exceeds `retentionPressure` (`>=40` raw changed, `>=20` visible, and `>=80`
+  visible or `>=45%`), `meat` saves it as `fallback`, nudges for **one**
+  compression pass, and returns `fallback` on timeout or `maxTurns=24`
+  (`meat.go:196-213, 227-234`).
+- **Rendered-surface `RubricHash` + "Frozen prompt surface":** Hashes every
+  rendered branch of the model-visible surface (prompts, tool schemas, nudges,
+  and real `preview_plan`/`submit` feedback including truncation) over
+  canonical fixtures (`rubric.go:48-191`) for atomic `~/.meat/` cache
+  invalidation and drift tests; keeps compiler internals out of prompt prose,
+  explaining them only in conflict feedback when violated.
+- **Zero-dependency wire clients + edge-injected VM gateway:** Hand-written
+  stdlib HTTP clients for Anthropic Messages (`claude-opus-4-8`) and OpenAI
+  Responses (`gpt-5.6-sol`, `reasoning.effort: "medium"`), plus keyless
+  `exe.dev` VM discovery (`gateway.go:11-73`, `APIKey: "implicit"` with
+  edge-injected credentials).
+- **Read with care:**
+  - Live Python report (`analysis/python-famous-commits-2026-08-02/REPORT.md`)
+    is candid: across Django/Flask/pytest commits (109–178 changed rows),
+    `claude-opus-4-8` elided only **29.2%** of changed rows (vs. 52.8% in
+    hand-reviewed references), used **471,501 input tokens** and **233.8s**
+    (45–109s/commit), and hit a **"wrong-budget problem"** (keeping trivial
+    `("", [])` rows while hiding wildcard/tab stimuli).
+  - Anthropic wire types (`anthropic.go:71-99`) omit `cache_control`
+    breakpoints, amplifying multi-turn input token cost; chunking >400 KB
+    diffs drops cross-chunk move enforcement and judgment locality
+    (`chunk.go:23-27`); `resolveInRoot` (`tools.go:123-140`) does not resolve
+    symlinks.
+- **Tradeoffs:** Pairs with [`NVIDIA/auto-ontology`](#nvidia-auto-ontology) on
+  one-shot soft-retry refinement (`06b`/`06d`), extends
+  [`Evalatro`](#alexey-fateev-evalatro)'s golden schema pinning to the full
+  rendered prompt+feedback surface (`03`/`07`), and adds edge-injected VM
+  gateways beside [`gondolin`](../notes/gondolin-harness.md) and
+  [`roborev`](#kenn-ioroborev)'s `CODEX_PHANTOM` proxy (`06g`).
+
 ## Code to read
 
 Primary sources rather than descriptions, in TypeScript where possible.
@@ -3250,6 +3308,7 @@ Primary sources rather than descriptions, in TypeScript where possible.
 | [earendil-works/pi-durable-cloudflare](https://github.com/earendil-works/pi-durable-cloudflare) | TypeScript, MIT | Durable Pi harness on Cloudflare Durable Object SQLite with arm-before-admit multiplexed single alarm (60s heartbeat + sleeps), hibernating WebSockets + Chord delta streaming, transactional `requestId`/`ScheduleIntent` idempotency, and crash-idempotent task-owned search subagents with search-turn corpus exclusion. Read at `b68bf92` on 2026-11-30: see [its entry](#earendil-works-pi-durable-cloudflare) and [notes](../notes/pi-durable-cloudflare-harness.md). |
 | [dmmulroy/anti-slop](https://github.com/dmmulroy/anti-slop) | TypeScript, MIT | 18 generic + 5 Effect AST/scope-only Oxlint rules with domain-teaching diagnostics, `// SAFETY:` gate, and skill-driven vendoring + 3-way merge (`UPSTREAM.md`); commit `63dbb09` recommends `cloudflare/oxlint-config` over `anti-slop` for most teams. Read at `63dbb09` on 2026-11-30: see [its entry](#dmmulroy-anti-slop) and [notes](../notes/anti-slop-harness.md). |
 | [kenn-io/roborev](https://github.com/kenn-io/roborev) | Go | Local daemon + SQLite queue (+ optional Postgres sync) wrapping 13 coding CLIs + ACP for post-commit/CI reviews and worktree `refine` loops: `SchemaVersion=4` structured findings (`verdict` never relaxes a finding) + 3-way `OutputKind` pre-filter, provenance-tracked multi-model panels + short-circuit synthesis, execution-based `nono`/`systemd-run` Codex CI finding verifier (`CODEX_PHANTOM` proxy + live canary self-check), `--help` capability probing + Claude `init` self-audit + `features.hooks=false`, choke-point forge/loader env scrubbing, and AST-enforced test isolation guards. Read at `3582c9ab` on 2026-11-30: see [its entry](#kenn-ioroborev) and [notes](../notes/roborev-harness.md). |
+| [boldsoftware/meat](https://github.com/boldsoftware/meat) | Go (0 deps) | Source-anchored diff-abridging harness: model submits coordinate-based `remove`/`replace`/`fold` edit plans compiled mechanically over the immutable diff (auto import removal, symmetric move enforcement, Python structural invariants, machine-computed `ElisionLine`), one-shot soft retention refinement with `fallback`, full rendered-surface `RubricHash` + frozen-prompt-surface policy, structural chunking (400 KB/4 MB), stdlib Anthropic/OpenAI clients (no `cache_control`) + `exe.dev` edge-injected gateway, and candid live evals (87.5–90.9% elided on <25-row demos vs. 29.2% / 471k input tokens / 234s on 3 larger Python commits). Read at `f39f41df` on 2026-11-30: see [its entry](#boldsoftwaremeat) and [notes](../notes/meat-harness.md). |
 
 ## Leads, not read yet
 
@@ -3278,7 +3337,5 @@ Primary sources rather than descriptions, in TypeScript where possible.
   - **[`poteto/plugins`](https://github.com/poteto/plugins)** (TS fork of Cursor plugins) & **`pstack`** (referenced in [her talk](#lauren-tan-poteto-all-code-is-slop-except-mine) for its statechart and verification skills).
   - **[`cloudflare/oxlint-config`](https://github.com/cloudflare/oxlint-config)** (TypeScript): recommended successor to [`dmmulroy/anti-slop`](#dmmulroy-anti-slop) maintained by Cloudflare and the Vite team (`06b`).
   - **[`anaisbetts/mcp-computer-use`](https://github.com/anaisbetts/mcp-computer-use)** (Rust): MCP server implementing OpenAI CUA for desktop runtime verification.
-- **From [Philip Zeyliger's "Revisiting Joel's Test"](#philip-zeyliger-exedev-revisiting-joels-test) & its linked posts (2026-11-30; all 8 primary links now read above; secondary links not read yet):**
-  - **[Simon Willison: Cognitive Debt](https://simonwillison.net/2026/Feb/15/cognitive-debt/)**: cited by [Review the Reviews](#josh-bleecher-snyder-exedev-review-the-reviews) on losing mental models when shipping unreviewed agent features.
-  - **[`meat.dev`](https://meat.dev)** and **[Customizing Shelley](https://blog.exe.dev/customizing-shelley)**: LLM diff-minimizer and Shelley self-personalization skill cited by [Devtools must be open source](#david-crawshaw-exedev-devtools-must-be-open-source).
+- **From [Philip Zeyliger's "Revisiting Joel's Test"](#philip-zeyliger-exedev-revisiting-joels-test) & its linked posts (2026-11-30):** All 8 primary links plus [`boldsoftware/meat`](#boldsoftwaremeat) are now read first-hand above (Willison's `cognitive-debt` link post and `customizing-shelley` were checked and skipped as redundant with the primary entries).
 - **Google Antigravity CLI (`agy`):** observed first-hand while running inside it (2026-11-29). Relevant to `01d`, `04b`, `04d`, `05b`, `06a`, `06e`, `06f`, `07`, and `09`, plus patterns not yet on the syllabus: two-tier `run_command` sandboxing (`.git/` mounted read-only inside a writable workspace, paired with an `after`-hook that tells the model to retry with `BypassSandbox: true` and a prompt rule that shapes shell syntax for the `before`-hook's `binary + subcommand` prefix matcher); middle-truncation of large tool outputs with full spill-to-disk; append-only settings/clock updates inside user turns (`<USER_SETTINGS_CHANGE>`) to preserve the cached system prefix; 3-tier progressive skill loading; dual compact/full JSONL transcripts; reactive inbox wakeups instead of polling; orchestration-as-code (`run_workflow`); and non-syllabus patterns including mid-transcript model hot-swapping, bilateral doc-to-code lint contracts (`LINT.IfChange`/`ThenChange`), structured pre-execution disambiguation (`ask_question`), zero-turn piggybacked progress telemetry (`update_steps`), conditional watchdog timers with jittered cron (`schedule`), and user-only slash commands (`/compact`, `/learn`) that the agent can recommend but not invoke. Full write-up in [notes/antigravity-harness.md](../notes/antigravity-harness.md).
