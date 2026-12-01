@@ -181,6 +181,7 @@ status.
 | Build behavioral clones ("Digital Twin Universe") of third-party SaaS APIs validated against live services to run thousands of deterministic integration and failure-mode scenarios/hour without rate limits or API costs. | [StrongDM (DTU)](#strongdm-software-factory-digital-twin-universe) | described (technique overview; no open-source code or drift/maintenance cost data) | 03 (fakes/replay), 06e, 07 | untested. Trades clone fidelity and upstream API drift maintenance for deterministic high-volume offline testing |
 | For open-source devtools and harnesses, direct agent edits + nightly upstream-rebase cron jobs replace baroque config/plugin systems ("the source code is the extension system"), while multi-bot teams protect human attention by isolating bot channels and stamping every bot post with its runtime location and source link. | [Crawshaw (devtools)](#david-crawshaw-exedev-devtools-must-be-open-source), [exe.dev (Botiquette / Factory)](#exedev-team-botiquette-and-everyone-is-building-a-software-factory) | argued, described (worked `meat.dev`-in-`Shelley` example; no rebase-breakage or cost data) | 06f, 09, Phase 3 | untested. Direct counterpoint to extension/hook architectures (`pi`, `Claude Code`); scoped by author to single-user and small-team software |
 | Have the model emit a declarative coordinate-anchored edit plan (`remove`/`replace`/`fold`) compiled by deterministic code instead of rewriting diffs, enforce mechanical passes (imports, symmetric moves, language invariants) + one-shot soft retention refinement with `fallback`, and hash the entire rendered model-visible surface (`RubricHash`) for cache invalidation and drift pinning. | [boldsoftware/meat](#boldsoftwaremeat) | described, from code; measured on 3 small demos (`gpt-5.6-sol`, 87.5–90.9% elided) and 3 larger Python commits (`claude-opus-4-8`, 29.2% elided, 471k input tokens / 234s) | 03 (golden tests), 04d, 06b, 06d, 07 | untested. Eliminates hallucinated diff lines by construction, but lacks Anthropic `cache_control` breakpoints and showed a "wrong-budget problem" on larger Python commits |
+| Gate in-memory tool-result pruning on provider cache TTL expiry (freezing projected bytes afterward to keep the new cache warm), split system prompts into `stable`/`dynamic`/`runtime` regions, promote memories via multi-day/multi-query "Dreaming" scores (`>= 0.75`), and pair minimal data-boundary banners + homoglyph/special-token scrubbing with runtime taint attenuation instead of verbose anti-injection action lists. | [OpenClaw](#openclawopenclaw) | described, from code (68k-file multi-channel gateway; extensive unit/boundary tests, no offline task benchmarks) | 05b, 05d, 05e, 06d, 06e, 06f, 06g, 08, 09 | untested. Sandbox defaults to `mode: "off"` (`allow: []` means allow-all); arguments-only repeat guard (note@3, stop@20) misses `A→B→A→B` oscillations; plugins run in-process once activated |
 
 ## Where this started
 
@@ -3275,6 +3276,73 @@ in [notes/meat-harness.md](../notes/meat-harness.md)
   gateways beside [`gondolin`](../notes/gondolin-harness.md) and
   [`roborev`](#kenn-ioroborev)'s `CODEX_PHANTOM` proxy (`06g`).
 
+### openclaw/openclaw
+
+[openclaw/openclaw](https://github.com/openclaw/openclaw) · TypeScript / Node
+(v`2026.11.12`, pinned commit `198cb20d504f1c947d910f89f6d61006eabac8b0`,
+committed 2026-12-01, read first-hand 2026-11-30) · outside · **described**
+(source inspection of a 68k-file multi-channel agent gateway; extensive
+unit/boundary tests, no published offline task benchmarks) · full notes in
+[notes/openclaw-harness.md](../notes/openclaw-harness.md)
+
+- **Internalized Pi runtime:** Replaced external `@mariozechner/pi-*` runtime
+  packages with workspace `@openclaw/agent-core` and `@openclaw/ai`, keeping
+  only `@earendil-works/pi-tui` (`package.json:2464`). Two-tier loop adds
+  parallel tools, mid-turn steering, abort-safe assistant-turn persistence,
+  and an arguments-only consecutive tool-repeat guard (redirect note at 3,
+  hard `tool_repeat_limit` at 20, exempting `repeatable` poll tools;
+  `packages/agent-core/src/tool-repeat-guard.ts:1-16`).
+- **3-Region prompt manifest & cache-TTL tool pruning:** Splits system prompts
+  into `stable` (cross-session LRU above `SYSTEM_PROMPT_CACHE_BOUNDARY`),
+  `dynamic` (frozen per series), and `runtime` (`system-prompt-manifest.ts:1-15`),
+  truncating oversized `AGENTS.md` 45/35/15 with regex policy-digest
+  extraction (`bootstrap.ts:28-35, 99-160`). In-memory tool-result pruning
+  waits until provider cache TTL expires (5m default), protects the last 3
+  assistant turns, and freezes projected keys so subsequent turns keep the
+  *new* cache hot without mutating the SQLite transcript
+  (`tool-result-truncation.ts:55-292`).
+- **Delta-only memory flush + calibrated 3-phase "Dreaming":** Pre-compaction
+  hidden turn appends delta-only notes to `memory/YYYY-MM-DD.md` (rejecting
+  duplicate paragraphs, `memory-flush-content.ts:2-22`); scheduled 3am cron
+  runs `light`/`deep`/`rem` phases, promoting facts to `MEMORY.md` only above
+  calibrated thresholds (`minScore: 0.75`, `minRecallCount: 3`,
+  `minUniqueQueries: 3`, `dreaming.ts:35-42`).
+- **Minimal untrusted-data framing + taint attenuation:** Wraps external
+  payloads with per-call 16-hex nonces, folds 30+ angle-bracket homoglyphs,
+  strips cross-model special tokens, and keeps the banner to a short data
+  boundary (`"action lists here made models refuse legitimate user requests"`,
+  `external-content.ts:40-45`); network-tainted turns strip inherited owner
+  authority unless `senderIsOwner === true` (`dangerous-tools.ts:137-148`).
+- **8-layer tool policy, two-phase approvals & dynamic sandboxing:** Intersects
+  8 policy layers with glob-intersection symbols, enforces monotonic
+  `minSecurity`/`maxAsk` host floors, registers exec approval IDs server-side
+  before returning `approval-pending` (`bash-tools.exec-approval-request.ts:105-106`),
+  and hardens Docker/Podman/SSH containers (`readOnlyRoot`, `network: "none"`,
+  `capDrop: ["ALL"]`) with automatic `agent → session` escalation when private
+  attachments or skill selections exist (`session-selection.ts:28-57`).
+- **Model-scoped failover, subagents & lanes:** Cooldowns for `rate_limit`,
+  `timeout`, and `model_not_found` are model-scoped so sibling models on the
+  same auth profile stay usable (`usage-state.ts:114-122`); `stickyRateLimitFallback`
+  keeps fallback caches warm; `spawnedBy` subagents cap depth at 5 with
+  `WeakMap` run receipts; 11 static + dynamic command lanes serialize
+  interactive, cron, and subagent work.
+- **Read with care:**
+  - Sandbox defaults to `mode: "off"` (`sandbox/config.ts:220`) and
+    `sandbox/tool-policy.ts:47-50` keeps the legacy quirk that `allow: []`
+    means allow-all.
+  - Arguments-only repeat guard compares only against the immediately preceding
+    call (`tool-repeat-guard.ts:84`), missing `A → B → A → B` oscillations.
+  - Plugins use manifest-only lazy activation (`activation-planner.ts`) but run
+    in-process with host privileges once loaded; `detectSuspiciousPatterns` is
+    monitoring-only.
+  - High operational complexity (~150 files in `run/`, ~160 in `subagents/`,
+    ~120 in `auth-profiles/`, 1,157-line `security audit` CLI).
+- **Tradeoffs:** Adds TTL-gated in-memory projection (`05b`/`05d`), calibrated
+  multi-day "Dreaming" (`05e`), minimal data-only banners + runtime taint
+  attenuation (`06g`), model-scoped failover cooldowns (`06d`/`08`), and
+  two-phase async approval registration (`06f`) to the Harness Lab tradeoff
+  map.
+
 ## Code to read
 
 Primary sources rather than descriptions, in TypeScript where possible.
@@ -3309,6 +3377,7 @@ Primary sources rather than descriptions, in TypeScript where possible.
 | [dmmulroy/anti-slop](https://github.com/dmmulroy/anti-slop) | TypeScript, MIT | 18 generic + 5 Effect AST/scope-only Oxlint rules with domain-teaching diagnostics, `// SAFETY:` gate, and skill-driven vendoring + 3-way merge (`UPSTREAM.md`); commit `63dbb09` recommends `cloudflare/oxlint-config` over `anti-slop` for most teams. Read at `63dbb09` on 2026-11-30: see [its entry](#dmmulroy-anti-slop) and [notes](../notes/anti-slop-harness.md). |
 | [kenn-io/roborev](https://github.com/kenn-io/roborev) | Go | Local daemon + SQLite queue (+ optional Postgres sync) wrapping 13 coding CLIs + ACP for post-commit/CI reviews and worktree `refine` loops: `SchemaVersion=4` structured findings (`verdict` never relaxes a finding) + 3-way `OutputKind` pre-filter, provenance-tracked multi-model panels + short-circuit synthesis, execution-based `nono`/`systemd-run` Codex CI finding verifier (`CODEX_PHANTOM` proxy + live canary self-check), `--help` capability probing + Claude `init` self-audit + `features.hooks=false`, choke-point forge/loader env scrubbing, and AST-enforced test isolation guards. Read at `3582c9ab` on 2026-11-30: see [its entry](#kenn-ioroborev) and [notes](../notes/roborev-harness.md). |
 | [boldsoftware/meat](https://github.com/boldsoftware/meat) | Go (0 deps) | Source-anchored diff-abridging harness: model submits coordinate-based `remove`/`replace`/`fold` edit plans compiled mechanically over the immutable diff (auto import removal, symmetric move enforcement, Python structural invariants, machine-computed `ElisionLine`), one-shot soft retention refinement with `fallback`, full rendered-surface `RubricHash` + frozen-prompt-surface policy, structural chunking (400 KB/4 MB), stdlib Anthropic/OpenAI clients (no `cache_control`) + `exe.dev` edge-injected gateway, and candid live evals (87.5–90.9% elided on <25-row demos vs. 29.2% / 471k input tokens / 234s on 3 larger Python commits). Read at `f39f41df` on 2026-11-30: see [its entry](#boldsoftwaremeat) and [notes](../notes/meat-harness.md). |
+| [openclaw/openclaw](https://github.com/openclaw/openclaw) | TypeScript | Multi-channel agent gateway that internalized Pi (`@openclaw/agent-core`, `@openclaw/ai`, keeping only `@earendil-works/pi-tui`): 3-region cache-aware system prompt manifest (`stable`/`dynamic`/`runtime`) + 45/35/15 `AGENTS.md` policy-digest truncation, cache-TTL-gated frozen in-memory tool-result projection, pre-compaction delta-only memory flush + calibrated 3-phase cron "Dreaming" (`>= 0.75`), homoglyph/special-token-scrubbed data-only external-content banners + runtime taint attenuation, 8-layer tool policy + two-phase exec approvals, opt-in hardened Docker/Podman sandbox with dynamic `agent → session` escalation, model-scoped transient cooldowns, `spawnedBy` depth-5 subagents, and 11+ command lanes. Read at `198cb20d` on 2026-11-30: see [its entry](#openclawopenclaw) and [notes](../notes/openclaw-harness.md). |
 
 ## Leads, not read yet
 
@@ -3332,7 +3401,7 @@ Primary sources rather than descriptions, in TypeScript where possible.
     failures become harness features") and cite no evidence.
 - **Other [`earendil-works`](https://github.com/orgs/earendil-works/repositories) harness repos & references (surveyed 2026-11-30; overview in [notes/pi-harness.md](../notes/pi-harness.md)):**
   - **[`dquickts`](https://github.com/earendil-works/dquickts)**: QuickJS companion to [`djs`](../notes/djs-harness.md) (not read yet; `gondolin`, `psh`, `djs`, `pi-review`, `pi-review-loop`, `absurd`, `pi-durable-cloudflare`, and `pi-claude-code` are now read first-hand in `## Code to read`).
-  - **External references from `pi`:** [`OpenClaw/OpenClaw`](https://github.com/OpenClaw/OpenClaw) (app built on Pi SDK), [`badlogic/pi-share-hf`](https://github.com/badlogic/pi-share-hf) + [`badlogicgames/pi-mono`](https://huggingface.co/datasets/badlogicgames/pi-mono) (public coding-agent session dataset, `07`), [`vitest-evals`](https://www.npmjs.com/package/vitest-evals) (`07`), and Docker Sandboxes ([`docker/sbx-kits-contrib`](https://github.com/docker/sbx-kits-contrib/tree/main/pi)) / [NVIDIA OpenShell](https://docs.nvidia.com/openshell/about/overview) (`06e`, `06g`).
+  - **External references from `pi`:** [`badlogic/pi-share-hf`](https://github.com/badlogic/pi-share-hf) + [`badlogicgames/pi-mono`](https://huggingface.co/datasets/badlogicgames/pi-mono) (public coding-agent session dataset, `07`), [`vitest-evals`](https://www.npmjs.com/package/vitest-evals) (`07`), and Docker Sandboxes ([`docker/sbx-kits-contrib`](https://github.com/docker/sbx-kits-contrib/tree/main/pi)) / [NVIDIA OpenShell](https://docs.nvidia.com/openshell/about/overview) (`06e`, `06g`). ([`OpenClaw/OpenClaw`](#openclawopenclaw) is now read first-hand above.)
 - **From [`poteto`](https://github.com/poteto)'s repos & stars (surveyed 2026-11-30, not read past descriptions):**
   - **[`poteto/plugins`](https://github.com/poteto/plugins)** (TS fork of Cursor plugins) & **`pstack`** (referenced in [her talk](#lauren-tan-poteto-all-code-is-slop-except-mine) for its statechart and verification skills).
   - **[`cloudflare/oxlint-config`](https://github.com/cloudflare/oxlint-config)** (TypeScript): recommended successor to [`dmmulroy/anti-slop`](#dmmulroy-anti-slop) maintained by Cloudflare and the Vite team (`06b`).
