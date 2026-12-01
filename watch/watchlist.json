@@ -217,6 +217,109 @@
         "trajectory",
         "context-engine"
       ]
+    },
+    {
+      "name": "codex",
+      "repo": "openai/codex",
+      "branch": "main",
+      "tier": "core",
+      "seed_sha": "1ba4c7b",
+      "sources_anchor": "openai-codex",
+      "notes_file": "notes/codex-harness.md",
+      "memory_file": "watch/memory/codex.md",
+      "subsystems": {
+        "session-loop": [
+          "codex-rs/core/src/session/**",
+          "codex-rs/core/src/tasks/**",
+          "codex-rs/core/src/client.rs"
+        ],
+        "compaction-memory": [
+          "codex-rs/core/src/compact*.rs",
+          "codex-rs/core/src/async_compaction.rs",
+          "codex-rs/core/src/agents_md.rs",
+          "codex-rs/memories/src/**"
+        ],
+        "tools-patch": [
+          "codex-rs/core/src/tools/**",
+          "codex-rs/core/src/unified_exec/**",
+          "codex-rs/tools/src/**",
+          "codex-rs/apply-patch/src/**"
+        ],
+        "codemode": [
+          "codex-rs/code-mode*/src/**"
+        ],
+        "sandbox-policy": [
+          "codex-rs/sandboxing/src/**",
+          "codex-rs/linux-sandbox/src/**",
+          "codex-rs/execpolicy/src/**",
+          "codex-rs/network-proxy/src/**",
+          "codex-rs/core/src/guardian/**",
+          "codex-rs/core/src/orchestrator.rs"
+        ],
+        "multiagent-hooks": [
+          "codex-rs/core/src/agent/**",
+          "codex-rs/hooks/src/**"
+        ],
+        "protocol-server": [
+          "codex-rs/protocol/src/**",
+          "codex-rs/exec-server/src/**"
+        ]
+      },
+      "watch_paths": [
+        "codex-rs/core/src/session/**",
+        "codex-rs/core/src/tasks/**",
+        "codex-rs/core/src/client.rs",
+        "codex-rs/core/src/compact*.rs",
+        "codex-rs/core/src/async_compaction.rs",
+        "codex-rs/core/src/agents_md.rs",
+        "codex-rs/memories/src/**",
+        "codex-rs/core/src/tools/**",
+        "codex-rs/core/src/unified_exec/**",
+        "codex-rs/tools/src/**",
+        "codex-rs/apply-patch/src/**",
+        "codex-rs/code-mode*/src/**",
+        "codex-rs/sandboxing/src/**",
+        "codex-rs/linux-sandbox/src/**",
+        "codex-rs/execpolicy/src/**",
+        "codex-rs/network-proxy/src/**",
+        "codex-rs/core/src/guardian/**",
+        "codex-rs/core/src/orchestrator.rs",
+        "codex-rs/core/src/agent/**",
+        "codex-rs/hooks/src/**",
+        "codex-rs/protocol/src/**",
+        "codex-rs/exec-server/src/**"
+      ],
+      "ignore_paths": [
+        "**/tests/**",
+        "**/*_test.rs",
+        "**/*_tests.rs",
+        "**/*.snap",
+        "codex-rs/tui/**",
+        "codex-rs/cli/**",
+        "**/Cargo.lock",
+        "**/CHANGELOG.md"
+      ],
+      "keywords": [
+        "compact",
+        "compaction",
+        "cache",
+        "sticky",
+        "sandbox",
+        "bwrap",
+        "seccomp",
+        "execpolicy",
+        "guardian",
+        "approval",
+        "code_mode",
+        "codemode",
+        "apply_patch",
+        "tool_search",
+        "subagent",
+        "multiagent",
+        "memory",
+        "hook",
+        "websocket"
+      ]
     }
   ]
 }

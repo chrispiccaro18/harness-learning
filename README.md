@@ -45,6 +45,7 @@ Harness *code* is cheap. Rewrite it and throw it away often. *Data* and
 | `docs/` | durable | Ideas that span lessons, e.g. [dependency layers](docs/dependency-layers.md): what to own vs. pin, from your harness down to the model. |
 | `docs/guides/` | durable | [Practical guides](docs/guides/README.md): what the lessons found, as decisions. Which option to pick when you care about what, with links to the runs behind it. |
 | `docs/sources.md` | durable | [Outside ideas](docs/sources.md) as claims to test: who claims what, on what evidence, and what our runs found. |
+| `watch/` | durable | [External repo monitor](watch/README.md): watchlist, per-repo memory, cross-repo patterns, decision ledger, and triage eval fixtures (`npm run watch`). |
 | `traces/raw/` | disposable, gitignored | Every API call, as JSONL. |
 | `traces/golden/` | durable | Traces worth replaying and testing against. |
 | `evals/` | durable | Test cases. They outlive every harness they judge. |
