@@ -10,18 +10,41 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { isToolUse } from "../../kit/anthropic/blocks.ts";
 import { MODEL } from "../../kit/anthropic/client.ts";
 import type { Model } from "../../kit/anthropic/fakes.ts";
+import { cost } from "../../kit/anthropic/usage.ts";
 import type { Monitor, MonitorFinding, TurnEvent } from "./events.ts";
 import type { ObservationStyle } from "./format.ts";
+import type { MotionCueGenerator } from "./monitor.ts";
 import type { GameObservation, SpygameBridge, StartOptions } from "./protocol.ts";
-import { createSpygameSession, type PlayerSurface, toolsForSurface } from "./tools.ts";
+import {
+  type AnimationVisibility,
+  createSpygameSession,
+  type PlayerSurface,
+  toolsForSurface,
+  type WhatHappenedMode,
+} from "./tools.ts";
 
-export type PlayerVerdict = "win" | "loss" | "tutorial_complete" | "halted" | "step_limit" | "end_turn";
+export type PlayerVerdict =
+  | "win"
+  | "loss"
+  | "tutorial_complete"
+  | "tutorial_abandoned"
+  | "halted"
+  | "step_limit"
+  | "end_turn";
 
 export type PlayerRunOptions = {
   model: Model;
   modelId?: string;
   bridge: SpygameBridge;
   surface: PlayerSurface;
+  /** Animation visibility arm for rendered surfaces (default `"baseline"`). */
+  visibility?: AnimationVisibility;
+  /** Payload returned by `what_happened` when `visibility === "what-happened"` (default `"keyframes"`). */
+  whatHappenedMode?: WhatHappenedMode;
+  /** Optional strictly visual motion-cue generator (for `motion-cue` or `visual-narration`). */
+  motionCueGenerator?: MotionCueGenerator;
+  /** Optional custom frame offsets for mid-action keyframe capture. */
+  keyframeOffsets?: number[];
   start: StartOptions;
   style?: ObservationStyle;
   system?: string;
@@ -48,6 +71,8 @@ export type PlayerRunResult = {
   reason: string;
   steps: number;
   gameTurns: number;
+  whatHappenedCalls: number;
+  surpriseCalls: number;
   finalState: GameObservation | null;
   events: TurnEvent[];
   findings: MonitorFinding[];
@@ -58,13 +83,33 @@ export type PlayerRunResult = {
     cache_read_input_tokens: number;
     cache_creation_input_tokens: number;
   };
+  costUsd: number;
 };
 
-export function freshPlayerSystem(surface: PlayerSurface): string {
+function visibilityPromptLine(visibility: AnimationVisibility, whatHappenedMode: WhatHappenedMode): string | null {
+  if (visibility === "keyframes") {
+    return "When an action triggers visible animation, you will see a compact chronological mid-action keyframe strip (left-to-right) above the full-resolution settled screen.";
+  }
+  if (visibility === "what-happened") {
+    return whatHappenedMode === "visual-narration"
+      ? "You normally see only the settled screen after each action; if something animated too fast or looked unclear, call `what_happened` for a brief factual visual replay."
+      : "You normally see only the settled screen after each action; if something animated too fast or looked unclear, call `what_happened` to inspect mid-action keyframes.";
+  }
+  if (visibility === "motion-cue") {
+    return "Each action's settled screenshot is accompanied by a brief factual one-line note of visible on-screen motion.";
+  }
+  return null;
+}
+
+export function freshPlayerSystem(
+  surface: PlayerSurface,
+  visibility: AnimationVisibility = "baseline",
+  whatHappenedMode: WhatHappenedMode = "keyframes",
+): string {
   const lines = [
     "You just launched a brand-new video game for the very first time.",
     "You do not know the rules, controls, or setting yet — learn them organically from what you see on screen (dialogue, tutorial prompts, UI, and what happens when you interact).",
-    "Keep playing through the entire intro and every tutorial encounter until you reach the real campaign map. Do NOT stop to summarize at interstitial screens like 'Move On'.",
+    "Keep playing through the entire intro, every tutorial encounter, and any opening coach prompt on the campaign map until the map is clear. Do NOT stop to summarize at interstitial screens like 'Move On'.",
     "Act one step at a time. Include a brief `expectation` on your actions stating what you think will happen.",
     "Whenever something surprises you, feels unclear, or gives you an 'aha' moment about how the game works, call `report_surprise` so it is logged.",
   ];
@@ -73,6 +118,8 @@ export function freshPlayerSystem(surface: PlayerSurface): string {
       "You only see rendered screenshots and window pixel dimensions. Interact like a human player using `click`, `drag`, `press_key`, or `wait_frames`.",
     );
   }
+  const visLine = visibilityPromptLine(visibility, whatHappenedMode);
+  if (visLine) lines.push(visLine);
   return lines.join("\n");
 }
 
@@ -109,7 +156,11 @@ function withEphemeralCache(
   return { system: cachedSystem, tools: cachedTools, messages: cachedMessages };
 }
 
-export function defaultPlayerSystem(surface: PlayerSurface): string {
+export function defaultPlayerSystem(
+  surface: PlayerSurface,
+  visibility: AnimationVisibility = "baseline",
+  whatHappenedMode: WhatHappenedMode = "keyframes",
+): string {
   const shared = [
     "You are playing the card game PATH//HACK as a regular player.",
     "Goal in a fight: fill the Progress pool to advance the Hack tracker to its max (WIN) before Threat fills Security Response to its max (LOSE).",
@@ -123,6 +174,8 @@ export function defaultPlayerSystem(surface: PlayerSurface): string {
   } else if (surface === "vision-semantic") {
     shared.push("You see rendered screenshots and act using the card/turn tools.");
   }
+  const visLine = visibilityPromptLine(visibility, whatHappenedMode);
+  if (visLine) shared.push(visLine);
   return shared.join("\n");
 }
 
@@ -143,15 +196,57 @@ function fightEndedVerdict(obs: GameObservation | null): "win" | "loss" | null {
   return null;
 }
 
+/**
+ * Evaluate campaign-map arrival during `mode: "fresh"`:
+ * - Rejects tutorial bypasses (e.g. Menu -> New Run while `intro_stage !== "done"`,
+ *   or skipping straight from Cold Open without ever entering a tutorial fight).
+ * - Waits while a standing map coach prompt (e.g. `map_intro`) is still visible
+ *   so the player reads and dismisses it for the full new-player experience.
+ */
+function freshMapVerdict(
+  obs: GameObservation | null,
+  sawFight: boolean,
+): { verdict: "tutorial_complete" | "tutorial_abandoned"; reason: string } | null {
+  if (!obs || obs.screen !== "map") return null;
+  if (obs.intro_stage !== undefined && obs.intro_stage !== null) {
+    if (obs.intro_stage !== "done") {
+      return {
+        verdict: "tutorial_abandoned",
+        reason: `reached campaign map without completing tutorial (intro_stage=${obs.intro_stage || "empty"})`,
+      };
+    }
+    if (!sawFight) {
+      return {
+        verdict: "tutorial_abandoned",
+        reason: "reached campaign map without playing tutorial fights (tutorial skipped)",
+      };
+    }
+  }
+  if ((obs.coach_tips?.length ?? 0) > 0) {
+    return null;
+  }
+  return {
+    verdict: "tutorial_complete",
+    reason: "completed tutorial and reached clear campaign map",
+  };
+}
+
 export async function runSpygamePlayer(opts: PlayerRunOptions): Promise<PlayerRunResult> {
   const maxSteps = opts.maxSteps ?? 20;
   const mode = opts.start.mode ?? "fight";
+  const visibility: AnimationVisibility = opts.visibility ?? "baseline";
+  const whatHappenedMode: WhatHappenedMode = opts.whatHappenedMode ?? "keyframes";
+  const modelId = opts.modelId ?? MODEL;
   const stopOnFightEnd = opts.stopOnFightEnd ?? mode === "fight";
   const stopOnMap = opts.stopOnMap ?? mode === "fresh";
   const maxNudges = opts.maxNudges ?? (mode === "fresh" ? 3 : 0);
   const useCache = opts.cache ?? true;
-  const tools = toolsForSurface(opts.surface);
-  const system = opts.system ?? (mode === "fresh" ? freshPlayerSystem(opts.surface) : defaultPlayerSystem(opts.surface));
+  const tools = toolsForSurface(opts.surface, visibility);
+  const system =
+    opts.system ??
+    (mode === "fresh"
+      ? freshPlayerSystem(opts.surface, visibility, whatHappenedMode)
+      : defaultPlayerSystem(opts.surface, visibility, whatHappenedMode));
 
   const startRes = await opts.bridge.start(opts.start);
   if (!startRes.ok) {
@@ -161,6 +256,10 @@ export async function runSpygamePlayer(opts: PlayerRunOptions): Promise<PlayerRu
   const session = createSpygameSession({
     bridge: opts.bridge,
     surface: opts.surface,
+    visibility,
+    whatHappenedMode,
+    motionCueGenerator: opts.motionCueGenerator,
+    keyframeOffsets: opts.keyframeOffsets,
     style: opts.style,
     screenshotDir: opts.screenshotDir,
     eventLogPath: opts.eventLogPath,
@@ -186,9 +285,11 @@ export async function runSpygamePlayer(opts: PlayerRunOptions): Promise<PlayerRu
     cache_read_input_tokens: 0,
     cache_creation_input_tokens: 0,
   };
+  let costUsd = 0;
 
   let steps = 0;
   let nudges = 0;
+  let sawFight = initial.obs.screen === "fight";
   let verdict: PlayerVerdict = "step_limit";
   let reason = `reached maxSteps (${maxSteps})`;
 
@@ -198,7 +299,7 @@ export async function runSpygamePlayer(opts: PlayerRunOptions): Promise<PlayerRu
       ? withEphemeralCache(system, tools, messages)
       : { system, tools, messages };
     const response = await opts.model({
-      model: opts.modelId ?? MODEL,
+      model: modelId,
       max_tokens: opts.maxTokens ?? 1024,
       system: reqPayload.system,
       tools: reqPayload.tools,
@@ -210,17 +311,21 @@ export async function runSpygamePlayer(opts: PlayerRunOptions): Promise<PlayerRu
     usage.output_tokens += response.usage.output_tokens ?? 0;
     usage.cache_read_input_tokens += response.usage.cache_read_input_tokens ?? 0;
     usage.cache_creation_input_tokens += response.usage.cache_creation_input_tokens ?? 0;
+    costUsd += cost(response.usage, modelId) ?? 0;
 
     messages.push({ role: "assistant", content: response.content });
     const calls = response.content.filter(isToolUse);
     if (calls.length === 0) {
-      if (nudges < maxNudges && (!stopOnMap || session.lastState?.screen !== "map")) {
+      const mapCheck = stopOnMap ? freshMapVerdict(session.lastState, sawFight) : null;
+      if (nudges < maxNudges && (!stopOnMap || !mapCheck)) {
         nudges += 1;
+        const coachOpen = (session.lastState?.coach_tips?.length ?? 0) > 0;
         messages.push({
           role: "user",
-          content:
-            `You haven't reached the campaign map yet (current screen: ${session.lastState?.screen ?? "unknown"}). ` +
-            `Do not stop to summarize — keep playing using your tools until the full tutorial is finished.`,
+          content: coachOpen
+            ? `A coach prompt is still open on screen (${session.lastState?.screen ?? "unknown"}). Read and dismiss it using your tools before stopping.`
+            : `You haven't finished the tutorial yet (current screen: ${session.lastState?.screen ?? "unknown"}). ` +
+              `Do not stop to summarize — keep playing using your tools until the full tutorial is finished.`,
         });
         continue;
       }
@@ -231,7 +336,7 @@ export async function runSpygamePlayer(opts: PlayerRunOptions): Promise<PlayerRu
 
     const thinkingText = extractThinking(response.content);
     const results: Anthropic.ToolResultBlockParam[] = [];
-    let endedMidTurn: PlayerVerdict | null = null;
+    let endedMidTurn: { verdict: PlayerVerdict; reason: string } | null = null;
 
     for (const call of calls) {
       if (session.halted || endedMidTurn) {
@@ -255,12 +360,16 @@ export async function runSpygamePlayer(opts: PlayerRunOptions): Promise<PlayerRu
         });
       }
 
+      if (session.lastState?.screen === "fight") {
+        sawFight = true;
+      }
       if (stopOnFightEnd) {
         const fin = fightEndedVerdict(session.lastState);
-        if (fin) endedMidTurn = fin;
+        if (fin) endedMidTurn = { verdict: fin, reason: `fight ended (${fin})` };
       }
-      if (stopOnMap && session.lastState?.screen === "map") {
-        endedMidTurn = "tutorial_complete";
+      if (stopOnMap) {
+        const mapFin = freshMapVerdict(session.lastState, sawFight);
+        if (mapFin) endedMidTurn = mapFin;
       }
     }
 
@@ -272,8 +381,8 @@ export async function runSpygamePlayer(opts: PlayerRunOptions): Promise<PlayerRu
       break;
     }
     if (endedMidTurn) {
-      verdict = endedMidTurn;
-      reason = endedMidTurn === "tutorial_complete" ? "reached campaign map" : `fight ended (${endedMidTurn})`;
+      verdict = endedMidTurn.verdict;
+      reason = endedMidTurn.reason;
       break;
     }
   }
@@ -283,11 +392,14 @@ export async function runSpygamePlayer(opts: PlayerRunOptions): Promise<PlayerRu
     reason,
     steps,
     gameTurns: session.lastState?.fight?.turn ?? Math.max(0, ...session.events.map((e) => e.turn)),
+    whatHappenedCalls: session.whatHappenedCalls,
+    surpriseCalls: session.surpriseCalls,
     finalState: session.lastState,
     events: session.events,
     findings: session.findings,
     messages,
     usage,
+    costUsd,
   };
 }
 
@@ -301,7 +413,9 @@ export async function distillMentalModel(opts: {
   modelId?: string;
   messages: Anthropic.MessageParam[];
   system?: string;
-}): Promise<{ markdown: string; usage: { input: number; output: number; cache_read: number } }> {
+  tools?: Anthropic.Tool[];
+  cache?: boolean;
+}): Promise<{ markdown: string; usage: { input: number; output: number; cache_read: number }; costUsd: number }> {
   const prompt = [
     "Pause playing now. Based ONLY on what you experienced in this session, write a concise Markdown guide for a future player starting this game:",
     "1. **Setting & Goal** (what the game is about and how you win/lose)",
@@ -311,11 +425,36 @@ export async function distillMentalModel(opts: {
     "Do not call any tools; reply with plain Markdown.",
   ].join("\n");
 
+  const modelId = opts.modelId ?? MODEL;
+  const baseSystem = opts.system ?? "Summarize what you learned playing the game concisely and honestly.";
+  const baseMessages: Anthropic.MessageParam[] = [...opts.messages];
+  const last = baseMessages[baseMessages.length - 1];
+  if (last && last.role === "user") {
+    if (typeof last.content === "string") {
+      baseMessages[baseMessages.length - 1] = { role: "user", content: `${last.content}\n\n${prompt}` };
+    } else {
+      baseMessages[baseMessages.length - 1] = {
+        role: "user",
+        content: [...last.content, { type: "text", text: prompt }],
+      };
+    }
+  } else {
+    baseMessages.push({ role: "user", content: prompt });
+  }
+
+  const useCache = opts.cache ?? false;
+  const reqPayload =
+    useCache && opts.tools && opts.tools.length > 0
+      ? withEphemeralCache(baseSystem, opts.tools, baseMessages)
+      : { system: baseSystem, tools: opts.tools, messages: baseMessages };
+
   const response = await opts.model({
-    model: opts.modelId ?? MODEL,
+    model: modelId,
     max_tokens: 2048,
-    system: opts.system ?? "Summarize what you learned playing the game concisely and honestly.",
-    messages: [...opts.messages, { role: "user", content: prompt }],
+    system: reqPayload.system,
+    tools: reqPayload.tools,
+    tool_choice: reqPayload.tools && reqPayload.tools.length > 0 ? { type: "none" } : undefined,
+    messages: reqPayload.messages,
   });
 
   const markdown = response.content
@@ -331,5 +470,6 @@ export async function distillMentalModel(opts: {
       output: response.usage.output_tokens ?? 0,
       cache_read: response.usage.cache_read_input_tokens ?? 0,
     },
+    costUsd: cost(response.usage, modelId) ?? 0,
   };
 }
