@@ -3,10 +3,14 @@
 // directly to the watched harness files it touched, without downloading full blobs.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { classifySubsystem, isWatchedPath } from "./filter.ts";
 import type { GitCommitWithFiles, WatchedRepo } from "./types.ts";
+
+// Auto-rebuild any mirror that exceeds 50 MiB (e.g. if a manual `git show` pulled blobs).
+const MAX_MIRROR_BYTES = 50 * 1024 * 1024;
+const INITIAL_SHALLOW_DEPTH = 500;
 
 export interface GitMirrorClient {
   getWatchedCommitLog(repo: WatchedRepo, baseSha: string, headSha: string): {
@@ -90,9 +94,13 @@ export function createGitMirrorClient(mirrorsRoot: string): GitMirrorClient {
       const mirrorPath = join(mirrorsRoot, `${repo.name}.git`);
       const remoteUrl = `https://github.com/${repo.repo}.git`;
 
+      if (existsSync(mirrorPath) && dirSizeBytes(mirrorPath) > MAX_MIRROR_BYTES) {
+        rmSync(mirrorPath, { recursive: true, force: true });
+      }
+
       if (!existsSync(mirrorPath)) {
-        // Use a shallow blobless clone (--depth=300) so mega-repos with 100k+ commits
-        // clone in seconds instead of downloading multi-year tree history.
+        // Use a shallow blobless clone (--depth=500) so mega-repos with 100k+ commits
+        // stay ~1-5 MiB and clone in seconds without downloading multi-year tree history.
         execFileSync(
           "git",
           [
@@ -101,7 +109,7 @@ export function createGitMirrorClient(mirrorsRoot: string): GitMirrorClient {
             "--filter=blob:none",
             "--no-tags",
             "--single-branch",
-            "--depth=300",
+            `--depth=${INITIAL_SHALLOW_DEPTH}`,
             "--branch",
             repo.branch,
             remoteUrl,
@@ -112,7 +120,15 @@ export function createGitMirrorClient(mirrorsRoot: string): GitMirrorClient {
       } else {
         execFileSync(
           "git",
-          ["--git-dir", mirrorPath, "fetch", "--filter=blob:none", "--no-tags", "origin", `${repo.branch}:${repo.branch}`],
+          [
+            "--git-dir",
+            mirrorPath,
+            "fetch",
+            "--filter=blob:none",
+            "--no-tags",
+            "origin",
+            `${repo.branch}:${repo.branch}`,
+          ],
           { stdio: ["ignore", "ignore", "pipe"] },
         );
       }
@@ -218,4 +234,17 @@ function hasCommit(mirrorPath: string, sha: string): boolean {
   } catch {
     return false;
   }
+}
+
+export function dirSizeBytes(dir: string): number {
+  let total = 0;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      total += dirSizeBytes(full);
+    } else if (entry.isFile()) {
+      total += statSync(full).size;
+    }
+  }
+  return total;
 }

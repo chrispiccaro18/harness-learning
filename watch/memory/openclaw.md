@@ -16,6 +16,7 @@
 ## Filter & Signal Lessons
 - 68k-file monorepo with heavy channel/extension/UI churn; `watch_paths` intentionally scopes tightly to the core harness subsystems listed above (excluding channel integrations, UI/TUI, tests, and docs).
 - Fast-moving `main` branch hits GitHub Compare API's 300-file cap within ~24h; rely on Tier-2 local blobless mirror for untruncated subsystem diffs.
+- 300-commit archaeology (2026-12-01, ~200 commits/day): `memory-host-sdk` migrated to `packages/memory-host-sdk/src/**` (watch for `src/` → `packages/` moves); also added `src/agents/worktrees/**`, `embedded-agent-subscribe*.ts`, and `agent-bundle-mcp-runtime-shared.ts`, and excluded `**/*.test-support.ts`.
 
 ## Open Questions / Watch-For
 - Whether the arguments-only tool-repeat guard evolves to detect `A -> B -> A -> B` oscillations or outcome-based loops.

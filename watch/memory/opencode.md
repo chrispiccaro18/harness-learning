@@ -18,6 +18,7 @@
 - `packages/ai/src/` includes media clients (`image-client.ts`, `video-client.ts`, `speech-client.ts`, `transcription-client.ts`) that churn frequently without changing harness mechanics. Narrowed `watch_paths` to `loop.ts`, `tool.ts`, `llm.ts`, `ai.ts`, `schema/**`, and `protocols/**`.
 - Fast-moving `dev` branch easily exceeds GitHub Compare API's 300-file cap within 2–3 days; rely on Tier-2 local blobless mirror for untruncated subsystem diffs.
 - Pure type/field refactors across `packages/ai/src/` and `protocols/` (like `31a752b` flattening `finishReason.normalized` → `finish.reason`) touch 15+ files without changing loop behavior; spot-check `loop.ts` + `session/` callers before promoting to `revisit`.
+- 300-commit archaeology (2026-12-01): added `packages/core/src/plugin/home-memory*.ts` and `packages/schema/src/agent.ts` (permission defaults), and ignored noisy `models-dev.ts`, `mcp/oauth.ts`, and image/video plugin files.
 
 ## Open Questions / Watch-For
 - How `packages/ai/src/loop.ts` and `packages/ai/src/protocols/utils/responses-compaction.ts` evolve relative to `packages/core/src/session/`.

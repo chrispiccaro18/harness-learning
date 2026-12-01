@@ -13,6 +13,7 @@ import type {
 export interface GitHubClient {
   getHeadSha(repo: string, branch: string): string;
   compare(repo: string, base: string, head: string): GitHubCompareResult;
+  getCommitFiles(repo: string, sha: string): GitHubCommitFile[];
   listReleases(repo: string, perPage?: number): GitHubRelease[];
   listPullRequests(repo: string, perPage?: number): GitHubPullRequest[];
   listPullRequestFiles(repo: string, prNumber: number, perPage?: number): GitHubCommitFile[];
@@ -44,6 +45,12 @@ export function createGhClient(): GitHubClient {
       return ghApiJson<GitHubCompareResult>(
         `repos/${repo}/compare/${encodeURIComponent(base)}...${encodeURIComponent(head)}`,
       );
+    },
+    getCommitFiles(repo, sha) {
+      const data = ghApiJson<{ files?: GitHubCommitFile[] }>(
+        `repos/${repo}/commits/${encodeURIComponent(sha)}`,
+      );
+      return data.files ?? [];
     },
     listReleases(repo, perPage = 10) {
       return ghApiJson<GitHubRelease[]>(`repos/${repo}/releases?per_page=${perPage}`);
