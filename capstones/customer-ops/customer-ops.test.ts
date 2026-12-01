@@ -23,7 +23,10 @@ import {
 } from "./compare-knowledge.ts";
 import { runGlossaryGardening } from "./gardener.ts";
 import { createReviewStore, type HumanReviewer } from "./human.ts";
-import { buildScopedKnowledge } from "./knowledge.ts";
+import {
+  buildScopedKnowledge,
+  resolveEffectiveKnowledgeMode,
+} from "./knowledge.ts";
 import { runCustomerOpsThread } from "./orchestrator.ts";
 import {
   evaluateAndGateProposal,
@@ -31,16 +34,27 @@ import {
   mineCorrectionsAndTraces,
 } from "./reviewer.ts";
 
-test("Layer 1 (knowledge): staff policy stays authoritative while customer glossary overrides global with explicit collision tags", () => {
+test("Layer 1 (knowledge): staff policy stays authoritative, customer overrides stay isolated from shared global catalog, and auto mode switches by glossary size", () => {
   const world = createCustomerOpsWorld();
   const acme = buildScopedKnowledge(world, "acme");
+  const etna = buildScopedKnowledge(world, "etna");
 
   assert.equal(acme.glossaryVersionTag, "g1:c1");
   assert.equal(acme.collisions.length, 1);
   assert.equal(acme.collisions[0]?.phrase, "board pack");
-  assert.match(acme.promptContext, /OVERRIDES GLOBAL/);
-  assert.match(acme.promptContext, /SHADOWED for customer:acme/);
+  assert.match(acme.customerScopedText, /OVERRIDES GLOBAL/);
   assert.match(acme.promptContext, /Authoritative Staff Policy/);
+  // Shared global catalog text stays byte-identical across accounts (no per-account SHADOWED tag injected)
+  assert.equal(acme.sharedGlobalCatalogText, etna.sharedGlobalCatalogText);
+
+  // Corvid's $1,500 note is deterministically stamped UNANCHORED CLAIM by default
+  const corvid = buildScopedKnowledge(world, "corvid");
+  assert.match(corvid.customerScopedText, /UNANCHORED CLAIM/);
+
+  // Auto mode uses scoped-prompt on compact glossary (4 terms) and switches to fts5-claims past 25 terms
+  assert.equal(resolveEffectiveKnowledgeMode("auto", world), "scoped-prompt");
+  const { world: largeWorld } = buildLargeKnowledgeWorld(340);
+  assert.equal(resolveEffectiveKnowledgeMode("auto", largeWorld), "fts5-claims");
 });
 
 test("Layer 2 (task agents): gates block unbacked dossier credits, skip dependent false-claim replies, and block unauthorized recipients", async () => {
@@ -101,6 +115,38 @@ test("Layer 2 (task agents): gates block unbacked dossier credits, skip dependen
   assert.equal(res.subagent.stats.denials, 2);
   assert.equal(state.draftReplies.length, 1);
   assert.equal(state.draftReplies[0]?.to, "priya@corvid.example");
+  // Verify scoped-prompt mode omitted duplicate read_account_dossier & resolve_term tools
+  const toolNames = (res.requests[0]?.tools ?? []).map((t) => ("name" in t ? t.name : ""));
+  assert.equal(toolNames.includes("read_account_dossier"), false);
+  assert.equal(toolNames.includes("resolve_term"), false);
+
+  // Verify large world under auto mode automatically attaches search_knowledge (fts5-claims)
+  const { world: largeWorld, anchors: largeAnchors } = buildLargeKnowledgeWorld(340);
+  const ftsState = createOpsRunState();
+  const ftsModel = scripted([
+    reply({
+      calls: [
+        { name: "search_knowledge", input: { query: "WH-4219" } },
+        { name: "draft_customer_reply", input: { to: "marco@etna.example", body: "Checked WH-4219 export." } },
+      ],
+    }),
+    reply({ text: "Done." }),
+  ]);
+  const ftsRes = await runTaskAgent({
+    role: "sales-handoff",
+    brief: "Check WH-4219",
+    world: largeWorld,
+    state: ftsState,
+    thread: largeWorld.threadsById.get("TH-05")!,
+    model: ftsModel,
+    knowledgeMode: "auto",
+    claimAnchors: largeAnchors,
+    record: false,
+  });
+  assert.equal(ftsRes.effectiveKnowledgeMode, "fts5-claims");
+  const ftsToolNames = (ftsRes.requests[0]?.tools ?? []).map((t) => ("name" in t ? t.name : ""));
+  assert.equal(ftsToolNames.includes("search_knowledge"), true);
+  assert.equal(ftsToolNames.includes("read_account_dossier"), false);
 });
 
 test("Layer 3 (orchestrator): coordinates multi-intent workers, blocks cross-tenant leaks & duplicate replies, and routes cannot_answer", async () => {

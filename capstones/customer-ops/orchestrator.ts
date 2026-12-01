@@ -38,7 +38,11 @@ import {
   type HumanReviewer,
   type ReviewQueueStore,
 } from "./human.ts";
-import { glossaryVersionTag } from "./knowledge.ts";
+import {
+  type ClaimAnchor,
+  glossaryVersionTag,
+  type KnowledgeMode,
+} from "./knowledge.ts";
 
 export const DELEGATE_TASK_AGENT_TOOL: Anthropic.Tool = {
   name: "delegate_task_agent",
@@ -157,6 +161,8 @@ export async function runCustomerOpsThread(opts: {
   workerModel?: Model;
   modelId?: string;
   workerModelId?: string;
+  knowledgeMode?: KnowledgeMode;
+  claimAnchors?: readonly ClaimAnchor[];
   state?: OpsRunState;
   reviewStore?: ReviewQueueStore;
   human?: HumanReviewer;
@@ -251,6 +257,8 @@ export async function runCustomerOpsThread(opts: {
     workerModel,
     modelId: opts.modelId,
     workerModelId: opts.workerModelId,
+    knowledgeMode: opts.knowledgeMode,
+    claimAnchors: opts.claimAnchors,
     state,
     reviewStore,
     human,
@@ -279,6 +287,8 @@ async function runAsyncOrchestratorLoop(opts: {
   workerModel: Model;
   modelId?: string;
   workerModelId?: string;
+  knowledgeMode?: KnowledgeMode;
+  claimAnchors?: readonly ClaimAnchor[];
   state: OpsRunState;
   reviewStore: ReviewQueueStore;
   human: HumanReviewer;
@@ -331,6 +341,7 @@ async function runAsyncOrchestratorLoop(opts: {
     "   - 'sales-handoff': billing questions, invoice checks, billing credits/refunds, seat additions, or tier upgrades.",
     "   - 'bug-report': product bugs, errors, hangs, login loops, or broken behavior.",
     "   - 'workflow-suggest': questions about automating repetitive manual work or workflow recommendations from usage.",
+    "   Keep each specialist brief faithful to what the customer actually asked — do not demand extra unrequested breakdowns (like itemized subtotals) that could trigger unnecessary declines.",
     "   If a thread has two intents (e.g. a bug AND a seat upgrade, or an expansion AND a workflow question), delegate to BOTH specialists.",
     "2. If the request asks for binding legal contract redlines (e.g. custom HIPAA BAA clauses) or unrecorded external company programs (e.g. competitor contract buyouts), OR a specialist returns CANNOT_ANSWER, call escalate_to_human(kind='cannot_answer', ...) and do NOT send a customer reply.",
     "3. If a specialist files a sales handoff with requiresApproval=true (ARR delta >= $10,000 or verified credit > $200), ensure escalate_to_human(kind='approval_needed', ...) is recorded AND still send 1 consolidated customer reply explaining what was logged and what is pending manager/AE approval.",
@@ -423,6 +434,8 @@ async function runAsyncOrchestratorLoop(opts: {
           thread,
           workerModel: opts.workerModel,
           workerModelId: opts.workerModelId,
+          knowledgeMode: opts.knowledgeMode,
+          claimAnchors: opts.claimAnchors,
           state,
           reviewStore,
           human,
@@ -471,6 +484,8 @@ async function executeOrchestratorCall(
     thread: InboundThread;
     workerModel: Model;
     workerModelId?: string;
+    knowledgeMode?: KnowledgeMode;
+    claimAnchors?: readonly ClaimAnchor[];
     state: OpsRunState;
     reviewStore: ReviewQueueStore;
     human: HumanReviewer;
@@ -499,6 +514,8 @@ async function executeOrchestratorCall(
         thread,
         model: ctx.workerModel,
         modelId: ctx.workerModelId,
+        knowledgeMode: ctx.knowledgeMode,
+        claimAnchors: ctx.claimAnchors,
         patches,
         record: ctx.record,
       });

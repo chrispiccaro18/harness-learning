@@ -82,15 +82,39 @@ test("tenant tool executor isolates customer data and surfaces scoped glossary c
     role: "bug-report",
   });
 
-  // Fernwood cannot see Acme's ticket T-101 even when searching directly for it
+  // Fernwood cannot see Acme's ticket T-101 even when searching directly for it,
+  // and 0-hit search reports Fernwood's own historical ticket cardinality (1 total)
   const ticketSearch = execFernwood({
     type: "tool_use",
     id: "1",
     name: "search_customer_tickets",
-    input: { area: null, query: "T-101" },
+    input: { area: "login", query: "T-101" },
     caller: { type: "direct" },
   });
-  assert.match(ticketSearch, /0 tickets found for Fernwood/);
+  assert.match(
+    ticketSearch,
+    /0 tickets found for Fernwood \(account total: 1 historical ticket\(s\); 0 in area=login\)\./,
+  );
+
+  // Kestrel has 0 historical tickets overall — cardinality reports 0 total
+  const execKestrel = createTenantExecutor({
+    world,
+    state,
+    accountId: "kestrel",
+    threadId: "TH-09",
+    role: "bug-report",
+  });
+  const kestrelSearch = execKestrel({
+    type: "tool_use",
+    id: "1b",
+    name: "search_customer_tickets",
+    input: { area: "login", query: null },
+    caller: { type: "direct" },
+  });
+  assert.match(
+    kestrelSearch,
+    /0 tickets found for Kestrel Media \(account total: 0 historical ticket\(s\); 0 in area=login\)\./,
+  );
 
   // Acme's resolve_term surfaces 'board pack' collision metadata
   const execAcme = createTenantExecutor({
@@ -111,6 +135,9 @@ test("tenant tool executor isolates customer data and surfaces scoped glossary c
 
   for (const role of ["sales-handoff", "bug-report", "workflow-suggest"] as const) {
     assert.ok(toolsForRole(role).length >= 6);
+    const preloadedTools = toolsForRole(role, undefined, { preloadDossierAndGlossary: true });
+    assert.equal(preloadedTools.some((t) => t.name === "read_account_dossier"), false);
+    assert.equal(preloadedTools.some((t) => t.name === "resolve_term"), false);
   }
 });
 

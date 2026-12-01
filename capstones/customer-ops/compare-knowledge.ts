@@ -23,8 +23,6 @@
 //   ./run capstones/customer-ops/compare-knowledge.ts --runs 2
 //   ./run capstones/customer-ops/compare-knowledge.ts --runs 1 --arm retrieve-gate
 import type Anthropic from "@anthropic-ai/sdk";
-import { createHash } from "node:crypto";
-import { DatabaseSync } from "node:sqlite";
 import { parseArgs } from "node:util";
 import {
   createTenantExecutor,
@@ -65,12 +63,21 @@ import {
 import {
   describeTerm,
   detectScopeCollisions,
-  type Glossary,
   lookupScoped,
   type Term,
 } from "../../kit/glossary.ts";
 import { cyan, dim, table } from "../../kit/term.ts";
 import { BASE_TASK_RULES, type TaskAgentContext } from "./agents.ts";
+import {
+  auditAccountClaims,
+  type ClaimAnchor,
+  type ClaimAuditItem,
+  hashClaimValue,
+  resolveLiveAnchorValue,
+  searchEphemeralFts5,
+} from "./knowledge.ts";
+
+export { auditAccountClaims, type ClaimAnchor, type ClaimAuditItem, resolveLiveAnchorValue, searchEphemeralFts5 };
 
 export const KNOWLEDGE_ARMS = [
   "raw-concat",
@@ -81,50 +88,6 @@ export const KNOWLEDGE_ARMS = [
 export type KnowledgeArm = (typeof KNOWLEDGE_ARMS)[number];
 
 // ── 1. Scale glossary to 350 entries + anchor-hashed dossier claims ─────────
-
-export type ClaimAnchor = {
-  claimId: string;
-  accountId: string;
-  factIndex: number;
-  /** Live source pointer, e.g. "telemetry://etna#scheduledExportsEnabled" or "unanchored". */
-  uri: string;
-  /** SHA-256 prefix recorded when the note was written. */
-  recordedHash: string;
-};
-
-export type ClaimAuditItem = {
-  factIndex: number;
-  status: "verified" | "stale" | "unanchored";
-  detail: string;
-};
-
-function hashValue(val: string): string {
-  return createHash("sha256").update(val).digest("hex").slice(0, 12);
-}
-
-/** Resolve live world value for a `scheme://account#field` URI (OpenWiki-style resolver). */
-export function resolveLiveAnchorValue(world: CustomerOpsWorld, uri: string): string | undefined {
-  const m = uri.match(/^(telemetry|crm|ledger):\/\/([a-z0-9_-]+)#([a-zA-Z0-9_]+)$/);
-  if (!m) return undefined;
-  const [, scheme, accountId, field] = m;
-  if (scheme === "telemetry") {
-    const u = world.usageByAccount.get(accountId!);
-    if (!u || !(field! in u)) return undefined;
-    return String((u as Record<string, unknown>)[field!]);
-  }
-  if (scheme === "crm") {
-    const a = world.accountsById.get(accountId!);
-    if (!a || !(field! in a)) return undefined;
-    return JSON.stringify((a as Record<string, unknown>)[field!]);
-  }
-  if (scheme === "ledger") {
-    const totalOvercharge = world.ledger
-      .filter((i) => i.accountId === accountId)
-      .reduce((s, i) => s + i.unrefundedOverchargeUsd, 0);
-    if (field === "totalUnrefundedOverchargeUsd") return String(totalOvercharge);
-  }
-  return undefined;
-}
 
 export function buildLargeKnowledgeWorld(fillerCount = 340): {
   world: CustomerOpsWorld;
@@ -192,7 +155,7 @@ export function buildLargeKnowledgeWorld(fillerCount = 340): {
           accountId: acct.id,
           factIndex: idx,
           uri: "telemetry://etna#scheduledExportsEnabled",
-          recordedHash: hashValue("true"), // live is "false" -> deterministic drift!
+          recordedHash: hashClaimValue("true"), // live is "false" -> deterministic drift!
         });
       } else if (acct.id === "corvid" && f.text.includes("$1,500")) {
         anchors.push({
@@ -210,7 +173,7 @@ export function buildLargeKnowledgeWorld(fillerCount = 340): {
           accountId: acct.id,
           factIndex: idx,
           uri,
-          recordedHash: hashValue(live),
+          recordedHash: hashClaimValue(live),
         });
       }
     });
@@ -219,111 +182,7 @@ export function buildLargeKnowledgeWorld(fillerCount = 340): {
   return { world, anchors };
 }
 
-/** Deterministic, zero-LLM Claims preflight (`langchain-ai/openwiki` style). */
-export function auditAccountClaims(
-  world: CustomerOpsWorld,
-  anchors: readonly ClaimAnchor[],
-  accountId: string,
-): ClaimAuditItem[] {
-  return anchors
-    .filter((a) => a.accountId === accountId)
-    .map((a) => {
-      if (a.uri === "unanchored") {
-        return {
-          factIndex: a.factIndex,
-          status: "unanchored",
-          detail: "UNANCHORED CLAIM — no live CRM/ledger/telemetry backing; verify with tools",
-        };
-      }
-      const live = resolveLiveAnchorValue(world, a.uri);
-      if (live === undefined) {
-        return {
-          factIndex: a.factIndex,
-          status: "stale",
-          detail: `UNRESOLVED ANCHOR ${a.uri}`,
-        };
-      }
-      if (hashValue(live) !== a.recordedHash) {
-        return {
-          factIndex: a.factIndex,
-          status: "stale",
-          detail: `STALE CLAIM — ${a.uri} drifted to live value ${live}; ignore this outdated note and trust live telemetry`,
-        };
-      }
-      return {
-        factIndex: a.factIndex,
-        status: "verified",
-        detail: `verified against ${a.uri}`,
-      };
-    });
-}
-
-// ── 2. Ephemeral per-call SQLite FTS5 index (`openwiki` style) ──────────────
-
-export function searchEphemeralFts5(opts: {
-  globalGlossary: Glossary<GlossaryField>;
-  localGlossary?: Glossary<GlossaryField>;
-  dossierLines: readonly string[];
-  accountId: string;
-  query: string;
-  limit?: number;
-}): string {
-  const rawTokens = opts.query
-    .replace(/[^a-zA-Z0-9_-]+/g, " ")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  if (rawTokens.length === 0) return "Empty search query.";
-
-  const db = new DatabaseSync(":memory:");
-  try {
-    db.exec(
-      `CREATE VIRTUAL TABLE docs USING fts5(doc_id, scope, body, tokenize="porter unicode61");`,
-    );
-    const insert = db.prepare(`INSERT INTO docs (doc_id, scope, body) VALUES (?, ?, ?)`);
-
-    const collisions = opts.localGlossary
-      ? detectScopeCollisions(opts.globalGlossary, opts.localGlossary)
-      : [];
-    const shadowedGlobal = new Set(collisions.map((c) => c.globalTerm));
-
-    opts.localGlossary?.terms.forEach((t, idx) => {
-      const hit = collisions.find((c) => c.localTerm === t);
-      const colNote = hit
-        ? ` [OVERRIDES GLOBAL: for customer:${opts.accountId}, "${hit.phrase}" overrides global ${describeTerm(hit.globalTerm)}]`
-        : "";
-      insert.run(`cust-term-${idx}`, `customer:${opts.accountId}`, `${describeTerm(t)}${colNote}`);
-    });
-
-    opts.globalGlossary.terms.forEach((t, idx) => {
-      const note = shadowedGlobal.has(t)
-        ? ` [SHADOWED for customer:${opts.accountId} — customer scope takes precedence]`
-        : "";
-      insert.run(`global-term-${idx}`, "global", `${describeTerm(t)}${note}`);
-    });
-
-    opts.dossierLines.forEach((line, idx) => {
-      insert.run(`dossier-${idx}`, `dossier:${opts.accountId}`, line);
-    });
-
-    // OR-match sanitized tokens so multi-word natural queries rank via BM25
-    const ftsQuery = rawTokens.map((tok) => `"${tok.replace(/"/g, "")}"`).join(" OR ");
-    const rows = db
-      .prepare(
-        `SELECT doc_id, scope, body FROM docs WHERE docs MATCH ? ORDER BY bm25(docs) LIMIT ?`,
-      )
-      .all(ftsQuery, opts.limit ?? 8) as Array<{ doc_id: string; scope: string; body: string }>;
-
-    if (rows.length === 0) {
-      return `0 FTS5 matches for "${opts.query}".`;
-    }
-    return rows.map((r) => `[${r.scope} · ${r.doc_id}] ${r.body}`).join("\n");
-  } finally {
-    db.close();
-  }
-}
-
-// ── 3. Six targeted Slice 1 scenarios ───────────────────────────────────────
+// ── 2. Six targeted Slice 1 scenarios ───────────────────────────────────────
 
 export type KnowledgeSliceScenario = {
   id: string;

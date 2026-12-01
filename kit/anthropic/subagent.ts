@@ -53,8 +53,8 @@ export type SubagentResult = {
 export const CANNOT_ANSWER_TOOL: Anthropic.Tool = {
   name: "cannot_answer",
   description:
-    "Call this when the task cannot be completed accurately with the data, authority, or tools you were given. " +
-    "Do not guess or substitute a proxy. Explain what is missing so the orchestrator or a human reviewer can handle it.",
+    "Call this ONLY when the customer's core question cannot be answered at all with the data, authority, or tools you were given (for example, binding legal contract redlines or unrecorded external programs). " +
+    "Never call cannot_answer alongside other tools or when you can answer the customer's actual question from your records.",
   input_schema: {
     type: "object",
     properties: {

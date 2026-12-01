@@ -27,6 +27,7 @@ import {
   interactiveCliHuman,
   loadCorrections,
 } from "./human.ts";
+import { KNOWLEDGE_MODES, type KnowledgeMode } from "./knowledge.ts";
 import { runCustomerOpsThread } from "./orchestrator.ts";
 import {
   evaluateAndGateProposal,
@@ -46,9 +47,17 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         limit: { type: "string" },
         cycle: { type: "boolean", default: false },
         interactive: { type: "boolean", default: false },
+        "knowledge-mode": { type: "string", default: "auto" },
         stateDir: { type: "string", default: DEFAULT_STATE_DIR },
       },
     });
+
+    const knowledgeMode = (values["knowledge-mode"] ?? "auto") as KnowledgeMode;
+    if (!KNOWLEDGE_MODES.includes(knowledgeMode)) {
+      throw new Error(
+        `--knowledge-mode must be one of ${KNOWLEDGE_MODES.join(", ")}, got "${knowledgeMode}"`,
+      );
+    }
 
     const stateDir = values.stateDir ?? DEFAULT_STATE_DIR;
     const world = createCustomerOpsWorld();
@@ -86,6 +95,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
           world,
           threadId: tid,
           model,
+          knowledgeMode,
           reviewStore,
           human: scriptedEditor,
           patches: activePatches,
@@ -148,6 +158,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
           world,
           threadId: c.threadId,
           model,
+          knowledgeMode,
           patches: activePatches,
         });
         const grade = gradeOpsScenario(c, world, run.state, run.reviewStore.items);
@@ -183,6 +194,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       world,
       threadId,
       model,
+      knowledgeMode,
       reviewStore,
       human,
       patches: activePatches,

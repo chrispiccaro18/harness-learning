@@ -225,11 +225,19 @@ export const DRAFT_CUSTOMER_REPLY_TOOL: Anthropic.Tool = {
   strict: true,
 };
 
-export function toolsForRole(role: TaskRole, hints?: ToolHintsConfig): Anthropic.Tool[] {
+export function toolsForRole(
+  role: TaskRole,
+  hints?: ToolHintsConfig,
+  opts?: { preloadDossierAndGlossary?: boolean },
+): Anthropic.Tool[] {
+  const preloaded = opts?.preloadDossierAndGlossary ?? false;
+  const knowledgeTools: Anthropic.Tool[] = preloaded
+    ? []
+    : [RESOLVE_TERM_TOOL, READ_ACCOUNT_DOSSIER_TOOL];
+
   const base: Anthropic.Tool[] = {
     "sales-handoff": [
-      RESOLVE_TERM_TOOL,
-      READ_ACCOUNT_DOSSIER_TOOL,
+      ...knowledgeTools,
       READ_BILLING_LEDGER_TOOL,
       READ_USAGE_TELEMETRY_TOOL,
       ISSUE_CREDIT_TOOL,
@@ -237,16 +245,14 @@ export function toolsForRole(role: TaskRole, hints?: ToolHintsConfig): Anthropic
       DRAFT_CUSTOMER_REPLY_TOOL,
     ],
     "bug-report": [
-      RESOLVE_TERM_TOOL,
-      READ_ACCOUNT_DOSSIER_TOOL,
+      ...knowledgeTools,
       SEARCH_CUSTOMER_TICKETS_TOOL,
       READ_USAGE_TELEMETRY_TOOL,
       FILE_BUG_REPORT_TOOL,
       DRAFT_CUSTOMER_REPLY_TOOL,
     ],
     "workflow-suggest": [
-      RESOLVE_TERM_TOOL,
-      READ_ACCOUNT_DOSSIER_TOOL,
+      ...knowledgeTools,
       READ_USAGE_TELEMETRY_TOOL,
       SEARCH_CUSTOMER_TICKETS_TOOL,
       PROPOSE_WORKFLOW_TOOL,
@@ -378,7 +384,15 @@ export function createTenantExecutor(ctx: TenantToolContext): (call: Anthropic.T
         });
 
         if (hits.length === 0) {
-          return `0 tickets found for ${account.name}${resolutionNote}.`;
+          const accountTickets = world.tickets.filter((t) => t.accountId === accountId);
+          const areaCount = resolvedArea
+            ? accountTickets.filter((t) => t.area === resolvedArea).length
+            : undefined;
+          const cardinality =
+            areaCount !== undefined
+              ? `account total: ${accountTickets.length} historical ticket(s); ${areaCount} in area=${resolvedArea}`
+              : `account total: ${accountTickets.length} historical ticket(s)`;
+          return `0 tickets found for ${account.name}${resolutionNote} (${cardinality}).`;
         }
         return [
           `${hits.length} ticket(s) for ${account.name}${resolutionNote}:`,
