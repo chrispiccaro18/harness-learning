@@ -1,3 +1,13 @@
 #!/usr/bin/env bash
 # Run any experiment file with .env loaded:  ./run experiments/01-raw-calls/a-stateless.ts
-exec node --env-file-if-exists="$(dirname "$0")/.env" "$@"
+# Checks this checkout's .env first; in a linked git worktree, falls back to the
+# main checkout's .env (drop an empty local .env to opt a worktree out).
+DIR="$(cd "$(dirname "$0")" && pwd)"
+ENV_FILE="$DIR/.env"
+if [ ! -f "$ENV_FILE" ]; then
+  COMMON_GIT="$(git -C "$DIR" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+  if [ -n "$COMMON_GIT" ] && [ "$(basename "$COMMON_GIT")" = ".git" ]; then
+    ENV_FILE="$(dirname "$COMMON_GIT")/.env"
+  fi
+fi
+exec node --env-file-if-exists="$ENV_FILE" "$@"
