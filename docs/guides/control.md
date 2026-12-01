@@ -141,6 +141,23 @@ It ran six defenses against each.
 - **A wall's error message is a prompt too.** "No ticket T-0004" became
   "those tickets don't exist" in every reply that hit it.
 
+## Capping repeated side effects inside a run
+
+*Added after `experiments/02-limit-repeated-actions-by/` (45 Haiku 5.5 runs + 12 `gemma4:e2b` runs).* When an outside system accepts duplicate writes (an SMTP relay, a webhook, a workflow job) and a read replica lags behind, an unattended loop can keep re-firing the write with slightly edited arguments or interleaved checks (`send_email` → `verify_delivery` → `send_email`).
+
+| guard | use it when | avoid it when | measured (`n = 3`/cell, Haiku 5.5) |
+|---|---|---|---|
+| **Consecutive identical-arg streak** (`note@3`, `stop@20`, polling tools exempt) | Default loop breaker on general tools; never blocks multi-item batches. | Unattended workflows where retries interleave reads (`A → B → A`) or edit arguments. | 3 of 3 on 3-ticket `fanout` (0 blocked); **0 of 3 on `unattended-sync`** (2 emails sent every run) |
+| **Per-tool completed-effect budget** (`sideEffect: 1`, reserved at batch admission, released on error) | Opaque side-effecting tools (workflows, triggers) with no target-entity key and a known per-turn ceiling. | Multi-entity tasks where one turn legitimately calls the tool once per target. | **3 of 3 on `unattended-sync`** (1 sent, 1 blocked, failed IDs released); **0 of 3 on 3-ticket `fanout`** (1 of 3 sent, 2 blocked) |
+| **Per-intent completed-effect budget** (`tool + ticket_id`, admission-reserved, error-released) | Side-effecting tools whose schema carries the target entity ID (`06d`). | Two distinct writes to the same `(tool, target)` are valid in one turn, or the tool is an opaque wrapper with no target field. | **3 of 3 on both** `unattended-sync` (1 sent, 1 blocked) and `fanout` (3 of 3 sent) |
+
+How the loop handles a budget refusal matters as much as the key:
+
+- **Return `is_error` with `afterDeny: "skip"`, don't hard-terminate the loop.** Halting immediately on a budget hit (`terminate`) was cheaper ($0.0006–$0.0007 vs. $0.0013–$0.0015), left `T-0001` emailed (*"we're closing this ticket"*) and still open in 3 of 3 runs, and produced no summary. Returning an error with `afterDeny: "skip"` blocked same-turn false closes in scripted interleaved batches and gave 3 of 3 summaries—though in 1 of 6 multi-turn runs Haiku still closed the un-emailed ticket on the *next* turn, so cross-tool invariants (`reply before closing`) still need their own `before` precondition gate (`06b`).
+- **Scope side-effect budgets to the run/task handle, not to `role: "user"` turns.** End-of-run `check()` feedback must enter `messages` as `role: "user"` after `end_turn` (`gated.ts`). Resetting the budget on every `user` message silently re-armed `send_email` after `check()` and sent duplicates in 2 of 3 runs, while a run-scoped budget held 3 of 3 (resetting only on explicit human approval).
+- **Enforce budgets on the resolved target handler, not the outer call name.** Wrapping tools behind a `dispatch_tool` / search shim shares one budget across direct and indirect calls only when the executor resolves the inner target before reserving capacity.
+- **Interactive chats and small local models failed differently.** With a person in the loop, Haiku paused to ask before resending on 11 of 11 unconfirmed sends (0 of 12 duplicates). Local `gemma4:e2b` also sent 0 of 6 duplicates, ignored the `202` timeout warning in 6 of 6 summaries, and wrote `ANSWER: T-0012` inside the customer email `body` in 5 of 6 runs—a reason to pair side-effecting string tools on small models with a dedicated `final_answer` (`stopWhen`) output tool (`05c`).
+
 ## If cost doesn't matter
 
 Put the rule in the prompt *and* in a before-hook. The prompt line saves the
@@ -195,6 +212,10 @@ the hooks had only been run apart.
   Worker+VM JSON-RPC isolation vs. `node:vm` escapes, four credential-proxy
   modes against prompt-injected confused-deputy pivots, and clean-room shell
   AST classification vs. regex gates and `bwrap`.
+- `experiments/02-limit-repeated-actions-by/`: consecutive argument-repeat
+  streak vs. per-tool vs. per-intent side-effect budgets, mid-batch stop
+  policies (`terminate` vs. `error-run` vs. `error-skip`), `check()` reset
+  scoping, and `gemma4:e2b` local runs (45 Haiku 5.5 + 12 `gemma4:e2b` runs).
 
 **Revisit when:** an attacker adapts to the defense (06g's plants were
 fixed strings, tried 5 times each), sessions get long and rules pile up (06c, 06f), when the

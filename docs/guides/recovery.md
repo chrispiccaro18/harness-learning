@@ -68,7 +68,14 @@ Warn before a hard limit.
   makes a retry of the same call safe (replay). An intent key (task +
   ticket + kind) also covers a new session that plans the same work again
   with new call IDs (`dedupe`). Check that your email, payment and ticket
-  APIs accept idempotency keys before you rely on either.
+  APIs accept idempotency keys before you rely on either. When an outside
+  API cannot dedupe on its own (`experiments/02-limit-repeated-actions-by/`,
+  45 Haiku runs), enforce a caller-side completed-effect budget (reserved at
+  batch admission, released on error, kept across synthetic `check()` turns):
+  key it by intent (`tool + ticket_id`, 3 of 3 on both unattended retries and
+  3-ticket fan-out) when the schema has a target ID, or by tool name (`sideEffect: N`)
+  only on opaque single-shot workflow tools (3 of 3 on unattended retries,
+  1 of 3 covered on 3-ticket fan-out at `N = 1`).
 - **A call in doubt is a question for the world, not the model.** Without a
   key, `intent` with no `done` means "ask the system that did it, or a
   person". Don't let the model guess.
