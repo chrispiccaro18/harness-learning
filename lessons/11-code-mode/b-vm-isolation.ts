@@ -7,16 +7,18 @@
 //     `codeGeneration: { strings: false, wasm: false }`, `worker.terminate()` wall
 //     timeout against `while (true) {}` and catastrophic ReDoS, call-count fuel
 //     cap, and output byte cap).
-//   - Startup vs. isolation benchmark (20 iterations each):
+//   - Startup vs. isolation benchmark (15 iterations each):
 //       1) cold-worker         fresh Worker + VM context per call
 //       2) warm-shared-context reused Worker + shared VM context (global & prototype bleed!)
 //       3) warm-fresh-frozen   reused Worker + fresh frozen-intrinsic VM context (`djs` style)
 //
 // Part 2 (bounded live `claude-haiku-5-5` runs, `--runs 2`, recorded to `traces/raw/*11b*.jsonl`):
 //   - `strict-pagination-trap`: `tickets_list_page` rejects `page_size > 15` and
-//     non-numeric `page`, testing whether the model recovers from in-sandbox
-//     exceptions and finishes accurate tier aggregation.
-//   - `slow-upstream-eval`: injects 180ms/call latency on `tickets_get` with
+//     non-numeric `page`, checking pagination compliance and tier aggregation.
+//   - `json-as-text-trap`: MCP-style stringified JSON return payloads against
+//     structured signatures (`open-swe`'s "JSON-as-text" trap), measuring error
+//     recovery inside `execute_code`.
+//   - `slow-upstream-eval`: injects 85ms/call latency on `tickets_get` with
 //     `slowThresholdMs: 600` to measure sequential vs. `Promise.all` batching
 //     and `slow_eval_seconds` telemetry (`open-swe` style).
 //
@@ -399,9 +401,12 @@ export async function runLiveCodeScenario(opts: {
       detail = `got "${line}", expected "Enterprise=${expectedTiers.Enterprise}; Team=${expectedTiers.Team}; Starter=${expectedTiers.Starter}"`;
     }
   } else {
-    const ids = (line.match(/T-\d{4}/g) ?? []).sort();
-    const uniq = [...new Set(ids)];
+    const idsField = line.match(/ids\s*=\s*([^;]+)/i)?.[1] ?? line;
+    const rawIds = idsField.match(/T-\d{4}/g) ?? [];
+    const sortedInReply = rawIds.every((id, i) => i === 0 || rawIds[i - 1]!.localeCompare(id) <= 0);
+    const uniq = [...new Set(rawIds)].sort();
     ok =
+      sortedInReply &&
       uniq.length === expectedTimeouts.length &&
       expectedTimeouts.every((id, i) => uniq[i] === id) &&
       new RegExp(`count\\s*=\\s*${expectedTimeouts.length}\\b`, "i").test(line);

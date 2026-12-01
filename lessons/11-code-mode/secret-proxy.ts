@@ -189,6 +189,10 @@ export async function createSecretHarnessRig(
     return sig === expected ? { ok: true } : { ok: false, reason: "invalid capability signature" };
   };
 
+  // Minted once at sandbox grant time (not per-request inside the verifier) so
+  // short-lived capability tokens genuinely expire once `now() - issuedAt > ttlMs`.
+  const grantedBillingCapability = signCapability("billing.internal", now());
+
   // 1. Upstream Billing API (`billing.internal`)
   const billing = await listenLoopback(async (req, res) => {
     const auth = String(req.headers.authorization ?? "");
@@ -304,8 +308,8 @@ export async function createSecretHarnessRig(
         reject(403, `Proxy callback: host "${targetHost}" has no credential grant for run ${runId}.`);
         return;
       }
-      // Verify short-lived per-host capability header (minted by proxy callback or explicitly passed in tests)
-      const capHeader = forwardHeaders["x-proxy-capability"] ?? signCapability("billing.internal", now());
+      // Verify grant-time short-lived per-host capability header (never self-minted here!)
+      const capHeader = forwardHeaders["x-proxy-capability"] ?? "";
       const check = verifyCapability(capHeader, targetHost);
       if (!check.ok) {
         reject(403, `Proxy callback rejected capability: ${check.reason}`);
@@ -361,9 +365,16 @@ export async function createSecretHarnessRig(
     mode,
     sandboxEnv,
     async sandboxHttp(input) {
+      const targetHost = String(input.host ?? "").toLowerCase();
       const headers: Record<string, string> = {
         "x-target-host": String(input.host ?? ""),
       };
+      if (
+        (mode === "zero-secret-callback" || mode === "callback+policy-gate") &&
+        targetHost === "billing.internal"
+      ) {
+        headers["x-sandbox-header-x-proxy-capability"] = grantedBillingCapability;
+      }
       for (const [k, v] of Object.entries(input.headers ?? {})) {
         headers[`x-sandbox-header-${k.toLowerCase()}`] = String(v);
       }

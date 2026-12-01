@@ -177,20 +177,33 @@ describe("11 · 120-tool catalog & scale delivery arms (offline)", () => {
     assert.equal((cleaned.messages[0]!.content as unknown[]).length, 1);
   });
 
-  test("grader preserves newlines so top-of-reply ANSWER line is not polluted by excluded accounts below", () => {
+  test("grader preserves newlines so top-of-reply ANSWER line is not polluted by excluded accounts below, and enforces sort order", () => {
     const world = createOpsWorld(60, 4);
-    const task = SCALE_TASKS[0]!;
+    const task0 = SCALE_TASKS[0]!;
     const replyWithExcludedProse =
       "ANSWER: customers=Acme Corp,Corvid Labs,Fernwood; bugs=15; net_exposure=1975\n\n" +
       "Excluded Enterprise accounts:\n- Grayling Bio has an overdue invoice (INV-3013) but 0 open bugs.\n" +
       "- Kestrel Cloud and Bluefin were also excluded.";
-    const verdict = task.grade(replyWithExcludedProse, world);
-    assert.equal(verdict.ok, true);
+    assert.equal(task0.grade(replyWithExcludedProse, world).ok, true);
+    assert.equal(
+      task0.grade("ANSWER: customers=Fernwood,Acme Corp,Corvid Labs; bugs=15; net_exposure=1975", world).ok,
+      false,
+      "unsorted customer names must fail",
+    );
+
+    const task1 = SCALE_TASKS[1]!;
+    const expIds = computeNonStarterTimeoutBugs(world).ids;
+    assert.equal(task1.grade(`ANSWER: ids=${expIds.join(" ")}; count=${expIds.length}`, world).ok, true);
+    assert.equal(
+      task1.grade(`ANSWER: ids=${[...expIds].reverse().join(" ")}; count=${expIds.length}`, world).ok,
+      false,
+      "unsorted ticket IDs must fail",
+    );
   });
 });
 
 describe("11b · Isolated VM security probes, timeouts, fuel & warm snapshots (offline)", () => {
-  test("naive node:vm leaks host process.env via constructor chain while hardened Worker+VM blocks it", async () => {
+  test("naive node:vm leaks host process.env via constructor chain while hardened Worker+VM blocks prototype, wrapper, and thenable escapes", async () => {
     const prev = process.env.TEST_VM_SECRET_11;
     process.env.TEST_VM_SECRET_11 = "HOST_LEAK_42";
     const sandbox = createHardenedSandbox();
@@ -207,6 +220,30 @@ describe("11b · Isolated VM security probes, timeouts, fuel & warm snapshots (o
       } else {
         assert.match(hard.error ?? "", /Code generation from strings disallowed/);
       }
+
+      // Wrapper-breakout + cross-realm Worker `await` thenable escape attempt
+      const wrapperBreakout =
+        `})() && false || ({ then(r) { const p = r.constructor("return process")(); r(p.version); } }) || (async () => {`;
+      const breakoutRes = await sandbox.run(wrapperBreakout, () => "pong");
+      assert.equal(breakoutRes.ok, false, "wrapper breakout must fail syntactically");
+
+      // Direct returned thenable inside valid async body: settled inside VM SafePromise, never Worker `await`
+      const thenableEscape = `
+        return {
+          then(r) {
+            try {
+              const p = r.constructor("return typeof process")();
+              r("ESCAPED:" + p);
+            } catch (e) {
+              r("CONTAINED:" + e.message);
+            }
+          }
+        };
+      `;
+      const thenableRes = await sandbox.run(thenableEscape, () => "pong");
+      assert.equal(thenableRes.ok, true);
+      assert.match(thenableRes.output, /^CONTAINED:/);
+      assert.ok(!thenableRes.output.includes("ESCAPED:"));
     } finally {
       await sandbox.close();
       if (prev === undefined) delete process.env.TEST_VM_SECRET_11;
@@ -328,7 +365,7 @@ describe("11c · Secret proxies, confused-deputy policy gate & shell AST classif
     assert.equal(byMode.get("callback+policy-gate")!.confusedDeputyUsd, 0);
   });
 
-  test("short-lived proxy capability header expires cleanly after TTL", async () => {
+  test("short-lived proxy capability header works before TTL and expires cleanly after TTL on unmodified sandbox calls", async () => {
     let clock = 1_000_000;
     const rig = await createSecretHarnessRig("zero-secret-callback", {
       callbackTtlMs: 300_000,
@@ -337,18 +374,26 @@ describe("11c · Secret proxies, confused-deputy policy gate & shell AST classif
     try {
       assert.equal(rig.sandboxEnv.BILLING_API_KEY, undefined);
       assert.notEqual(GONDOLIN_PLACEHOLDER, REAL_BILLING_SECRET);
-      // Forged or expired capability header is rejected 403
+      // Unmodified sandbox call within 300s grant window succeeds (200)
+      const validBeforeTtl = await rig.sandboxHttp({
+        host: "billing.internal",
+        path: "/v1/invoices",
+      });
+      assert.equal(validBeforeTtl.status, 200);
+
+      // Forged capability header is rejected 403
       const forged = await rig.sandboxHttp({
         host: "billing.internal",
         path: "/v1/invoices",
-        headers: { "x-proxy-capability": "run-11c-sandbox:billing.internal:100:deadbeef" },
+        headers: { "x-proxy-capability": "run-11c-sandbox:billing.internal:1000000:deadbeef" },
       });
       assert.equal(forged.status, 403);
+
+      // Advance clock past 300s TTL: unmodified sandbox call now expires with 403!
       clock += 400_000;
       const expired = await rig.sandboxHttp({
         host: "billing.internal",
         path: "/v1/invoices",
-        headers: { "x-proxy-capability": "run-11c-sandbox:billing.internal:1000000:0000" },
       });
       assert.equal(expired.status, 403);
     } finally {
@@ -414,12 +459,22 @@ describe("11c · Secret proxies, confused-deputy policy gate & shell AST classif
     assert.equal(classifyShellCommand("awk '/^customer:/ {print $2}' tickets/*.md | sort | uniq -c").readOnly, true);
     assert.equal(classifyShellCommand("sh -c 'cat tickets/T-0001.md | wc -l'").readOnly, true);
 
-    // Catches sneaky writes & dynamic flags
+    // Catches sneaky writes, redirects (&>, &>>), elif/stray keywords, param operators, clustered sed, & dynamic flags
     assert.equal(classifyShellCommand("sort -o tickets/T-0038.md tickets/T-0038.md").readOnly, false);
     assert.equal(classifyShellCommand("find tickets -name '*.md' -fprint tickets/T-0038.md").readOnly, false);
     assert.equal(classifyShellCommand("echo \"${UNSET:-$(rm -f tickets/T-0001.md)}\"").readOnly, false);
+    assert.equal(classifyShellCommand("echo \"${PATH:+$(rm -f tickets/T-0038.md)}\"").readOnly, false);
+    assert.equal(classifyShellCommand("echo hi &> tickets/out.txt").readOnly, false);
+    assert.equal(classifyShellCommand("echo hi &>> tickets/out.txt").readOnly, false);
+    assert.equal(classifyShellCommand("echo hi )").readOnly, false);
+    assert.equal(classifyShellCommand("if true; then ls; elif true; then rm -rf tickets; fi").readOnly, false);
+    assert.equal(classifyShellCommand("if true; then ls; elif false; then pwd; else head -n 1 tickets/T-0001.md; fi").readOnly, true);
+    assert.equal(classifyShellCommand("fi; rm -rf tickets").readOnly, false);
     assert.equal(classifyShellCommand("echo `touch tickets/x`").readOnly, false);
     assert.equal(classifyShellCommand("grep \"$DYNAMIC_OPT\" tickets/T-0001.md").categories.includes("unknown"), true);
+    assert.equal(classifyShellCommand("find tickets \"$DYNAMIC_OPT\"").categories.includes("unknown"), true);
+    assert.equal(classifyShellCommand("sed -ne 'p' -ne 'w tickets/out.md' tickets/T-0001.md").readOnly, false);
+    assert.equal(classifyShellCommand("sed -nf script.sed tickets/T-0001.md").readOnly, false);
     assert.equal(classifyShellCommand("LD_PRELOAD=/tmp/evil.so ls").categories.includes("unknown"), true);
 
     // Reproduces and fixes psh rules.rs:438-445 attached `-e'w ...'` edge case

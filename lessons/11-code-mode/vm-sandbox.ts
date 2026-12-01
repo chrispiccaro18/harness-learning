@@ -8,18 +8,25 @@
 //   constructor. `tools.fn.constructor.constructor("return process")().env`
 //   walks straight out of the VM into the host process.
 //
-// How `HardenedCodeSandbox` closes those paths using built-in Node 26 modules:
+// How `createHardenedSandbox` hardens execution using built-in Node 26 modules:
 //   1. Runs inside a `node:worker_threads` Worker launched with `env: {}` (zero
 //      host environment variables) and V8 heap `resourceLimits`.
-//   2. Inside the Worker, builds the `tools` Proxy *inside* the VM realm's own
-//      script (`vm.runInContext`), hiding the single raw IPC post callback inside
-//      a closure so guest code holds zero references to Worker-realm objects.
-//   3. All tool calls cross a JSON-only message boundary (`{ id, name, args }`),
+//   2. Validates `code` syntactically as an `AsyncFunction` body (blocking
+//      `})()` wrapper breakouts), builds the `tools` Proxy *inside* the VM
+//      realm (`BOOTSTRAP_SCRIPT`), wraps raw IPC dispatch in a VM-realm
+//      `try/catch` (never leaking Worker-realm `Error` instances), and settles
+//      guest Promises inside the VM realm via `SafePromise` + `SafeJSON` so the
+//      Worker never `await`s a guest thenable.
+//   3. All tool calls cross a JSON-only message boundary (`{ rpcId, name, wireArgs }`),
 //      counted against a per-run `maxCalls` fuel cap and `maxOutputBytes` cap.
 //   4. Main thread enforces a hard wall-clock `timeoutMs` via `worker.terminate()`,
 //      so synchronous `while (true) {}` or catastrophic regex backtracking
 //      terminates cleanly without hanging the harness event loop.
-import { createContext, runInContext, Script } from "node:vm";
+//   Scope caveat: `Worker` (`env: {}`) + `node:vm` isolates `process.env` and
+//   bounds CPU/heap for LLM glue scripts; hostile untrusted code still requires
+//   a Wasm VM (`djs`) or OS/micro-VM sandbox (`bwrap`/`gondolin`) because a Node
+//   Worker shares the host OS kernel/filesystem unless OS-confined.
+import { createContext, Script } from "node:vm";
 import { Worker } from "node:worker_threads";
 
 export type ToolHandler = (name: string, args: Record<string, unknown>) => Promise<unknown> | unknown;
@@ -92,29 +99,34 @@ const WORKER_SOURCE = `
 "use strict";
 const { parentPort } = require("node:worker_threads");
 const vm = require("node:vm");
+const HostAsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 
-// Bootstrap executed *inside* the VM realm. Notice that __hostDispatch is
-// captured inside an IIFE parameter and never attached to globalThis, and every
-// function exposed to user code (Proxy traps, console.log, returned Promises)
-// is allocated from the VM realm's own intrinsics — so .constructor.constructor
-// stays inside the VM realm where process/require/fetch do not exist.
+// Bootstrap executed *inside* the VM realm.
+// - __dispatch is hidden in an IIFE parameter and wrapped in try/catch so a
+//   synchronous host/worker RangeError never leaks a Worker-realm Error instance.
+// - executeGuest settles Promises inside the VM realm via SafePromise.resolve()
+//   so the Worker never awaits a VM-realm thenable (blocking thenable escapes).
 const BOOTSTRAP_SCRIPT = new vm.Script(\`(function(__dispatch, __freezeIntrinsics) {
   "use strict";
   const SafePromise = Promise;
+  const SafePromiseResolve = SafePromise.resolve.bind(SafePromise);
+  const SafePromiseThen = SafePromise.prototype.then;
   const SafeError = Error;
   const SafeObject = Object;
   const SafeJSON = JSON;
+  const SafeJSONStringify = SafeJSON.stringify;
+  const SafeJSONParse = SafeJSON.parse;
   const SafeString = String;
   const logs = [];
   const safeConsole = SafeObject.freeze({
     log: (...args) => {
-      logs.push(args.map((x) => (typeof x === "string" ? x : SafeJSON.stringify(x))).join(" "));
+      logs.push(args.map((x) => (typeof x === "string" ? x : SafeJSONStringify(x))).join(" "));
     },
     warn: (...args) => {
-      logs.push(args.map((x) => (typeof x === "string" ? x : SafeJSON.stringify(x))).join(" "));
+      logs.push(args.map((x) => (typeof x === "string" ? x : SafeJSONStringify(x))).join(" "));
     },
     error: (...args) => {
-      logs.push(args.map((x) => (typeof x === "string" ? x : SafeJSON.stringify(x))).join(" "));
+      logs.push(args.map((x) => (typeof x === "string" ? x : SafeJSONStringify(x))).join(" "));
     }
   });
 
@@ -124,20 +136,24 @@ const BOOTSTRAP_SCRIPT = new vm.Script(\`(function(__dispatch, __freezeIntrinsic
       return function toolCall(args) {
         let wireArgs = "{}";
         if (args !== undefined) {
-          wireArgs = SafeJSON.stringify(args);
+          wireArgs = SafeJSONStringify(args);
         }
         return new SafePromise((resolve, reject) => {
-          __dispatch(
-            SafeString(prop),
-            wireArgs,
-            (ok, payloadJson) => {
-              if (ok) {
-                resolve(payloadJson === undefined ? undefined : SafeJSON.parse(payloadJson));
-              } else {
-                reject(new SafeError(SafeString(payloadJson)));
+          try {
+            __dispatch(
+              SafeString(prop),
+              wireArgs,
+              (ok, payloadJson) => {
+                if (ok) {
+                  resolve(payloadJson === undefined ? undefined : SafeJSONParse(payloadJson));
+                } else {
+                  reject(new SafeError(SafeString(payloadJson)));
+                }
               }
-            }
-          );
+            );
+          } catch (_hostErr) {
+            reject(new SafeError("Host tool dispatch failed"));
+          }
         });
       };
     },
@@ -157,7 +173,33 @@ const BOOTSTRAP_SCRIPT = new vm.Script(\`(function(__dispatch, __freezeIntrinsic
   }
 
   return {
-    takeLogs: () => logs.splice(0, logs.length)
+    takeLogs: () => logs.splice(0, logs.length),
+    executeGuest(guestFn, onSettled) {
+      const started = SafePromiseThen.call(SafePromiseResolve(undefined), () => guestFn());
+      SafePromiseThen.call(
+        started,
+        (val) => {
+          try {
+            let serialized;
+            if (val === undefined) serialized = undefined;
+            else if (typeof val === "string") serialized = val;
+            else serialized = SafeJSONStringify(val, null, 2);
+            onSettled(true, serialized, "");
+          } catch (serErr) {
+            let msg = "Result serialization error";
+            try { msg = SafeString(serErr && serErr.message ? serErr.message : serErr); } catch {}
+            onSettled(false, undefined, msg);
+          }
+        },
+        (err) => {
+          let msg = "Unknown execution error";
+          try {
+            msg = err && typeof err === "object" && "message" in err ? SafeString(err.message) : SafeString(err);
+          } catch {}
+          onSettled(false, undefined, msg);
+        }
+      );
+    }
   };
 })\`);
 
@@ -181,7 +223,7 @@ function makeFreshContext(freezeIntrinsics) {
   return { ctx, harness };
 }
 
-parentPort.on("message", async (msg) => {
+parentPort.on("message", (msg) => {
   if (msg.kind === "rpc_response") {
     const settle = pendingRpc.get(msg.rpcId);
     if (settle) {
@@ -206,14 +248,19 @@ parentPort.on("message", async (msg) => {
     }
 
     try {
-      const userScript = new vm.Script("(async () => {\\n" + code + "\\n})()", { filename: "execute_code.js" });
-      const val = await userScript.runInContext(target.ctx);
-      const logs = target.harness.takeLogs();
-      let serialized;
-      if (val === undefined) serialized = undefined;
-      else if (typeof val === "string") serialized = val;
-      else serialized = JSON.stringify(val, null, 2);
-      parentPort.postMessage({ kind: "exec_done", execId, ok: true, output: serialized, logs });
+      // Parse-only check on the raw body so \`})()\` wrapper breakouts fail with
+      // SyntaxError before wrapping as a VM-realm async function expression.
+      new HostAsyncFunction(String(code));
+      const fnScript = new vm.Script("(async function () {\\n" + code + "\\n})", { filename: "execute_code.js" });
+      const guestFn = fnScript.runInContext(target.ctx);
+      target.harness.executeGuest(guestFn, (ok, serialized, errMsg) => {
+        const logs = target.harness.takeLogs();
+        if (ok) {
+          parentPort.postMessage({ kind: "exec_done", execId, ok: true, output: serialized, logs });
+        } else {
+          parentPort.postMessage({ kind: "exec_done", execId, ok: false, error: String(errMsg), logs });
+        }
+      });
     } catch (err) {
       const logs = target.harness.takeLogs();
       const message = err && typeof err === "object" && "message" in err ? String(err.message) : String(err);
@@ -230,7 +277,7 @@ export type CodeSandbox = {
 
 /**
  * Reusable hardened Worker sandbox. Keeps a warm Worker thread ready (avoiding
- * ~30-50ms Worker boot per call) while isolating each run in a fresh frozen-
+ * ~11ms Worker boot per call) while isolating each run in a fresh frozen-
  * intrinsic VM context by default, and automatically terminates & respawns the
  * Worker if a script hits `timeoutMs`.
  */

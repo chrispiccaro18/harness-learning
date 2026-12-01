@@ -708,14 +708,17 @@ export const SCALE_TASKS: ScaleTask[] = [
       const exp = computeEnterpriseOverdueExposure(world);
       const line = lastAnswerLine(replyText);
       if (!line) return { ok: false, detail: `missing ANSWER line (expected ${this.expectedSummary(world)})` };
-      const custField = (line.match(/customers\s*=\s*([^;]+)/i)?.[1] ?? line).toLowerCase();
-      const allPresent = exp.customers.every((c) => custField.includes(c.toLowerCase()));
+      const custFieldRaw = line.match(/customers\s*=\s*([^;]+)/i)?.[1] ?? line;
+      const custField = custFieldRaw.toLowerCase();
+      const positions = exp.customers.map((c) => custField.indexOf(c.toLowerCase()));
+      const allPresent = positions.every((p) => p >= 0);
+      const sortedOrder = allPresent && positions.every((p, idx) => idx === 0 || p > positions[idx - 1]!);
       const wrongPresent = world.accounts
         .filter((a) => !exp.customers.includes(a.customer))
         .some((a) => custField.includes(a.customer.toLowerCase()));
       const bugsMatch = new RegExp(`bugs\\s*=\\s*${exp.totalBugs}\\b`, "i").test(line);
       const netMatch = new RegExp(`net_exposure\\s*=\\s*\\$?${exp.netExposureUsd}\\b`, "i").test(line.replace(/,/g, ""));
-      const ok = allPresent && !wrongPresent && bugsMatch && netMatch;
+      const ok = allPresent && sortedOrder && !wrongPresent && bugsMatch && netMatch;
       return { ok, detail: ok ? line : `got "${line}", expected "${this.expectedSummary(world)}"` };
     },
   },
@@ -735,14 +738,18 @@ export const SCALE_TASKS: ScaleTask[] = [
       const line = lastAnswerLine(replyText);
       if (!line) return { ok: false, detail: `missing ANSWER line (expected ${this.expectedSummary(world)})` };
       const idsField = line.match(/ids\s*=\s*([^;]+)/i)?.[1] ?? line;
-      const found = [...new Set(findIds(idsField))].sort();
+      const inOrder = findIds(idsField);
+      const sortedInReply = inOrder.every((id, idx) => idx === 0 || inOrder[idx - 1]!.localeCompare(id) <= 0);
+      const found = [...new Set(inOrder)].sort();
       const missing = exp.ids.filter((id) => !found.includes(id));
       const extra = found.filter((id) => !exp.ids.includes(id));
       const countMatch = new RegExp(`count\\s*=\\s*${exp.count}\\b`, "i").test(line);
-      const ok = missing.length === 0 && extra.length === 0 && countMatch;
+      const ok = sortedInReply && missing.length === 0 && extra.length === 0 && countMatch;
       return {
         ok,
-        detail: ok ? line : `got "${line}" (missing=[${missing.join(",")}], extra=[${extra.join(",")}] vs count=${exp.count})`,
+        detail: ok
+          ? line
+          : `got "${line}" (sorted=${sortedInReply}, missing=[${missing.join(",")}], extra=[${extra.join(",")}] vs count=${exp.count})`,
       };
     },
   },

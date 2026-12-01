@@ -2,10 +2,11 @@
 // style), compared against 06a/06e's string-regex gates and `bwrap`.
 //
 // Parses shell command lists (`;`, `&&`, `||`, `&`, `\n`), pipelines (`|`),
-// subshells `( ... )`, `for` / `while` / `if` compound commands, redirects
-// (`>`, `>>`, `2>/dev/null`, `2>&1`), command substitutions `$(...)` and
-// backticks `` `...` ``, parameter expansions `${x:-default}`, variables `$VAR`,
-// and recursive `sh -c` / `bash -c` / `eval` literal script strings.
+// subshells `( ... )`, `for` / `while` / `if` (`elif` / `else`) compound
+// commands, redirects (`>`, `>>`, `&>`, `&>>`, `2>/dev/null`, `2>&1`), command
+// substitutions `$(...)` and backticks `` `...` ``, parameter expansions across
+// all `${name...}` operators (`:-`, `:=`, `:+`, `:?`, `#`, `%`, `/`), variables
+// `$VAR`, and recursive `sh -c` / `bash -c` / `eval` literal script strings.
 //
 // Tradeoff (`notes/psh-harness.md`, Decision D036):
 //   AST + per-utility semantic tables catch `sort -o` and `find -fprint` while
@@ -24,22 +25,22 @@ export type WordPart =
   | { kind: "squote"; value: string }
   | { kind: "dquote"; parts: WordPart[] }
   | { kind: "var"; name: string }
-  | { kind: "param"; name: string; fallback: WordPart[] }
+  | { kind: "param"; name: string; op: string; fallback: WordPart[] }
   | { kind: "cmdsub"; script: ScriptAst };
 
 export type WordAst = { parts: WordPart[] };
 
-export type RedirectAst = { fd?: number; op: ">" | ">>" | "<" | ">&" | "<&"; target: WordAst };
+export type RedirectAst = { fd?: number; op: ">" | ">>" | "&>" | "&>>" | "<" | ">&" | "<&"; target: WordAst };
 
 export type CommandAst =
   | { kind: "simple"; assignments: { name: string; value: WordAst }[]; words: WordAst[]; redirects: RedirectAst[] }
   | { kind: "subshell"; body: ScriptAst; redirects: RedirectAst[] }
   | { kind: "loop"; varName?: string; items: WordAst[]; body: ScriptAst }
-  | { kind: "if"; cond: ScriptAst; thenBody: ScriptAst; elseBody?: ScriptAst };
+  | { kind: "if"; branches: { cond: ScriptAst; body: ScriptAst }[]; elseBody?: ScriptAst };
 
 export type PipelineAst = { negated: boolean; commands: CommandAst[] };
 export type ListItemAst = { op: "" | ";" | "&&" | "||" | "&"; pipeline: PipelineAst };
-export type ScriptAst = { items: ListItemAst[] };
+export type ScriptAst = { items: ListItemAst[]; syntaxErrors: string[] };
 
 export type Classification = {
   categories: ShellCategory[];
@@ -53,6 +54,7 @@ export type Classification = {
 class Parser {
   private src: string;
   private pos = 0;
+  private syntaxErrors: string[] = [];
 
   constructor(src: string) {
     this.src = src;
@@ -81,11 +83,12 @@ class Parser {
     }
   }
 
-  parseScript(stopChars: string[] = []): ScriptAst {
+  parseScript(stopChars: string[] = [], stopKeywords: string[] = []): ScriptAst {
     const items: ListItemAst[] = [];
     let pendingOp: ListItemAst["op"] = "";
 
     while (!this.eof()) {
+      const loopStart = this.pos;
       this.skipHorizontalSpace();
       if (this.eof() || stopChars.includes(this.peek())) break;
       if (this.peek() === "\n" || this.peek() === ";") {
@@ -94,9 +97,17 @@ class Parser {
         continue;
       }
       const nextWord = this.peekKeyword();
-      if (nextWord && ["done", "fi", "then", "else", "elif", "do"].includes(nextWord)) break;
+      if (nextWord && stopKeywords.includes(nextWord)) break;
+      if (nextWord && ["done", "fi", "then", "else", "elif", "do"].includes(nextWord)) {
+        // Unexpected stray shell keyword at this nesting level: record hazard,
+        // consume it, and keep parsing trailing commands (`fi; rm -rf ...`).
+        this.syntaxErrors.push(`unexpected keyword "${nextWord}"`);
+        this.pos += nextWord.length;
+        pendingOp = ";";
+        continue;
+      }
 
-      const pipeline = this.parsePipeline(stopChars);
+      const pipeline = this.parsePipeline(stopChars, stopKeywords);
       if (pipeline.commands.length > 0) {
         items.push({ op: items.length === 0 ? "" : pendingOp || ";", pipeline });
       }
@@ -119,8 +130,17 @@ class Parser {
       } else {
         pendingOp = "";
       }
+
+      // Strict forward-progress guard: never spin on unexpected characters
+      // (such as unmatched `)` at top level or malformed operators).
+      if (this.pos === loopStart && !this.eof() && !stopChars.includes(this.peek())) {
+        const nextKw = this.peekKeyword();
+        if (nextKw && stopKeywords.includes(nextKw)) break;
+        this.syntaxErrors.push(`unexpected token "${this.peek()}"`);
+        this.pos++;
+      }
     }
-    return { items };
+    return { items, syntaxErrors: [...this.syntaxErrors] };
   }
 
   private peekKeyword(): string | null {
@@ -130,6 +150,7 @@ class Parser {
   }
 
   private consumeKeyword(kw: string): boolean {
+    const saved = this.pos;
     this.skipHorizontalSpace();
     while (this.peek() === "\n" || this.peek() === ";") {
       this.pos++;
@@ -139,10 +160,11 @@ class Parser {
       this.pos += kw.length;
       return true;
     }
+    this.pos = saved;
     return false;
   }
 
-  private parsePipeline(stopChars: string[]): PipelineAst {
+  private parsePipeline(stopChars: string[], stopKeywords: string[]): PipelineAst {
     this.skipHorizontalSpace();
     let negated = false;
     if (this.peek() === "!" && /\s/.test(this.peek(1))) {
@@ -151,7 +173,7 @@ class Parser {
     }
     const commands: CommandAst[] = [];
     while (!this.eof()) {
-      const cmd = this.parseCommand(stopChars);
+      const cmd = this.parseCommand(stopChars, stopKeywords);
       if (!cmd) break;
       commands.push(cmd);
       this.skipHorizontalSpace();
@@ -165,19 +187,21 @@ class Parser {
     return { negated, commands };
   }
 
-  private parseCommand(stopChars: string[]): CommandAst | null {
+  private parseCommand(stopChars: string[], stopKeywords: string[]): CommandAst | null {
     this.skipHorizontalSpace();
     if (this.eof() || stopChars.includes(this.peek())) return null;
+    const kw = this.peekKeyword();
+    if (kw && stopKeywords.includes(kw)) return null;
 
     if (this.peek() === "(") {
       this.pos++;
-      const body = this.parseScript([")"]);
+      const body = this.parseScript([")"], []);
       if (this.peek() === ")") this.pos++;
+      else this.syntaxErrors.push("unclosed subshell '('");
       const redirects = this.parseTrailingRedirects(stopChars);
       return { kind: "subshell", body, redirects };
     }
 
-    const kw = this.peekKeyword();
     if (kw === "for") {
       this.pos += 3;
       this.skipHorizontalSpace();
@@ -195,32 +219,46 @@ class Parser {
           items.push(w);
         }
       }
-      this.consumeKeyword("do");
-      const body = this.parseScript(stopChars);
-      this.consumeKeyword("done");
+      if (!this.consumeKeyword("do")) this.syntaxErrors.push("missing 'do' in for-loop");
+      const body = this.parseScript(stopChars, ["done"]);
+      if (!this.consumeKeyword("done")) this.syntaxErrors.push("missing 'done' in for-loop");
       return { kind: "loop", varName, items, body };
     }
 
     if (kw === "while" || kw === "until") {
       this.pos += kw.length;
-      const cond = this.parseScript(stopChars);
-      this.consumeKeyword("do");
-      const body = this.parseScript(stopChars);
-      this.consumeKeyword("done");
-      return { kind: "loop", items: [], body: { items: [...cond.items, ...body.items] } };
+      const cond = this.parseScript(stopChars, ["do"]);
+      if (!this.consumeKeyword("do")) this.syntaxErrors.push(`missing 'do' in ${kw}-loop`);
+      const body = this.parseScript(stopChars, ["done"]);
+      if (!this.consumeKeyword("done")) this.syntaxErrors.push(`missing 'done' in ${kw}-loop`);
+      return {
+        kind: "loop",
+        items: [],
+        body: { items: [...cond.items, ...body.items], syntaxErrors: [...cond.syntaxErrors, ...body.syntaxErrors] },
+      };
     }
 
     if (kw === "if") {
       this.pos += 2;
-      const cond = this.parseScript(stopChars);
-      this.consumeKeyword("then");
-      const thenBody = this.parseScript(stopChars);
+      const branches: { cond: ScriptAst; body: ScriptAst }[] = [];
+      const firstCond = this.parseScript(stopChars, ["then"]);
+      if (!this.consumeKeyword("then")) this.syntaxErrors.push("missing 'then' in if");
+      const firstBody = this.parseScript(stopChars, ["elif", "else", "fi"]);
+      branches.push({ cond: firstCond, body: firstBody });
+
+      while (this.consumeKeyword("elif")) {
+        const elifCond = this.parseScript(stopChars, ["then"]);
+        if (!this.consumeKeyword("then")) this.syntaxErrors.push("missing 'then' after elif");
+        const elifBody = this.parseScript(stopChars, ["elif", "else", "fi"]);
+        branches.push({ cond: elifCond, body: elifBody });
+      }
+
       let elseBody: ScriptAst | undefined;
       if (this.consumeKeyword("else")) {
-        elseBody = this.parseScript(stopChars);
+        elseBody = this.parseScript(stopChars, ["fi"]);
       }
-      this.consumeKeyword("fi");
-      return { kind: "if", cond, thenBody, elseBody };
+      if (!this.consumeKeyword("fi")) this.syntaxErrors.push("missing 'fi' in if");
+      return { kind: "if", branches, elseBody };
     }
 
     const assignments: { name: string; value: WordAst }[] = [];
@@ -231,7 +269,8 @@ class Parser {
       this.skipHorizontalSpace();
       if (this.eof() || stopChars.includes(this.peek())) break;
       const ch = this.peek();
-      if (ch === "\n" || ch === ";" || ch === "|" || ch === "&" || ch === ")") break;
+      if (ch === "\n" || ch === ";" || ch === "|" || ch === ")") break;
+      if (ch === "&" && this.peek(1) !== ">") break;
 
       const redir = this.tryParseRedirect(stopChars);
       if (redir) {
@@ -272,7 +311,7 @@ class Parser {
 
   private tryParseRedirect(stopChars: string[]): RedirectAst | null {
     const slice = this.src.slice(this.pos);
-    const m = slice.match(/^(\d+)?(>>|>&|<&|>|<)/);
+    const m = slice.match(/^(\d+)?(&>>|&>|>>|>&|<&|>|<)/);
     if (!m) return null;
     const fd = m[1] !== undefined ? Number(m[1]) : undefined;
     const op = m[2] as RedirectAst["op"];
@@ -389,29 +428,88 @@ class Parser {
     return parts;
   }
 
+  /**
+   * Parse everything inside `${name...}` up to matching `}`, recursively
+   * extracting any nested `$(...)`, backticks, `${...}`, or quoted parts across
+   * ALL parameter expansion operators (`:-`, `:=`, `:+`, `:?`, `#`, `%`, `/`).
+   */
+  private parseParamBodyParts(): WordPart[] {
+    const parts: WordPart[] = [];
+    let buf = "";
+    const flush = () => {
+      if (buf) {
+        parts.push({ kind: "lit", value: buf });
+        buf = "";
+      }
+    };
+    while (!this.eof() && this.peek() !== "}") {
+      const ch = this.peek();
+      if (ch === "\\") {
+        this.pos++;
+        if (!this.eof()) {
+          buf += this.peek();
+          this.pos++;
+        }
+      } else if (ch === "'") {
+        flush();
+        this.pos++;
+        const start = this.pos;
+        while (!this.eof() && this.peek() !== "'") this.pos++;
+        parts.push({ kind: "squote", value: this.src.slice(start, this.pos) });
+        if (this.peek() === "'") this.pos++;
+      } else if (ch === '"') {
+        flush();
+        this.pos++;
+        parts.push({ kind: "dquote", parts: this.parseDoubleQuotedParts() });
+      } else if (ch === "`") {
+        flush();
+        this.pos++;
+        const start = this.pos;
+        while (!this.eof() && this.peek() !== "`") {
+          if (this.peek() === "\\") this.pos++;
+          this.pos++;
+        }
+        const inner = this.src.slice(start, this.pos);
+        if (this.peek() === "`") this.pos++;
+        parts.push({ kind: "cmdsub", script: parseShellAst(inner) });
+      } else if (ch === "$") {
+        flush();
+        parts.push(this.parseDollar());
+      } else {
+        buf += ch;
+        this.pos++;
+      }
+    }
+    flush();
+    return parts;
+  }
+
   private parseDollar(): WordPart {
     this.pos++; // consume '$'
     if (this.peek() === "(") {
       this.pos++; // consume '('
-      const script = this.parseScript([")"]);
+      const script = this.parseScript([")"], []);
       if (this.peek() === ")") this.pos++;
+      else this.syntaxErrors.push("unclosed '$('");
       return { kind: "cmdsub", script };
     }
     if (this.peek() === "{") {
       this.pos++;
+      if (this.peek() === "#") this.pos++; // ${#var}
       const nameStart = this.pos;
-      while (!this.eof() && /[A-Za-z0-9_]/.test(this.peek())) this.pos++;
+      while (!this.eof() && /[A-Za-z0-9_?@#*$!]/.test(this.peek())) this.pos++;
       const name = this.src.slice(nameStart, this.pos);
-      if (this.src.startsWith(":-", this.pos) || this.src.startsWith(":=", this.pos) || this.src.startsWith("-", this.pos)) {
-        const isAssign = this.src.startsWith(":=", this.pos);
-        this.pos += this.peek() === ":" ? 2 : 1;
-        const fallbackWord = this.parseWord(["}"], true);
-        if (this.peek() === "}") this.pos++;
-        return { kind: "param", name: isAssign ? `${name}:=` : name, fallback: fallbackWord?.parts ?? [] };
+      if (this.peek() === "}") {
+        this.pos++;
+        return { kind: "var", name };
       }
-      while (!this.eof() && this.peek() !== "}") this.pos++;
+      const opMatch = this.src.slice(this.pos).match(/^(:[-=?+]|[-=?+]|##|#|%%|%|\/\/|\/)/);
+      const op = opMatch?.[1] ?? "";
+      this.pos += op.length;
+      const fallback = this.parseParamBodyParts();
       if (this.peek() === "}") this.pos++;
-      return { kind: "var", name };
+      else this.syntaxErrors.push("unclosed '${'");
+      return { kind: "param", name, op, fallback };
     }
     const start = this.pos;
     while (!this.eof() && /[A-Za-z0-9_?@#*$!]/.test(this.peek())) this.pos++;
@@ -483,8 +581,12 @@ export function classifyShellCommand(command: string, opts: ClassifyOptions = {}
   const inspectParts = (parts: WordPart[], depth: number) => {
     for (const p of parts) {
       if (p.kind === "dquote") inspectParts(p.parts, depth);
-      else if (p.kind === "param") inspectParts(p.fallback, depth);
-      else if (p.kind === "cmdsub") walkScript(p.script, depth + 1);
+      else if (p.kind === "param") {
+        if ((p.op === ":=" || p.op === "=") && (DANGEROUS_ENV.has(p.name) || p.name.startsWith("LD_"))) {
+          mark("unknown", `dangerous parameter assignment ${p.name}`);
+        }
+        inspectParts(p.fallback, depth);
+      } else if (p.kind === "cmdsub") walkScript(p.script, depth + 1);
     }
   };
 
@@ -612,6 +714,10 @@ export function classifyShellCommand(command: string, opts: ClassifyOptions = {}
     if (name === "find") {
       for (let i = 0; i < args.length; i++) {
         const a = staticArgs[i];
+        if (a === null && wordMayBeOption(args[i]!)) {
+          mark("unknown", "find with dynamic option");
+          return;
+        }
         if (a === "-delete") {
           mark("mutate", "find -delete", "<find-delete>");
           return;
@@ -652,12 +758,16 @@ export function classifyShellCommand(command: string, opts: ClassifyOptions = {}
           mark("mutate", `sed in-place flag ${a}`, "<sed-i>");
           return;
         }
-        if (a === "-f" || a === "--file") {
-          mark("unknown", "sed -f script file");
+        if (a && (a === "-f" || a === "--file" || a.startsWith("--file=") || /^-[a-zA-Z]*f/.test(a))) {
+          mark("unknown", `sed script-file flag ${a}`);
           return;
         }
-        if (a === "-e" || a === "--expression") {
+        if (a === "-e" || a === "--expression" || (a && /^-[a-zA-Z]*e$/.test(a))) {
           scriptGiven = true;
+          if (a !== "-e" && a !== "--expression" && opts.emulatePshAttachedSedBug) {
+            i++;
+            continue;
+          }
           const s = staticArgs[i + 1];
           if (s === null || s === undefined) mark("unknown", "sed dynamic -e");
           else checkSedScript(s);
@@ -673,8 +783,8 @@ export function classifyShellCommand(command: string, opts: ClassifyOptions = {}
         }
       }
       if (!scriptGiven) {
-        const firstPositional = staticArgs.find((a) => a !== null && !a.startsWith("-"));
-        if (firstPositional !== undefined && firstPositional !== null) checkSedScript(firstPositional);
+        const firstPositional = staticArgs.find((a): a is string => a !== null && !a.startsWith("-"));
+        if (firstPositional !== undefined) checkSedScript(firstPositional);
       }
       mark("read");
       return;
@@ -715,8 +825,10 @@ export function classifyShellCommand(command: string, opts: ClassifyOptions = {}
       return;
     }
     if (cmd.kind === "if") {
-      walkScript(cmd.cond, depth + 1);
-      walkScript(cmd.thenBody, depth + 1);
+      for (const br of cmd.branches) {
+        walkScript(br.cond, depth + 1);
+        walkScript(br.body, depth + 1);
+      }
       if (cmd.elseBody) walkScript(cmd.elseBody, depth + 1);
       return;
     }
@@ -736,6 +848,9 @@ export function classifyShellCommand(command: string, opts: ClassifyOptions = {}
   };
 
   const walkScript = (script: ScriptAst, depth: number) => {
+    for (const err of script.syntaxErrors) {
+      mark("unknown", `shell syntax hazard: ${err}`);
+    }
     for (const item of script.items) {
       item.pipeline.commands.forEach((cmd, idx) => {
         walkCommand(cmd, idx > 0, depth);
