@@ -400,6 +400,7 @@ describe("Player + real-time Monitor integration (offline scripted models)", () 
       bridge,
       surface: "vision-raw",
       cache: true,
+      maxNudges: 0,
       start: { seed: 42, mode: "fresh" },
       monitors: [codeMonitor(), nonWaitMon],
       maxSteps: 5,

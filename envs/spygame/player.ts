@@ -15,7 +15,7 @@ import type { ObservationStyle } from "./format.ts";
 import type { GameObservation, SpygameBridge, StartOptions } from "./protocol.ts";
 import { createSpygameSession, type PlayerSurface, toolsForSurface } from "./tools.ts";
 
-export type PlayerVerdict = "win" | "loss" | "halted" | "step_limit" | "end_turn";
+export type PlayerVerdict = "win" | "loss" | "tutorial_complete" | "halted" | "step_limit" | "end_turn";
 
 export type PlayerRunOptions = {
   model: Model;
@@ -37,6 +37,10 @@ export type PlayerRunOptions = {
   cache?: boolean;
   /** Stop as soon as a fight transitions to reward/gameover (default true for fight mode). */
   stopOnFightEnd?: boolean;
+  /** In `mode: "fresh"`, stop cleanly once the player finishes the tutorial and reaches the campaign map (default true for fresh mode). */
+  stopOnMap?: boolean;
+  /** Max times to nudge the player to keep playing if it stops calling tools before finishing (default 3 for fresh mode, 0 otherwise). */
+  maxNudges?: number;
 };
 
 export type PlayerRunResult = {
@@ -60,6 +64,7 @@ export function freshPlayerSystem(surface: PlayerSurface): string {
   const lines = [
     "You just launched a brand-new video game for the very first time.",
     "You do not know the rules, controls, or setting yet — learn them organically from what you see on screen (dialogue, tutorial prompts, UI, and what happens when you interact).",
+    "Keep playing through the entire intro and every tutorial encounter until you reach the real campaign map. Do NOT stop to summarize at interstitial screens like 'Move On'.",
     "Act one step at a time. Include a brief `expectation` on your actions stating what you think will happen.",
     "Whenever something surprises you, feels unclear, or gives you an 'aha' moment about how the game works, call `report_surprise` so it is logged.",
   ];
@@ -142,6 +147,8 @@ export async function runSpygamePlayer(opts: PlayerRunOptions): Promise<PlayerRu
   const maxSteps = opts.maxSteps ?? 20;
   const mode = opts.start.mode ?? "fight";
   const stopOnFightEnd = opts.stopOnFightEnd ?? mode === "fight";
+  const stopOnMap = opts.stopOnMap ?? mode === "fresh";
+  const maxNudges = opts.maxNudges ?? (mode === "fresh" ? 3 : 0);
   const useCache = opts.cache ?? true;
   const tools = toolsForSurface(opts.surface);
   const system = opts.system ?? (mode === "fresh" ? freshPlayerSystem(opts.surface) : defaultPlayerSystem(opts.surface));
@@ -163,13 +170,14 @@ export async function runSpygamePlayer(opts: PlayerRunOptions): Promise<PlayerRu
   });
 
   const initial = await session.observeInitial();
+  const introInstruction =
+    mode === "fresh"
+      ? `Game launched (seed=${opts.start.seed}). Play through the full intro and all tutorial encounters until you reach the campaign map.`
+      : `Game started (seed=${opts.start.seed}). Play your first move.`;
   const initialContent: Anthropic.MessageParam["content"] =
     typeof initial.view === "string"
-      ? `Game started (seed=${opts.start.seed}). Here is the initial state:\n\n${initial.view}`
-      : [
-          ...initial.view,
-          { type: "text", text: `Game started (seed=${opts.start.seed}). Play your first move.` },
-        ];
+      ? `${introInstruction}\n\n${initial.view}`
+      : [...initial.view, { type: "text", text: introInstruction }];
 
   const messages: Anthropic.MessageParam[] = [{ role: "user", content: initialContent }];
   const usage = {
@@ -180,6 +188,7 @@ export async function runSpygamePlayer(opts: PlayerRunOptions): Promise<PlayerRu
   };
 
   let steps = 0;
+  let nudges = 0;
   let verdict: PlayerVerdict = "step_limit";
   let reason = `reached maxSteps (${maxSteps})`;
 
@@ -205,6 +214,16 @@ export async function runSpygamePlayer(opts: PlayerRunOptions): Promise<PlayerRu
     messages.push({ role: "assistant", content: response.content });
     const calls = response.content.filter(isToolUse);
     if (calls.length === 0) {
+      if (nudges < maxNudges && (!stopOnMap || session.lastState?.screen !== "map")) {
+        nudges += 1;
+        messages.push({
+          role: "user",
+          content:
+            `You haven't reached the campaign map yet (current screen: ${session.lastState?.screen ?? "unknown"}). ` +
+            `Do not stop to summarize — keep playing using your tools until the full tutorial is finished.`,
+        });
+        continue;
+      }
       verdict = "end_turn";
       reason = response.stop_reason ?? "end_turn";
       break;
@@ -240,6 +259,9 @@ export async function runSpygamePlayer(opts: PlayerRunOptions): Promise<PlayerRu
         const fin = fightEndedVerdict(session.lastState);
         if (fin) endedMidTurn = fin;
       }
+      if (stopOnMap && session.lastState?.screen === "map") {
+        endedMidTurn = "tutorial_complete";
+      }
     }
 
     messages.push({ role: "user", content: results });
@@ -251,7 +273,7 @@ export async function runSpygamePlayer(opts: PlayerRunOptions): Promise<PlayerRu
     }
     if (endedMidTurn) {
       verdict = endedMidTurn;
-      reason = `fight ended (${endedMidTurn})`;
+      reason = endedMidTurn === "tutorial_complete" ? "reached campaign map" : `fight ended (${endedMidTurn})`;
       break;
     }
   }

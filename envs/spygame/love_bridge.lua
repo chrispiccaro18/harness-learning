@@ -247,17 +247,19 @@ local function quiet()
 end
 
 -- In `fresh` / tutorial mode (`preserve_coach`), the tutorial intentionally
--- pauses on `end_turn_deal_held` (`G.RUN.fight.deal_held == true`) while
--- waiting for the player to read/click a tutorial prompt. Treat that as
--- settled once all other queues have drained so the player can interact.
+-- pauses on `*_held` condition events (`begin_turn_draw_held`,
+-- `end_turn_reform_held`, `end_turn_deal_held`) while waiting for the player
+-- to read/click a tutorial prompt. Treat that as settled once every non-empty
+-- queue is blocked at its head on a started `*_held` condition.
 local function only_tutorial_hold()
   if not session.preserve_coach then return false end
-  if not (G.RUN and G.RUN.fight and G.RUN.fight.deal_held) then return false end
   if not (G.E_MANAGER and G.E_MANAGER.queues) then return false end
   local saw_hold = false
   for _, q in pairs(G.E_MANAGER.queues) do
-    for _, ev in ipairs(q) do
-      if ev.source == "end_turn_deal_held" then
+    local head = q[1]
+    if head then
+      local src = tostring(head.source or "")
+      if head.trigger == "condition" and head.started and src:sub(-5) == "_held" then
         saw_hold = true
       else
         return false
