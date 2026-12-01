@@ -83,6 +83,42 @@ main(async () => {
       `  ${signals.base_sha.slice(0, 7)}..${signals.head_sha.slice(0, 7)}: score=${signals.total_score}, ${ahead} commits, ${codeFiles} watched files, ${signals.releases.length} releases, ${signals.prs.length} PRs, ${signals.issues.length} issues`,
     );
 
+    // If deterministic score or Compare truncation already triggers Tier 2,
+    // build the blobless git dossier FIRST so LLM triage sees the untruncated
+    // subsystem + commit map instead of a 300-file truncated compare slice.
+    const preTier = determineEscalationTier(signals, null, watchlist.defaults);
+    let dossier = undefined;
+    let dossierRelPath: string | undefined;
+    let dossierJsonRelPath: string | undefined;
+
+    const writeDossier = (triggers: string[]) => {
+      console.log(`  Building Tier-2 deep dossier (blobless git mirror + top PR files)...`);
+      const built = buildTier2Dossier({
+        signals,
+        triggers,
+        gh,
+        gitMirror,
+        defaults: watchlist.defaults,
+      });
+      const slug = `${repo.name}-${signals.base_sha.slice(0, 7)}..${signals.head_sha.slice(0, 7)}`;
+      const dossierDir = join(ROOT, "scratch", "dossiers");
+      mkdirSync(dossierDir, { recursive: true });
+      const mdPath = join(dossierDir, `${slug}.md`);
+      const jsonPath = join(dossierDir, `${slug}.json`);
+      writeFileSync(mdPath, renderDossierMarkdown(built), "utf8");
+      writeFileSync(jsonPath, JSON.stringify(built, null, 2) + "\n", "utf8");
+      dossierRelPath = relative(ROOT, mdPath);
+      dossierJsonRelPath = relative(ROOT, jsonPath);
+      console.log(
+        `  Wrote dossier: ${dossierRelPath} (${built.untruncated_commits.length} watched commits across ${built.subsystems.length} subsystems)`,
+      );
+      return built;
+    };
+
+    if (preTier.tier === 2 && !values["no-dossier"]) {
+      dossier = writeDossier(preTier.reasons);
+    }
+
     let triage = null;
     let triageSkippedReason: string | undefined;
 
@@ -93,7 +129,7 @@ main(async () => {
     } else if (!model) {
       triageSkippedReason = "no ANTHROPIC_API_KEY";
     } else {
-      console.log(`  Triaging with ${MODEL}...`);
+      console.log(`  Triaging with ${MODEL}${dossier ? " (using untruncated Tier-2 dossier)" : ""}...`);
       const baseline = loadRepoBaselineContext(ROOT, repo);
       triage = await triageRepoSignals({
         model,
@@ -101,6 +137,7 @@ main(async () => {
         signals,
         baselineContext: baseline,
         defaults: watchlist.defaults,
+        ...(dossier ? { dossier } : {}),
       });
       console.log(
         `  Triage done: ${triage.items.length} items (in=${triage.input_tokens}, out=${triage.output_tokens}, $${triage.cost_usd.toFixed(4)})`,
@@ -110,30 +147,9 @@ main(async () => {
     const { tier, reasons } = determineEscalationTier(signals, triage, watchlist.defaults);
     console.log(`  Escalation: Tier ${tier} (${reasons.join("; ")})`);
 
-    let dossierRelPath: string | undefined;
-    let dossierJsonRelPath: string | undefined;
-
-    if (tier === 2 && !values["no-dossier"]) {
-      console.log(`  Building Tier-2 deep dossier (blobless git mirror + top PR files)...`);
-      const dossier = buildTier2Dossier({
-        signals,
-        triggers: reasons,
-        gh,
-        gitMirror,
-        defaults: watchlist.defaults,
-      });
-      const slug = `${repo.name}-${signals.base_sha.slice(0, 7)}..${signals.head_sha.slice(0, 7)}`;
-      const dossierDir = join(ROOT, "scratch", "dossiers");
-      mkdirSync(dossierDir, { recursive: true });
-      const mdPath = join(dossierDir, `${slug}.md`);
-      const jsonPath = join(dossierDir, `${slug}.json`);
-      writeFileSync(mdPath, renderDossierMarkdown(dossier), "utf8");
-      writeFileSync(jsonPath, JSON.stringify(dossier, null, 2) + "\n", "utf8");
-      dossierRelPath = relative(ROOT, mdPath);
-      dossierJsonRelPath = relative(ROOT, jsonPath);
-      console.log(
-        `  Wrote dossier: ${dossierRelPath} (${dossier.untruncated_commits.length} watched commits across ${dossier.subsystems.length} subsystems)`,
-      );
+    // If triage upgraded a Tier-1 repo to Tier-2, build the dossier now.
+    if (tier === 2 && !dossier && !values["no-dossier"]) {
+      dossier = writeDossier(reasons);
     }
 
     digests.push({

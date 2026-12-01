@@ -13,6 +13,7 @@ import { truncateText } from "./filter.ts";
 import type {
   CollectedRepoSignals,
   RepoTriageResult,
+  Tier2Dossier,
   TriageItem,
   WatchDefaults,
   WatchedRepo,
@@ -72,13 +73,16 @@ You will receive:
    - issues (weight 0.2, lowest priority)
 
 Classify each noteworthy signal into one of three verdicts:
-- "revisit": modifies or challenges a mechanism we already documented or a claim in docs/sources.md.
+- "revisit": a BEHAVIORAL change that modifies or challenges a harness mechanism we already documented or a claim in docs/sources.md. Do NOT mark pure field renames, internal refactors without behavioral change, or auth/login/billing provider PRs as "revisit".
 - "new-idea": introduces a genuinely new harness pattern or tradeoff worth reading first-hand.
-- "skip": routine refactor, minor bugfix, provider boilerplate, or UI/packaging noise.
+- "skip": routine refactor, field rename, minor bugfix, auth/provider boilerplate, or UI/packaging noise.
 
-If an item matches or extends a cross-repo pattern in watch/patterns.md, put that pattern slug in "pattern_tag" (or propose a short kebab-case slug if it's a strong new cross-repo candidate); otherwise use "".
-Be skeptical and selective. Prefer flagging 2-6 high-signal items over listing everything.
-Never invent file paths or behavior not present in the input. Use "" for empty optional strings.`;
+Rules:
+- Copy the exact bracketed ID from the input into "id" (e.g. "commit:5b287da", "code:packages/ai/src/loop.ts", "pr:#67450", "issue:#67349", "release:v2.4.3"). Never invent freeform slug IDs.
+- If an item matches or extends a cross-repo pattern in watch/patterns.md, put that pattern slug in "pattern_tag" (or propose a short kebab-case slug if it's a strong new cross-repo candidate); otherwise use "".
+- Return at most 8 items total (prefer 3-6 high-signal items; omit obvious skips rather than listing every file/PR). Keep each reason to 1-2 concise sentences.
+- Your "summary" must only call out items that appear in "items" (no extra PRs or unrelated changes in the summary).
+- Never invent file paths or behavior not present in the input. Use "" for empty optional strings.`;
 
 export function extractSourcesSection(markdown: string, anchor: string, maxChars = 3500): string {
   const lines = markdown.split(/\r?\n/);
@@ -146,6 +150,7 @@ export function buildTriageUserPrompt(
   signals: CollectedRepoSignals,
   baselineContext: string,
   defaults: WatchDefaults,
+  dossier?: Tier2Dossier,
 ): string {
   const sections: string[] = [];
   sections.push(
@@ -156,22 +161,43 @@ export function buildTriageUserPrompt(
     sections.push(baselineContext);
   }
 
-  if (signals.code) {
-    const subLines = signals.code.subsystems.map(
+  if (dossier && dossier.untruncated_commits.length > 0) {
+    const subLines = dossier.subsystems.map(
       (s) => `- ${s.name}: ${s.files_count} files (+${s.additions}/-${s.deletions})`,
     );
+    const commitLines = dossier.untruncated_commits.slice(0, 50).map((c) => {
+      const subs = [...new Set(c.files.map((f) => f.subsystem))].join(",");
+      const names = c.files.map((f) => f.filename).slice(0, 4).join(", ");
+      const lines = c.files.reduce((sum, f) => sum + f.additions + f.deletions, 0);
+      return `- [commit:${c.sha}] [${subs}] (+-${lines} lines) ${c.subject} — files: ${names}`;
+    });
+    sections.push(
+      `## Untruncated Code Changes via Local Git Mirror (weight 1.0, ${dossier.untruncated_commits.length} watched commits across ${dossier.subsystems.length} subsystems)\n` +
+        `### Subsystems touched\n${subLines.join("\n")}\n\n` +
+        `### Watched commits (commit -> files)\n${commitLines.join("\n")}`,
+    );
+  }
+
+  if (signals.code) {
     const files = signals.code.watched_files.slice(0, defaults.max_code_files_in_prompt);
     const fileLines = files.map((f) => {
       const header = `- [code:${f.filename}] [${f.subsystem}] (${f.status}, +${f.additions}/-${f.deletions})`;
       return f.patch_excerpt ? `${header}\n\`\`\`diff\n${f.patch_excerpt}\n\`\`\`` : header;
     });
-    const commitLines = signals.code.commits.slice(-15).map((c) => `- ${c.sha}: ${c.subject}`);
-    sections.push(
-      `## Code Changes (weight 1.0, ${signals.code.ahead_by} commits, ${signals.code.watched_files.length} watched files${signals.code.compare_truncated ? ", COMPARE TRUNCATED" : ""})\n` +
-        `### Subsystems touched\n${subLines.join("\n")}\n\n` +
-        `### Recent commits\n${commitLines.join("\n")}\n\n` +
-        `### Watched file diffs\n${fileLines.join("\n\n")}`,
-    );
+    if (dossier && dossier.untruncated_commits.length > 0) {
+      sections.push(`## Sample File Diffs from Compare API (partial)\n${fileLines.slice(0, 12).join("\n\n")}`);
+    } else {
+      const subLines = signals.code.subsystems.map(
+        (s) => `- ${s.name}: ${s.files_count} files (+${s.additions}/-${s.deletions})`,
+      );
+      const commitLines = signals.code.commits.slice(-15).map((c) => `- [commit:${c.sha}] ${c.subject}`);
+      sections.push(
+        `## Code Changes (weight 1.0, ${signals.code.ahead_by} commits, ${signals.code.watched_files.length} watched files${signals.code.compare_truncated ? ", COMPARE TRUNCATED" : ""})\n` +
+          `### Subsystems touched\n${subLines.join("\n")}\n\n` +
+          `### Recent commits\n${commitLines.join("\n")}\n\n` +
+          `### Watched file diffs\n${fileLines.join("\n\n")}`,
+      );
+    }
   }
 
   if (signals.releases.length > 0) {
@@ -182,10 +208,18 @@ export function buildTriageUserPrompt(
   }
 
   if (signals.prs.length > 0) {
-    const prLines = signals.prs.map(
-      (pr) =>
-        `- [pr:#${pr.number}] (${pr.state}, comments=${pr.comments}, kw=${pr.matched_keywords.join(",")}) ${pr.title}\n${pr.body_excerpt}`,
-    );
+    const enrichedByNum = new Map((dossier?.enriched_prs ?? []).map((p) => [p.number, p]));
+    const prLines = signals.prs.map((pr) => {
+      const enriched = enrichedByNum.get(pr.number);
+      const fileInfo = enriched
+        ? `, watched_files=${enriched.watched_files.length}/${enriched.total_files}${
+            enriched.watched_files.length
+              ? ` [${[...new Set(enriched.watched_files.map((f) => f.subsystem))].join(",")}]`
+              : ""
+          }`
+        : "";
+      return `- [pr:#${pr.number}] (${pr.state}, comments=${pr.comments}, kw=${pr.matched_keywords.join(",")}${fileInfo}) ${pr.title}\n${pr.body_excerpt}`;
+    });
     sections.push(`## Pull Requests (weight 0.4)\n${prLines.join("\n\n")}`);
   }
 
@@ -212,16 +246,18 @@ export async function triageRepoSignals(opts: {
   signals: CollectedRepoSignals;
   baselineContext: string;
   defaults: WatchDefaults;
+  dossier?: Tier2Dossier;
 }): Promise<RepoTriageResult> {
   const modelName = opts.modelName ?? MODEL;
-  const prompt = buildTriageUserPrompt(opts.signals, opts.baselineContext, opts.defaults);
+  const prompt = buildTriageUserPrompt(opts.signals, opts.baselineContext, opts.defaults, opts.dossier);
 
   const response = await opts.model({
     model: modelName,
-    max_tokens: 2048,
+    max_tokens: 4096,
     system: SYSTEM_PROMPT,
     messages: [{ role: "user", content: prompt }],
     output_config: {
+      effort: "low",
       format: {
         type: "json_schema",
         schema: TRIAGE_SCHEMA as unknown as Record<string, unknown>,
@@ -229,8 +265,17 @@ export async function triageRepoSignals(opts: {
     },
   });
 
+  if (response.stop_reason === "max_tokens") {
+    throw new Error(`Triage output truncated at max_tokens (${response.usage.output_tokens} output tokens)`);
+  }
+
   const raw = textOf(response);
-  const parsed = JSON.parse(raw) as { summary: string; items: TriageItem[] };
+  let parsed: { summary: string; items: TriageItem[] };
+  try {
+    parsed = JSON.parse(raw) as { summary: string; items: TriageItem[] };
+  } catch (err) {
+    throw new Error(`Failed to parse triage JSON (stop_reason=${response.stop_reason}, len=${raw.length}): ${(err as Error).message}`);
+  }
   const items: TriageItem[] = parsed.items.map((item) => ({
     id: item.id,
     kind: item.kind,

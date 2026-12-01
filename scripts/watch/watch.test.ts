@@ -16,7 +16,7 @@ import {
 import { parseGitNumstatLog, type GitMirrorClient } from "./git-mirror.ts";
 import type { GitHubClient } from "./github.ts";
 import { buildDigestJson, renderDigest } from "./render.ts";
-import { extractSourcesSection, triageRepoSignals } from "./triage.ts";
+import { buildTriageUserPrompt, extractSourcesSection, triageRepoSignals } from "./triage.ts";
 import type {
   GitHubCompareResult,
   GitHubIssue,
@@ -397,4 +397,38 @@ test("end-to-end collect -> scripted fake triage -> Tier-2 dossier -> LLM-readab
 
   const next = nextCursorFromSignals(signals);
   assert.equal(next.last_commit_sha, "deadbeef1234567890");
+
+  // Verify buildTriageUserPrompt includes untruncated dossier commits & PR watched counts
+  const enrichedPrompt = buildTriageUserPrompt(signals, "", DEFAULTS, dossier);
+  assert.match(enrichedPrompt, /\[commit:deadbee\]/);
+  assert.match(enrichedPrompt, /watched_files=1\/2/);
+});
+
+test("triageRepoSignals fails cleanly when response stops at max_tokens", async () => {
+  const fakeModel = scripted([
+    reply({
+      text: '{"summary":"cut off',
+      stop: "max_tokens",
+    }),
+  ]);
+  await assert.rejects(
+    () =>
+      triageRepoSignals({
+        model: fakeModel,
+        signals: {
+          repo: REPO,
+          base_sha: "1a5b380",
+          head_sha: "deadbee",
+          checked_at: "2026-11-30T20:00:00Z",
+          total_score: 10,
+          code: null,
+          releases: [],
+          prs: [],
+          issues: [],
+        },
+        baselineContext: "",
+        defaults: DEFAULTS,
+      }),
+    /truncated at max_tokens/,
+  );
 });
