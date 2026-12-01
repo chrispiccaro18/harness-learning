@@ -83,6 +83,8 @@ export type GameObservation = {
   options: ScreenOption[];
   /** Optional path to a rendered PNG screenshot (Surface B/C only). */
   screenshot?: string | null;
+  /** Window dimensions in pixels (Surface B/C only, for click/drag coordinates). */
+  window?: { width: number; height: number } | null;
 };
 
 export type EngineSnapshot = {

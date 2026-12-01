@@ -5,6 +5,7 @@ import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { FakeSpygameBridge } from "./fake.ts";
 import { HeadlessSpygameBridge } from "./headless.ts";
+import { LoveSpygameBridge } from "./love.ts";
 import { formatRequestLine, parseResponseLine } from "./protocol.ts";
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url));
@@ -152,9 +153,71 @@ describe("HeadlessSpygameBridge stdio framing (offline mock child)", () => {
   });
 });
 
+describe("LoveSpygameBridge TCP framing (offline mock child)", () => {
+  it("handshakes over ephemeral localhost TCP, ignores noisy stdout, and handles screenshot + raw input", async () => {
+    const mockLoveScript = `
+      const net = require("node:net");
+      const readline = require("node:readline");
+      console.log("[love] noisy stdout line that must not break JSONL");
+      const port = Number(process.env.SPYGAME_BRIDGE_PORT);
+      const sock = net.connect(port, "127.0.0.1");
+      const rl = readline.createInterface({ input: sock });
+      rl.on("line", (line) => {
+        const req = JSON.parse(line);
+        const state = {
+          surface: "love",
+          screen: "fight",
+          run_result: null,
+          seed: req.seed || 42,
+          frame: 120,
+          quiet: true,
+          fight: null,
+          map: null,
+          options: [],
+          screenshot: req.screenshot || null,
+          window: { width: 1280, height: 800 },
+        };
+        const res = {
+          id: req.id,
+          ok: true,
+          state,
+          result: req.op === "act" ? { dispatched: true, settled: true, message: req.action.kind } : undefined,
+        };
+        sock.write(JSON.stringify(res) + "\\n");
+        if (req.op === "quit") {
+          sock.end();
+          process.exit(0);
+        }
+      });
+    `;
+    const bridge = new LoveSpygameBridge({
+      command: process.execPath,
+      args: ["-e", mockLoveScript],
+      cwd: THIS_DIR,
+      timeoutMs: 5_000,
+      connectTimeoutMs: 5_000,
+    });
+
+    const obs = await bridge.observe({ screenshot: "/tmp/shot.png" });
+    assert.equal(obs.ok, true);
+    if (obs.ok) {
+      assert.equal(obs.state.surface, "love");
+      assert.equal(obs.state.screenshot, "/tmp/shot.png");
+      assert.deepEqual(obs.state.window, { width: 1280, height: 800 });
+    }
+
+    const click = await bridge.act({ kind: "click", x: 320, y: 240 });
+    assert.equal(click.ok, true);
+    if (click.ok) assert.equal(click.result?.message, "click");
+    assert.match(bridge.output(), /noisy stdout line/);
+
+    await bridge.close();
+  });
+});
+
 describe("envs/spygame dependency boundaries", () => {
-  it("keeps protocol, fake, and headless free of SDK and cross-env imports", () => {
-    for (const file of ["protocol.ts", "fake.ts", "headless.ts"]) {
+  it("keeps protocol, fake, headless, and love free of SDK and cross-env imports", () => {
+    for (const file of ["protocol.ts", "fake.ts", "headless.ts", "love.ts"]) {
       const src = readFileSync(join(THIS_DIR, file), "utf8");
       assert.doesNotMatch(src, /@anthropic-ai\/sdk/, `${file} must not import @anthropic-ai/sdk`);
       assert.doesNotMatch(src, /envs\/desk/, `${file} must not import envs/desk`);
