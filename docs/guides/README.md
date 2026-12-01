@@ -18,10 +18,11 @@ recommendation links to the run that backs it.
 | **What it remembers** | The session outgrows the window. Keep it, compact it, clear it, or summarize it yourself? | [long-sessions.md](long-sessions.md) | 05d |
 | | What it learned on Monday should still be there on Wednesday. How does memory cross sessions? | [memory.md](memory.md) | 05e, 05f |
 | **What it's allowed to do** | Its tools change things now. Where does a rule live, what happens when the harness says no, what does a stale sentence do, and what can a customer's text make it do? | [control.md](control.md) | 06a, 06b, 06c, 06e, 06f, 06g |
-| | A run with side effects stopped partway. How does the next one pick up without doing anything twice? | [recovery.md](recovery.md) | 06d |
+| | A run with side effects stopped partway. How does the next one pick up without doing anything twice? | [recovery.md](recovery.md) | 06d, 10 |
 | **Whether it got better** | You changed something and a run looked better. Was it the change? Is the number measuring what you think? | [evals.md](evals.md) | 07, 08d |
 | **Which model runs it** | What breaks or changes tradeoffs when you swap Claude for a local model behind the `Model` seam? | [providers.md](providers.md) | 08, 09d |
 | **When one agent isn't enough** | Single agent vs. parallel readers + single writer vs. parallel writers, handoff schemas, fork caching, mixed models, and trace-mining gates. | [composition.md](composition.md) | 09 |
+| **When a run outlives one request** | Persistence shapes (`DeltaChannel` vs. O(N²) snapshots), `durability` modes, `tool-boundary` vs. `interrupt()` pauses, SQLite leases/outboxes/drift hashes, and mid-run steering (`SteerRace.tla`). | [durability.md](durability.md) | 10 |
 
 ## Quick answers
 
@@ -95,6 +96,13 @@ recommendation links to the run that backs it.
   cap in code. Parallel writers on shared constraints contradicted each other
   8 times/run. Cached-prefix forks are discounted (0.1× reads, full-price
   output), not free. ([composition](composition.md))
+- **A run pauses for hours, spans workers, or takes mid-flight messages** →
+  persist delta logs + periodic snapshots (`durability: "sync"`), pause at
+  `tool-boundary` hooks (or memoize every pre-`interrupt()` side effect in a
+  deterministic `task`), fence worker retries with `lease_epoch` (`AB002`) +
+  transactional `outbox` + SHA-256 source fingerprints, and drain mid-flight
+  user messages after `tool_result`s (`steer`) or atomically at `end_turn`
+  (`queue-safe`). ([durability](durability.md))
 - **A tool's description** → spend it on what the name and schema can't
   say: a trap, a limit, what to use instead. Don't claim a whole kind of
   question. When a job has one right answer, let the tool do it.
@@ -102,7 +110,7 @@ recommendation links to the run that backs it.
 
 ## How to read them
 
-- **Measured on Haiku 5.5 (lessons 01–07, 09) and local Ollama models `qwen3:4b`
+- **Measured on Haiku 5.5 (lessons 01–07, 09–10) and local Ollama models `qwen3:4b`
   and `gemma4:e2b` (lessons 08, 09d) in November 2026,** with small batches: 2–5 runs
   per cell, and only one or two sessions per strategy for long sessions.
   Directions are reliable, and exact numbers aren't.

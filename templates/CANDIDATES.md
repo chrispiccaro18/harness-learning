@@ -157,6 +157,14 @@ where it left off.
     message. (06d's `restart` does this: a system note when the transcript
     ends on a user turn, a user message when it ends on the assistant's
     answer.)
+  - **Extended in lesson 10 (`lessons/10-durability/`):** measured 100–200 turn
+    storage and cold resume (`delta-periodic` was `15.3×` smaller than O(N²)
+    `full-snapshots` at 200 turns with `0.30 ms` cold load), explicit
+    `tool-boundary` pause checkpoints vs. mid-node `interrupt()` + `task()`,
+    `node:sqlite` `lease_epoch` (`AB002`) fencing + transactional `outbox`,
+    SHA-256 source-fingerprint drift invalidation (`2/2` vs. `0/2` stale when
+    tickets changed during pause), and buffered `steer`/`queue-safe` inbox
+    draining closing `SteerRace.tla`'s loop-exit race.
 
 ## 3. Later candidates
 
