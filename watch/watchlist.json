@@ -1,0 +1,325 @@
+{
+  "defaults": {
+    "pr_lookback_days": 7,
+    "issue_lookback_days": 14,
+    "pr_min_comments": 4,
+    "issue_min_comments": 5,
+    "issue_min_reactions": 5,
+    "architecture_labels": ["rfc", "architecture", "breaking", "proposal", "design", "security"],
+    "bot_authors": ["dependabot[bot]", "renovate[bot]", "github-actions[bot]"],
+    "max_code_files_in_prompt": 25,
+    "max_patch_chars_per_file": 1200,
+    "max_prs_in_prompt": 10,
+    "max_issues_in_prompt": 5,
+    "tier1_min_score": 5,
+    "tier2_min_score": 25,
+    "max_top_prs_for_dossier": 3
+  },
+  "repos": [
+    {
+      "name": "opencode",
+      "repo": "anomalyco/opencode",
+      "branch": "dev",
+      "tier": "core",
+      "seed_sha": "1a5b380",
+      "sources_anchor": "opencode",
+      "memory_file": "watch/memory/opencode.md",
+      "subsystems": {
+        "session": ["packages/core/src/session/**"],
+        "tool": ["packages/core/src/tool/**", "packages/core/src/tool.ts", "packages/core/src/tool-output.ts"],
+        "permission": ["packages/core/src/permission/**", "packages/core/src/permission.ts"],
+        "codemode": ["packages/core/src/codemode/**", "packages/codemode/src/**"],
+        "instructions-skills": [
+          "packages/core/src/instructions/**",
+          "packages/core/src/instruction-discovery.ts",
+          "packages/core/src/skill/**",
+          "packages/core/src/skill.ts"
+        ],
+        "mcp": ["packages/core/src/mcp/**"],
+        "shell": ["packages/core/src/shell/**"],
+        "worktree-snapshot": [
+          "packages/core/src/worktree/**",
+          "packages/core/src/snapshot.ts"
+        ],
+        "core-model-cache": [
+          "packages/core/src/agent.ts",
+          "packages/core/src/provider.ts",
+          "packages/core/src/model*.ts",
+          "packages/core/src/shared-cache.ts"
+        ],
+        "ai-loop-tools": [
+          "packages/ai/src/loop.ts",
+          "packages/ai/src/tool.ts",
+          "packages/ai/src/llm.ts",
+          "packages/ai/src/ai.ts",
+          "packages/ai/src/schema/**"
+        ],
+        "ai-protocols": ["packages/ai/src/protocols/**"],
+        "protocol": ["packages/protocol/src/**"]
+      },
+      "watch_paths": [
+        "packages/core/src/session/**",
+        "packages/core/src/tool/**",
+        "packages/core/src/tool.ts",
+        "packages/core/src/tool-output.ts",
+        "packages/core/src/permission/**",
+        "packages/core/src/permission.ts",
+        "packages/core/src/codemode/**",
+        "packages/codemode/src/**",
+        "packages/core/src/instructions/**",
+        "packages/core/src/instruction-discovery.ts",
+        "packages/core/src/skill/**",
+        "packages/core/src/skill.ts",
+        "packages/core/src/agent.ts",
+        "packages/core/src/provider.ts",
+        "packages/core/src/model*.ts",
+        "packages/core/src/mcp/**",
+        "packages/core/src/shell/**",
+        "packages/core/src/worktree/**",
+        "packages/core/src/snapshot.ts",
+        "packages/core/src/shared-cache.ts",
+        "packages/ai/src/loop.ts",
+        "packages/ai/src/tool.ts",
+        "packages/ai/src/llm.ts",
+        "packages/ai/src/ai.ts",
+        "packages/ai/src/schema/**",
+        "packages/ai/src/protocols/**",
+        "packages/protocol/src/**"
+      ],
+      "ignore_paths": [
+        "**/*.test.ts",
+        "**/*.spec.ts",
+        "**/test/**",
+        "**/__snapshots__/**",
+        "**/tui/**",
+        "**/ui/**",
+        "**/web/**",
+        "**/locale/**",
+        "**/*.lock",
+        "**/CHANGELOG.md"
+      ],
+      "keywords": [
+        "compact",
+        "compaction",
+        "cache",
+        "permission",
+        "sandbox",
+        "subagent",
+        "memory",
+        "mcp",
+        "hook",
+        "tool",
+        "loop",
+        "prompt",
+        "thinking",
+        "strict",
+        "retry",
+        "worktree",
+        "codemode",
+        "eval",
+        "warming"
+      ]
+    },
+    {
+      "name": "openclaw",
+      "repo": "openclaw/openclaw",
+      "branch": "main",
+      "tier": "core",
+      "seed_sha": "198cb20d",
+      "sources_anchor": "openclawopenclaw",
+      "notes_file": "notes/openclaw-harness.md",
+      "memory_file": "watch/memory/openclaw.md",
+      "subsystems": {
+        "agent-core": ["packages/agent-core/src/**"],
+        "ai-transport": ["packages/ai/src/**", "src/provider-runtime/**"],
+        "runner-compaction": [
+          "src/agents/embedded-agent-runner/**",
+          "src/agents/system-prompt-manifest.ts",
+          "src/agents/embedded-agent-helpers/bootstrap*.ts",
+          "src/context-engine/**"
+        ],
+        "memory-dreaming": [
+          "src/memory/**",
+          "src/memory-host-sdk/**",
+          "extensions/memory-core/src/**",
+          "src/agents/memory-flush*.ts"
+        ],
+        "security-policy": [
+          "src/security/**",
+          "src/agents/tool-policy*.ts",
+          "src/agents/bash-tools.exec-approval*.ts",
+          "src/agents/native-mcp-policy.ts",
+          "src/infra/exec-approvals*.ts"
+        ],
+        "sandbox": ["src/agents/sandbox/**"],
+        "hooks-plugins": ["src/hooks/**", "src/plugins/activation-planner.ts"],
+        "subagents-acp": ["src/agents/subagents/**", "src/acp/**", "src/sessions/**"],
+        "failover-recovery": ["src/agents/auth-profiles/**", "src/agents/model-fallback*.ts", "src/cron/service/run-recovery.ts"],
+        "trajectory": ["src/trajectory/**"]
+      },
+      "watch_paths": [
+        "packages/agent-core/src/**",
+        "packages/ai/src/**",
+        "src/provider-runtime/**",
+        "src/agents/embedded-agent-runner/**",
+        "src/agents/system-prompt-manifest.ts",
+        "src/agents/embedded-agent-helpers/bootstrap*.ts",
+        "src/context-engine/**",
+        "src/memory/**",
+        "src/memory-host-sdk/**",
+        "extensions/memory-core/src/**",
+        "src/agents/memory-flush*.ts",
+        "src/security/**",
+        "src/agents/tool-policy*.ts",
+        "src/agents/bash-tools.exec-approval*.ts",
+        "src/agents/native-mcp-policy.ts",
+        "src/infra/exec-approvals*.ts",
+        "src/agents/sandbox/**",
+        "src/hooks/**",
+        "src/plugins/activation-planner.ts",
+        "src/agents/subagents/**",
+        "src/acp/**",
+        "src/sessions/**",
+        "src/agents/auth-profiles/**",
+        "src/agents/model-fallback*.ts",
+        "src/cron/service/run-recovery.ts",
+        "src/trajectory/**"
+      ],
+      "ignore_paths": [
+        "**/*.test.ts",
+        "**/*.spec.ts",
+        "**/__tests__/**",
+        "**/test/**",
+        "**/__snapshots__/**",
+        "**/ui/**",
+        "**/tui/**",
+        "**/docs/**",
+        "**/*.lock",
+        "**/CHANGELOG.md"
+      ],
+      "keywords": [
+        "compact",
+        "compaction",
+        "cache",
+        "ttl",
+        "taint",
+        "sandbox",
+        "approval",
+        "policy",
+        "subagent",
+        "memory",
+        "dreaming",
+        "mcp",
+        "hook",
+        "repeat",
+        "cooldown",
+        "fallback",
+        "trajectory",
+        "context-engine"
+      ]
+    },
+    {
+      "name": "codex",
+      "repo": "openai/codex",
+      "branch": "main",
+      "tier": "core",
+      "seed_sha": "1ba4c7b",
+      "sources_anchor": "openai-codex",
+      "notes_file": "notes/codex-harness.md",
+      "memory_file": "watch/memory/codex.md",
+      "subsystems": {
+        "session-loop": [
+          "codex-rs/core/src/session/**",
+          "codex-rs/core/src/tasks/**",
+          "codex-rs/core/src/client.rs"
+        ],
+        "compaction-memory": [
+          "codex-rs/core/src/compact*.rs",
+          "codex-rs/core/src/async_compaction.rs",
+          "codex-rs/core/src/agents_md.rs",
+          "codex-rs/memories/src/**"
+        ],
+        "tools-patch": [
+          "codex-rs/core/src/tools/**",
+          "codex-rs/core/src/unified_exec/**",
+          "codex-rs/tools/src/**",
+          "codex-rs/apply-patch/src/**"
+        ],
+        "codemode": [
+          "codex-rs/code-mode*/src/**"
+        ],
+        "sandbox-policy": [
+          "codex-rs/sandboxing/src/**",
+          "codex-rs/linux-sandbox/src/**",
+          "codex-rs/execpolicy/src/**",
+          "codex-rs/network-proxy/src/**",
+          "codex-rs/core/src/guardian/**",
+          "codex-rs/core/src/orchestrator.rs"
+        ],
+        "multiagent-hooks": [
+          "codex-rs/core/src/agent/**",
+          "codex-rs/hooks/src/**"
+        ],
+        "protocol-server": [
+          "codex-rs/protocol/src/**",
+          "codex-rs/exec-server/src/**"
+        ]
+      },
+      "watch_paths": [
+        "codex-rs/core/src/session/**",
+        "codex-rs/core/src/tasks/**",
+        "codex-rs/core/src/client.rs",
+        "codex-rs/core/src/compact*.rs",
+        "codex-rs/core/src/async_compaction.rs",
+        "codex-rs/core/src/agents_md.rs",
+        "codex-rs/memories/src/**",
+        "codex-rs/core/src/tools/**",
+        "codex-rs/core/src/unified_exec/**",
+        "codex-rs/tools/src/**",
+        "codex-rs/apply-patch/src/**",
+        "codex-rs/code-mode*/src/**",
+        "codex-rs/sandboxing/src/**",
+        "codex-rs/linux-sandbox/src/**",
+        "codex-rs/execpolicy/src/**",
+        "codex-rs/network-proxy/src/**",
+        "codex-rs/core/src/guardian/**",
+        "codex-rs/core/src/orchestrator.rs",
+        "codex-rs/core/src/agent/**",
+        "codex-rs/hooks/src/**",
+        "codex-rs/protocol/src/**",
+        "codex-rs/exec-server/src/**"
+      ],
+      "ignore_paths": [
+        "**/tests/**",
+        "**/*_test.rs",
+        "**/*_tests.rs",
+        "**/*.snap",
+        "codex-rs/tui/**",
+        "codex-rs/cli/**",
+        "**/Cargo.lock",
+        "**/CHANGELOG.md"
+      ],
+      "keywords": [
+        "compact",
+        "compaction",
+        "cache",
+        "sticky",
+        "sandbox",
+        "bwrap",
+        "seccomp",
+        "execpolicy",
+        "guardian",
+        "approval",
+        "code_mode",
+        "codemode",
+        "apply_patch",
+        "tool_search",
+        "subagent",
+        "multiagent",
+        "memory",
+        "hook",
+        "websocket"
+      ]
+    }
+  ]
+}

@@ -55,3 +55,11 @@ For each deep repo analysis, write `notes/<repo>-harness.md`:
    node .agents/skills/ingest-source/scripts/check-links.mjs notes/<repo>-harness.md docs/sources.md
    ```
 3. Run `git status -s --branch` and `git diff --stat`. Run `npm test` only if `.ts` files changed (or once `docs/docs.test.ts` exists); skip debugging `npm test` on markdown-only diffs in worktrees without `node_modules` or Node 26.
+
+### 6. Closing a Watch Handoff Packet (When Triggered from `scratch/handoffs/`)
+If this review came from a watch Handoff Packet (`scratch/handoffs/<repo>-<range>.md`):
+1. Update `watch/memory/<repo>.md` (Evolution Log, Filter & Signal Lessons, Open Questions) and `watch/patterns.md` if a cross-repo pattern shifted.
+2. Record each finding's disposition so settled items don't re-surface on the next watch run:
+   ```bash
+   npm run watch:record -- --repo <name> --id <finding-id> --outcome <integrated|experimented|deferred|noise> --note "<1-line summary>" [--pattern <slug>] [--artifact <path>]
+   ```
