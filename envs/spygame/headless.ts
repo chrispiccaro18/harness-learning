@@ -153,7 +153,7 @@ export class HeadlessSpygameBridge implements SpygameBridge {
     return this.send({ id: this.nextId++, op: "observe", screenshot: opts?.screenshot });
   }
 
-  act(action: GameAction): Promise<BridgeResponse> {
+  act(action: GameAction, _opts?: { capture?: unknown }): Promise<BridgeResponse> {
     return this.send({ id: this.nextId++, op: "act", action });
   }
 

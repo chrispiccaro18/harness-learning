@@ -11,6 +11,8 @@ local socket = require("socket")
 local Graph = require("map.graph")
 local Encounters = require("rules.encounters")
 local Run = require("app.run")
+local Coach = require("app.coach")
+local Progression = require("rules.progression")
 local DebugCommands = require("debug.commands")
 local Profile = require("save.profile")
 local SaveFight = require("save.fight")
@@ -269,7 +271,12 @@ local function only_tutorial_hold()
   return saw_hold
 end
 
+local function coach_pending_empty()
+  return not (Coach and Coach._pending and #Coach._pending > 0)
+end
+
 local function settled_for_input(frames)
+  if not coach_pending_empty() then return false end
   if quiet() then return true end
   if (frames or 0) >= 30 and only_tutorial_hold() then return true end
   return false
@@ -388,6 +395,20 @@ end
 
 local function build_observation(screenshot_path)
   local w, h = ctx.window_size()
+  local intro_stage = nil
+  local ok_stage, cfg = pcall(Settings.get)
+  if ok_stage and type(cfg) == "table" then
+    intro_stage = tostring(cfg.intro_stage or "")
+  end
+  local coach_tips = jarray()
+  if Coach and Coach.live_keys then
+    local ok_tips, keys = pcall(Coach.live_keys)
+    if ok_tips and type(keys) == "table" then
+      for i, k in ipairs(keys) do
+        coach_tips[i] = tostring(k)
+      end
+    end
+  end
   return {
     surface = "love",
     screen = tostring(G.STATE or "unknown"),
@@ -398,6 +419,8 @@ local function build_observation(screenshot_path)
     fight = build_fight_view(),
     map = build_map_view(),
     options = build_screen_options(),
+    intro_stage = intro_stage,
+    coach_tips = coach_tips,
     screenshot = screenshot_path or nil,
     window = { width = w, height = h },
   }
@@ -442,6 +465,71 @@ local function build_snapshot()
   }
 end
 
+-- ============ Mid-action keyframe capture helpers ============
+
+local function init_capture_state(capture_opts)
+  if type(capture_opts) ~= "table" or type(capture_opts.dir) ~= "string" or type(capture_opts.prefix) ~= "string" then
+    return nil
+  end
+  local raw_offsets = capture_opts.offsets
+  if type(raw_offsets) ~= "table" or #raw_offsets == 0 then
+    raw_offsets = { 6, 18, 42, 90, 160 }
+  end
+  local offset_set = {}
+  for _, n in ipairs(raw_offsets) do
+    local num = tonumber(n)
+    if num and num >= 1 then
+      offset_set[math.floor(num)] = true
+    end
+  end
+  return {
+    dir = capture_opts.dir,
+    prefix = capture_opts.prefix,
+    offsets = offset_set,
+    pre_release = capture_opts.preRelease ~= false,
+    min_settle = tonumber(capture_opts.minSettleFrames) or nil,
+    pending = 0,
+    seq = 0,
+    frames = {},
+  }
+end
+
+local function snap_keyframe(cap, offset, label)
+  if not cap then return end
+  cap.seq = cap.seq + 1
+  local idx = cap.seq
+  local path = string.format("%s/%s-kf%02d-%s.png", cap.dir, cap.prefix, idx, label)
+  local frame_num = (G.FRAMES and G.FRAMES.MOVE) or 0
+  cap.pending = cap.pending + 1
+  ctx.screenshot(path, function(ok, res)
+    cap.pending = math.max(0, cap.pending - 1)
+    if ok then
+      cap.frames[#cap.frames + 1] = {
+        seq = idx,
+        frame = frame_num,
+        offset = offset,
+        label = label,
+        path = res,
+      }
+    end
+  end)
+end
+
+local function collect_keyframes(cap)
+  if not cap or #cap.frames == 0 then return nil end
+  table.sort(cap.frames, function(a, b) return a.seq < b.seq end)
+  local out = jarray()
+  for i, f in ipairs(cap.frames) do
+    out[i] = {
+      frame = f.frame,
+      offset = f.offset,
+      label = f.label,
+      path = f.path,
+    }
+  end
+  return out
+end
+
 -- ============ Async job completion ============
 
 local function finish_job(j, ok, payload_or_err)
@@ -449,6 +537,14 @@ local function finish_job(j, ok, payload_or_err)
   if not ok then
     send({ id = j.id, ok = false, error = tostring(payload_or_err), state = build_observation(nil) })
     return
+  end
+  local result_tbl = payload_or_err and payload_or_err.result or nil
+  if j.capture then
+    local kfs = collect_keyframes(j.capture)
+    if kfs then
+      result_tbl = result_tbl or { dispatched = true, settled = true }
+      result_tbl.keyframes = kfs
+    end
   end
   if j.screenshot then
     local shot_path = j.screenshot
@@ -462,7 +558,7 @@ local function finish_job(j, ok, payload_or_err)
           id = j.id,
           ok = true,
           state = build_observation(s_res),
-          result = payload_or_err and payload_or_err.result or nil,
+          result = result_tbl,
         })
       end
     end)
@@ -472,7 +568,7 @@ local function finish_job(j, ok, payload_or_err)
     id = j.id,
     ok = true,
     state = build_observation(nil),
-    result = payload_or_err and payload_or_err.result or nil,
+    result = result_tbl,
   })
 end
 
@@ -520,10 +616,16 @@ local function start_request(req)
     end
 
     -- Use dev scratch profile slot 0 so player saves are never touched.
+    if G.SAVE and G.SAVE.cancel then pcall(G.SAVE.cancel, "bridge start") end
     exec_cmd("profile use 0")
     exec_cmd("profile reset 0 confirm")
-    -- Reload slot 0 into memory so G.RUN and G.PROGRESS reflect the blank scratch profile.
+    -- Profile.load(0) returns early when slot 0 is empty, so mirror
+    -- app/profilewipe.lua and explicitly reset in-memory progression + coach
+    -- tips (so `map_intro` and other coach beats fire like a brand-new player).
     pcall(Profile.load, 0)
+    G.PROGRESS = Progression.blank()
+    G.TIPS = Coach.blank()
+    if Coach.reset then pcall(Coach.reset) end
     exec_cmd(string.format("seed %d", seed))
 
     if mode == "fresh" then
@@ -565,6 +667,7 @@ local function start_request(req)
       return
     end
     local ak = action.kind
+    local capture_state = init_capture_state(req.capture)
 
     if ak == "wait" then
       job = {
@@ -599,6 +702,8 @@ local function start_request(req)
         id = id,
         kind = "settle",
         glide = directive and directive.glide or nil,
+        capture = capture_state,
+        min_frames = capture_state and capture_state.min_settle or 0,
         frames = 0,
         max_frames = 1200,
         pred = function() return quiet() end,
@@ -624,6 +729,8 @@ local function start_request(req)
       job = {
         id = id,
         kind = "settle",
+        capture = capture_state,
+        min_frames = capture_state and capture_state.min_settle or 0,
         frames = 0,
         max_frames = 1800,
         pred = function()
@@ -654,6 +761,8 @@ local function start_request(req)
       job = {
         id = id,
         kind = "settle",
+        capture = capture_state,
+        min_frames = capture_state and capture_state.min_settle or 0,
         frames = 0,
         max_frames = 1800,
         pred = function()
@@ -681,6 +790,8 @@ local function start_request(req)
         id = id,
         kind = "settle",
         glide = directive and directive.glide or nil,
+        capture = capture_state,
+        min_frames = capture_state and capture_state.min_settle or 0,
         frames = 0,
         max_frames = 1200,
         pred = function() return quiet() end,
@@ -701,6 +812,7 @@ local function start_request(req)
       job = {
         id = id,
         kind = "click_release",
+        capture = capture_state,
         x = x,
         y = y,
         button = btn,
@@ -722,6 +834,7 @@ local function start_request(req)
       job = {
         id = id,
         kind = "drag_move",
+        capture = capture_state,
         x1 = x1, y1 = y1, x2 = x2, y2 = y2,
         prev_x = x1, prev_y = y1,
         step = 0,
@@ -741,6 +854,7 @@ local function start_request(req)
       job = {
         id = id,
         kind = "key_release",
+        capture = capture_state,
         key = action.key,
         hold = 2,
         frames = 0,
@@ -776,7 +890,7 @@ local function tick_job()
   if job.kind == "start" then
     job.frames = job.frames + 1
     if job.stage == "wait_map" then
-      if G.STATE == "map" and quiet() then
+      if G.STATE == "map" and coach_pending_empty() and quiet() then
         if job.mode == "run" then
           finish_job(job, true, {})
           return
@@ -810,6 +924,8 @@ local function tick_job()
       job = {
         id = job.id,
         kind = "settle",
+        capture = job.capture,
+        min_frames = job.capture and job.capture.min_settle or 0,
         frames = 0,
         max_frames = job.max_frames,
         pred = settled_for_input,
@@ -826,11 +942,16 @@ local function tick_job()
     local ny = job.y1 + (job.y2 - job.y1) * t
     ctx.mousemoved(nx, ny, nx - job.prev_x, ny - job.prev_y)
     job.prev_x, job.prev_y = nx, ny
+    if job.step == job.steps - 1 and job.capture and job.capture.pre_release then
+      snap_keyframe(job.capture, 0, "hover")
+    end
     if job.step >= job.steps then
       ctx.mousereleased(job.x2, job.y2, 1)
       job = {
         id = job.id,
         kind = "settle",
+        capture = job.capture,
+        min_frames = job.capture and (job.capture.min_settle or 18) or 0,
         frames = 0,
         max_frames = job.max_frames,
         pred = settled_for_input,
@@ -847,11 +968,21 @@ local function tick_job()
       job = {
         id = job.id,
         kind = "settle",
+        capture = job.capture,
+        min_frames = job.capture and job.capture.min_settle or 0,
         frames = 0,
         max_frames = job.max_frames,
         pred = settled_for_input,
         result = { dispatched = true, settled = true, message = "key(" .. job.key .. ")" },
       }
+    end
+    return
+  end
+
+  if job.kind == "wait_captures" then
+    job.wait_frames = (job.wait_frames or 0) + 1
+    if not job.capture or job.capture.pending <= 0 or job.wait_frames >= 120 then
+      finish_job(job, true, { result = job.result })
     end
     return
   end
@@ -875,12 +1006,28 @@ local function tick_job()
       return
     end
     job.frames = job.frames + 1
-    if job.pred(job.frames) then
-      finish_job(job, true, { result = job.result })
-    elseif job.frames >= job.max_frames then
+    if job.capture and job.capture.offsets[job.frames] then
+      snap_keyframe(job.capture, job.frames, string.format("f%d", job.frames))
+    end
+    local min_f = job.min_frames or 0
+    local done_settle = (job.frames >= min_f and job.pred(job.frames))
+    local timed_out = job.frames >= job.max_frames
+    if done_settle or timed_out then
       local res = job.result or { dispatched = true }
-      res.settled = false
-      finish_job(job, true, { result = res })
+      if timed_out and not done_settle then
+        res.settled = false
+      end
+      if job.capture and job.capture.pending > 0 then
+        job = {
+          id = job.id,
+          kind = "wait_captures",
+          capture = job.capture,
+          result = res,
+          wait_frames = 0,
+        }
+      else
+        finish_job(job, true, { result = res })
+      end
     end
   end
 end

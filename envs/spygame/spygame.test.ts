@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -8,10 +9,12 @@ import { codeMonitor, type TurnEvent } from "./events.ts";
 import { FakeSpygameBridge } from "./fake.ts";
 import { formatObservation } from "./format.ts";
 import { HeadlessSpygameBridge } from "./headless.ts";
+import { selectKeyframes, stitchKeyframeStrip, summarizeDeterministicMotion } from "./keyframes.ts";
 import { LoveSpygameBridge } from "./love.ts";
-import { llmMonitor, RECORD_MONITOR_VERDICT_TOOL } from "./monitor.ts";
+import { llmMonitor, RECORD_MONITOR_VERDICT_TOOL, visualMotionCueGenerator } from "./monitor.ts";
 import { distillMentalModel, runSpygamePlayer } from "./player.ts";
 import { formatRequestLine, parseResponseLine } from "./protocol.ts";
+import { toolsForSurface } from "./tools.ts";
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url));
 
@@ -186,7 +189,12 @@ describe("LoveSpygameBridge TCP framing (offline mock child)", () => {
           id: req.id,
           ok: true,
           state,
-          result: req.op === "act" ? { dispatched: true, settled: true, message: req.action.kind } : undefined,
+          result: req.op === "act" ? {
+            dispatched: true,
+            settled: true,
+            message: req.action.kind,
+            keyframes: req.capture ? [{ frame: 125, offset: 6, label: "f6", path: req.capture.dir + "/" + req.capture.prefix + "-kf01-f6.png" }] : undefined,
+          } : undefined,
         };
         sock.write(JSON.stringify(res) + "\\n");
         if (req.op === "quit") {
@@ -211,9 +219,15 @@ describe("LoveSpygameBridge TCP framing (offline mock child)", () => {
       assert.deepEqual(obs.state.window, { width: 1280, height: 800 });
     }
 
-    const click = await bridge.act({ kind: "click", x: 320, y: 240 });
+    const click = await bridge.act(
+      { kind: "click", x: 320, y: 240 },
+      { capture: { dir: "/tmp/kf", prefix: "act-0001-click" } },
+    );
     assert.equal(click.ok, true);
-    if (click.ok) assert.equal(click.result?.message, "click");
+    if (click.ok) {
+      assert.equal(click.result?.message, "click");
+      assert.equal(click.result?.keyframes?.[0]?.path, "/tmp/kf/act-0001-click-kf01-f6.png");
+    }
     assert.match(bridge.output(), /noisy stdout line/);
 
     await bridge.close();
@@ -421,9 +435,268 @@ describe("Player + real-time Monitor integration (offline scripted models)", () 
   });
 });
 
+// Minimal valid 1x1 PNGs in distinct solid colors so `montage` and hash dedup run offline.
+const TINY_PNG_RED = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+const TINY_PNG_GREEN = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64",
+);
+const TINY_PNG_BLUE = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPj/HwADBwIAMCbHYQAAAABJRU5ErkJggg==",
+  "base64",
+);
+const TINY_PNG_WHITE = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+describe("animation visibility arms (offline)", () => {
+  it("deduplicates keyframes, drops settled-identical frames, samples 3 frames, and stitches a strip", () => {
+    const dir = mkdtempSync(join(tmpdir(), "spygame-kf-"));
+    try {
+      const p1 = join(dir, "f1.png");
+      const p2 = join(dir, "f2.png");
+      const p3 = join(dir, "f3.png");
+      const p4 = join(dir, "f4.png");
+      const settled = join(dir, "settled.png");
+      writeFileSync(p1, TINY_PNG_RED);
+      writeFileSync(p2, TINY_PNG_RED); // consecutive dup of p1
+      writeFileSync(p3, TINY_PNG_GREEN);
+      writeFileSync(p4, TINY_PNG_BLUE);
+      writeFileSync(settled, TINY_PNG_WHITE);
+
+      const picked = selectKeyframes(
+        [
+          { frame: 10, offset: 0, label: "hover", path: p1 },
+          { frame: 16, offset: 6, label: "f6", path: p2 },
+          { frame: 28, offset: 18, label: "f18", path: p3 },
+          { frame: 52, offset: 42, label: "f42", path: p4 },
+          { frame: 90, offset: 80, label: "f80", path: settled }, // matches settled -> dropped
+        ],
+        { maxFrames: 3, settledPath: settled },
+      );
+      assert.deepEqual(
+        picked.map((k) => k.label),
+        ["hover", "f18", "f42"],
+      );
+
+      const stripPath = join(dir, "strip.png");
+      const out = stitchKeyframeStrip(picked, stripPath, { tileWidth: 40, tileHeight: 25 });
+      assert.equal(out, stripPath);
+      assert.equal(existsSync(stripPath), true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("supports keyframes, what-happened (with UX telemetry), and motion-cue arms offline", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "spygame-arms-"));
+    try {
+      const kf1 = join(dir, "kf-hover.png");
+      const kf2 = join(dir, "kf-f18.png");
+      writeFileSync(kf1, TINY_PNG_RED);
+      writeFileSync(kf2, TINY_PNG_GREEN);
+
+      // Helper bridge that writes distinct settled PNGs on observe() and returns synthetic keyframes on act().
+      let obsCount = 0;
+      const makeBridge = () => {
+        const b = new FakeSpygameBridge({
+          syntheticKeyframes: (action) =>
+            action.kind === "drag"
+              ? [
+                  { frame: 15, offset: 0, label: "hover", path: kf1 },
+                  { frame: 33, offset: 18, label: "f18", path: kf2 },
+                ]
+              : [],
+        });
+        const origObserve = b.observe.bind(b);
+        b.observe = async (opts) => {
+          obsCount += 1;
+          if (opts?.screenshot) {
+            writeFileSync(opts.screenshot, obsCount % 2 === 0 ? TINY_PNG_BLUE : TINY_PNG_WHITE);
+          }
+          return origObserve(opts);
+        };
+        return b;
+      };
+
+      // 1) Arm: keyframes -> attaches strip image + settled image
+      const kfModel = scripted([
+        reply({ calls: [{ name: "drag", input: { x1: 400, y1: 700, x2: 640, y2: 350, expectation: "play card" } }] }),
+        reply({ text: "Done." }),
+      ]);
+      const kfBridge = makeBridge();
+      const kfRes = await runSpygamePlayer({
+        model: kfModel,
+        bridge: kfBridge,
+        surface: "vision-raw",
+        visibility: "keyframes",
+        screenshotDir: join(dir, "arm-keyframes"),
+        start: { seed: 42, mode: "fight" },
+        maxSteps: 3,
+      });
+      assert.equal(kfRes.events[0]?.keyframe_strip !== null, true);
+      const secondReq = kfModel.requests[1]!;
+      const toolResMsg = secondReq.messages[secondReq.messages.length - 1]!;
+      const toolResult = Array.isArray(toolResMsg.content) ? toolResMsg.content[0] : null;
+      assert.ok(toolResult && toolResult.type === "tool_result" && Array.isArray(toolResult.content));
+      const imageBlocks = toolResult.content.filter((b) => b.type === "image");
+      assert.equal(imageBlocks.length, 2, "keyframes arm should send [strip, settled]");
+      await kfBridge.close();
+
+      // 2) Arm: what-happened -> tool exposed only here, returns strip, logs UX telemetry finding
+      assert.equal(toolsForSurface("vision-raw", "baseline").some((t) => t.name === "what_happened"), false);
+      assert.equal(toolsForSurface("vision-raw", "what-happened").some((t) => t.name === "what_happened"), true);
+      const whModel = scripted([
+        reply({ calls: [{ name: "drag", input: { x1: 400, y1: 700, x2: 640, y2: 350 } }] }),
+        reply({ calls: [{ name: "what_happened", input: { reason: "Card bounced back too fast" } }] }),
+        reply({ text: "Got it." }),
+      ]);
+      const whBridge = makeBridge();
+      const whRes = await runSpygamePlayer({
+        model: whModel,
+        bridge: whBridge,
+        surface: "vision-raw",
+        visibility: "what-happened",
+        screenshotDir: join(dir, "arm-wh"),
+        monitors: [codeMonitor()],
+        start: { seed: 42, mode: "fight" },
+        maxSteps: 4,
+      });
+      assert.equal(whRes.whatHappenedCalls, 1);
+      assert.equal(
+        whRes.findings.some((f) => f.category === "ux_mismatch" && f.detail.includes("Card bounced back")),
+        true,
+      );
+      await whBridge.close();
+
+      // 3) Arm: motion-cue -> strictly visual cue generator called and attached to tool result
+      const cueModel = scripted([reply({ text: "Card hovered over play zone then bounced back to hand." })]);
+      const cueGen = visualMotionCueGenerator({ model: cueModel });
+      const mcModel = scripted([
+        reply({ calls: [{ name: "drag", input: { x1: 400, y1: 700, x2: 640, y2: 350 } }] }),
+        reply({ text: "Saw the bounce." }),
+      ]);
+      const mcBridge = makeBridge();
+      const mcRes = await runSpygamePlayer({
+        model: mcModel,
+        bridge: mcBridge,
+        surface: "vision-raw",
+        visibility: "motion-cue",
+        motionCueGenerator: cueGen,
+        screenshotDir: join(dir, "arm-cue"),
+        start: { seed: 42, mode: "fight" },
+        maxSteps: 3,
+      });
+      assert.equal(cueGen.calls, 1);
+      assert.match(mcRes.events[0]?.motion_cue ?? "", /bounced back to hand/);
+      assert.match(summarizeDeterministicMotion(mcRes.events[0]!), /returned to its previous position/);
+      await mcBridge.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects tutorial bypasses (tutorial_abandoned) and waits for map_intro coach dismissal before tutorial_complete", async () => {
+    // Case A: player bypasses tutorial (reaches map while intro_stage is still 'drill') -> tutorial_abandoned
+    let phase = 0;
+    const bypassBridge = new FakeSpygameBridge();
+    const origBypassObserve = bypassBridge.observe.bind(bypassBridge);
+    bypassBridge.observe = async (opts) => {
+      const res = await origBypassObserve(opts);
+      if (res.ok) {
+        if (phase === 0) {
+          res.state.screen = "cold_open";
+          res.state.intro_stage = "";
+          res.state.coach_tips = [];
+        } else if (phase === 1) {
+          res.state.screen = "fight";
+          res.state.intro_stage = "drill";
+          res.state.coach_tips = [];
+        } else {
+          res.state.screen = "map";
+          res.state.intro_stage = "drill";
+          res.state.coach_tips = ["map_intro"];
+        }
+      }
+      return res;
+    };
+    const origBypassAct = bypassBridge.act.bind(bypassBridge);
+    bypassBridge.act = async (action, opts) => {
+      phase += 1;
+      return origBypassAct(action, opts);
+    };
+
+    const bypassRes = await runSpygamePlayer({
+      model: scripted([
+        reply({ calls: [{ name: "click", input: { x: 640, y: 400 } }] }),
+        reply({ calls: [{ name: "click", input: { x: 800, y: 680 } }] }),
+      ]),
+      bridge: bypassBridge,
+      surface: "vision-raw",
+      start: { seed: 42, mode: "fresh" },
+      maxSteps: 5,
+    });
+    assert.equal(bypassRes.verdict, "tutorial_abandoned");
+    assert.match(bypassRes.reason, /intro_stage=drill/);
+    await bypassBridge.close();
+
+    // Case B: genuine completion reaches map with `map_intro` standing, waits for dismissal, then tutorial_complete
+    let stepIdx = 0;
+    const coachBridge = new FakeSpygameBridge();
+    const origCoachObserve = coachBridge.observe.bind(coachBridge);
+    coachBridge.observe = async (opts) => {
+      const res = await origCoachObserve(opts);
+      if (res.ok) {
+        if (stepIdx === 0) {
+          res.state.screen = "cold_open";
+          res.state.intro_stage = "";
+          res.state.coach_tips = [];
+        } else if (stepIdx === 1) {
+          res.state.screen = "fight";
+          res.state.intro_stage = "drill";
+          res.state.coach_tips = [];
+        } else if (stepIdx === 2) {
+          res.state.screen = "map";
+          res.state.intro_stage = "done";
+          res.state.coach_tips = ["map_intro"];
+        } else {
+          res.state.screen = "map";
+          res.state.intro_stage = "done";
+          res.state.coach_tips = [];
+        }
+      }
+      return res;
+    };
+    const origCoachAct = coachBridge.act.bind(coachBridge);
+    coachBridge.act = async (action, opts) => {
+      stepIdx += 1;
+      return origCoachAct(action, opts);
+    };
+
+    const coachRes = await runSpygamePlayer({
+      model: scripted([
+        reply({ calls: [{ name: "click", input: { x: 640, y: 400, expectation: "enter fight" } }] }),
+        reply({ calls: [{ name: "click", input: { x: 640, y: 400, expectation: "finish tutorial -> map" } }] }),
+        reply({ calls: [{ name: "click", input: { x: 700, y: 500, expectation: "dismiss map_intro coach tip" } }] }),
+      ]),
+      bridge: coachBridge,
+      surface: "vision-raw",
+      start: { seed: 42, mode: "fresh" },
+      maxSteps: 5,
+    });
+    assert.equal(coachRes.verdict, "tutorial_complete");
+    assert.equal(coachRes.steps, 3, "should not stop until map_intro coach tip is dismissed");
+    await coachBridge.close();
+  });
+});
+
 describe("envs/spygame dependency boundaries", () => {
   it("keeps pure domain/bridge files free of SDK and cross-env imports", () => {
-    for (const file of ["protocol.ts", "fake.ts", "headless.ts", "love.ts", "events.ts", "format.ts"]) {
+    for (const file of ["protocol.ts", "fake.ts", "headless.ts", "love.ts", "events.ts", "format.ts", "keyframes.ts"]) {
       const src = readFileSync(join(THIS_DIR, file), "utf8");
       assert.doesNotMatch(src, /@anthropic-ai\/sdk/, `${file} must not import @anthropic-ai/sdk`);
       assert.doesNotMatch(src, /envs\/desk/, `${file} must not import envs/desk`);

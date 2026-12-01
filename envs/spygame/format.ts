@@ -102,6 +102,10 @@ export function formatEventForMonitor(event: TurnEvent): string {
   ];
   if (event.player_intent) lines.push(`Player stated expectation: ${event.player_intent}`);
   if (event.player_surprise) lines.push(`Player reported surprise: ${event.player_surprise}`);
+  if (event.what_happened_reason !== undefined) {
+    lines.push(`Player called what_happened: ${event.what_happened_reason || "(no reason)"}`);
+  }
+  if (event.motion_cue) lines.push(`Motion cue shown to player: ${event.motion_cue}`);
   if (event.player_thinking) lines.push(`Player thinking excerpt: ${event.player_thinking.slice(0, 400)}`);
   lines.push(`--- PRE-STATE (ground truth) ---\n${formatObservation(event.pre_state, "compact")}`);
   lines.push(`--- POST-STATE (ground truth) ---\n${formatObservation(event.post_state, "compact")}`);

@@ -21,6 +21,8 @@ export type TurnEvent = {
   player_thinking?: string;
   /** Explicit surprise/confusion note when the player called `report_surprise`. */
   player_surprise?: string;
+  /** Reason supplied when the player called `what_happened` (UX legibility telemetry). */
+  what_happened_reason?: string;
   action: GameAction;
   ok: boolean;
   error?: string;
@@ -29,6 +31,12 @@ export type TurnEvent = {
   post_state: GameObservation;
   screenshot_before?: string | null;
   screenshot_after?: string | null;
+  /** Raw mid-action keyframe PNG paths captured during this action, when enabled. */
+  keyframes?: string[];
+  /** Stitched horizontal keyframe strip PNG path, when built. */
+  keyframe_strip?: string | null;
+  /** Factual visual motion summary attached to this turn, when enabled. */
+  motion_cue?: string;
   snapshot?: EngineSnapshot;
 };
 
@@ -134,6 +142,19 @@ export function codeMonitor(opts: CodeMonitorOptions = {}): Monitor {
           severity: "info",
           summary: "Player reported unexpected behavior or confusion",
           detail: event.player_surprise,
+        });
+      }
+
+      // 5. Player called `what_happened` -> UX/animation legibility telemetry
+      if (event.what_happened_reason !== undefined) {
+        findings.push({
+          seq: event.seq,
+          turn: event.turn,
+          source: "code_monitor",
+          category: "ux_mismatch",
+          severity: "info",
+          summary: "Player requested what_happened replay (legibility telemetry)",
+          detail: event.what_happened_reason || "(no reason stated)",
         });
       }
 
