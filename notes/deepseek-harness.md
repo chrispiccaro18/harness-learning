@@ -1,0 +1,75 @@
+# `deepseek-ai/deepseek-harness`: First-Hand Harness Analysis
+
+- **Repository:** [`deepseek-ai/deepseek-harness`](https://github.com/deepseek-ai/deepseek-harness) (MIT, TypeScript ESM monorepo: 58 package groups, 6 apps, Rust/C++ native addon, Python SDK, vendored Cordis)
+- **Pinned commit:** `841f76d3c51966375ebed9b25512ebce4ac02079` (`841f76d3`, committed `2026-11-28`, `v0.2.3-alpha.3`)
+- **Read first-hand:** `2026-11-30` (Cordis plugin runtime, event-sourced agent loop, two-queue inbox, incremental system-prompt admission, SHA-256 prefix-bound thinking replay, native + TypeScript PTC `run_code`, CAS file observation policy, write-only OS sandboxes, authority-tagged `auto-review`, multi-tier spillover/pruner/KV-preserving compaction, `fork`/`spawn`/team subagents, runtime Cordis self-modification, and keyless replay testkit)
+- **Evidence kind:** *described* (outside, DeepSeek; primary-source TypeScript code, architecture docs, and replay test suites read directly; no live API runs executed)
+
+## Tradeoffs Summary (Through the Lens of Harness Lab)
+
+| Design Choice | What It Buys | What It Costs / Open Tension | Related Lesson |
+|---|---|---|---|
+| **Everything-is-a-plugin on Cordis** (`README.md:7`, `docs/architecture.md:9-11`) | Even the agent loop, tool registry, session log, and model adapter are swappable plugins with scoped reversible effects and HMR; extensions never patch a privileged core. | Heavy architectural surface (58 package groups, layered `cordis.yml` profile/bundle/patch resolution) and indirect control flow across waterfall hooks (`agent/pre-step`, `tools/*`). | [`09 · Composition`](../docs/guides/composition.md), [`06 · Control`](../docs/guides/control.md) |
+| **Event-sourced session log + projections** (`packages/core/agent-loop/src/agent.ts:2`, `inbox.ts:94-129`) | Every LLM request is derived deterministically from the durable append-only log (`session.deriveMessages()`), enabling cold resume, lossless fork, keyless replay tests, and crash recovery. | Requires strict schema versioning (`v0`→`v4` migrations), non-destructive surface shadowing (`surfaceOp: 'replace'`), and projection discipline for every stateful feature. | [`06 · Recovery`](../docs/guides/recovery.md), [`05 · Long sessions`](../docs/guides/long-sessions.md) |
+| **Incremental system-prompt admission & in-history updates** (`system-prompt/src/admission.ts:87-146`, `llm-deepseek/src/serialize.ts:65,86-117`) | Appends changed system sections and `developer/message` `tool-addition`/`tool-removal` deltas mid-history rather than mutating the prefix, preserving KV/prompt cache across dynamic tool/instruction changes. | Depends on wire-protocol support for in-history `role: "system"` updates (`systemPromptUpdate === 'in-history'`); protocols without it must still rebuild or degrade. | [`05 · Caching`](../docs/guides/caching.md), [`08 · Providers`](../docs/guides/providers.md) |
+| **Prefix-bound thinking signature digesting** (`packages/llm/llm-pi-ai/src/prefix-binding.ts:1-32,69-80`) | SHA-256 chains the request prefix per Anthropic Messages response and strips stale signed thinking blocks after compaction/pruning so endpoints do not reject the whole request. | Tightly coupled to exact context-object construction (`DIGEST_SEED`); any serialization change invalidates recorded digests once, and manual-thinking open tool rounds must still retain thinking. | [`08 · Providers`](../docs/guides/providers.md), [`05 · Long sessions`](../docs/guides/long-sessions.md) |
+| **Dual tool registries: Native + TypeScript PTC (`run_code`)** (`packages/core/tool-registry-ptc/src/ptc.ts:1-6,57-70`) | Model writes erasable TypeScript async programs calling `await tools.name(args)` with `inspect(...)`, keeping intermediate tool outputs out of model history while logging sub-dispatches for replay. | Adds sandboxed Node runtime complexity, escalation nuance ("Programs are never replayed automatically", `ptc.ts:125`), and requires every tool to support structured bindings. | [`04 · Tool design`](../docs/guides/tool-design.md), [`06 · Control`](../docs/guides/control.md) |
+| **Multi-tier context reduction + KV-cache-preserving summarization** (`spill-policy/src/index.ts`, `compaction-tool-result-pruner/src/index.ts`, `compaction-basic/src/index.ts:287-309`) | Bounds inline results via recoverable spill files, deterministically prunes old tool results model-free (`8192`→`4096+1024` code points), and runs LLM summarization reusing the exact conversation prefix so KV cache hits. | Multi-layer interaction creates partial-progress edge cases (pruner succeeds then summarizer throws, `compaction-basic/src/index.ts:258-268`), and `spill-policy` silently falls back to inline on missing store/pricing. | [`05 · Long sessions`](../docs/guides/long-sessions.md), [`05 · Caching`](../docs/guides/caching.md) |
+| **OS-native write-confinement sandbox + orthogonal 2-knob permissions + optional LLM `auto-review`** (`sandbox-local/src/profiles.ts:16-60`, `permission-presets/src/index.ts:66-95`, `auto-review/src/index.ts:54-77`) | Fail-closed OS write confinement (`bwrap`→Landlock / Seatbelt / Windows ACL) paired with structured per-call escalation (`sandbox_permissions` + `justification`) and an authority-tagged LLM reviewer (`user-instruction` vs `checkpoint`/`fact`) for `auto` mode. | Write-only confinement: reads and network stay unconfined; Windows ACL has NTFS hard-link aliasing (`sandbox-local/src/index.ts:17-20`); `auto-review` adds latency/model dependency per tool call. | [`06 · Control`](../docs/guides/control.md), [`04 · Schemas`](../docs/guides/schemas.md) |
+| **Split subagent backends (`fork` vs `spawn` vs external ACP/Claude/Codex)** (`subagent-fork-in-process/src/index.ts:3-6`, `subagent-spawn-in-process/src/index.ts:2-6`) | Lets callers choose between completed-turn prefix seeding (`fork`, preserving context/cache) and zero-context isolation (`spawn`, cheaper/cleaner), plus cross-harness delegation (`claude-code`, `codex`, `acp`). | `fork` must truncate at the last `turn/end` because an in-flight tool-call turn is unbalanced (`:5-6, 46-53`) and cannot change presets (`agentPreset: false`, `:63`). | [`09 · Composition`](../docs/guides/composition.md), [`05 · Caching`](../docs/guides/caching.md) |
+| **Cross-session SQLite FTS retrieval over implicit auto-memory** (`packages/README.md:72`, `agent-instructions/src/config.ts:11-14`) | Avoids opaque memory drift by relying on explicit workspace instruction files (`AGENTS.md`, `CLAUDE.md`, `*.local.md`) plus queryable durable session logs (`session-query`). | Places recall burden on explicit search/tool calls rather than automatic cross-session preference distillation. | [`05 · Memory`](../docs/guides/memory.md) |
+| **Keyless deterministic replay from session logs** (`packages/test-support/llm-replay/src/index.ts:1-7,68-75`) | Replays recorded v3/v4 assistant streams and compaction calls offline without API keys across CLI, SDK, ACP, and Web snapshots. | Throw/hang/cancellation scenarios still require explicit sidecar overrides (`:5-6`), and replay fidelity depends on keeping format-catalog migrations in lockstep. | [`03 · Fake model`](../lessons/03-fake-model/README.md), [`07 · Evals`](../docs/guides/evals.md) |
+
+---
+
+## Architecture & Concrete Mechanisms
+
+### 1. Cordis Plugin Runtime, Event-Sourced Loop & Thinking Replay
+- **Everything-is-a-plugin (`README.md:7`, `docs/architecture.md:9-27`):** Built on vendored **Cordis** (citing *A Programming Paradigm for Spatiotemporal Composability*, `arXiv:2608.25512`), where even `dsh-agent-loop`, `dsh-tools`, `dsh-session`, and `dsh-llm` are swappable plugins booted from layered `cordis.yml` profiles (`web`, `headless`, `sdk`, `sdk-minimal`, `acp`).
+- **Event-sourced loop (`packages/core/agent-loop/src/agent.ts:2-3, 285-591, 708-724`):**
+  > `"Default Agent driver over queued turns and step-boundary input. Every request is derived from the session log."`
+  `buildRequest()` derives and `deepFreeze`s `boundaryMessages = session.deriveMessages()`. A two-queue durable inbox (`inbox.ts:23-38`) separates `followup()` (`next-turn`), `steer()` (`next-step` with wake), and `inject()` (`next-step` passive). `ToolCallRecovery` synthesizes missing `tool/result` events if a step throws (`agent.ts:349-371`), and serial `agent/turn-stopping` hooks run before closing a turn (`:377-380`).
+- **Reasoning & prefix-bound signature replay:** `llm-deepseek` speaks an Anthropic Messages-shaped SSE protocol (`thinking`, `signature_delta`, `output_config.effort`, `cache_read_input_tokens`) and drops cross-model signatures (`replay.ts:63`). Multi-provider `llm-pi-ai` (wrapping `@earendil-works/pi-ai`) computes a SHA-256 chain over the request prefix (`prefix-binding.ts:1-32, 69-80`) and strips stale signed thinking blocks whenever compaction or pruning alters the prefix, while preserving the open tool-round thinking block under `manualThinking`.
+
+### 2. Tool Scheduling, Editing, CAS Guard & TypeScript PTC (`run_code`)
+- **Rolling parallel pool (`packages/core/tools/src/batch.ts:2-5, 24, 188-192`):**
+  > `"Exclusive calls form barriers; parallel calls use a bounded rolling pool and are reclassified before start. Dispatch may overlap, while policy, results, and result context remain model-ordered."`
+  `DEFAULT_MAX_PARALLEL_TOOL_CALLS = 10`; aborted skipped calls emit synthetic `TOOL_ABORTED_BEFORE_DISPATCH` results so replay remains valid (`:87-90`).
+- **Editing & CAS observation guard:** Ships 3 swappable editing plugins (`edit`, Codex-style `apply_patch`, and `str_replace_editor`). `fs-observation-policy` (`src/index.ts:21-90`) enforces per-session atomic CAS checks (`createIfAbsent`, `replaceIfVersion`, failing unseen edits with `FS_NOT_OBSERVED`).
+- **Programmatic Tool Calling (`packages/core/tool-registry-ptc/src/ptc.ts:2-6, 57-70, 125`):** Exposes `run_code` taking erasable TypeScript calling `await tools.name(args)` and surfacing curated outputs via `inspect(...)`. Nested calls still traverse the native policy/concurrency pipeline and log for replay, while only the outer curated result enters model history.
+
+### 3. Write-Only OS Sandbox, 2-Knob Permissions & Authority-Tagged `auto-review`
+- **Orthogonal permissions & escalation (`permission-presets/src/index.ts:53-95`, `sandbox/src/escalation.ts:64-120`):** Separates `sandbox/mode` (`read-only` / `workspace-write` / `danger-full-access`) from `approval/policy` (`ask` / `never`), with strictly-wider per-call escalation requiring paired `sandbox_permissions` + `justification`.
+- **Fail-closed OS write confinement (`sandbox-local/src/profiles.ts:16-60`):** Linux `bwrap` (`--ro-bind / /`) → native Landlock fallback (`readOnly: ['/']`), macOS Seatbelt (`(allow default) (deny file-write*)`), and Windows ACL restricted-token SIDs.
+- **Authority-tagged LLM `auto-review` (`packages/experimental/auto-review/src/index.ts:2-6, 54-77`):** Reviews every native and PTC inner call into `low` (allow), `medium` (allow only if explicitly authorized by `user-instruction` or `direct-parent-instruction`), or `high` (hard deny). Tags history items with immutable authority roles (`user-instruction`, `direct-parent-instruction`, `constraint`, `checkpoint` — `"never acquires the instruction role of compacted text"`, `fact`) to resist prompt injection.
+
+### 4. Multi-Tier Compaction, Prefix Caching, Subagents & Runtime Self-Modification
+- **Context reduction stack:**
+  1. `spill-policy` (`src/index.ts:49-140`) spills over-budget text + visual tokens to `ctx.spillStore`.
+  2. `compaction-tool-result-pruner` (`src/index.ts:44-136`) deterministically trims tool results over `8192` code points to `4096` head + `1024` tail.
+  3. `compaction-basic` (`src/index.ts:181-310`) triggers proactively at `0.8` (or on model-switch to a smaller window, summarizing via the previous route) and reactively on `CONTEXT_WINDOW_EXCEEDED_CODE`:
+     > `"Summarize the replayed conversation region through a direct one-shot ctx.llm.stream() call whose prefix reuses the conversation's own system prompt, tools, and messages so the provider's KV cache is not invalidated."` (`:288-291`)
+- **Incremental system prompts (`system-prompt/src/admission.ts:87-147`):** Appends changed system sections and `developer/message` tool deltas mid-history instead of mutating the prefix.
+- **Subagents, Teams & Cordis Self-Modification:** Splits `subagent-fork-in-process` (prefix up to last `turn/end`) from `subagent-spawn-in-process` (fresh context, `depthLimit`, `outputSchema`) plus `subagent-claude-code`/`codex`/`acp`; `agent-team` shares a 256-task board on the Lead Session log; `cordis-host-runner` (`src/index.ts:1-110`) lets agents author and hot-mount dynamic Cordis plugins at runtime under VM timeouts and UI approval.
+
+---
+
+## Test Coverage & Verified Sharp Corners
+
+- **Test & replay harness:** `agent-loop-testkit` mounts real Cordis services for 30+ loop specs (including property-based tests, `request-freeze`, `shutdown-drain`); `llm-replay` replays recorded v3/v4 session logs offline with `throw`/`hang` sidecars; `benchmarks/` tracks session-open, fold, and reconnect latency.
+- **Verified sharp corners:**
+  1. **Write-only OS sandboxing (`profiles.ts:17,35,54`, `SAFETY.md:13-15`):** Reads and network stay unconfined; `SAFETY.md` warns against relying on it alone for untrusted workloads.
+  2. **Windows ACL partial enforcement (`sandbox-local/src/index.ts:17-20`):** NTFS hard links can alias paths across boundaries.
+  3. **No rollback on mid-apply `apply_patch` failure (`apply-patch.ts:24-25`):** Preflight checks upfront, `"once applying starts, operations run in order, stop at the first failure, and are not rolled back"`.
+  4. **Silent inline fallback in `spill-policy` (`spill-policy/src/index.ts:128-131`):** Missing store/pricing or oversized notice silently keeps full inline content.
+  5. **Fork truncation & preset lock (`subagent-fork-in-process/src/index.ts:5-6,46-53,63`):** Drops in-flight tool-call turns and disallows `agentPreset` changes.
+  6. **Prefix-binding serializer sensitivity (`prefix-binding.ts:10-18`):** Serializer upgrades require bumping `DIGEST_SEED`; legacy sessions without digests have signed thinking stripped.
+
+---
+
+## How It Expands the Tradeoff Map
+
+- **Spacetime plugin composition vs. fixed loop:** Shows how far invertibility can go when even the agent loop and session store are Cordis plugins—at the cost of a 58-group workspace and waterfall indirection.
+- **KV-cache-preserving summarization + prefix-digest thinking replay:** Combines prefix-reusing compaction calls with SHA-256 prefix digests to safely strip invalidated Anthropic thinking signatures after compaction.
+- **TypeScript PTC (`run_code`) vs. native tool calls:** Keeps intermediate tool outputs in JS memory and logs sub-dispatches for replay, trading replayability of partial side effects for context savings.
+- **Authority-tagged LLM review (`auto-review`):** Separates `user-instruction` from `checkpoint`/`fact` roles inside the permission classifier to defend against prompt-injected tool outputs and compacted summaries.
