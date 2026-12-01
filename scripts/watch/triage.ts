@@ -79,7 +79,7 @@ Classify each noteworthy signal into one of three verdicts:
 
 Rules:
 - Copy the exact bracketed ID from the input into "id" (e.g. "commit:5b287da", "code:packages/ai/src/loop.ts", "pr:#67450", "issue:#67349", "release:v2.4.3"). Never invent freeform slug IDs.
-- If an item matches or extends a cross-repo pattern in watch/patterns.md, put that pattern slug in "pattern_tag" (or propose a short kebab-case slug if it's a strong new cross-repo candidate); otherwise use "".
+- For "pattern_tag": ONLY reuse an existing slug from watch/patterns.md when the EXACT mechanism matches (do NOT force-fit shell command-arg passing into "tool-output-file-spill", or model routing/cache-TTL into "background-pre-compaction"). If it is a distinct recurring mechanism, propose a short kebab-case slug (e.g. "mcp-failure-bounding", "cache-aware-model-routing"); otherwise use "".
 - Return at most 8 items total (prefer 3-6 high-signal items; omit obvious skips rather than listing every file/PR). Keep each reason to 1-2 concise sentences.
 - Your "summary" must only call out items that appear in "items" (no extra PRs or unrelated changes in the summary).
 - Never invent file paths or behavior not present in the input. Use "" for empty optional strings.`;

@@ -10,6 +10,7 @@ npm run watch -- --repo codex              # check a single repo (writes YYYY-MM
 npm run watch -- --no-triage               # deterministic collection + dossier only ($0 LLM cost)
 npm run watch -- --advance                 # advance state/watch-state.json & append watch/history.jsonl
 npm run watch:meta                         # synthesize convergences + Top-3 Track B picks across all handoffs
+npm run watch:meta -- --model claude-opus-5-5  # optional stronger model (or META_MODEL=...) for weekly meta pass
 npm run watch:eval                         # grade triage prompt against watch/eval/opencode-sample.json
 npm run watch:record -- --repo opencode --id commit:0d11353 --outcome integrated --note "..." --log-memory
 ```

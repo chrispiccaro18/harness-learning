@@ -29,6 +29,12 @@ export interface PatternHitSummary {
   findings: { repo: string; id: string; title: string }[];
 }
 
+export interface ThemeCluster {
+  theme: string;
+  repos: string[];
+  findings: { repo: string; id: string; title: string }[];
+}
+
 export interface CrossRepoTelemetry {
   repos: {
     name: string;
@@ -45,6 +51,7 @@ export interface CrossRepoTelemetry {
   total_findings: number;
   known_pattern_hits: PatternHitSummary[];
   orphan_pattern_tags: PatternHitSummary[];
+  theme_clusters: ThemeCluster[];
 }
 
 export interface MetaConvergence {
@@ -81,6 +88,7 @@ export interface MetaTrackAItem {
 }
 
 export interface CrossRepoMetaResult {
+  model_used: string;
   executive_summary: string;
   convergences: MetaConvergence[];
   top_track_b_candidates: MetaTrackBCandidate[];
@@ -90,6 +98,29 @@ export interface CrossRepoMetaResult {
   output_tokens: number;
   cost_usd: number;
 }
+
+export const VALID_INTEGRATION_TARGETS = [
+  "lessons/01-raw-calls",
+  "lessons/02-agent-loop",
+  "lessons/04-tool-design",
+  "lessons/05-context",
+  "lessons/06-control",
+  "lessons/07-evals",
+  "lessons/08-providers",
+  "lessons/09-composition",
+  "templates/tool-loop",
+] as const;
+
+const THEME_RULES: { theme: string; regex: RegExp }[] = [
+  { theme: "mcp-resilience-and-discovery", regex: /\bmcp\b|cursor|pagination|reconnect/i },
+  { theme: "cache-prefix-and-routing", regex: /\b(cache|prefix|breakpoint|ttl|prewarm|routing_cache|phase_routing|affinity|sticky)\b/i },
+  { theme: "compaction-and-memory", regex: /\b(compact|compression|summariz|watermark|memory|curator|dream|glossary|semantic_fk|compilation)\b/i },
+  { theme: "subagent-lifecycle-and-stop", regex: /\b(subagent|worker|stop_agent|self.?stop|max_threads|max_turns|agent\(\)|multiagent)\b/i },
+  { theme: "tool-output-shaping-and-spill", regex: /\b(spill|offload|head.?and.?tail|initial output|truncated|fulloutputpath|media|data: urls)\b/i },
+  { theme: "control-approval-and-repeat-guards", regex: /\b(permission|yolo|approval|sandbox|repeat|circuit|soft.?retry|hold back|taint|guard|hook)\b/i },
+  { theme: "durability-recovery-and-queues", regex: /\b(daemon|handover|restart|durable|crash|terminal loss|aborted turn|queue|buffer|403|refresh|postgres sync|transcript)\b/i },
+  { theme: "evals-and-answer-grounding", regex: /\b(grounding|executed rows|answer_synthesis|critical-path|eval|tally|malformed)\b/i },
+];
 
 export interface CrossRepoMetaArtifact {
   kind: "cross-repo-meta";
@@ -148,7 +179,7 @@ const META_SCHEMA = {
           title: { type: "string" },
           promotion_reason: { type: "string" },
           minimal_trap_hypothesis: { type: "string" },
-          lesson_or_template: { type: "string" },
+          lesson_or_template: { type: "string", enum: [...VALID_INTEGRATION_TARGETS] },
           fork_command: { type: "string" },
         },
       },
@@ -188,13 +219,14 @@ const SYSTEM_PROMPT = `You are synthesizing upstream harness changes across mult
 
 Harness Lab maps harness tradeoffs empirically (never declaring winners/losers without evidence).
 Your job is to turn dozens of per-repo handoff findings into one sharp cross-repo brief:
-1. "convergences" (2-4 items): themes or mechanisms moving in 2+ repos right now, noting how the repos agree or diverge in tradeoffs. Cite exact "repo:id" strings in evidence_ids (e.g. "opencode:commit:5b287da").
+1. "convergences" (3-5 items): themes or mechanisms moving in 2+ repos right now, noting how the repos agree or diverge in tradeoffs. Look across BOTH the "Deterministic Theme Clusters" AND individual findings (not just pattern= tags!). Ignore obviously mis-tagged pattern= labels when a finding's title/reason doesn't actually fit (e.g. shell command passing is not output spill). Cite exact "repo:id" strings in evidence_ids (e.g. "opencode:commit:5b287da").
 2. "top_track_b_candidates" (STRICTLY AT MOST 3 items across ALL repos): promote only findings that meet Harness Lab's Track B bar:
-   - tests an open "*Revisit when*" trigger in docs/sources.md, OR
+   - tests an open "*Revisit when*" trigger in docs/sources.md (cite the "[lesson]" prefix in promotion_reason), OR
    - converges/diverges across 2+ watched repos, OR
    - directly serves Phase 2 (spygame player) or Phase 3 (customer-ops / shared glossary / untrusted input).
-   Put the short repo name in "repo" (e.g. "codex") and the bare finding ID in "id" (e.g. "pr:#65025", without the repo prefix). Write a concrete 1-sentence "minimal_trap_hypothesis" and copy "lesson_or_template" and "fork_command" from the input when suitable.
-3. "proposed_patterns" (0-3 items): high-signal orphan pattern tags or newly recurring cross-repo patterns missing from watch/patterns.md. Frame neutrally with contrasting options.
+   Prefer findings testable on Harness Lab's actual domains (or note when a synthetic trap is needed); avoid promoting niche features (like media/data-URL offloading) over core loop/cache/control/grounding questions.
+   Put the short repo name in "repo" (e.g. "codex"), bare finding ID in "id" (e.g. "pr:#65025"), and pick an exact path from the allowed enum for "lesson_or_template" (never put a pattern slug in lesson_or_template). Write a concrete 1-sentence "minimal_trap_hypothesis" and copy/adapt "fork_command".
+3. "proposed_patterns" (1-4 items): high-signal patterns from either orphan tags OR untagged multi-repo convergences (such as MCP failure bounding, cache-aware model routing, or durability/queueing) missing from watch/patterns.md. Frame neutrally with contrasting options.
 4. "track_a_batch" (AT MOST 8 concise 1-sentence items): highest-value remaining findings best handled as quick Track A doc/memory updates. Keep "repo" as short name and "id" without repo prefix.
 
 Keep all prose concise (1-2 sentences per field). Never invent repo names, finding IDs, or file paths not present in the input.`;
@@ -276,6 +308,32 @@ export function extractRevisitWhenTriggers(sourcesMarkdown: string, maxItems = 2
   return out;
 }
 
+export function clusterFindingsByTheme(packets: readonly AgentHandoffPacket[]): ThemeCluster[] {
+  const byTheme = new Map<string, { repos: Set<string>; findings: { repo: string; id: string; title: string }[] }>();
+
+  for (const p of packets) {
+    for (const f of p.findings) {
+      const text = `${f.title} ${f.reason} ${f.subsystems.join(" ")}`;
+      for (const rule of THEME_RULES) {
+        if (!rule.regex.test(text)) continue;
+        const entry = byTheme.get(rule.theme) ?? { repos: new Set(), findings: [] };
+        entry.repos.add(p.name);
+        entry.findings.push({ repo: p.name, id: f.id, title: f.title });
+        byTheme.set(rule.theme, entry);
+      }
+    }
+  }
+
+  return [...byTheme.entries()]
+    .map(([theme, data]) => ({
+      theme,
+      repos: [...data.repos].sort(),
+      findings: data.findings,
+    }))
+    .filter((c) => c.repos.length >= 2)
+    .sort((a, b) => b.repos.length - a.repos.length || b.findings.length - a.findings.length);
+}
+
 export function analyzeCrossRepoTelemetry(
   packets: readonly AgentHandoffPacket[],
   knownSlugs: ReadonlySet<string>,
@@ -331,6 +389,7 @@ export function analyzeCrossRepoTelemetry(
     total_findings: totalFindings,
     known_pattern_hits: tagSummaries.filter((t) => t.known),
     orphan_pattern_tags: tagSummaries.filter((t) => !t.known),
+    theme_clusters: clusterFindingsByTheme(packets),
   };
 }
 
@@ -355,6 +414,16 @@ export function buildMetaPrompt(opts: {
       .map((t) => `- \`${t.slug}\` (seen in: ${t.repos.join(", ")})`)
       .join("\n");
     sections.push(`## Orphan Pattern Tags Proposed by Per-Repo Triage\n${orphans}`);
+  }
+
+  if (opts.telemetry.theme_clusters.length > 0) {
+    const clusters = opts.telemetry.theme_clusters
+      .map((c) => {
+        const items = c.findings.slice(0, 10).map((f) => `${f.repo}:${f.id}`).join(", ");
+        return `- \`${c.theme}\` (${c.repos.length} repos: ${c.repos.join(", ")}) -> ${items}`;
+      })
+      .join("\n");
+    sections.push(`## Deterministic Theme Clusters (Tagged + Untagged)\n${clusters}`);
   }
 
   const repoBlocks = opts.packets.map((p) => {
@@ -410,14 +479,15 @@ export async function synthesizeCrossRepoMeta(opts: {
   }
 
   const raw = textOf(response);
-  let parsed: Omit<CrossRepoMetaResult, "input_tokens" | "output_tokens" | "cost_usd">;
+  let parsed: Omit<CrossRepoMetaResult, "model_used" | "input_tokens" | "output_tokens" | "cost_usd">;
   try {
-    parsed = JSON.parse(raw) as Omit<CrossRepoMetaResult, "input_tokens" | "output_tokens" | "cost_usd">;
+    parsed = JSON.parse(raw) as Omit<CrossRepoMetaResult, "model_used" | "input_tokens" | "output_tokens" | "cost_usd">;
   } catch (err) {
     throw new Error(`Failed to parse meta JSON (stop_reason=${response.stop_reason}, len=${raw.length}): ${(err as Error).message}`);
   }
 
   return {
+    model_used: modelName,
     ...parsed,
     top_track_b_candidates: parsed.top_track_b_candidates.slice(0, 3),
     input_tokens: response.usage.input_tokens,
@@ -437,6 +507,7 @@ export function renderMetaMarkdown(artifact: CrossRepoMetaArtifact): string {
   lines.push(`repos_analyzed: ${t.repos.length}`);
   lines.push(`total_findings: ${t.total_findings}`);
   if (s) {
+    lines.push(`model: ${s.model_used}`);
     lines.push(`top_track_b_ids: [${s.top_track_b_candidates.map((c) => `${c.repo}:${c.id}`).join(", ")}]`);
     lines.push(`proposed_pattern_slugs: [${s.proposed_patterns.map((p) => p.slug).join(", ")}]`);
     lines.push(`cost_usd: ${s.cost_usd.toFixed(4)}`);
@@ -476,6 +547,15 @@ export function renderMetaMarkdown(artifact: CrossRepoMetaArtifact): string {
     }
     for (const p of t.orphan_pattern_tags) {
       lines.push(`- **orphan** \`${p.slug}\` (${p.repos.length} repo(s): ${p.repos.join(", ")}) — ${p.findings.map((f) => `${f.repo}:${f.id}`).join(", ")}`);
+    }
+    lines.push("");
+  }
+
+  if (t.theme_clusters.length > 0) {
+    lines.push("## Cross-Repo Theme Clusters (Tagged + Untagged)");
+    lines.push("");
+    for (const c of t.theme_clusters) {
+      lines.push(`- \`${c.theme}\` (${c.repos.length} repo(s): ${c.repos.join(", ")}) — ${c.findings.map((f) => `${f.repo}:${f.id}`).join(", ")}`);
     }
     lines.push("");
   }

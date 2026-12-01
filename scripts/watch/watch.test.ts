@@ -23,11 +23,13 @@ import type { GitHubClient } from "./github.ts";
 import { buildHandoffPacket, formatFilePatchesBudgeted, inferIntegrationTarget, renderHandoffMarkdown } from "./handoff.ts";
 import {
   analyzeCrossRepoTelemetry,
+  clusterFindingsByTheme,
   extractKnownPatternSlugs,
   extractRevisitWhenTriggers,
   loadLatestHandoffPackets,
   renderMetaMarkdown,
   synthesizeCrossRepoMeta,
+  VALID_INTEGRATION_TARGETS,
 } from "./meta.ts";
 import { buildDigestJson, renderDigest } from "./render.ts";
 import { buildTriageUserPrompt, extractSourcesSection, summarizePatternsIndex, triageRepoSignals } from "./triage.ts";
@@ -651,7 +653,7 @@ test("meta.ts loads newest packet per repo, extracts triggers/orphans, and synth
       triage_summary: "old",
       findings: [],
     };
-    const packetNew = {
+    const packetNew: import("./types.ts").AgentHandoffPacket = {
       kind: "agent-handoff-packet",
       repo: "anomalyco/opencode",
       name: "opencode",
@@ -678,7 +680,7 @@ test("meta.ts loads newest packet per repo, extracts triggers/orphans, and synth
         },
       ],
     };
-    const packet2 = {
+    const packet2: import("./types.ts").AgentHandoffPacket = {
       kind: "agent-handoff-packet",
       repo: "openai/codex",
       name: "codex",
@@ -719,6 +721,36 @@ test("meta.ts loads newest packet per repo, extracts triggers/orphans, and synth
     assert.equal(telemetry.total_findings, 2);
     assert.deepEqual(telemetry.known_pattern_hits.map((p) => p.slug), ["subagent-compaction-isolation"]);
     assert.deepEqual(telemetry.orphan_pattern_tags.map((p) => p.slug), ["mcp-tool-persistence-reconnect"]);
+
+    // Verify theme pre-clustering catches untagged cross-repo convergences
+    const untaggedPackets: import("./types.ts").AgentHandoffPacket[] = [
+      {
+        ...packetNew,
+        findings: [
+          {
+            ...packetNew.findings[0]!,
+            title: "Keep MCP tools across reconnect",
+            reason: "Handles dropped MCP connection.",
+          },
+        ],
+      },
+      {
+        ...packet2,
+        findings: [
+          {
+            ...packet2.findings[0]!,
+            id: "pr:#30572",
+            title: "Bound MCP resource pagination",
+            reason: "Stops cyclic MCP cursor loops.",
+          },
+        ],
+      },
+    ];
+    delete untaggedPackets[0]!.findings[0]!.pattern_tag;
+    delete untaggedPackets[1]!.findings[0]!.pattern_tag;
+    const clusters = clusterFindingsByTheme(untaggedPackets);
+    assert.ok(clusters.some((c) => c.theme === "mcp-resilience-and-discovery" && c.repos.length === 2));
+    assert.ok(VALID_INTEGRATION_TARGETS.includes("lessons/09-composition"));
 
     const triggers = extractRevisitWhenTriggers(
       "| One bash tool is enough | [pi](#pi) | measured | 04 | **partly** *Revisit when* a stronger model runs 04c. |",
@@ -781,8 +813,29 @@ test("meta.ts loads newest packet per repo, extracts triggers/orphans, and synth
       synthesis,
     });
     assert.match(md, /kind: cross-repo-meta/);
+    assert.match(md, /model: claude-haiku-5-5/);
     assert.match(md, /## Top-3 Track B Lab Candidates/);
     assert.match(md, /\*\*orphan\*\* `mcp-tool-persistence-reconnect`/);
+
+    const synthesis2 = await synthesizeCrossRepoMeta({
+      model: scripted([
+        reply({
+          text: JSON.stringify({
+            executive_summary: "ok",
+            convergences: [],
+            top_track_b_candidates: [],
+            proposed_patterns: [],
+            track_a_batch: [],
+          }),
+        }),
+      ]),
+      modelName: "claude-opus-5-5",
+      packets,
+      telemetry,
+      patternsIndex: "",
+      revisitTriggers: [],
+    });
+    assert.equal(synthesis2.model_used, "claude-opus-5-5");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

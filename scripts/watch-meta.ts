@@ -4,6 +4,8 @@
 //
 // Usage:
 //   npm run watch:meta
+//   npm run watch:meta -- --model claude-opus-5-5
+//   META_MODEL=claude-sonnet-5-5 npm run watch:meta
 //   npm run watch:meta -- --no-llm
 //   npm run watch:meta -- --out scratch/meta/custom.md
 
@@ -28,12 +30,15 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
 const { values } = parseArgs({
   options: {
+    model: { type: "string" },
     "no-llm": { type: "boolean", default: false },
     out: { type: "string" },
     handoffs: { type: "string", default: join(ROOT, "scratch", "handoffs") },
     digests: { type: "string", default: join(ROOT, "scratch", "digests") },
   },
 });
+
+const META_MODEL = values.model ?? process.env.META_MODEL ?? MODEL;
 
 main(async () => {
   const packets = loadLatestHandoffPackets(values.handoffs!);
@@ -51,7 +56,7 @@ main(async () => {
   const telemetry = analyzeCrossRepoTelemetry(packets, knownSlugs, digestTelemetry);
 
   console.log(
-    `Loaded ${packets.length} handoff packet(s), ${telemetry.total_findings} finding(s), ${telemetry.known_pattern_hits.length} known pattern(s), ${telemetry.orphan_pattern_tags.length} orphan tag(s).`,
+    `Loaded ${packets.length} handoff packet(s), ${telemetry.total_findings} finding(s), ${telemetry.known_pattern_hits.length} known pattern(s), ${telemetry.orphan_pattern_tags.length} orphan tag(s), ${telemetry.theme_clusters.length} theme cluster(s).`,
   );
 
   let synthesis = null;
@@ -67,12 +72,12 @@ main(async () => {
     const stamp = generatedAt.replace(/[:.]/g, "-");
     const traceFile = join(traceDir, `watch-meta-${stamp}.jsonl`);
     const model = recording(realModel(client), traceFile, {
-      env: { kind: "watch-meta", model: MODEL, script: "scripts/watch-meta.ts", repos: packets.length },
+      env: { kind: "watch-meta", model: META_MODEL, script: "scripts/watch-meta.ts", repos: packets.length },
     });
-    console.log(`Synthesizing cross-repo meta brief with ${MODEL}...`);
+    console.log(`Synthesizing cross-repo meta brief with ${META_MODEL}...`);
     synthesis = await synthesizeCrossRepoMeta({
       model,
-      modelName: MODEL,
+      modelName: META_MODEL,
       packets,
       telemetry,
       patternsIndex,
