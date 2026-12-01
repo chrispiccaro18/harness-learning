@@ -87,3 +87,6 @@ building the game can use.
 **Phase 3: customer-ops orchestrator.** A toy version of a multi-layer harness:
 a top-level orchestrator, per-customer knowledge, a shared glossary, and a
 reviewer that improves future agents.
+
+**Beyond the phases (draft).** One loop joining the lab, a harness builder,
+the harnesses it builds and the watch: [docs/ecosystem.md](docs/ecosystem.md).
