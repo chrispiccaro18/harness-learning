@@ -3,9 +3,14 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { reply, scripted } from "../../kit/anthropic/fakes.ts";
+import { codeMonitor, type TurnEvent } from "./events.ts";
 import { FakeSpygameBridge } from "./fake.ts";
+import { formatObservation } from "./format.ts";
 import { HeadlessSpygameBridge } from "./headless.ts";
 import { LoveSpygameBridge } from "./love.ts";
+import { llmMonitor, RECORD_MONITOR_VERDICT_TOOL } from "./monitor.ts";
+import { runSpygamePlayer } from "./player.ts";
 import { formatRequestLine, parseResponseLine } from "./protocol.ts";
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url));
@@ -215,9 +220,158 @@ describe("LoveSpygameBridge TCP framing (offline mock child)", () => {
   });
 });
 
+describe("formatObservation & codeMonitor (offline)", () => {
+  it("formats compact observations shorter than detailed while keeping key fight fields", async () => {
+    const bridge = new FakeSpygameBridge();
+    const start = await bridge.start({ seed: 1, mode: "fight" });
+    assert.equal(start.ok, true);
+    if (!start.ok) return;
+    const compact = formatObservation(start.state, "compact");
+    const detailed = formatObservation(start.state, "detailed");
+    assert.ok(compact.length < detailed.length);
+    assert.match(compact, /FIGHT T1 E=3/);
+    assert.match(detailed, /Progress pool:/);
+    await bridge.close();
+  });
+
+  it("codeMonitor flags oracle breaches, unsettled queues, and 3-error loops with halt", async () => {
+    const bridge = new FakeSpygameBridge();
+    const start = await bridge.start({ seed: 1, mode: "fight" });
+    assert.equal(start.ok, true);
+    if (!start.ok) return;
+
+    const mon = codeMonitor({ maxConsecutiveErrors: 3 });
+    const baseEvent: TurnEvent = {
+      seq: 1,
+      ts: new Date().toISOString(),
+      seed: 1,
+      surface: "fake",
+      turn: 1,
+      action: { kind: "play", uid: 999 },
+      ok: false,
+      error: "not found",
+      pre_state: start.state,
+      post_state: start.state,
+    };
+
+    assert.equal((await mon.onEvent({ ...baseEvent, seq: 1 }))[0]?.halt, false);
+    assert.equal((await mon.onEvent({ ...baseEvent, seq: 2 }))[0]?.halt, false);
+    const third = await mon.onEvent({ ...baseEvent, seq: 3 });
+    assert.equal(third[0]?.category, "harness_error");
+    assert.equal(third[0]?.halt, true);
+
+    const oracleEvent: TurnEvent = {
+      ...baseEvent,
+      seq: 4,
+      ok: true,
+      error: undefined,
+      snapshot: {
+        frame: 10,
+        turn: 1,
+        state: "fight",
+        queues: "empty",
+        timeline: [],
+        oracle_finding: { kind: "oracle_invariant", detail: "negative energy" },
+        script: [],
+      },
+    };
+    const oracleFindings = await mon.onEvent(oracleEvent);
+    assert.equal(oracleFindings[0]?.category, "game_bug");
+    assert.equal(oracleFindings[0]?.halt, true);
+    await bridge.close();
+  });
+});
+
+describe("Player + real-time Monitor integration (offline scripted models)", () => {
+  it("runs a full fight to win while triggered llmMonitor inspects only turn-end/screen-change events", async () => {
+    const bridge = new FakeSpygameBridge({ energyPerTurn: 3, progressMax: 2, hackMax: 2 });
+    const playerModel = scripted([
+      reply({ calls: [{ name: "play_card", input: { uid: 101, expectation: "+1 progress" } }] }),
+      reply({ calls: [{ name: "play_card", input: { uid: 102, expectation: "fill progress pool" } }] }),
+      reply({ calls: [{ name: "discard_card", input: { uid: 103, expectation: "queue +1 progress" } }] }),
+      reply({ calls: [{ name: "end_turn", input: { expectation: "pop queue and win fight" } }] }),
+    ]);
+
+    const monitorModel = scripted([
+      reply({
+        calls: [
+          {
+            name: RECORD_MONITOR_VERDICT_TOOL.name,
+            input: {
+              anomaly: true,
+              category: "observation",
+              severity: "info",
+              summary: "Player won cleanly on turn 1",
+              detail: "Queue popped +1 progress and reached hack 2/2.",
+              halt: false,
+            },
+          },
+        ],
+      }),
+    ]);
+    const llmMon = llmMonitor({ model: monitorModel, mode: "triggered" });
+
+    const res = await runSpygamePlayer({
+      model: playerModel,
+      bridge,
+      surface: "headless",
+      start: { seed: 42, mode: "fight" },
+      monitors: [codeMonitor(), llmMon],
+      maxSteps: 10,
+    });
+
+    assert.equal(res.verdict, "win");
+    assert.equal(res.events.length, 4);
+    assert.equal(llmMon.calls, 1, "triggered monitor should only fire on end_turn/screen transition");
+    assert.equal(res.findings.length, 1);
+    assert.equal(res.findings[0]?.source, "llm_monitor");
+    assert.equal(res.findings[0]?.category, "observation");
+    await bridge.close();
+  });
+
+  it("halts immediately when a real-time monitor returns halt=true", async () => {
+    const bridge = new FakeSpygameBridge();
+    const playerModel = scripted([
+      reply({ calls: [{ name: "play_card", input: { uid: 101, expectation: "expect 99 energy" } }] }),
+      reply({ calls: [{ name: "end_turn", input: {} }] }),
+    ]);
+    const monitorModel = scripted([
+      reply({
+        calls: [
+          {
+            name: RECORD_MONITOR_VERDICT_TOOL.name,
+            input: {
+              anomaly: true,
+              category: "perception_error",
+              severity: "critical",
+              summary: "Player severely hallucinated energy",
+              detail: "Expected 99 energy when ground truth was 3.",
+              halt: true,
+            },
+          },
+        ],
+      }),
+    ]);
+
+    const res = await runSpygamePlayer({
+      model: playerModel,
+      bridge,
+      surface: "headless",
+      start: { seed: 42, mode: "fight" },
+      monitors: [llmMonitor({ model: monitorModel, mode: "always" })],
+      maxSteps: 5,
+    });
+
+    assert.equal(res.verdict, "halted");
+    assert.equal(res.steps, 1);
+    assert.equal(res.findings[0]?.category, "perception_error");
+    await bridge.close();
+  });
+});
+
 describe("envs/spygame dependency boundaries", () => {
-  it("keeps protocol, fake, headless, and love free of SDK and cross-env imports", () => {
-    for (const file of ["protocol.ts", "fake.ts", "headless.ts", "love.ts"]) {
+  it("keeps pure domain/bridge files free of SDK and cross-env imports", () => {
+    for (const file of ["protocol.ts", "fake.ts", "headless.ts", "love.ts", "events.ts", "format.ts"]) {
       const src = readFileSync(join(THIS_DIR, file), "utf8");
       assert.doesNotMatch(src, /@anthropic-ai\/sdk/, `${file} must not import @anthropic-ai/sdk`);
       assert.doesNotMatch(src, /envs\/desk/, `${file} must not import envs/desk`);
