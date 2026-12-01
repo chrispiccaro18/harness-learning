@@ -288,6 +288,43 @@ export interface RepoDigest {
   triage_skipped_reason?: string;
   dossier_path?: string;
   dossier_json_path?: string;
+  handoff_path?: string;
+  handoff_json_path?: string;
+}
+
+export interface HandoffFinding {
+  id: string;
+  kind: SignalKind;
+  verdict: "revisit" | "new-idea";
+  title: string;
+  reason: string;
+  related_claim?: string;
+  pattern_tag?: string;
+  suggested_action?: string;
+  subsystems: string[];
+  touched_files: string[];
+  patch?: string;
+  integration_target: {
+    lesson_or_template: string;
+    fork_command: string;
+    test_guidance: string;
+  };
+}
+
+export interface AgentHandoffPacket {
+  kind: "agent-handoff-packet";
+  repo: string;
+  name: string;
+  branch: string;
+  base_sha: string;
+  head_sha: string;
+  generated_at: string;
+  sources_anchor?: string;
+  memory_file?: string;
+  dossier_path?: string;
+  mirror_path?: string;
+  triage_summary: string;
+  findings: HandoffFinding[];
 }
 
 // ── Persistent longitudinal history (watch/history.jsonl) ───────────────────

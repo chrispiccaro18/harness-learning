@@ -23,6 +23,7 @@ import { buildTier2Dossier, renderDossierMarkdown } from "./watch/dossier.ts";
 import { determineEscalationTier } from "./watch/filter.ts";
 import { createGitMirrorClient } from "./watch/git-mirror.ts";
 import { createGhClient } from "./watch/github.ts";
+import { buildHandoffPacket, renderHandoffMarkdown } from "./watch/handoff.ts";
 import { buildDigestJson, renderDigest } from "./watch/render.ts";
 import { hasAnySignal, loadRepoBaselineContext, triageRepoSignals } from "./watch/triage.ts";
 import type { RepoDigest, WatchHistoryEntry, Watchlist, WatchState } from "./watch/types.ts";
@@ -152,6 +153,34 @@ main(async () => {
       dossier = writeDossier(reasons);
     }
 
+    // If triage flagged actionable findings, write a self-contained Agent Handoff Packet
+    // with inline `git show` patches and Harness Lab integration/test targets.
+    let handoffRelPath: string | undefined;
+    let handoffJsonRelPath: string | undefined;
+    if (triage) {
+      const packet = buildHandoffPacket({
+        signals,
+        triage,
+        ...(dossier ? { dossier } : {}),
+        ...(dossierRelPath ? { dossierPath: dossierRelPath } : {}),
+        gitMirror,
+      });
+      if (packet) {
+        const slug = `${repo.name}-${signals.base_sha.slice(0, 7)}..${signals.head_sha.slice(0, 7)}`;
+        const handoffDir = join(ROOT, "scratch", "handoffs");
+        mkdirSync(handoffDir, { recursive: true });
+        const mdPath = join(handoffDir, `${slug}.md`);
+        const jsonPath = join(handoffDir, `${slug}.json`);
+        writeFileSync(mdPath, renderHandoffMarkdown(packet), "utf8");
+        writeFileSync(jsonPath, JSON.stringify(packet, null, 2) + "\n", "utf8");
+        handoffRelPath = relative(ROOT, mdPath);
+        handoffJsonRelPath = relative(ROOT, jsonPath);
+        console.log(
+          `  Wrote handoff packet: ${handoffRelPath} (${packet.findings.length} actionable finding(s))`,
+        );
+      }
+    }
+
     digests.push({
       signals,
       escalation_tier: tier,
@@ -159,6 +188,7 @@ main(async () => {
       triage,
       ...(triageSkippedReason ? { triage_skipped_reason: triageSkippedReason } : {}),
       ...(dossierRelPath ? { dossier_path: dossierRelPath, dossier_json_path: dossierJsonRelPath } : {}),
+      ...(handoffRelPath ? { handoff_path: handoffRelPath, handoff_json_path: handoffJsonRelPath } : {}),
     });
 
     if (values.advance) {

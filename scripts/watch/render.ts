@@ -27,6 +27,7 @@ export function renderDigest(
     lines.push(`    watched_files: ${s.code?.watched_files.length ?? 0}`);
     lines.push(`    compare_truncated: ${Boolean(s.code?.compare_truncated)}`);
     if (d.dossier_path) lines.push(`    dossier: ${d.dossier_path}`);
+    if (d.handoff_path) lines.push(`    handoff: ${d.handoff_path}`);
   }
   lines.push("---");
   lines.push("");
@@ -41,6 +42,9 @@ export function renderDigest(
     lines.push(`- escalation: Tier ${d.escalation_tier} (${d.escalation_reasons.join("; ")})`);
     if (d.dossier_path) {
       lines.push(`- deep_dossier: \`${d.dossier_path}\` (json: \`${d.dossier_json_path}\`)`);
+    }
+    if (d.handoff_path) {
+      lines.push(`- agent_handoff: \`${d.handoff_path}\` (json: \`${d.handoff_json_path}\`)`);
     }
     if (s.repo.sources_anchor) lines.push(`- baseline: \`docs/sources.md#${s.repo.sources_anchor}\``);
     if (s.repo.memory_file) lines.push(`- memory: \`${s.repo.memory_file}\``);
@@ -157,6 +161,8 @@ export function buildDigestJson(
       total_score: d.signals.total_score,
       dossier_path: d.dossier_path ?? null,
       dossier_json_path: d.dossier_json_path ?? null,
+      handoff_path: d.handoff_path ?? null,
+      handoff_json_path: d.handoff_json_path ?? null,
       sources_anchor: d.signals.repo.sources_anchor ?? null,
       memory_file: d.signals.repo.memory_file ?? null,
       subsystems: d.signals.code?.subsystems ?? [],

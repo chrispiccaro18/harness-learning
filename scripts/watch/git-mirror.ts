@@ -13,6 +13,7 @@ export interface GitMirrorClient {
     mirrorPath: string;
     commits: GitCommitWithFiles[];
   };
+  getCommitPatch(repo: WatchedRepo, sha: string, files: readonly string[], maxChars?: number): string;
 }
 
 const COMMIT_MARKER = "---WATCH-COMMIT---";
@@ -110,6 +111,22 @@ export function createGitMirrorClient(mirrorsRoot: string): GitMirrorClient {
         mirrorPath,
         commits: parseGitNumstatLog(raw, repo),
       };
+    },
+    getCommitPatch(repo, sha, files, maxChars = 4000) {
+      const mirrorPath = join(mirrorsRoot, `${repo.name}.git`);
+      if (!existsSync(mirrorPath)) return "";
+      const args = ["--git-dir", mirrorPath, "show", "--no-color", "--stat", "--patch", sha];
+      if (files.length > 0) args.push("--", ...files);
+      try {
+        const out = execFileSync("git", args, {
+          encoding: "utf8",
+          maxBuffer: 10 * 1024 * 1024,
+        }).trim();
+        if (out.length <= maxChars) return out;
+        return out.slice(0, maxChars).trimEnd() + "\n… [patch truncated]";
+      } catch {
+        return "";
+      }
     },
   };
 }

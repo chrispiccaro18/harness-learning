@@ -15,6 +15,7 @@ import {
 } from "./filter.ts";
 import { parseGitNumstatLog, type GitMirrorClient } from "./git-mirror.ts";
 import type { GitHubClient } from "./github.ts";
+import { buildHandoffPacket, inferIntegrationTarget, renderHandoffMarkdown } from "./handoff.ts";
 import { buildDigestJson, renderDigest } from "./render.ts";
 import { buildTriageUserPrompt, extractSourcesSection, triageRepoSignals } from "./triage.ts";
 import type {
@@ -326,6 +327,7 @@ test("end-to-end collect -> scripted fake triage -> Tier-2 dossier -> LLM-readab
         },
       ],
     }),
+    getCommitPatch: (_repo, sha) => `commit ${sha}\n+export function runLoop() {}`,
   };
 
   const now = new Date("2026-11-30T20:00:00Z");
@@ -402,6 +404,42 @@ test("end-to-end collect -> scripted fake triage -> Tier-2 dossier -> LLM-readab
   const enrichedPrompt = buildTriageUserPrompt(signals, "", DEFAULTS, dossier);
   assert.match(enrichedPrompt, /\[commit:deadbee\]/);
   assert.match(enrichedPrompt, /watched_files=1\/2/);
+
+  // Verify Handoff Packet embeds inline patch and Harness Lab integration target
+  const packet = buildHandoffPacket({
+    signals,
+    triage: {
+      ...triage,
+      items: [
+        {
+          ...triage.items[0]!,
+          id: "commit:deadbee",
+        },
+      ],
+    },
+    dossier,
+    dossierPath: "scratch/dossiers/opencode-1a5b380..deadbee.md",
+    gitMirror: fakeMirror,
+  });
+  assert.ok(packet);
+  assert.equal(packet.findings.length, 1);
+  assert.match(packet.findings[0]?.patch ?? "", /export function runLoop/);
+  assert.equal(packet.findings[0]?.integration_target.lesson_or_template, "templates/tool-loop");
+
+  const handoffMd = renderHandoffMarkdown(packet);
+  assert.match(handoffMd, /kind: agent-handoff-packet/);
+  assert.match(handoffMd, /## Harness Lab Guardrails/);
+  assert.match(handoffMd, /## Execution Tracks/);
+  assert.match(handoffMd, /Inline patch for commit:deadbee/);
+
+  assert.equal(
+    inferIntegrationTarget({ id: "commit:1", title: "keep agent children quiet", patternTag: "subagent-compaction-isolation", subsystems: ["session"] }).lesson_or_template,
+    "lessons/09-composition",
+  );
+  assert.equal(
+    inferIntegrationTarget({ id: "commit:2", title: "preserve permission denial reasons", subsystems: ["permission"] }).lesson_or_template,
+    "lessons/06-control",
+  );
 });
 
 test("triageRepoSignals fails cleanly when response stops at max_tokens", async () => {
