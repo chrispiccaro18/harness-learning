@@ -366,11 +366,15 @@ export async function runDurableAgent(opts: {
   let startStep = 0;
   let messages: Anthropic.MessageParam[];
   const initialDeltas: Anthropic.MessageParam[] = [];
+  // How many leading messages are already on disk (loaded by `loadCold`). Under
+  // `durability: "exit"` only messages after this index are new work to flush.
+  let persistedMessageCount = 0;
 
   if (opts.resumeFromDisk) {
     const loaded = store.loadCold();
     startStep = loaded.step;
     messages = [...loaded.messages];
+    persistedMessageCount = messages.length;
     if (messages.length === 0 && opts.prompt) {
       const firstMsg: Anthropic.MessageParam = { role: "user", content: opts.prompt };
       messages.push(firstMsg);
@@ -490,7 +494,7 @@ export async function runDurableAgent(opts: {
   } else if (durability === "exit" && completedSteps > startStep) {
     const p0 = performance.now();
     if (ioFlushMs > 0) await sleep(ioFlushMs);
-    const deltaSinceStart = messages.slice(startStep === 0 ? 0 : undefined);
+    const deltaSinceStart = messages.slice(persistedMessageCount);
     store.writeStep(completedSteps, structuredClone(messages), structuredClone(deltaSinceStart));
     persistedSteps = completedSteps;
     foregroundPersistMs += performance.now() - p0;
@@ -725,7 +729,9 @@ async function continueToolBoundaryLoop(opts: {
       const call = calls[i]!;
       const decision = opts.gate(call);
       if (decision.action === "pause") {
-        addResponseUsage(usage, response, i, errors);
+        // `calls` counts every tool call the model requested this turn, including
+        // the pending one and any after it that resumeToolBoundaryRun will settle.
+        addResponseUsage(usage, response, calls.length, errors);
         usage.ms = Math.round(performance.now() - t0);
         const ckpt: ToolBoundaryCheckpoint = {
           turn,

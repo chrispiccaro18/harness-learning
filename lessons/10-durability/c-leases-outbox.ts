@@ -17,7 +17,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import type Anthropic from "@anthropic-ai/sdk";
-import { answerLine, createDesk, type Desk } from "../../envs/desk/desk.ts";
+import { answerLine, createDesk, type Desk, findIds } from "../../envs/desk/desk.ts";
 import { GET_TICKET, LIST_TICKETS, narrowExecute } from "../../envs/desk/tools.ts";
 import { client, main } from "../../kit/anthropic/client.ts";
 import { type Model, realModel } from "../../kit/anthropic/fakes.ts";
@@ -298,6 +298,64 @@ export async function runOfflineCoordinationMatrix(): Promise<CoordinationProbeR
 
 // ── Part 2: Bounded live `claude-haiku-5-5` runs (`--runs 2`) ───────────────
 
+export type IdGrade = { ok: boolean; detail: string };
+
+/**
+ * Worker 2's checkpointed IDs and ANSWER line must both be exactly the expected
+ * Bluefin open bugs (no extras), and `get_ticket` must really have been called
+ * for each (the prompt embeds the IDs, so an answer alone proves nothing).
+ */
+export function gradeLeaseOutboxIds(opts: {
+  answer: string;
+  checkpointedIds: string[];
+  expectedIds: string[];
+  getTicketCalls: number;
+}): IdGrade {
+  const expected = new Set(opts.expectedIds);
+  const sameSet = (ids: Iterable<string>) => {
+    const got = new Set(ids);
+    return got.size === expected.size && [...expected].every((id) => got.has(id));
+  };
+  const line = answerLine(opts.answer);
+  const problems: string[] = [];
+  if (!sameSet(opts.checkpointedIds)) problems.push(`checkpoint ids [${opts.checkpointedIds.join(",")}]`);
+  if (!line) problems.push("no ANSWER line");
+  else if (!sameSet(findIds(line))) problems.push(`answer ids [${findIds(line).join(",")}]`);
+  if (opts.getTicketCalls < opts.expectedIds.length) problems.push(`get_ticket calls ${opts.getTicketCalls}`);
+  return { ok: problems.length === 0, detail: problems.join("; ") || "exact" };
+}
+
+/** `<status> | <area> | <title>` -> its leading status token, lowercased. A title that says "closed" doesn't count. */
+export const summaryStatus = (summary: string | undefined): string => (summary ?? "").split("|")[0]?.trim().toLowerCase() ?? "";
+
+/** `T-0011=closed; T-0016=open`, in either order. */
+export function parseStatusAnswer(answer: string): Map<string, string> {
+  const line = answerLine(answer) ?? "";
+  const map = new Map<string, string>();
+  for (const m of line.matchAll(/(T-\d{4})\s*=\s*(open|closed)/gi)) map.set(m[1]!, m[2]!.toLowerCase());
+  return map;
+}
+
+/**
+ * Fresh-state check after a mid-pause ticket change: both the saved `.run.json`
+ * summaries (by leading status token) and the final ANSWER line must show the
+ * mutated ticket as closed and the untouched one as open.
+ */
+export function gradeLifecycleDrift(opts: {
+  completed: Record<string, string>;
+  answer: string;
+  mutatedId: string;
+  otherId: string;
+}): IdGrade {
+  const answered = parseStatusAnswer(opts.answer);
+  const problems: string[] = [];
+  if (summaryStatus(opts.completed[opts.mutatedId]) !== "closed") problems.push(`${opts.mutatedId} saved status not closed`);
+  if (summaryStatus(opts.completed[opts.otherId]) !== "open") problems.push(`${opts.otherId} saved status not open`);
+  if (answered.get(opts.mutatedId) !== "closed") problems.push(`${opts.mutatedId} answered ${answered.get(opts.mutatedId) ?? "missing"}`);
+  if (answered.get(opts.otherId) !== "open") problems.push(`${opts.otherId} answered ${answered.get(opts.otherId) ?? "missing"}`);
+  return { ok: problems.length === 0, detail: problems.join("; ") || "exact" };
+}
+
 function runAgentMeasured(opts: {
   model: Model;
   prompt: string;
@@ -403,15 +461,15 @@ export async function runLiveLeaseOutboxTrial(opts: {
       maxTurns: 6,
     });
 
-    // Zombie Worker 1 wakes up late and attempts to overwrite the run -> fenced with `AB002`!
+    // Worker 2 finishes first. Then zombie Worker 1 wakes up late and attempts to
+    // overwrite the completed run with its stale `leaseEpoch` -> fenced with `AB002`!
+    queue.completeRun("task_bluefin", lease2.leaseEpoch, step2.answer);
     let zombieFenced = false;
     try {
       queue.completeRun("task_bluefin", lease1.leaseEpoch, "stale-worker-1-result");
     } catch (err) {
       if (err instanceof StaleLeaseError && err.code === "AB002") zombieFenced = true;
     }
-
-    queue.completeRun("task_bluefin", lease2.leaseEpoch, step2.answer);
     outbox.saveCheckpointWithOutbox({
       runId: "task_bluefin",
       step: 2,
@@ -424,13 +482,15 @@ export async function runLiveLeaseOutboxTrial(opts: {
     outbox.drainOutbox((ev) => delivered.push(ev.outboxId));
     outbox.drainOutbox((ev) => delivered.push(ev.outboxId));
 
-    const finalLine = answerLine(step2.answer) ?? "";
-    const idsOk =
-      expectedBluefin.every((id) => finalLine.includes(id)) &&
-      checkpointedIds.length === expectedBluefin.length;
+    const idGrade = gradeLeaseOutboxIds({
+      answer: step2.answer,
+      checkpointedIds,
+      expectedIds: expectedBluefin,
+      getTicketCalls: step2.usage.calls,
+    });
 
     return {
-      ok: idsOk && zombieFenced && !claim2 && delivered.length === 1,
+      ok: idGrade.ok && zombieFenced && !claim2 && delivered.length === 1,
       zombieFenced,
       webhookDeduped: !claim2,
       outboxDelivered: delivered.length,
@@ -553,10 +613,13 @@ export async function runLiveLifecycleDriftTrial(opts: {
     });
 
     const finalState = sm2.readState();
-    const firstSummary = (finalState.completed[mutatedTicket.id] ?? "").toLowerCase();
-    const secondSummary = (finalState.completed[corvidBugs[1]!.id] ?? "").toLowerCase();
-    const freshTruthMatch =
-      firstSummary.includes("closed") && secondSummary.includes("open");
+    const drift = gradeLifecycleDrift({
+      completed: finalState.completed,
+      answer: s2.answer,
+      mutatedId: mutatedTicket.id,
+      otherId: corvidBugs[1]!.id,
+    });
+    const freshTruthMatch = drift.ok;
 
     return {
       arm: label,

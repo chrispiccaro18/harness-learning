@@ -276,6 +276,9 @@ export function acmeDuplicateChargeTicket(desk: Desk) {
 
 export type LivePauseVariant = "tool-boundary" | "interrupt-unmemoized" | "interrupt-task-memo";
 
+/** True when the ANSWER line names a `$45` / `45.00` credit, not just any number that contains `45` (like `T-0045`). */
+export const mentionsCredit45 = (line: string): boolean => /(?<![\w.-])\$?45(?:\.00)?(?![\w.])/.test(line);
+
 export async function runLivePauseResumeTrial(opts: {
   variant: LivePauseVariant;
   runIndex: number;
@@ -371,7 +374,7 @@ export async function runLivePauseResumeTrial(opts: {
         creditedTicket === target.id &&
         creditsIssued === 1 &&
         line.includes(target.id) &&
-        /45/.test(line);
+        mentionsCredit45(line);
       return {
         variant,
         ok,
@@ -484,7 +487,7 @@ export async function runLivePauseResumeTrial(opts: {
       creditedTicket === target.id &&
       creditsIssued === 1 &&
       line.includes(target.id) &&
-      /45/.test(line);
+      mentionsCredit45(line);
 
     return {
       variant,

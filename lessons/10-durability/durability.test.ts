@@ -9,8 +9,8 @@ import { fileURLToPath } from "node:url";
 import { createDesk } from "../../envs/desk/desk.ts";
 import { reply, scripted } from "../../kit/anthropic/fakes.ts";
 import { gradeCorvidOpenedDates, runOfflinePersistenceBenchmark } from "./a-persistence.ts";
-import { runOfflinePauseProbes } from "./b-pause-resume.ts";
-import { runOfflineCoordinationMatrix } from "./c-leases-outbox.ts";
+import { mentionsCredit45, runOfflinePauseProbes } from "./b-pause-resume.ts";
+import { gradeLeaseOutboxIds, gradeLifecycleDrift, runOfflineCoordinationMatrix } from "./c-leases-outbox.ts";
 import { gradeRedirectedCorvidAnswer, runOfflineSteeringProbes } from "./d-steering.ts";
 import {
   CodeOwnedRunStateMachine,
@@ -301,6 +301,113 @@ test("10d: steering protocols, SteerRace.tla exit window, and noodle vs. orca du
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("10a: durability exit on a resumed non-empty checkpoint flushes only the new messages (no duplicated transcript)", async () => {
+  const makeStores = (dir: string) => [
+    createJsonlReplayStore(join(dir, "jsonl")),
+    createDeltaPeriodicStore(join(dir, "delta"), 5), // no snapshot lands on step 2, so the tail delta is what resume reads
+  ];
+  const dir = mkdtempSync(join(tmpdir(), "10a-exit-resume-"));
+  try {
+    for (const [i, name] of ["jsonl-replay", "delta-periodic"].entries()) {
+      const s1 = await runDurableAgent({
+        model: scripted([reply({ calls: [{ name: "t", input: { n: 1 } }] })]),
+        modelId: "fake",
+        store: makeStores(dir)[i]!,
+        durability: "sync",
+        prompt: "go",
+        tools: [],
+        execute: () => "r1",
+        crashAfterStep: 1,
+      });
+      assert.equal(s1.status, "crashed");
+      assert.equal(s1.messages.length, 3);
+
+      const resumeStore = makeStores(dir)[i]!;
+      const s2 = await runDurableAgent({
+        model: scripted([reply({ text: "ANSWER: done" })]),
+        modelId: "fake",
+        store: resumeStore,
+        durability: "exit",
+        resumeFromDisk: true,
+        tools: [],
+        execute: () => "unexpected",
+      });
+      assert.equal(s2.status, "completed");
+      assert.equal(s2.messages.length, 4, `${name}: user, assistant(tool_use), tool_result, assistant(final)`);
+
+      const reloaded = makeStores(dir)[i]!.loadCold();
+      assert.equal(reloaded.messages.length, 4, `${name} reloaded transcript must not duplicate pre-resume messages`);
+      assert.deepEqual(reloaded.messages, s2.messages, name);
+      assert.equal(reloaded.step, 2, name);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("10b: mentionsCredit45 accepts $45 / 45.00 and rejects numbers that merely contain 45", () => {
+  assert.equal(mentionsCredit45("T-0038, credited $45"), true);
+  assert.equal(mentionsCredit45("T-0038, credited 45.00"), true);
+  assert.equal(mentionsCredit45("T-0045, credited $450"), false);
+  assert.equal(mentionsCredit45("T-0045"), false);
+  assert.equal(mentionsCredit45("credited $145"), false);
+});
+
+test("10b: tool-boundary usage counts every call the model requested before a pause", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "10b-usage-"));
+  try {
+    const paused = await startToolBoundaryRun({
+      model: scripted([
+        reply({
+          calls: [
+            { name: "stage_note", input: {} },
+            { name: "issue_credit", input: {} },
+            { name: "send_receipt", input: {} },
+          ],
+        }),
+      ]),
+      modelId: "fake",
+      prompt: "go",
+      tools: [],
+      execute: () => "ok",
+      gate: (c) => (c.name === "issue_credit" ? { action: "pause", pausePrompt: "ok?" } : { action: "allow" }),
+      checkpointFile: join(dir, "ckpt.json"),
+    });
+    assert.equal(paused.status, "paused");
+    assert.equal(paused.usage.calls, 3);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("10c: lease/outbox and lifecycle-drift graders reject extras, missing reads, title-only matches and stale answers", () => {
+  const ok = gradeLeaseOutboxIds({
+    answer: "Read it.\nANSWER: T-0035",
+    checkpointedIds: ["T-0035"],
+    expectedIds: ["T-0035"],
+    getTicketCalls: 1,
+  });
+  assert.equal(ok.ok, true);
+  const base = { answer: "ANSWER: T-0035", checkpointedIds: ["T-0035"], expectedIds: ["T-0035"], getTicketCalls: 1 };
+  assert.equal(gradeLeaseOutboxIds({ ...base, answer: "ANSWER: T-0035 T-0012" }).ok, false, "extra non-Bluefin id");
+  assert.equal(gradeLeaseOutboxIds({ ...base, checkpointedIds: ["T-0035", "T-0012"] }).ok, false, "extra checkpoint id");
+  assert.equal(gradeLeaseOutboxIds({ ...base, getTicketCalls: 0 }).ok, false, "no get_ticket read");
+  assert.equal(gradeLeaseOutboxIds({ ...base, answer: "no answer line" }).ok, false);
+
+  const completed = { "T-0011": "closed | login | Signed out", "T-0016": "open | sync | Sync stalls" };
+  const drift = { completed, mutatedId: "T-0011", otherId: "T-0016" };
+  assert.equal(gradeLifecycleDrift({ ...drift, answer: "ANSWER: T-0011=closed; T-0016=open" }).ok, true);
+  assert.equal(gradeLifecycleDrift({ ...drift, answer: "ANSWER: T-0016=open; T-0011=closed" }).ok, true, "either order");
+  assert.equal(gradeLifecycleDrift({ ...drift, answer: "ANSWER: T-0016=open; T-0011=open" }).ok, false, "stale answer");
+  assert.equal(gradeLifecycleDrift({ ...drift, answer: "T-0011=closed; T-0016=open" }).ok, false, "no ANSWER line");
+  const titleTrap = { ...completed, "T-0011": "open | login | Tab closed" };
+  assert.equal(
+    gradeLifecycleDrift({ ...drift, completed: titleTrap, answer: "ANSWER: T-0011=closed; T-0016=open" }).ok,
+    false,
+    "a title that says closed is not a closed status",
+  );
 });
 
 test("graders for 10a and 10d test both positive and negative answers", () => {

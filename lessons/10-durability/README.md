@@ -39,6 +39,15 @@ fault-injection matrices.
 > redirect) are deterministic or large behavioral gaps; exact API latencies and
 > cent fractions are small-sample snapshots.
 
+> **Audit note:** a fresh-context read of the raw traces found the first `10c`
+> graders looser than they should be (substring `includes("closed")` on a summary
+> that could contain `closed` in its title, no check of the `ANSWER:` line, and no
+> check that `get_ticket` actually ran), plus a `durability: "exit"` bug that would
+> have duplicated the pre-resume transcript on a resumed checkpoint. All three were
+> fixed with offline tests, and the tightened graders were re-run over the recorded
+> `10b`/`10c` traces without new API calls: every reported pass rate is unchanged
+> (`10b` `2/2` per arm, `10c` lease/outbox `2/2`, drift `0/2` vs. `2/2`).
+
 ### a · Persistence & replay shapes (`10a`)
 
 **1. Deterministic 100-turn & 200-turn benchmark** (offline scripted model,
@@ -157,7 +166,9 @@ charge `$45` credit, `claude-haiku-5-5`, `n = 2`/arm):
   In Session 1, the agent processed `T-0011` (`open`) via `lifecycle_next` →
   `get_ticket` → `lifecycle_submit` and paused. While paused, `T-0011` closed on
   the desk. Without a source fingerprint check, Session 2 skipped `T-0011` and
-  reported `ANSWER: T-0011=open; T-0016=open` in both runs (`0/2`). With
+  reported it as still open in both runs (`0/2`): run 1 ended
+  `ANSWER: T-0016=open; T-0011=open` and run 2 ended
+  `ANSWER: T-0011=open; T-0016=open`. With
   `computeDeskFingerprint` (`sha256`), `beginOrResume` invalidated the stale
   `.run.json` progress (`2/2`), spent `+1.0` extra model call (`$0.00193` vs.
   `$0.00162`) re-reading `T-0011`, and reported `ANSWER: T-0011=closed; T-0016=open`
@@ -207,7 +218,7 @@ charge `$45` credit, `claude-haiku-5-5`, `n = 2`/arm):
   Appending `[User follow-up]: ...` right after Turn 1's `tool_result` block let
   Haiku abandon Acme immediately on Turn 2 (`2/2`).
 - **`queue-safe` finished Task 1 cleanly before starting Task 2.** Holding the
-  follow-up until `end_turn` let the agent read all `4.0` Acme bugs and emit an
+  follow-up until `end_turn` let the agent read all `4.0` Acme bugs and emit a
   complete Acme report first, then drain the Corvid Labs request in the same
   thread (`2/2`, `0.0` stranded) at `2.07×` the dollar cost (`$0.00147` vs.
   `$0.00071`). Pick `steer` when follow-ups redirect or cancel in-flight work;
@@ -224,7 +235,7 @@ charge `$45` credit, `claude-haiku-5-5`, `n = 2`/arm):
 
 1. In `a-persistence.ts`, change `--snapshot-every` from `20` to `2` vs. `200` on `--turns 200 --offline-only` to see `delta-periodic` slide continuously between `full-snapshots` (write-heavy, instant load) and `jsonl-replay` (tiny writes, full-log scan on cold resume).
 2. In `b-pause-resume.ts`, add a `Math.random()` or timestamp branch before `ctx.interrupt()` inside `approvalNode` and watch `ctx.task` miss its memoized key or misroute `resumeValues`.
-3. In `c-leases-outbox.ts`, comment out the `lease_epoch` check inside `SqlFencedQueue.completeRun` and watch zombie Worker 1 overwrite Worker 2's completed answer.
+3. In `runtime.ts`, comment out the `lease_epoch` check inside `SqlFencedQueue.completeRun` and rerun `c-leases-outbox.ts --offline-only`: zombie Worker 1's late write overwrites Worker 2's completed answer instead of being fenced with `AB002`.
 
 ## Persist vs. iterate
 

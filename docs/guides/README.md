@@ -111,7 +111,7 @@ recommendation links to the run that backs it.
 ## How to read them
 
 - **Measured on Haiku 5.5 (lessons 01–07, 09–10) and local Ollama models `qwen3:4b`
-  and `gemma4:e2b` (lessons 08, 09d) in November 2026,** with small batches: 2–5 runs
+  and `gemma4:e2b` (lessons 08, 09d) in November–December 2026,** with small batches: 2–5 runs
   per cell, and only one or two sessions per strategy for long sessions.
   Directions are reliable, and exact numbers aren't.
 - **Each guide has the same shape:** the short answer, the options with when
