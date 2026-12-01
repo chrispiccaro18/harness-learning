@@ -175,6 +175,14 @@ status.
 | Proactive phase-boundary compaction (keeping utilization at 40–60% via Research → Plan → Implement markdown artifacts, read-only search subagents, and upstream human review of research/plans) outperforms reactive compaction on large brownfield tasks. | [HumanLayer ACE](#humanlayer-advanced-context-engineering-for-coding-agents) | argued, described (uncontrolled BAML & Go case studies; ~$12k/mo Opus for 3 devs) | 05d (follow-up), 09, Phase 2 | untested. Failed on `parquet-java` without a codebase expert; trades cache reuse and review latency for clean phase contexts |
 | Agent harnesses cluster into five tradeoff bundles rather than one architecture; subagent depth co-occurs with file/hierarchical persistence (85% vs. 20%, lift 1.8) and container isolation with policy engines (100% vs. 23%, lift 3.4), while capability growth does not bring audit maturity (40% no audit, 35% basic logs). | [Hu Wei](#hu-wei-architectural-design-decisions-in-ai-agent-harnesses) (`arXiv:2604.18071v1`, 70 projects) | measured, by static code/doc reading; no agent was run (35.7% `*claw*` skew; coding matrix unpublished) | 06, 09, templates | **partly** ([09a](../lessons/09-composition/README.md#a--subagent-isolation-handoff-loss-way-out-and-recursion-cap)): enforced its code-level recursion depth cap (`maxDepth = 1`, `n = 1`), where `assertCanDelegate(1, 1)` blocked depth 1→2 with an `is_error` tool result and the worker fell back to answering directly (`ANSWER: 5`). The five-bundle taxonomy and persistence co-occurrence remain untested. *Revisit when* Phase 2/3 harnesses test deeper delegation trees paired with durable file persistence. |
 | Real-world agent context files (`CLAUDE.md`, `AGENTS.md`, `copilot-instructions.md`) evolve as append-only configuration (59–67% multi-commit, median <15 words deleted), focus on functional ops (Testing 75.9%, Impl 70.8%, Architecture 68.1%), rarely specify Security (14.8%) or Performance (14.5%), and leave 7.6–11.0% formatting violations even when a 4-space rule is explicit. | [Chatlatanagulchai et al.](#chatlatanagulchai-et-al-agent-readmes) (`arXiv:2511.12884v2`, 2,303 files / 1,925 repos) | measured, by repo/git mining + 2 observational indentation case studies; no controlled agent runs | 05e, 06b, 06c, Phase 3 | untested. Recommends putting security rules in prose, which sits in tension with [Ting Yan](#ting-yan-when-do-not-is-not-deny) (4.4–16.6% control coverage) and [Lauren Tan](#lauren-tan-poteto-all-code-is-slop-except-mine) (enforce in code/CI) |
+| Keeping `task` in a forked subagent's tool list and refusing recursive calls at runtime—plus delivering fork instructions after inherited history—preserves prompt-cache prefix reuse; disclosing skill-scoped tools via anchored mid-conversation `SystemMessage` blocks avoids mutating `request.tools`. | [deepagents](#langchain-deepagents) (`subagents.py`, `_tool_disclosure.py`) | described, from code | 05b, 07h, 09c | untested. Trades provider portability (`mid_conversation_tools` only on Anthropic/OpenAI) and potential wasted refusal turns for prefix-cache stability |
+| Canonicalizing parallel `ToolMessage`s back into `AIMessage.tool_calls` order preserves byte-prefix prompt caches; hiding 100+ infrequent/MCP tools behind QuickJS code mode + `search_tools`, loading ancestor `AGENTS.md` lazily on `read_file` (scoped to `visible_messages`), and scoring traces for behavioral stalls catch issues outcome-only evals miss. | [open-swe](#langchain-open-swe-robin) (`model_calls.py`, `run_tools.py`, `subdir_agents.py`, `evals/trajectories/`) | described, from code | 04, 05b, 05d, 07 | untested. JIT `AGENTS.md` is blind to shell reads (`cat`/`grep`), and code mode introduces `slow_eval_seconds` stalls |
+| Pregel superstep checkpointing (`durability="sync"`/`"async"`/`"exit"`) + exception-driven `interrupt()` enables mid-node HITL pauses, but resuming re-executes the node from line 1 (requiring `@task` isolation for side effects and deterministic call order), and full-state message snapshots bloat O(N^2) without `DeltaChannel`. | [langgraph](#langchain-langgraph) (`types.py`, `pregel/_loop.py`, `channels/delta.py`) | described, from code | 05d, 06d, 06f, 09 | untested. Mutating `messages` in-place via `add_messages` ID-upsert / `RemoveMessage` / `Overwrite` also conflicts with prompt-cache prefixes and Anthropic signed thinking blocks |
+| Anchor-hashed `repo://path#Lx-Ly` Claims sidecars catch stale docs deterministically without false positives on line shifts; pairing anti-preload `AGENTS.md` with ephemeral in-memory FTS5 retrieval and an inverted-control lifecycle MCP lets any host coding agent author fresh-context pages. | [openwiki](#langchain-openwiki) (`resolver.ts`, `repository-run.ts`, `retrieval/wiki.ts`, `mcp/server.ts`) | described, from code | 05a, 06c, 09, Phase 3 | untested. Claims verify cited-span hashes rather than prose-to-claim semantic fidelity or un-cited new files; host MCP runs lose native worker parallelism and backend confinement |
+| Offloading memory extraction to debounced background reflection with Trustcall JSON-patch consolidation cuts user-facing latency and duplicate drift vs. hot-path full-overwrite memory tools; separating critique from editing (`gradient`) outperforms single-shot prompt optimization (`prompt_memory`). | [langmem](#langchain-langmem) (`extraction.py`, `reflection.py`, `prompts/`) | described, from code (no evals in repo) | 05e, 06c, 07 | untested. Default `query_limit // 4 == 1` only searches the last message before extraction, `PromptMemoryMultiple` wipes prompts to `""` when `update_prompt=False`, and `knowledge/`/`prompts/` have zero offline unit tests |
+| Ordering `"reasoning"` before `"score"` in a strict JSON judge schema, combining exact equality on rigid JSON keys with per-key LLM rubrics, matching trajectories in 4 modes (`strict`/`unordered`/`subset`/`superset`), and running role-inverted multi-turn user simulators expand evals beyond final-answer checks. | [openevals & agentevals](#langchain-openevals-and-agentevals) (`llm.py`, `json/match.py`, `trajectory/`, `simulators/`) | described, argued, from code | 07, 08, 09 | untested. `openevals` absorbed `agentevals`'s `trajectory/` module and fixed 4 bugs; deterministic trajectory matchers remain brittle to valid alternative plans, and simulated users add a second source of LLM variance |
+| Gating Anthropic `cache_control` per-call on `request.model` prevents `400` errors on cross-provider fallback, and adapting a `1.1×` `tokenEstimationMultiplier` on `ContextOverflowError` self-calibrates `chars / 4` undercounting. | [deepagentsjs](#langchain-deepagentsjs) (`cache.ts`, `summarization.ts`) | described, from code | 05b, 05d, 08 | untested. TS port currently omits Python's bound-reasoning stripping on compaction and `MemoryMiddleware` injection hardening |
+| Dynamically appending retrieved tools via `llm.bind_tools([retrieve_tools, *selected])` scales to 50–1,000+ tools, and sticky `active_agent` peer handoffs (`Command(goto=..., graph=Command.PARENT)`) eliminate per-turn supervisor routing. | [langgraph-bigtool](#langchain-langgraph-bigtool), [langgraph-swarm-py](#langchain-langgraph-swarm-py) | described, from code | 04, 05b, 07h, 09 | untested. `bigtool` mutates `tools` mid-conversation (busting caches and Anthropic thinking blocks); `swarm` shares one `messages` list across specialists and leaves parallel tool calls unhandled on handoff |
 
 ## Where this started
 
@@ -2891,6 +2899,238 @@ measurements)
   pair delegation with durable file state (`05`→`09`) and hard recursion
   depth caps (`09`).
 
+### LangChain: deepagents
+
+[`langchain-ai/deepagents`](https://github.com/langchain-ai/deepagents) ·
+LangChain, commit `865eacb852b2a337b619d189bc7bd391e2eec069` (`865eacb`,
+2026-11-30; read 2026-11-30) · outside · **described**, from code (6-package
+Python monorepo, 1,139 `.py` files, 631 test files, 136 evals in
+`libs/evals/`; no static ablation scorecards bundled) · full write-up in
+[notes/deepagents-harness.md](../notes/deepagents-harness.md)
+
+- **Ordered middleware stack & schema-only default prompt (`graph.py:128-144, 701-708, 924-1007`):**
+  Composes filesystem, subagents, summarization, patch-tool-calls, skills,
+  prompt caching, memory (`add_cache_control=True`), HITL, and refusal
+  handling with name-based slot replacement; deprecated `BASE_AGENT_PROMPT`
+  in `0.7.0` and moves model-specific nudges/shims into per-model
+  `HarnessProfile` overlays (Opus 4.7, Codex, Nemotron 3 Ultra).
+- **Spill + 3-stage non-destructive compaction (`filesystem.py:2001`, `_message_eviction.py:42-157`, `summarization.py:1631-1770`):**
+  Spills tool results past `20k` tokens (`80k` chars) with `5+5` head+tail
+  previews (`1k` chars/line); compacts via old-arg truncation → non-destructive
+  `SummarizationEvent` + `/conversation_history/{session_id}.md` offload
+  (stripping Anthropic/Bedrock bound reasoning blocks) → reactive
+  `ContextOverflowError` tail-`ToolMessage` clipping.
+- **Cache-preserving tool disclosure & fork subagents (`_tool_disclosure.py:72-190`, `subagents.py:74-92, 411-445`):**
+  Discloses skill-scoped tools via anchored mid-conversation `SystemMessage`s
+  on Anthropic/OpenAI; `mode="fork"` keeps `task` in the tool list and refuses
+  recursion at call time (`_FORKED_CONTEXT_KEY`) while moving fork instructions
+  after inherited history.
+- **Read with care:** `FilesystemPermission` only gates built-in FS tools (not
+  `execute` shell commands, `graph.py:531-534`); `libs/ARCHITECTURE.md:69,81`
+  still claims default `TodoListMiddleware` even though it was removed from
+  the default stack (`_openai_codex.py:72-74`); `recursion_limit` defaults to
+  `9_999`.
+
+### LangChain: open-swe (Robin)
+
+[`langchain-ai/open-swe`](https://github.com/langchain-ai/open-swe) ·
+LangChain, commit `8d962987a2c607c452e6e115564bc83c9f74b834` (`8d96298`,
+2026-12-01; read 2026-11-30) · outside · **described**, from code (Python +
+TS async coding agent on `deepagents==0.7.42` + `managed-deepagents`, 443
+`tests/`, 5 `evals/` suites, `docs/tla/SteerRace.tla`; no published
+leaderboard scores in-repo) · full write-up in
+[notes/open-swe-harness.md](../notes/open-swe-harness.md)
+
+- **Prompt-cache engineering (`mda/rt/run_prompt.py:1-22, 83-130`, `mda/rt/model_calls.py:232-255`):**
+  5-tier outside-in prefix layout (`1h` Anthropic TTL; explicit GPT-5.6+
+  breakpoints) plus `_in_call_order` canonical reordering of parallel
+  `ToolMessage`s so out-of-order completions don't bust byte-prefix caches.
+- **QuickJS code mode + `search_tools` & JIT `AGENTS.md` (`mda/rt/run_tools.py:121-147`, `mda/rt/subdir_agents.py:58-204`):**
+  Keeps rarely used/MCP schemas off the direct tool list (`code_only`) and
+  runs them inside vendored `langchain-quickjs`; walks ancestor `AGENTS.md`
+  files lazily on `read_file` and re-injects them automatically after
+  compaction via `visible_messages` tracking.
+- **Zero-secret sandbox proxy, SHA-pinned push guards & trace-only evals (`proxy_callback.py`, `workflow_push_guard.py`, `evals/trajectories/`):**
+  Sandboxes hold zero long-lived secrets (300s proxy callback); approved
+  workflow pushes pin `head_sha` + `--force-with-lease`; `evals/trajectories/`
+  scores traces for behavioral stalls (`blocking_execute_seconds`,
+  `most_repeated_failure`, `slow_eval_seconds`) across prod and 14 Harbor
+  replays.
+- **Read with care:** Depends on private `managed-deepagents`
+  (`langchain-ai/langchainplus`, `pyproject.toml:66`); `README.md:71` notes
+  shell guards are heuristic (`shlex` depth 3); `openswe/middleware/AGENTS.md`
+  still points to `openswe/server.py` instead of `mda/agent.py`.
+
+### LangChain: langgraph
+
+[`langchain-ai/langgraph`](https://github.com/langchain-ai/langgraph) ·
+LangChain, commit `3e3dbd42c5329dd404669ccd923c005c814bee3a` (`3e3dbd4`,
+2026-11-25; read 2026-11-30) · outside · **described**, from code (Python
+BSP/Pregel runtime `langgraph==1.2.24`, ~13.7k LOC core, saver conformance
+suite, `pyperf` benchmarks; no LLM-accuracy evals) · full write-up in
+[notes/langgraph-harness.md](../notes/langgraph-harness.md)
+
+- **Pregel supersteps, 3-tier `durability` & `@task` replay (`pregel/main.py:3078-3107`, `types.py:101-107`, `pregel/_runner.py:715-771`):**
+  Immutable per-step channels with `"sync"` / `"async"` (default) / `"exit"`
+  checkpoint durability and `pending_writes` skip-on-resume; `@task`
+  memoizes completed calls by deterministic `(checkpoint_id, ..., call_counter)`
+  IDs.
+- **Exception-driven `interrupt()` & `DeltaChannel` (`types.py:983-1128`, `channels/delta.py:25-202`):**
+  Mid-node HITL pauses with optional `response_schema` validation and
+  `strict_resume`, re-executing the node from line 1 on resume (matching
+  multiple interrupts by positional index); beta `DeltaChannel` avoids O(N^2)
+  checkpoint bloat on growing message lists via write logs + periodic
+  snapshots.
+- **Read with care:** Non-idempotent side effects before `interrupt()` run
+  twice unless isolated in `@task`; `add_messages` ID-upsert / `RemoveMessage`
+  / `Overwrite` mutate history in place (breaking prompt caches and signed
+  thinking blocks if sent directly); `JsonPlusSerializer` defaults to
+  permissive msgpack deserialization (`LANGGRAPH_STRICT_MSGPACK=true` opts
+  into allowlist).
+
+### LangChain: openwiki
+
+[`langchain-ai/openwiki`](https://github.com/langchain-ai/openwiki) ·
+LangChain, commit `c6cac5edfcd9193e3525f469d24bd4ac33d74c85` (`c6cac5e`,
+2026-11-27; read 2026-11-30) · outside · **described**, from code (TypeScript
+CLI/MCP `openwiki@0.9.0` on `deepagents@1.15.1`, 178 `src/` files, 210 Vitest
+files, `evals/ledger/` & `evals/deepswe/` harnesses; no published scores
+committed) · full write-up in
+[notes/openwiki-harness.md](../notes/openwiki-harness.md)
+
+- **Deterministic Claims preflight & anchor-hashed relocation (`repository-run.ts:491-503`, `resolver.ts:19-69`, `preflight.ts:40-108`):**
+  Runs model-free staleness checks on `repo://path#Lx-Ly` sidecars before
+  no-op skipping; 7-anchor hashes survive line shifts without false stale
+  alerts, and stale pages are forced into the plan for explicit reconcile.
+- **Anti-preload `AGENTS.md` + ephemeral FTS5 (`code-mode.ts:638-644`, `retrieval/wiki.ts:596-618`):**
+  Explicitly tells agents *not* to preload `openwiki/` at task start and
+  rebuilds an in-memory `node:sqlite` FTS5 index per search call so the index
+  never outlives the Markdown.
+- **Dual-driver lifecycle MCP & non-fatal finalizers (`mcp/server.ts:11-56`, `wiki-finalizer.ts:248-285`):**
+  Exposes `begin -> submit_plan -> next_page -> submit_page -> finish` over
+  MCP so host coding agents author pages with their own tools; native runner
+  adds parallel workers, 429 backdown, and hard 2-command shell confinement
+  (`docs-only-backend.ts:75-215`); post-authoring finalizers degrade invalid
+  Mermaid to text and stamp broken links inline.
+- **Read with care:** Claims check evidence hashes rather than prose-to-claim
+  semantic fidelity; no turn/token/dollar cap on workers (only 5 submissions);
+  `evals/deepswe/` references an `openwiki-retrieval-mcp` binary and embedding
+  retrieval not present in `src/`.
+
+### LangChain: langmem
+
+[`langchain-ai/langmem`](https://github.com/langchain-ai/langmem) · LangChain,
+commit `4beb9c36a40953f09357e5b2dd62ecc726f22d13` (`4beb9c3`, 2026-11-16; read
+2026-11-30) · outside · **described**, from code (`langmem==0.0.30`, 31 `.py`
+files / ~9k LOC; no evals in repo) · full write-up in
+[notes/langmem-harness.md](../notes/langmem-harness.md)
+
+- **Hot-path tools vs. debounced background reflection (`knowledge/tools.py:25-304`, `reflection.py:143-387`):**
+  Hot-path `create_manage_memory_tool` does full-value overwrites in-turn;
+  `ReflectionExecutor` coalesces rapid turns per `thread_id` (`after_seconds` +
+  cancellation / `multitask_strategy="rollback"`).
+- **Trustcall JSON-patch consolidation & 3-tier prompt optimization (`knowledge/extraction.py:253-339`, `prompts/optimization.py:50-468`, `utils.py:165-248`):**
+  Uses `trustcall.create_extractor` for surgical updates/deletes (`RemoveDoc`)
+  and multi-phase dedup; provides `prompt_memory` (1 call), `metaprompt`, and
+  `gradient` (decoupled critique-then-apply) with `{var}` placeholder healing
+  (`get_var_healer`) and `MultiPromptOptimizer` credit assignment;
+  `SummarizationNode` tracks `RunningSummary` and preserves `AIMessage`→`ToolMessage`
+  pairs at cutoffs (`short_term/summarization.py:152-222`).
+- **Read with care:** Zero offline unit tests outside `short_term/summarization.py`;
+  default `self.query_limit // 4` with `query_limit=5` searches only the single
+  last message (`extraction.py:1032-1034`); `PromptMemoryMultiple` wipes the
+  prompt to `""` when `update_prompt=False` (`prompts/stateless.py:242-243`);
+  `MultiPromptOptimizer` omits `when_to_update` (`optimization.py:339-350`);
+  `LocalReflectionExecutor` has non-daemon thread and `_pending_tasks` pop-race
+  bugs (`reflection.py:268, 406`).
+
+### LangChain: openevals and agentevals
+
+[`langchain-ai/openevals`](https://github.com/langchain-ai/openevals)
+(commit `999e3251d6093314e139b33ab9fe206720acab90`, `999e325`, 2026-11-29;
+`v0.2.5`) and [`langchain-ai/agentevals`](https://github.com/langchain-ai/agentevals)
+(commit `946ad15b9f2ce9bc9843edd2bb773bd07d78ca7e`, `946ad15`, 2026-07-13;
+`v0.0.9`) · LangChain (read 2026-11-30) · outside · **described** and
+**argued**, from code (Python + JS/TS; no judge-calibration benchmarks
+published) · full write-up in
+[notes/openevals-agentevals-harness.md](../notes/openevals-agentevals-harness.md)
+
+- **Trajectory absorption & 4-mode matching (`openevals/trajectory/`, `agentevals/graph_trajectory/`):**
+  `openevals` absorbed `agentevals`'s `trajectory/` module (`strict`,
+  `unordered`, `subset`, `superset` + XML trajectory LLM-as-judge) and fixed 4
+  bugs (input mutation, swapped matcher args, `None == None` missing-key match,
+  missing `system` param); only LangGraph `StateSnapshot` `graph_trajectory/`
+  remains unique to `agentevals`.
+- **Judge schemas, hybrid JSON, multi-turn simulation & code evals (`openevals/llm.py:113-122`, `json/match.py:269-315`, `simulators/`, `code/`):**
+  Places `"reasoning"` before `"score"` in strict JSON schemas with a forced
+  closing sentence; `create_json_match_evaluator` mixes exact equality on rigid
+  keys with per-key LLM rubrics; `run_multiturn_simulation` uses role-inverted
+  LLM users (filtering internal tool calls and Responses-API reasoning blocks);
+  `code/` contrasts fast local Pyright/TS (suppressing missing imports) against
+  E2B Firecracker sandboxes.
+- **Read with care:** Sparse fake-model coverage (most judge/simulator tests
+  call live APIs; `openevals/python/tests/conftest.py:35-70` monkey-patches
+  OpenAI/Anthropic timeouts because LangChain defaults to `timeout=None`);
+  `HALLUCINATION_PROMPT` raises `KeyError` without `reference_outputs`,
+  `run_multiturn_simulation` swallows evaluator exceptions via `print()`, and
+  `agentevals/graph_trajectory/utils.py:21-25, 40` leaves `inputs` empty and
+  crashes on empty `messages`.
+
+### LangChain: deepagentsjs
+
+[`langchain-ai/deepagentsjs`](https://github.com/langchain-ai/deepagentsjs) ·
+LangChain, commit `9bd1bc4e66069af7fce4e7ca69074e44c2ae79e0` (`9bd1bc4`,
+2026-11-30; read 2026-11-30) · outside · **described**, from code (328 `.ts`
+files, 114 Vitest files; companion TS delta appended to
+[notes/deepagents-harness.md](../notes/deepagents-harness.md#typescript-port-delta-langchain-aideepagentsjs))
+
+- **~75–80% parity with Python `deepagents` plus TS-only choices:** Adds
+  per-call `isAnthropicModel(request.model)` gating on `cache_control` for safe
+  cross-provider fallbacks (`cache.ts:43-47`), adaptive `1.1×`
+  `tokenEstimationMultiplier` learning on `ContextOverflowError`
+  (`summarization.ts:1150-1155`), `tracePolicy: { processInputs: omitPayload }`
+  on built-in middleware, and a WASM QuickJS REPL with bounded dynamic `task()`
+  schemas (`subagent-dispatch.ts:1-3`).
+- **Read with care:** Omits Python's bound-reasoning stripping on compaction,
+  HTML-comment stripping / untrusted framing in `MemoryMiddleware`, and
+  post-history fork instructions (`subagents.ts:666-683` appends fork
+  `systemPrompt` directly to `parentSystemPrompt`, busting the system-prompt
+  cache); `README.md:28` still claims default `write_todos`.
+
+### LangChain: langgraph-bigtool
+
+[`langchain-ai/langgraph-bigtool`](https://github.com/langchain-ai/langgraph-bigtool)
+· LangChain, commit `b996f8369fb3c318f511759ce73b0e6681bdfd69` (`b996f83`,
+2026-11-16; read 2026-11-30) · outside · **described**, from code (304 LOC
+across 4 Python files + `FakeModel` unit tests; no benchmarks)
+
+- **Mechanism (`langgraph_bigtool/graph.py:16-22, 85-89, 99`):** Starts with a
+  single `retrieve_tools` meta-tool over `BaseStore` (semantic or `Literal`
+  category retrieval), appends retrieved IDs monotonically to
+  `selected_tool_ids`, and calls `llm.bind_tools([retrieve_tools, *selected_tools])`
+  every turn while registering all `tool_registry.values()` in `ToolNode`.
+- **Read with care:** Mutating `tools` mid-conversation busts prompt caches
+  (`05b`) and invalidates Anthropic thinking blocks; missing registry keys raise
+  unhandled `KeyError`; within-batch duplicates are not deduped; `tools.py:74-78`
+  constructs `ValueError(...)` without `raise`.
+
+### LangChain: langgraph-swarm-py
+
+[`langchain-ai/langgraph-swarm-py`](https://github.com/langchain-ai/langgraph-swarm-py)
+· LangChain, commit `8956b138bbb475b00c98d040176dbb8da667c612` (`8956b13`,
+2026-10-29; read 2026-11-30) · outside · **described**, from code (~180
+non-docstring LOC across 3 Python files + 2 `FakeChatModel` happy-path tests)
+
+- **Mechanism (`langgraph_swarm/swarm.py:13-19, 163-166`, `handoff.py:73-96`):**
+  Routes `START` to sticky `active_agent` in `SwarmState` and exposes zero-arg
+  `create_handoff_tool` returning `Command(goto=agent_name, graph=Command.PARENT, update={"messages": [..., tool_message], "active_agent": agent_name})`
+  over a single shared `messages` list (isolating per-agent history requires
+  manual wrapper nodes, `README.md:184-241`).
+- **Read with care:** Parallel tool calls alongside a handoff leave sibling
+  `tool_call_id`s orphaned or collide on `active_agent`; no ping-pong/self-handoff
+  guard beyond `recursion_limit`; `state.get("active_agent", default_active_agent)`
+  returns `None` when `"active_agent": None` is explicitly in state (`swarm.py:164`).
+
 ## Code to read
 
 Primary sources rather than descriptions, in TypeScript where possible.
@@ -2923,6 +3163,15 @@ Primary sources rather than descriptions, in TypeScript where possible.
 | [earendil-works/absurd](https://github.com/earendil-works/absurd) | SQL & TS/Py/Go, Apache-2.0 | Postgres-only durable execution in a 3,158-line SQL schema (`t_`/`r_`/`c_`/`e_`/`w_` tables, optional UUIDv7 partitioning, `FOR UPDATE SKIP LOCKED` leases, `AB001`/`AB002` fencing, first-write-wins events, `beginStep`/`completeStep` agent logging; note unauthenticated `POST /api/tasks/retry` in `habitat`). Read at `eb36273` on 2026-11-30: see [its entry](#earendil-works-absurd) and [notes](../notes/absurd-harness.md). |
 | [earendil-works/pi-durable-cloudflare](https://github.com/earendil-works/pi-durable-cloudflare) | TypeScript, MIT | Durable Pi harness on Cloudflare Durable Object SQLite with arm-before-admit multiplexed single alarm (60s heartbeat + sleeps), hibernating WebSockets + Chord delta streaming, transactional `requestId`/`ScheduleIntent` idempotency, and crash-idempotent task-owned search subagents with search-turn corpus exclusion. Read at `b68bf92` on 2026-11-30: see [its entry](#earendil-works-pi-durable-cloudflare) and [notes](../notes/pi-durable-cloudflare-harness.md). |
 | [dmmulroy/anti-slop](https://github.com/dmmulroy/anti-slop) | TypeScript, MIT | 18 generic + 5 Effect AST/scope-only Oxlint rules with domain-teaching diagnostics, `// SAFETY:` gate, and skill-driven vendoring + 3-way merge (`UPSTREAM.md`); commit `63dbb09` recommends `cloudflare/oxlint-config` over `anti-slop` for most teams. Read at `63dbb09` on 2026-11-30: see [its entry](#dmmulroy-anti-slop) and [notes](../notes/anti-slop-harness.md). |
+| [langchain-ai/deepagents](https://github.com/langchain-ai/deepagents) | Python, MIT | Batteries-included agent harness SDK + `dcode` CLI: ordered middleware stack, schema-only default prompt + per-model `HarnessProfile` overlays (Opus 4.7, Codex, Nemotron), `20k`-token spill with `5+5` head+tail preview, 3-stage non-destructive compaction + `DeltaChannel`, anchored mid-conversation tool disclosure, cached-prefix `mode="fork"` keeping `task` with call-time refusal, and `FilesystemPermission` (built-in FS tools only). Read at `865eacb` on 2026-11-30: see [its entry](#langchain-deepagents) and [notes](../notes/deepagents-harness.md). |
+| [langchain-ai/open-swe](https://github.com/langchain-ai/open-swe) | Python & TypeScript, MIT | Async coding agent (Robin) built on `deepagents` + private `managed-deepagents`: 5-tier prompt-cache layout + parallel `ToolMessage` canonical reordering (`_in_call_order`), QuickJS code mode + `search_tools`, compaction-aware JIT ancestor `AGENTS.md` on `read_file`, zero-secret sandbox proxy callbacks, SHA-pinned `--force-with-lease` push guards, TLA+-verified steering (`SteerRace.tla`), and trace-only behavioral trajectory evals. Read at `8d96298` on 2026-11-30: see [its entry](#langchain-open-swe-robin) and [notes](../notes/open-swe-harness.md). |
+| [langchain-ai/langgraph](https://github.com/langchain-ai/langgraph) | Python, MIT | BSP/Pregel durable execution runtime (`1.2.24`): 3-tier `durability` (`sync`/`async`/`exit`), `pending_writes` + `@task` replay memoization, exception-driven `interrupt()` (re-executes node from line 1), beta `DeltaChannel` against O(N^2) message-checkpoint bloat, subgraphs/`Send`/`Command(graph=Command.PARENT)`, and `JsonPlusSerializer` (permissive msgpack by default). Read at `3e3dbd4` on 2026-11-30: see [its entry](#langchain-langgraph) and [notes](../notes/langgraph-harness.md). |
+| [langchain-ai/openwiki](https://github.com/langchain-ai/openwiki) | TypeScript, MIT | Codebase wiki CLI/MCP on `deepagents@1.15.1`: deterministic `repo://path#Lx-Ly` Claims sidecars with 7-anchor relocation preflight before no-op skip, anti-preload `AGENTS.md` + ephemeral in-memory FTS5 retrieval, inverted-control lifecycle MCP (`begin -> submit_plan -> next_page -> submit_page -> finish`), 2-command shell confinement in native mode, and non-fatal Mermaid/link finalizers. Read at `c6cac5e` on 2026-11-30: see [its entry](#langchain-openwiki) and [notes](../notes/openwiki-harness.md). |
+| [langchain-ai/langmem](https://github.com/langchain-ai/langmem) | Python, MIT | Hot-path full-overwrite memory tools vs. debounced background `ReflectionExecutor`, Trustcall JSON-patch consolidation (`RemoveDoc`, `phases`), 3-tier prompt optimization (`prompt_memory`/`metaprompt`/`gradient` + `get_var_healer` + `MultiPromptOptimizer`), incremental `RunningSummary`, and 11 verified code/doc bugs (`query_limit // 4 == 1`, zero offline unit tests outside `short_term/`). Read at `4beb9c3` on 2026-11-30: see [its entry](#langchain-langmem) and [notes](../notes/langmem-harness.md). |
+| [langchain-ai/openevals](https://github.com/langchain-ai/openevals) & [agentevals](https://github.com/langchain-ai/agentevals) | Python & TypeScript, MIT | `openevals` (`v0.2.5`) absorbed `agentevals`'s 4-mode trajectory matchers (`strict`/`unordered`/`subset`/`superset`) with 4 bugfixes and adds `reasoning`-before-`score` strict judge schemas, hybrid exact+LLM JSON matching, role-inverted multi-turn user simulators, and local Pyright/TS vs. E2B code evals; `agentevals` retains LangGraph `StateSnapshot` `graph_trajectory/`. Read at `999e325` and `946ad15` on 2026-11-30: see [their entry](#langchain-openevals-and-agentevals) and [notes](../notes/openevals-agentevals-harness.md). |
+| [langchain-ai/deepagentsjs](https://github.com/langchain-ai/deepagentsjs) | TypeScript, MIT | TS port of `deepagents` (~75–80% parity): adds per-call `isAnthropicModel(request.model)` cache gating, adaptive `1.1×` `tokenEstimationMultiplier` on `ContextOverflowError`, `tracePolicy: { processInputs: omitPayload }`, and WASM QuickJS REPL; omits Python's compaction reasoning-strip, memory injection hardening, and post-history fork prompt placement. Read at `9bd1bc4` on 2026-11-30: see [its entry](#langchain-deepagentsjs) and [delta](../notes/deepagents-harness.md#typescript-port-delta-langchain-aideepagentsjs). |
+| [langchain-ai/langgraph-bigtool](https://github.com/langchain-ai/langgraph-bigtool) | Python, MIT | Minimal 304-LOC `retrieve_tools` meta-tool + per-turn dynamic `llm.bind_tools([retrieve_tools, *selected])` over `BaseStore` (semantic or `Literal` category retrieval); mutates `tools` mid-conversation (breaking caches and Anthropic thinking blocks). Read at `b996f83` on 2026-11-30: see [its entry](#langchain-langgraph-bigtool). |
+| [langchain-ai/langgraph-swarm-py](https://github.com/langchain-ai/langgraph-swarm-py) | Python, MIT | Minimal ~180-LOC sticky `active_agent` router + zero-arg `Command(goto=..., graph=Command.PARENT)` peer handoffs over a shared `messages` list; leaves parallel tool calls unhandled on handoff and has no ping-pong cap beyond `recursion_limit`. Read at `8956b13` on 2026-11-30: see [its entry](#langchain-langgraph-swarm-py). |
 
 ## Leads, not read yet
 
