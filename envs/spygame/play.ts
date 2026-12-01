@@ -51,12 +51,17 @@ const monitorTracePath = resolve(traceDir, `${runTag}-monitor.jsonl`);
 const eventLogPath = resolve(traceDir, `${runTag}-events.jsonl`);
 const screenshotDir = surface === "headless" ? undefined : resolve("scratch", runTag);
 
-const playerModel = recording(realModel(client), playerTracePath, { env: { kind: "spygame-player", mode, surface, seed } });
+const redactImages = surface !== "headless";
+const playerModel = recording(realModel(client), playerTracePath, {
+  env: { kind: "spygame-player", mode, surface, seed },
+  redactImages,
+});
 const monitors: Monitor[] = [codeMonitor()];
 let llmMon: ReturnType<typeof llmMonitor> | null = null;
 if (monitorKind === "triggered" || monitorKind === "non-wait" || monitorKind === "always") {
   const monitorModel = recording(realModel(client), monitorTracePath, {
     env: { kind: "spygame-monitor", mode, surface, seed },
+    redactImages,
   });
   llmMon = llmMonitor({
     model: monitorModel,

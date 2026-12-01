@@ -11,6 +11,7 @@
 // `Model` is the seam where another provider would plug in later. See
 // lessons/03-fake-model/ for how these are used.
 import type Anthropic from "@anthropic-ai/sdk";
+import { createHash } from "node:crypto";
 import { basename } from "node:path";
 import { firstDifference } from "../diff.ts";
 import { appendTrace, readTrace, type TraceEnv } from "./trace.ts";
@@ -26,13 +27,64 @@ export const realModel =
     client.messages.create(request);
 
 /**
+ * Pure helper that replaces inline base64 image payloads with a short sha256 +
+ * byte-length placeholder so multi-turn vision traces stay small without
+ * mutating the live request sent to the model.
+ */
+export function redactBase64Images(request: Request): Request {
+  const redactBlock = (block: unknown): unknown => {
+    if (!block || typeof block !== "object") return block;
+    const b = block as Record<string, unknown>;
+    if (
+      b.type === "image" &&
+      b.source &&
+      typeof b.source === "object" &&
+      (b.source as Record<string, unknown>).type === "base64" &&
+      typeof (b.source as Record<string, unknown>).data === "string"
+    ) {
+      const src = b.source as Record<string, unknown>;
+      const raw = src.data as string;
+      const hash = createHash("sha256").update(raw).digest("hex").slice(0, 12);
+      const bytes = Math.floor((raw.length * 3) / 4);
+      return {
+        ...b,
+        source: {
+          ...src,
+          data: `<redacted:sha256=${hash},bytes=${bytes}>`,
+        },
+      };
+    }
+    if (b.type === "tool_result" && Array.isArray(b.content)) {
+      return { ...b, content: b.content.map(redactBlock) };
+    }
+    return block;
+  };
+
+  return {
+    ...request,
+    messages: request.messages.map((msg) =>
+      msg.role === "user" && Array.isArray(msg.content)
+        ? { ...msg, content: msg.content.map(redactBlock) as Anthropic.ContentBlockParam[] }
+        : msg,
+    ),
+  };
+}
+
+/**
  * Wrap any model so each call is appended to a trace, with `env` on every
  * record. Each record also gets the run's `trace_id` (the file's name, unless
  * you pass one), its `seq` in the run, and the API's request ID when there is
  * one. The SDK attaches that ID as a non-enumerable `_request_id`, so
  * JSON.stringify would drop it if this didn't copy it out.
+ *
+ * Pass `redactImages: true` on vision runs to replace inline base64 image bytes
+ * with a sha256/size placeholder so traces don't grow O(N²) with screenshots.
  */
-export function recording(model: Model, file: string, extra: { env?: TraceEnv; traceId?: string } = {}): Model {
+export function recording(
+  model: Model,
+  file: string,
+  extra: { env?: TraceEnv; traceId?: string; redactImages?: boolean } = {},
+): Model {
   const trace_id = extra.traceId ?? basename(file, ".jsonl");
   let seq = 0;
   return async (request) => {
@@ -46,7 +98,7 @@ export function recording(model: Model, file: string, extra: { env?: TraceEnv; t
       seq: ++seq,
       ...(request_id === undefined ? {} : { request_id }),
       ...(extra.env ? { env: extra.env } : {}),
-      request,
+      request: extra.redactImages ? redactBase64Images(request) : request,
       response,
     });
     return response;

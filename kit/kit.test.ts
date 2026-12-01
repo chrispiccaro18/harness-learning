@@ -166,3 +166,42 @@ test("history continues a conversation: the prompt is appended, and the outcome 
   );
   assert.equal(two.messages.length, 4);
 });
+
+test("recording with redactImages replaces inline base64 images in traces without mutating live requests", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "kit-redact-"));
+  const file = join(dir, "vision.jsonl");
+  const rawBase64 = Buffer.from("fake-png-bytes").toString("base64");
+  const inner = scripted([reply({ text: "ok" })]);
+  const model = recording(inner, file, { redactImages: true });
+
+  await model({
+    model: "fake",
+    max_tokens: 16,
+    messages: [
+      {
+        role: "user",
+        content: [
+          { type: "image", source: { type: "base64", media_type: "image/png", data: rawBase64 } },
+          {
+            type: "tool_result",
+            tool_use_id: "t1",
+            content: [{ type: "image", source: { type: "base64", media_type: "image/png", data: rawBase64 } }],
+          },
+        ],
+      },
+    ],
+  });
+
+  // Live request sent to the underlying model still has raw base64 intact.
+  const sentBlocks = inner.requests[0]!.messages[0]!.content as Array<{ source?: { data: string } }>;
+  assert.equal(sentBlocks[0]?.source?.data, rawBase64);
+
+  // Recorded trace has sha256/bytes placeholders for both top-level and nested tool_result images.
+  const [rec] = readTrace(file);
+  const recBlocks = rec!.request.messages[0]!.content as Array<{
+    source?: { data: string };
+    content?: Array<{ source?: { data: string } }>;
+  }>;
+  assert.match(recBlocks[0]?.source?.data ?? "", /^<redacted:sha256=[0-9a-f]{12},bytes=\d+>$/);
+  assert.match(recBlocks[1]?.content?.[0]?.source?.data ?? "", /^<redacted:sha256=[0-9a-f]{12},bytes=\d+>$/);
+});
