@@ -21,6 +21,14 @@ import {
 import { parseGitNumstatLog, type GitMirrorClient } from "./git-mirror.ts";
 import type { GitHubClient } from "./github.ts";
 import { buildHandoffPacket, formatFilePatchesBudgeted, inferIntegrationTarget, renderHandoffMarkdown } from "./handoff.ts";
+import {
+  analyzeCrossRepoTelemetry,
+  extractKnownPatternSlugs,
+  extractRevisitWhenTriggers,
+  loadLatestHandoffPackets,
+  renderMetaMarkdown,
+  synthesizeCrossRepoMeta,
+} from "./meta.ts";
 import { buildDigestJson, renderDigest } from "./render.ts";
 import { buildTriageUserPrompt, extractSourcesSection, summarizePatternsIndex, triageRepoSignals } from "./triage.ts";
 import type {
@@ -627,6 +635,157 @@ test("filterCodeCompare emits drift_warning when >=50 commits match 0 watched fi
   assert.equal(signal.watched_files.length, 0);
   assert.match(signal.drift_warning ?? "", /0 watched files matched across 60 commits/);
   assert.match(signal.drift_warning ?? "", /packages\/new-runtime \(2f\)/);
+});
+
+test("meta.ts loads newest packet per repo, extracts triggers/orphans, and synthesizes Top-3 Track B picks", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "watch-meta-"));
+  try {
+    const packetOld = {
+      kind: "agent-handoff-packet",
+      repo: "anomalyco/opencode",
+      name: "opencode",
+      branch: "dev",
+      base_sha: "1111111",
+      head_sha: "2222222",
+      generated_at: "2026-11-30T10:00:00.000Z",
+      triage_summary: "old",
+      findings: [],
+    };
+    const packetNew = {
+      kind: "agent-handoff-packet",
+      repo: "anomalyco/opencode",
+      name: "opencode",
+      branch: "dev",
+      base_sha: "1111111",
+      head_sha: "3333333",
+      generated_at: "2026-12-01T10:00:00.000Z",
+      triage_summary: "opencode added mcp reconnect",
+      findings: [
+        {
+          id: "commit:5ad8bac",
+          kind: "code",
+          verdict: "new-idea",
+          title: "Keep MCP tools on drop",
+          reason: "Reconnection resilience",
+          pattern_tag: "mcp-tool-persistence-reconnect",
+          subsystems: ["mcp"],
+          touched_files: ["packages/core/src/mcp/resilience.ts"],
+          integration_target: {
+            lesson_or_template: "lessons/04-tool-design",
+            fork_command: "npm run new -- mcp-resilience --from 04",
+            test_guidance: "Test reconnect",
+          },
+        },
+      ],
+    };
+    const packet2 = {
+      kind: "agent-handoff-packet",
+      repo: "openai/codex",
+      name: "codex",
+      branch: "main",
+      base_sha: "aaaaaaa",
+      head_sha: "bbbbbbb",
+      generated_at: "2026-12-01T10:00:00.000Z",
+      triage_summary: "codex updated compaction",
+      findings: [
+        {
+          id: "pr:#65025",
+          kind: "pr",
+          verdict: "revisit",
+          title: "V3 worker self-stop",
+          reason: "Changes subagent termination",
+          pattern_tag: "subagent-compaction-isolation",
+          subsystems: ["session-loop"],
+          touched_files: ["codex-rs/core/src/session/turn.rs"],
+          integration_target: {
+            lesson_or_template: "lessons/09-composition",
+            fork_command: "npm run new -- v3-self-stop --from 09",
+            test_guidance: "Test worker stop",
+          },
+        },
+      ],
+    };
+
+    writeFileSync(join(dir, "opencode-old.json"), JSON.stringify(packetOld), "utf8");
+    writeFileSync(join(dir, "opencode-new.json"), JSON.stringify(packetNew), "utf8");
+    writeFileSync(join(dir, "codex.json"), JSON.stringify(packet2), "utf8");
+
+    const packets = loadLatestHandoffPackets(dir);
+    assert.equal(packets.length, 2);
+    assert.equal(packets.find((p) => p.name === "opencode")?.head_sha, "3333333");
+
+    const known = extractKnownPatternSlugs("### `subagent-compaction-isolation`\n### `background-pre-compaction`");
+    const telemetry = analyzeCrossRepoTelemetry(packets, known);
+    assert.equal(telemetry.total_findings, 2);
+    assert.deepEqual(telemetry.known_pattern_hits.map((p) => p.slug), ["subagent-compaction-isolation"]);
+    assert.deepEqual(telemetry.orphan_pattern_tags.map((p) => p.slug), ["mcp-tool-persistence-reconnect"]);
+
+    const triggers = extractRevisitWhenTriggers(
+      "| One bash tool is enough | [pi](#pi) | measured | 04 | **partly** *Revisit when* a stronger model runs 04c. |",
+    );
+    assert.equal(triggers.length, 1);
+    assert.match(triggers[0]!, /\[04\] One bash tool is enough -> Revisit when: a stronger model runs 04c\./);
+
+    const fakeModel = scripted([
+      reply({
+        text: JSON.stringify({
+          executive_summary: "Two repos shifted MCP and subagent stop controls.",
+          convergences: [
+            {
+              theme: "Worker stop & resilience",
+              repos: ["codex", "opencode"],
+              evidence_ids: ["codex:pr:#65025", "opencode:commit:5ad8bac"],
+              synthesis: "Both tighten worker/connection lifecycle boundaries.",
+              contrasting_tradeoff: "Self-stop vs. reconnect persistence.",
+            },
+          ],
+          top_track_b_candidates: [
+            {
+              rank: 1,
+              repo: "codex",
+              id: "pr:#65025",
+              title: "V3 worker self-stop",
+              promotion_reason: "Directly tests subagent completion control.",
+              minimal_trap_hypothesis: "Compare explicit self-stop vs. follow-up turn.",
+              lesson_or_template: "lessons/09-composition",
+              fork_command: "npm run new -- v3-self-stop --from 09",
+            },
+          ],
+          proposed_patterns: [
+            {
+              slug: "mcp-tool-persistence-reconnect",
+              mechanism: "Keep MCP catalog tools across transient disconnects.",
+              repos: ["opencode"],
+              evidence_ids: ["opencode:commit:5ad8bac"],
+              contrasting_options: "Drop tools on disconnect vs. lazy reconnect.",
+            },
+          ],
+          track_a_batch: [{ repo: "opencode", id: "commit:5ad8bac", note: "Log MCP resilience note." }],
+        }),
+      }),
+    ]);
+
+    const synthesis = await synthesizeCrossRepoMeta({
+      model: fakeModel,
+      packets,
+      telemetry,
+      patternsIndex: "- `subagent-compaction-isolation`: isolate child runs",
+      revisitTriggers: triggers,
+    });
+    assert.equal(synthesis.top_track_b_candidates.length, 1);
+
+    const md = renderMetaMarkdown({
+      kind: "cross-repo-meta",
+      generated_at: "2026-12-01T12:00:00.000Z",
+      telemetry,
+      synthesis,
+    });
+    assert.match(md, /kind: cross-repo-meta/);
+    assert.match(md, /## Top-3 Track B Lab Candidates/);
+    assert.match(md, /\*\*orphan\*\* `mcp-tool-persistence-reconnect`/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("triageRepoSignals fails cleanly when response stops at max_tokens", async () => {

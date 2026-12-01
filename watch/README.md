@@ -6,9 +6,10 @@ Monitors high-signal external LLM harness repositories for **harness-relevant** 
 
 ```bash
 npm run watch                              # check all repos (dry-run; does not advance cursors)
-npm run watch -- --repo codex              # check a single repo
+npm run watch -- --repo codex              # check a single repo (writes YYYY-MM-DD-codex.md)
 npm run watch -- --no-triage               # deterministic collection + dossier only ($0 LLM cost)
 npm run watch -- --advance                 # advance state/watch-state.json & append watch/history.jsonl
+npm run watch:meta                         # synthesize convergences + Top-3 Track B picks across all handoffs
 npm run watch:eval                         # grade triage prompt against watch/eval/opencode-sample.json
 npm run watch:record -- --repo opencode --id commit:0d11353 --outcome integrated --note "..." --log-memory
 ```
@@ -24,6 +25,8 @@ Requires `gh auth status` (GitHub CLI). If `.env` has `ANTHROPIC_API_KEY`, Haiku
 | **Tier 2 (deep dossier)** | `total_score >= 25`, GitHub Compare truncated at 300 files, or actionable triage verdict | Updates a shallow, zero-blob bare mirror (`state/mirrors/<repo>.git`, `--depth=500`, tree-only `--name-status`, auto-rebuilt if `> 50 MiB`), maps every watched commit to its harness subsystem, enriches top PRs with watched file patches, and writes `scratch/dossiers/<repo>-<range>.{md,json}`. Built *before* triage when score/truncation triggers so triage sees all subsystems. |
 
 Whenever triage flags actionable items (`revisit` or `new-idea`), the pipeline also generates a self-contained **Agent Handoff Packet** in `scratch/handoffs/<repo>-<range>.{md,json}` with per-file prioritized patches fetched via the GitHub Commit/PR APIs (keeping local mirrors blob-free at ~1–5 MiB/repo), Harness Lab integration targets (`npm run new` commands), and per-finding `npm run watch:record` close-out commands.
+
+Running `npm run watch:meta` reads all latest `scratch/handoffs/*.json` packets, `watch/patterns.md`, and open `*Revisit when*` triggers in `docs/sources.md` to emit a cross-repo synthesis in `scratch/meta/YYYY-MM-DD.{md,json}` (convergences, Top-3 Track B lab experiment picks, and proposed `watch/patterns.md` additions).
 
 ## Longitudinal Learning Store (`watch/`)
 

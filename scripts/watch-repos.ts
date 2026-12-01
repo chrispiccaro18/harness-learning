@@ -244,7 +244,10 @@ main(async () => {
     return;
   }
 
-  const outPath = values.out ?? join(ROOT, "scratch", "digests", `${generatedAt.slice(0, 10)}.md`);
+  const defaultDigestName = values.repo
+    ? `${generatedAt.slice(0, 10)}-${selected[0]!.name}.md`
+    : `${generatedAt.slice(0, 10)}.md`;
+  const outPath = values.out ?? join(ROOT, "scratch", "digests", defaultDigestName);
   const jsonOutPath = outPath.endsWith(".md") ? outPath.slice(0, -3) + ".json" : outPath + ".json";
   mkdirSync(dirname(outPath), { recursive: true });
   writeFileSync(outPath, renderDigest(digests, { generatedAt, advanced: Boolean(values.advance) }), "utf8");
