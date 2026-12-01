@@ -119,6 +119,104 @@
         "eval",
         "warming"
       ]
+    },
+    {
+      "name": "openclaw",
+      "repo": "openclaw/openclaw",
+      "branch": "main",
+      "tier": "core",
+      "seed_sha": "198cb20d",
+      "sources_anchor": "openclawopenclaw",
+      "notes_file": "notes/openclaw-harness.md",
+      "memory_file": "watch/memory/openclaw.md",
+      "subsystems": {
+        "agent-core": ["packages/agent-core/src/**"],
+        "ai-transport": ["packages/ai/src/**", "src/provider-runtime/**"],
+        "runner-compaction": [
+          "src/agents/embedded-agent-runner/**",
+          "src/agents/system-prompt-manifest.ts",
+          "src/agents/embedded-agent-helpers/bootstrap*.ts",
+          "src/context-engine/**"
+        ],
+        "memory-dreaming": [
+          "src/memory/**",
+          "src/memory-host-sdk/**",
+          "extensions/memory-core/src/**",
+          "src/agents/memory-flush*.ts"
+        ],
+        "security-policy": [
+          "src/security/**",
+          "src/agents/tool-policy*.ts",
+          "src/agents/bash-tools.exec-approval*.ts",
+          "src/agents/native-mcp-policy.ts",
+          "src/infra/exec-approvals*.ts"
+        ],
+        "sandbox": ["src/agents/sandbox/**"],
+        "hooks-plugins": ["src/hooks/**", "src/plugins/activation-planner.ts"],
+        "subagents-acp": ["src/agents/subagents/**", "src/acp/**", "src/sessions/**"],
+        "failover-recovery": ["src/agents/auth-profiles/**", "src/agents/model-fallback*.ts", "src/cron/service/run-recovery.ts"],
+        "trajectory": ["src/trajectory/**"]
+      },
+      "watch_paths": [
+        "packages/agent-core/src/**",
+        "packages/ai/src/**",
+        "src/provider-runtime/**",
+        "src/agents/embedded-agent-runner/**",
+        "src/agents/system-prompt-manifest.ts",
+        "src/agents/embedded-agent-helpers/bootstrap*.ts",
+        "src/context-engine/**",
+        "src/memory/**",
+        "src/memory-host-sdk/**",
+        "extensions/memory-core/src/**",
+        "src/agents/memory-flush*.ts",
+        "src/security/**",
+        "src/agents/tool-policy*.ts",
+        "src/agents/bash-tools.exec-approval*.ts",
+        "src/agents/native-mcp-policy.ts",
+        "src/infra/exec-approvals*.ts",
+        "src/agents/sandbox/**",
+        "src/hooks/**",
+        "src/plugins/activation-planner.ts",
+        "src/agents/subagents/**",
+        "src/acp/**",
+        "src/sessions/**",
+        "src/agents/auth-profiles/**",
+        "src/agents/model-fallback*.ts",
+        "src/cron/service/run-recovery.ts",
+        "src/trajectory/**"
+      ],
+      "ignore_paths": [
+        "**/*.test.ts",
+        "**/*.spec.ts",
+        "**/__tests__/**",
+        "**/test/**",
+        "**/__snapshots__/**",
+        "**/ui/**",
+        "**/tui/**",
+        "**/docs/**",
+        "**/*.lock",
+        "**/CHANGELOG.md"
+      ],
+      "keywords": [
+        "compact",
+        "compaction",
+        "cache",
+        "ttl",
+        "taint",
+        "sandbox",
+        "approval",
+        "policy",
+        "subagent",
+        "memory",
+        "dreaming",
+        "mcp",
+        "hook",
+        "repeat",
+        "cooldown",
+        "fallback",
+        "trajectory",
+        "context-engine"
+      ]
     }
   ]
 }

@@ -126,7 +126,7 @@ export function groupFilesBySubsystem(
         })),
       };
     })
-    .sort((a, b) => b.changes - a.changes);
+    .sort((a, b) => b.changes - a.changes || b.files_count - a.files_count);
 }
 
 export function findKeywords(text: string, keywords: readonly string[]): string[] {

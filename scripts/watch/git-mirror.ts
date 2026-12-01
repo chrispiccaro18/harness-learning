@@ -32,17 +32,33 @@ export function parseGitNumstatLog(raw: string, repo: WatchedRepo): GitCommitWit
     for (const line of lines.slice(1)) {
       if (!line.trim()) continue;
       const parts = line.split("\t");
-      if (parts.length < 3) continue;
-      const addStr = parts[0]!;
-      const delStr = parts[1]!;
-      const rawPath = parts.slice(2).join("\t");
-      const filename = normalizeRenamePath(rawPath);
+      if (parts.length < 2) continue;
+
+      let filename: string;
+      let additions = 0;
+      let deletions = 0;
+
+      // Support both `--name-status` (fast, zero blob fetches on --filter=blob:none)
+      // and `--numstat` (`add\tdel\tpath`).
+      if (/^[ACDMRTUXB][0-9]*$/.test(parts[0]!)) {
+        // Rename/copy lines have 3 columns: `R100\told\tnew`; others have 2: `M\tpath`.
+        filename = (parts.length >= 3 ? parts[2]! : parts[1]!).trim();
+      } else if (parts.length >= 3) {
+        const addStr = parts[0]!;
+        const delStr = parts[1]!;
+        filename = normalizeRenamePath(parts.slice(2).join("\t"));
+        additions = addStr === "-" ? 0 : Number.parseInt(addStr, 10) || 0;
+        deletions = delStr === "-" ? 0 : Number.parseInt(delStr, 10) || 0;
+      } else {
+        continue;
+      }
+
       if (!isWatchedPath(filename, repo)) continue;
       files.push({
         filename,
         subsystem: classifySubsystem(filename, repo),
-        additions: addStr === "-" ? 0 : Number.parseInt(addStr, 10) || 0,
-        deletions: delStr === "-" ? 0 : Number.parseInt(delStr, 10) || 0,
+        additions,
+        deletions,
       });
     }
 
@@ -75,24 +91,50 @@ export function createGitMirrorClient(mirrorsRoot: string): GitMirrorClient {
       const remoteUrl = `https://github.com/${repo.repo}.git`;
 
       if (!existsSync(mirrorPath)) {
+        // Use a shallow blobless clone (--depth=300) so mega-repos with 100k+ commits
+        // clone in seconds instead of downloading multi-year tree history.
         execFileSync(
           "git",
-          ["clone", "--bare", "--filter=blob:none", "--no-tags", "--single-branch", "--branch", repo.branch, remoteUrl, mirrorPath],
+          [
+            "clone",
+            "--bare",
+            "--filter=blob:none",
+            "--no-tags",
+            "--single-branch",
+            "--depth=300",
+            "--branch",
+            repo.branch,
+            remoteUrl,
+            mirrorPath,
+          ],
           { stdio: ["ignore", "ignore", "pipe"] },
         );
       } else {
-        execFileSync("git", ["--git-dir", mirrorPath, "fetch", "--no-tags", "origin", `${repo.branch}:${repo.branch}`], {
-          stdio: ["ignore", "ignore", "pipe"],
-        });
+        execFileSync(
+          "git",
+          ["--git-dir", mirrorPath, "fetch", "--filter=blob:none", "--no-tags", "origin", `${repo.branch}:${repo.branch}`],
+          { stdio: ["ignore", "ignore", "pipe"] },
+        );
       }
 
-      // Ensure baseSha exists locally (in case it was on a different ref or older).
+      // Ensure baseSha exists locally (deepen progressively if it's older than depth=300).
+      for (let attempt = 0; attempt < 3 && !hasCommit(mirrorPath, baseSha); attempt++) {
+        execFileSync(
+          "git",
+          ["--git-dir", mirrorPath, "fetch", "--filter=blob:none", "--no-tags", "--deepen=500", "origin", repo.branch],
+          { stdio: ["ignore", "ignore", "pipe"] },
+        );
+      }
       if (!hasCommit(mirrorPath, baseSha)) {
-        execFileSync("git", ["--git-dir", mirrorPath, "fetch", "--no-tags", "origin", baseSha], {
-          stdio: ["ignore", "ignore", "pipe"],
-        });
+        execFileSync(
+          "git",
+          ["--git-dir", mirrorPath, "fetch", "--filter=blob:none", "--no-tags", "--depth=1", "origin", baseSha],
+          { stdio: ["ignore", "ignore", "pipe"] },
+        );
       }
 
+      // Use `--name-status` (tree-only, zero lazy blob downloads on --filter=blob:none);
+      // actual patches are fetched on-demand only for the 3-6 triaged findings in handoff.ts.
       const raw = execFileSync(
         "git",
         [
@@ -100,7 +142,7 @@ export function createGitMirrorClient(mirrorsRoot: string): GitMirrorClient {
           mirrorPath,
           "log",
           "--no-merges",
-          "--numstat",
+          "--name-status",
           `--format=${COMMIT_MARKER}%n%H%x09%aI%x09%s`,
           `${baseSha}..${headSha}`,
         ],

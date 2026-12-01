@@ -7,8 +7,8 @@
 ### `background-pre-compaction`
 - **Mechanism:** Summarize older turns in the background before the context window fills, holding the summary until compaction is actually needed so the prompt cache isn't invalidated early.
 - **Seen in:** `anomalyco/opencode` (`1a5b380`, `packages/core/src/session/`).
-- **Contrasting options:** Eager tool-result clearing (Harness Lab `05d`), keyed state patches (`StateCompact`), staged age-based compaction (`Claude Code`).
-- **Docs link:** `docs/sources.md#opencode`, `lessons/05-context/`.
+- **Contrasting options:** Cache-TTL frozen in-memory tool-result projection (`openclaw/openclaw` `198cb20d`, waiting for the 5m cache TTL to expire before pruning once and freezing projected keys), eager tool-result clearing (Harness Lab `05d`), keyed state patches (`StateCompact`), staged age-based compaction (`Claude Code`).
+- **Docs link:** `docs/sources.md#opencode`, `notes/openclaw-harness.md`, `lessons/05-context/`.
 
 ### `tool-output-file-spill`
 - **Mechanism:** Write large tool outputs to a file on disk and return only a preview + file path (`fullOutputPath`) to the model.
@@ -18,8 +18,8 @@
 
 ### `permission-layer-precedence`
 - **Mechanism:** Combining default, project, user, and runtime permission rules into one verdict.
-- **Seen in:** `anomalyco/opencode` (last-match-wins within layer, approvals only settle `ask`) vs. `google-gemini/gemini-cli` (numeric tier-banded priority, first-match-wins).
-- **Docs link:** `docs/sources.md#opencode`, `docs/sources.md#google-gemini-cli`.
+- **Seen in:** `anomalyco/opencode` (last-match-wins within layer, approvals only settle `ask`), `google-gemini/gemini-cli` (numeric tier-banded priority, first-match-wins), and `openclaw/openclaw` (`198cb20d`, 8-layer tool policy pipeline with glob-intersection symbols + monotonic `minSecurity`/`maxAsk` sub-worker floors + two-phase approval registration).
+- **Docs link:** `docs/sources.md#opencode`, `docs/sources.md#google-gemini-cli`, `notes/openclaw-harness.md`.
 
 ### `codemode-tool-compression`
 - **Mechanism:** Hide a large tool catalog behind a single `execute` tool where the model writes short code calling typed tools, plus a catalog search/filter (skipping oversized tools).

@@ -253,6 +253,21 @@ test("parseGitNumstatLog maps commits to watched subsystems and handles rename s
   assert.equal(commits[0]?.files[0]?.subsystem, "permission");
   assert.equal(commits[1]?.files.length, 1);
   assert.equal(commits[1]?.files[0]?.filename, "packages/core/src/session/compact.ts");
+
+  // Also supports fast tree-only --name-status output (including R100 renames)
+  const nameStatusRaw = [
+    "---WATCH-COMMIT---",
+    "3333333333333\t2026-11-30T12:00:00Z\tfix(session): keep cache prewarms pinned",
+    "M\tpackages/core/src/session/prewarm.ts",
+    "R100\tpackages/core/src/session/old.ts\tpackages/core/src/session/new.ts",
+    "M\tpackages/tui/src/ignored.ts",
+  ].join("\n");
+  const nsCommits = parseGitNumstatLog(nameStatusRaw, REPO);
+  assert.equal(nsCommits.length, 1);
+  assert.deepEqual(
+    nsCommits[0]?.files.map((f) => f.filename),
+    ["packages/core/src/session/prewarm.ts", "packages/core/src/session/new.ts"],
+  );
 });
 
 test("extractSourcesSection pulls the matching ### heading from docs/sources.md", () => {
