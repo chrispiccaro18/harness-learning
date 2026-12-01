@@ -192,7 +192,13 @@ export class FakeSpygameBridge implements SpygameBridge {
     this.queue = [];
     this.script = [`seed ${opts.seed}`];
 
-    if ((opts.mode ?? "fight") === "run") {
+    if ((opts.mode ?? "fight") === "fresh") {
+      this.screen = "cold_open";
+      this.turn = 0;
+      this.energy = 0;
+      this.hand = [];
+      this.script.push("state cold_open");
+    } else if ((opts.mode ?? "fight") === "run") {
       this.screen = "map";
       this.turn = 0;
       this.energy = 0;
@@ -225,6 +231,20 @@ export class FakeSpygameBridge implements SpygameBridge {
         ok: true,
         state: this.observation(),
         result: { dispatched: true, settled: true, message: "waited" },
+      };
+    }
+
+    if ((action.kind === "click" || action.kind === "key") && this.screen === "cold_open") {
+      this.screen = "fight";
+      this.turn = 1;
+      this.energy = this.energyPerTurn;
+      this.hand = this.templateHand.map(cloneCard);
+      this.script.push(action.kind === "click" ? `click ${action.x} ${action.y}` : `key ${action.key}`);
+      return {
+        id,
+        ok: true,
+        state: this.observation(),
+        result: { dispatched: true, settled: true, message: "advanced cold_open -> tutorial fight" },
       };
     }
 

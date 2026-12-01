@@ -10,7 +10,7 @@ import { formatObservation } from "./format.ts";
 import { HeadlessSpygameBridge } from "./headless.ts";
 import { LoveSpygameBridge } from "./love.ts";
 import { llmMonitor, RECORD_MONITOR_VERDICT_TOOL } from "./monitor.ts";
-import { runSpygamePlayer } from "./player.ts";
+import { distillMentalModel, runSpygamePlayer } from "./player.ts";
 import { formatRequestLine, parseResponseLine } from "./protocol.ts";
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url));
@@ -365,6 +365,57 @@ describe("Player + real-time Monitor integration (offline scripted models)", () 
     assert.equal(res.verdict, "halted");
     assert.equal(res.steps, 1);
     assert.equal(res.findings[0]?.category, "perception_error");
+    await bridge.close();
+  });
+
+  it("supports mode='fresh' (cold_open), prompt caching breakpoints, non-wait monitor, and mental-model distillation", async () => {
+    const bridge = new FakeSpygameBridge();
+    const playerModel = scripted([
+      reply({ calls: [{ name: "wait_frames", input: { frames: 10 } }] }),
+      reply({ calls: [{ name: "click", input: { x: 640, y: 400, expectation: "advance cold open" } }] }),
+      reply({ text: "Done exploring for now." }),
+      reply({ text: "## Setting & Goal\nLearned from playing." }),
+    ]);
+    const monitorModel = scripted([
+      reply({
+        calls: [
+          {
+            name: RECORD_MONITOR_VERDICT_TOOL.name,
+            input: {
+              anomaly: false,
+              category: "observation",
+              severity: "info",
+              summary: "Normal advance",
+              detail: "Entered tutorial fight.",
+              halt: false,
+            },
+          },
+        ],
+      }),
+    ]);
+    const nonWaitMon = llmMonitor({ model: monitorModel, mode: "non-wait" });
+
+    const res = await runSpygamePlayer({
+      model: playerModel,
+      bridge,
+      surface: "vision-raw",
+      cache: true,
+      start: { seed: 42, mode: "fresh" },
+      monitors: [codeMonitor(), nonWaitMon],
+      maxSteps: 5,
+    });
+
+    assert.equal(res.verdict, "end_turn");
+    assert.equal(res.finalState?.screen, "fight");
+    assert.equal(nonWaitMon.calls, 1, "non-wait monitor should skip wait_frames and inspect click");
+    // Verify ephemeral prompt caching was placed on system + last tool
+    const firstReq = playerModel.requests[0]!;
+    assert.ok(Array.isArray(firstReq.system), "cached system should be block array");
+    const lastTool = firstReq.tools?.[firstReq.tools.length - 1] as { cache_control?: { type: string } };
+    assert.equal(lastTool?.cache_control?.type, "ephemeral");
+
+    const distilled = await distillMentalModel({ model: playerModel, messages: res.messages });
+    assert.match(distilled.markdown, /Setting & Goal/);
     await bridge.close();
   });
 });
