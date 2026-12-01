@@ -1,8 +1,11 @@
 # Harness Lab: notes for agents working here
 
-This is a learning repo. The user is learning to build LLM harnesses by running,
-reading and breaking small examples. Optimize for "runnable, small, and easy to
-play with", not for production polish.
+This is a lab that agents run. The user is catching up on where harness
+engineering is, in human time, by reading what agents find and checking it.
+Optimize for "runnable, small, and easy to check": small scripts that are the
+evidence, and findings a person can verify fast (every number names its run,
+model, date and sample size). Not production polish. How the lab connects to
+the harnesses it informs is in `docs/ecosystem.md` (draft).
 
 The goal is a map of tradeoffs. Try several ways of doing one job, measure
 each, and write down when each one is the right pick, so a real harness can

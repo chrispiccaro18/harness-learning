@@ -4,6 +4,7 @@
 [Before this spec is final](#before-this-spec-is-final) are worked through.
 It started on 2026-12-01 as a brainstorm drafted with Gemini, then reviewed
 against the repo. Nothing here is built unless it links to code that exists.
+Decisions made so far are recorded in that section, with their dates.
 
 Numbers quoted below come from the guides and lesson READMEs, which give the
 setup. Most of them are 2–10 runs on one model.
@@ -84,9 +85,9 @@ connections between the parts.
    the date and how many runs. Words like "done", "settled", "proved" and
    "refuted" stay out. A status and a *revisit when* go in. A source's claim
    stays a claim until a run here backs it.
-4. **People gate what persists.** Agents propose and run. A person accepts
-   what becomes durable: a hypothesis into the queue, a guide's
-   recommendation, an upgrade to a harness in use.
+4. **People gate what persists.** Agents can open and run hypotheses within
+   the queue's limits. A person accepts what becomes durable: a guide's
+   recommendation, an upgrade to a harness in use, a sunset.
 5. **No harness changes itself mid-session.** Changes land between sessions,
    after fake-model tests and an eval gate (`09e`).
 6. **Fix in this order:** the tool or environment, then a harness step or
@@ -110,15 +111,17 @@ how many hypotheses the Observatory can produce.
 | step | who does it now | could be automated when |
 |---|---|---|
 | Watch repos and sources, write handoffs | agents (`npm run watch`, `watch:meta`) | already is. You read the meta digest |
-| Accept a hypothesis into the lab's queue | you | stays with you. This is where your attention gets spent |
-| Design and run a sweep | an agent, launched by you | canary sweeps could start on a new model by themselves |
+| Accept a hypothesis into the lab's queue | agents, within the queue's limits. You review the weekly log | already is. The limits are the control: tighten them if the log shows waste |
+| Design and run a sweep | agents, for hypotheses in the queue | canary sweeps could start on a new model by themselves |
 | Change a guide's recommendation | an agent drafts, you review the diff | a check can catch missing evidence links. The judgment stays with you |
 | Pick options for a new harness | you and an agent, reading the guides | Builder v0 prints picks and gaps. You still choose |
 | Upgrade a harness in use | a PR you approve | stays a PR |
 | Sunset an option | you | stays with you |
 
-To catch up, you read the guides' quick answers, the `watch:meta` digest, and
-the review diffs on guides. Whether that's enough is a to-do.
+To catch up, you read one page a week: [`docs/changes.md`](changes.md).
+Agents log there what the queue opened, ran and dropped, what each
+hypothesis spent, and every guide or source status that moved, each with its
+run and diff. Guide changes still come to you as diffs to review.
 
 ## What flows between the parts
 
@@ -187,15 +190,22 @@ Counters can be emitted or derived:
 Start by deriving. A trace holds every request and response, so usage, stop
 reasons and tool results are in it. Some counters probably aren't, such as
 human corrections. For customer data, derive locally and export only the
-summary. The summary is the privacy boundary.
+summary. The summary is the privacy boundary. Customer-ops will use toy data
+shaped like real data (decided 2026-12-01), with this boundary built as if
+the data were real.
 
 ### Observatory → Lab: hypotheses
 
 - **Today:** watch handoff packets and `watch:meta`'s top picks, the open
   *revisit when* lines in `docs/sources.md`, and `watch/decisions.jsonl` for
   what happened to each finding.
-- **Next:** harness findings from the field join the same stream. One queue,
-  with limits on how much is open at once.
+- **Next:** harness findings from the field join the same stream, in one
+  queue that agents fill and run within these limits (decided 2026-12-01):
+  - at most 3 hypotheses open at once
+  - up to $10 of API spend each, with a control in the same sweep as every
+    arm
+  - dropped after 14 days untouched, or when testing what would falsify it
+    would cost more than its budget
 - **Each hypothesis carries:** where it came from, the claim, the expected
   effect and what would falsify it, the arms and the control, a cost
   estimate, and the guide it could change.
@@ -261,7 +271,8 @@ shows, with the date and what strained. Signals:
 
 A seam leads first to a schema or a boundary check inside the repo. A repo
 split follows only when the seam is about visibility or ownership. The most
-likely first split is a public lab vs. a private harness.
+likely first split is a public lab vs. a private harness. With customer-ops
+on toy data, that isn't expected soon.
 
 ### Seam log
 
@@ -299,7 +310,9 @@ There are no dates. Each stage says what moves it on.
 - A strength convention in the guides, plus a check that every number in a
   guide's evidence links a run.
 - The fork record from `npm run new` gains kit file hashes.
-- Start the seam log.
+- Start the seam log and the weekly log (`docs/changes.md`).
+- Reshape the syllabus into the lab's map (decision 6, once its shape is
+  confirmed).
 - *Moves on when* spygame's decision log exists and two guides use the
   strength convention.
 
@@ -333,21 +346,40 @@ not as a gate on everything else.
 
 ### Decisions for you
 
-- [ ] **The repo's stated purpose.** `CLAUDE.md` and the README still call
-  this a learning repo, and tell agents to optimize for "runnable, small, and
-  easy to play with". Decide whether the lab-run-by-agents framing goes
-  there, and what changes for agents if it does.
-- [ ] **The gates** in [Where you sit](#where-you-sit): which stay yours, and
-  which can be automated now.
-- [ ] **Queue limits:** how many hypotheses can be open, a budget per
-  hypothesis (dollars and runs), and when one gets dropped.
-- [ ] **Customer-ops data: toy or real?** Real customer data decides the
-  privacy boundary, the counters design, and probably the first repo split.
-- [ ] **What you read to catch up:** the guides' quick answers and
-  `watch:meta`, or also a regular "what changed" summary.
-- [ ] **Where this spec sits next to `docs/syllabus.md`:** does it replace
-  the syllabus's Templates section and its framing of Phases 2 and 3, or sit
-  beside them?
+- [x] **The repo's stated purpose** (2026-12-01): reframe both. `CLAUDE.md`
+  and the README now call this a lab that agents run, where a person catches
+  up by reading and checking what they find. Agents optimize for "runnable,
+  small, and easy to check".
+- [x] **The gates** (2026-12-01): agents fill the queue and run what's in
+  it, within its limits. You review the weekly log, every guide change, and
+  every upgrade to a harness in use.
+- [x] **Queue limits** (2026-12-01): 3 open at once, $10 each, a control in
+  the same sweep, dropped after 14 days untouched or when testing what would
+  falsify it costs more than its budget.
+- [x] **Customer-ops data** (2026-12-01): toy data shaped like real data,
+  with the privacy boundary built as if it were real. Revisit when a job or
+  project brings real data.
+- [x] **What you read to catch up** (2026-12-01): a weekly log,
+  [`docs/changes.md`](changes.md).
+- [ ] **Where this spec sits next to `docs/syllabus.md`.** Direction
+  (2026-12-01): the syllabus becomes a map of the lab's categories, and this
+  spec is the zoomed-out vision. The shape is still to confirm:
+  - Categories follow the guides' decision areas (tools, schemas, context,
+    control, evals, providers, composition, …). Lesson IDs stay as run IDs,
+    since everything cites `07i`, `09c` and so on.
+  - Each category lists what's been run, what's open (the
+    `*(from sources)*` backlog the queue draws from), and what's planned.
+  - Templates leaves, since it repeats `templates/CANDIDATES.md`. Phases 2
+    and 3 move to one plan file per field harness, not into this spec, which
+    stays zoomed out.
+  - The four threads move into this spec beside the ground rules, keeping
+    their numbers (27 places cite "thread N").
+  - `.agents/skills/ingest-source` and `run-lesson` write to the syllabus, so
+    they change in the same commit.
+  - Maybe a new name (`docs/lab.md`), since it's no longer a course.
+- [ ] **Where the queue lives:** a file, a section of `docs/changes.md`, or
+  GitHub issues with a label. Agents need somewhere to open hypotheses and
+  track what each one spends.
 
 ### Investigations an agent can run
 

@@ -1,7 +1,10 @@
 # Harness Lab
 
-Learning to build custom LLM harnesses: the loop, tools, context, control and
-evals that wrap a model and turn it into something that does work.
+A lab for custom LLM harnesses: the loop, tools, context, control and evals
+that wrap a model and turn it into something that does work. Agents run most
+of it. They write the lessons, run the sweeps and draft the guides. A person
+reads what they find, checks it, and decides what persists. What changed
+each week is in [docs/changes.md](docs/changes.md).
 
 The model is the easy part to swap. Everything around it is the harness, and
 that's what this repo is for.
