@@ -76,160 +76,172 @@ main(async () => {
 
   const digests: RepoDigest[] = [];
   const historyEntries: WatchHistoryEntry[] = [];
+  let failedRepos = 0;
 
   for (const repo of selected) {
     console.log(`Checking ${repo.repo} (${repo.branch})...`);
-    const prevCursor = state.repos[repo.repo];
-    const settledIds = loadSettledIds(decisionsPath, repo.repo);
-    const signals = collectRepoSignals(gh, repo, prevCursor, watchlist.defaults, now);
+    try {
+      const prevCursor = state.repos[repo.repo];
+      const settledIds = loadSettledIds(decisionsPath, repo.repo);
+      const signals = collectRepoSignals(gh, repo, prevCursor, watchlist.defaults, now);
 
-    const codeFiles = signals.code?.watched_files.length ?? 0;
-    const ahead = signals.code?.ahead_by ?? 0;
-    console.log(
-      `  ${signals.base_sha.slice(0, 7)}..${signals.head_sha.slice(0, 7)}: score=${signals.total_score}, ${ahead} commits, ${codeFiles} watched files, ${signals.releases.length} releases, ${signals.prs.length} PRs, ${signals.issues.length} issues`,
-    );
-
-    // If deterministic score or Compare truncation already triggers Tier 2,
-    // build the blobless git dossier FIRST so LLM triage sees the untruncated
-    // subsystem + commit map instead of a 300-file truncated compare slice.
-    const preTier = determineEscalationTier(signals, null, watchlist.defaults);
-    let dossier = undefined;
-    let dossierRelPath: string | undefined;
-    let dossierJsonRelPath: string | undefined;
-
-    const writeDossier = (triggers: string[]) => {
-      console.log(`  Building Tier-2 deep dossier (blobless git mirror + top PR files)...`);
-      const built = buildTier2Dossier({
-        signals,
-        triggers,
-        gh,
-        gitMirror,
-        defaults: watchlist.defaults,
-      });
-      const slug = `${repo.name}-${signals.base_sha.slice(0, 7)}..${signals.head_sha.slice(0, 7)}`;
-      const dossierDir = join(ROOT, "scratch", "dossiers");
-      mkdirSync(dossierDir, { recursive: true });
-      const mdPath = join(dossierDir, `${slug}.md`);
-      const jsonPath = join(dossierDir, `${slug}.json`);
-      writeFileSync(mdPath, renderDossierMarkdown(built), "utf8");
-      writeFileSync(jsonPath, JSON.stringify(built, null, 2) + "\n", "utf8");
-      dossierRelPath = relative(ROOT, mdPath);
-      dossierJsonRelPath = relative(ROOT, jsonPath);
+      const codeFiles = signals.code?.watched_files.length ?? 0;
+      const ahead = signals.code?.ahead_by ?? 0;
       console.log(
-        `  Wrote dossier: ${dossierRelPath} (${built.untruncated_commits.length} watched commits across ${built.subsystems.length} subsystems)`,
+        `  ${signals.base_sha.slice(0, 7)}..${signals.head_sha.slice(0, 7)}: score=${signals.total_score}, ${ahead} commits, ${codeFiles} watched files, ${signals.releases.length} releases, ${signals.prs.length} PRs, ${signals.issues.length} issues`,
       );
-      return built;
-    };
 
-    if (preTier.tier === 2 && !values["no-dossier"]) {
-      dossier = writeDossier(preTier.reasons);
-      // If the untruncated mirror found watched commits, the Compare-only drift warning was just 300-file truncation.
-      if (dossier.untruncated_commits.length > 0 && signals.code?.drift_warning) {
-        delete signals.code.drift_warning;
-      }
-    }
+      // If deterministic score or Compare truncation already triggers Tier 2,
+      // build the blobless git dossier FIRST so LLM triage sees the untruncated
+      // subsystem + commit map instead of a 300-file truncated compare slice.
+      const preTier = determineEscalationTier(signals, null, watchlist.defaults);
+      let dossier = undefined;
+      let dossierRelPath: string | undefined;
+      let dossierJsonRelPath: string | undefined;
 
-    let triage = null;
-    let triageSkippedReason: string | undefined;
-
-    if (!hasAnySignal(signals) || signals.total_score < watchlist.defaults.tier1_min_score) {
-      triageSkippedReason = "below tier1 threshold";
-    } else if (values["no-triage"]) {
-      triageSkippedReason = "--no-triage";
-    } else if (!baseModel) {
-      triageSkippedReason = "no ANTHROPIC_API_KEY";
-    } else {
-      console.log(`  Triaging with ${MODEL}${dossier ? " (using untruncated Tier-2 dossier)" : ""}...`);
-      const traceDir = join(ROOT, "traces", "raw");
-      mkdirSync(traceDir, { recursive: true });
-      const traceFile = join(traceDir, `watch-${repo.name}-${traceStamp}.jsonl`);
-      const model = recording(baseModel, traceFile, {
-        env: { kind: "watch-triage", model: MODEL, script: "scripts/watch-repos.ts", repo: repo.repo },
-      });
-      const baseline = loadRepoBaselineContext(ROOT, repo);
-      triage = await triageRepoSignals({
-        model,
-        modelName: MODEL,
-        signals,
-        baselineContext: baseline,
-        defaults: watchlist.defaults,
-        ...(dossier ? { dossier } : {}),
-        ...(settledIds.size > 0 ? { settledIds } : {}),
-      });
-      console.log(
-        `  Triage done: ${triage.items.length} items (in=${triage.input_tokens}, out=${triage.output_tokens}, $${triage.cost_usd.toFixed(4)}, trace=${relative(ROOT, traceFile)})`,
-      );
-    }
-
-    const { tier, reasons } = determineEscalationTier(signals, triage, watchlist.defaults);
-    console.log(`  Escalation: Tier ${tier} (${reasons.join("; ")})`);
-
-    // If triage upgraded a Tier-1 repo to Tier-2, build the dossier now.
-    if (tier === 2 && !dossier && !values["no-dossier"]) {
-      dossier = writeDossier(reasons);
-    }
-
-    // If triage flagged actionable findings, write a self-contained Agent Handoff Packet
-    // with inline `git show` patches and Harness Lab integration/test targets.
-    let handoffRelPath: string | undefined;
-    let handoffJsonRelPath: string | undefined;
-    if (triage) {
-      const packet = buildHandoffPacket({
-        signals,
-        triage,
-        ...(dossier ? { dossier } : {}),
-        ...(dossierRelPath ? { dossierPath: dossierRelPath } : {}),
-        gh,
-        gitMirror,
-        ...(settledIds.size > 0 ? { settledIds } : {}),
-      });
-      if (packet) {
+      const writeDossier = (triggers: string[]) => {
+        console.log(`  Building Tier-2 deep dossier (blobless git mirror + top PR files)...`);
+        const built = buildTier2Dossier({
+          signals,
+          triggers,
+          gh,
+          gitMirror,
+          defaults: watchlist.defaults,
+        });
         const slug = `${repo.name}-${signals.base_sha.slice(0, 7)}..${signals.head_sha.slice(0, 7)}`;
-        const handoffDir = join(ROOT, "scratch", "handoffs");
-        mkdirSync(handoffDir, { recursive: true });
-        const mdPath = join(handoffDir, `${slug}.md`);
-        const jsonPath = join(handoffDir, `${slug}.json`);
-        writeFileSync(mdPath, renderHandoffMarkdown(packet), "utf8");
-        writeFileSync(jsonPath, JSON.stringify(packet, null, 2) + "\n", "utf8");
-        handoffRelPath = relative(ROOT, mdPath);
-        handoffJsonRelPath = relative(ROOT, jsonPath);
+        const dossierDir = join(ROOT, "scratch", "dossiers");
+        mkdirSync(dossierDir, { recursive: true });
+        const mdPath = join(dossierDir, `${slug}.md`);
+        const jsonPath = join(dossierDir, `${slug}.json`);
+        writeFileSync(mdPath, renderDossierMarkdown(built), "utf8");
+        writeFileSync(jsonPath, JSON.stringify(built, null, 2) + "\n", "utf8");
+        dossierRelPath = relative(ROOT, mdPath);
+        dossierJsonRelPath = relative(ROOT, jsonPath);
         console.log(
-          `  Wrote handoff packet: ${handoffRelPath} (${packet.findings.length} actionable finding(s))`,
+          `  Wrote dossier: ${dossierRelPath} (${built.untruncated_commits.length} watched commits across ${built.subsystems.length} subsystems)`,
+        );
+        return built;
+      };
+
+      if (preTier.tier === 2 && !values["no-dossier"]) {
+        dossier = writeDossier(preTier.reasons);
+        // If the untruncated mirror found watched commits, the Compare-only drift warning was just 300-file truncation.
+        if (dossier.untruncated_commits.length > 0 && signals.code?.drift_warning) {
+          delete signals.code.drift_warning;
+        }
+      }
+
+      let triage = null;
+      let triageSkippedReason: string | undefined;
+
+      if (!hasAnySignal(signals) || signals.total_score < watchlist.defaults.tier1_min_score) {
+        triageSkippedReason = "below tier1 threshold";
+      } else if (values["no-triage"]) {
+        triageSkippedReason = "--no-triage";
+      } else if (!baseModel) {
+        triageSkippedReason = "no ANTHROPIC_API_KEY";
+      } else {
+        console.log(`  Triaging with ${MODEL}${dossier ? " (using untruncated Tier-2 dossier)" : ""}...`);
+        const traceDir = join(ROOT, "traces", "raw");
+        mkdirSync(traceDir, { recursive: true });
+        const traceFile = join(traceDir, `watch-${repo.name}-${traceStamp}.jsonl`);
+        const model = recording(baseModel, traceFile, {
+          env: { kind: "watch-triage", model: MODEL, script: "scripts/watch-repos.ts", repo: repo.repo },
+        });
+        const baseline = loadRepoBaselineContext(ROOT, repo);
+        triage = await triageRepoSignals({
+          model,
+          modelName: MODEL,
+          signals,
+          baselineContext: baseline,
+          defaults: watchlist.defaults,
+          ...(dossier ? { dossier } : {}),
+          ...(settledIds.size > 0 ? { settledIds } : {}),
+        });
+        console.log(
+          `  Triage done: ${triage.items.length} items (in=${triage.input_tokens}, out=${triage.output_tokens}, $${triage.cost_usd.toFixed(4)}, trace=${relative(ROOT, traceFile)})`,
         );
       }
-    }
 
-    digests.push({
-      signals,
-      escalation_tier: tier,
-      escalation_reasons: reasons,
-      triage,
-      ...(triageSkippedReason ? { triage_skipped_reason: triageSkippedReason } : {}),
-      ...(dossierRelPath ? { dossier_path: dossierRelPath, dossier_json_path: dossierJsonRelPath } : {}),
-      ...(handoffRelPath ? { handoff_path: handoffRelPath, handoff_json_path: handoffJsonRelPath } : {}),
-    });
+      const { tier, reasons } = determineEscalationTier(signals, triage, watchlist.defaults);
+      console.log(`  Escalation: Tier ${tier} (${reasons.join("; ")})`);
 
-    if (values.advance) {
-      state.repos[repo.repo] = nextCursorFromSignals(signals, prevCursor);
-      historyEntries.push({
-        date: generatedAt.slice(0, 10),
-        repo: repo.repo,
-        name: repo.name,
-        branch: repo.branch,
-        base_sha: signals.base_sha.slice(0, 7),
-        head_sha: signals.head_sha.slice(0, 7),
-        tier,
-        total_score: signals.total_score,
-        commits_ahead: ahead,
-        watched_files: codeFiles,
-        subsystems: (signals.code?.subsystems ?? []).map((s) => s.name),
-        top_prs: signals.prs.slice(0, 3).map((p) => p.number),
-        top_issues: signals.issues.slice(0, 3).map((i) => i.number),
-        triage_revisit: triage?.items.filter((i) => i.verdict === "revisit").length ?? 0,
-        triage_new_idea: triage?.items.filter((i) => i.verdict === "new-idea").length ?? 0,
-        pattern_tags: [...new Set((triage?.items ?? []).map((i) => i.pattern_tag).filter((t): t is string => Boolean(t)))],
+      // If triage upgraded a Tier-1 repo to Tier-2, build the dossier now.
+      if (tier === 2 && !dossier && !values["no-dossier"]) {
+        dossier = writeDossier(reasons);
+      }
+
+      // If triage flagged actionable findings, write a self-contained Agent Handoff Packet
+      // with inline `git show` patches and Harness Lab integration/test targets.
+      let handoffRelPath: string | undefined;
+      let handoffJsonRelPath: string | undefined;
+      if (triage) {
+        const packet = buildHandoffPacket({
+          signals,
+          triage,
+          ...(dossier ? { dossier } : {}),
+          ...(dossierRelPath ? { dossierPath: dossierRelPath } : {}),
+          gh,
+          gitMirror,
+          ...(settledIds.size > 0 ? { settledIds } : {}),
+        });
+        if (packet) {
+          const slug = `${repo.name}-${signals.base_sha.slice(0, 7)}..${signals.head_sha.slice(0, 7)}`;
+          const handoffDir = join(ROOT, "scratch", "handoffs");
+          mkdirSync(handoffDir, { recursive: true });
+          const mdPath = join(handoffDir, `${slug}.md`);
+          const jsonPath = join(handoffDir, `${slug}.json`);
+          writeFileSync(mdPath, renderHandoffMarkdown(packet), "utf8");
+          writeFileSync(jsonPath, JSON.stringify(packet, null, 2) + "\n", "utf8");
+          handoffRelPath = relative(ROOT, mdPath);
+          handoffJsonRelPath = relative(ROOT, jsonPath);
+          console.log(
+            `  Wrote handoff packet: ${handoffRelPath} (${packet.findings.length} actionable finding(s))`,
+          );
+        }
+      }
+
+      digests.push({
+        signals,
+        escalation_tier: tier,
+        escalation_reasons: reasons,
+        triage,
+        ...(triageSkippedReason ? { triage_skipped_reason: triageSkippedReason } : {}),
+        ...(dossierRelPath ? { dossier_path: dossierRelPath, dossier_json_path: dossierJsonRelPath } : {}),
+        ...(handoffRelPath ? { handoff_path: handoffRelPath, handoff_json_path: handoffJsonRelPath } : {}),
       });
+
+      if (values.advance) {
+        state.repos[repo.repo] = nextCursorFromSignals(signals, prevCursor);
+        historyEntries.push({
+          date: generatedAt.slice(0, 10),
+          repo: repo.repo,
+          name: repo.name,
+          branch: repo.branch,
+          base_sha: signals.base_sha.slice(0, 7),
+          head_sha: signals.head_sha.slice(0, 7),
+          tier,
+          total_score: signals.total_score,
+          commits_ahead: ahead,
+          watched_files: codeFiles,
+          subsystems: (signals.code?.subsystems ?? []).map((s) => s.name),
+          top_prs: signals.prs.slice(0, 3).map((p) => p.number),
+          top_issues: signals.issues.slice(0, 3).map((i) => i.number),
+          triage_revisit: triage?.items.filter((i) => i.verdict === "revisit").length ?? 0,
+          triage_new_idea: triage?.items.filter((i) => i.verdict === "new-idea").length ?? 0,
+          pattern_tags: [...new Set((triage?.items ?? []).map((i) => i.pattern_tag).filter((t): t is string => Boolean(t)))],
+        });
+      }
+    } catch (err) {
+      failedRepos += 1;
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error(`  ERROR checking ${repo.repo}: ${msg}`);
     }
+  }
+
+  if (failedRepos > 0 && digests.length === 0) {
+    process.exitCode = 1;
+    return;
   }
 
   const outPath = values.out ?? join(ROOT, "scratch", "digests", `${generatedAt.slice(0, 10)}.md`);

@@ -35,6 +35,16 @@ function ghApiJson<T>(endpoint: string): T {
   }
 }
 
+function ghApiJsonOptional<T>(endpoint: string, fallback: T): T {
+  try {
+    return ghApiJson<T>(endpoint);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (/\bHTTP (404|410)\b/.test(msg)) return fallback;
+    throw err;
+  }
+}
+
 export function createGhClient(): GitHubClient {
   return {
     getHeadSha(repo, branch) {
@@ -53,19 +63,24 @@ export function createGhClient(): GitHubClient {
       return data.files ?? [];
     },
     listReleases(repo, perPage = 10) {
-      return ghApiJson<GitHubRelease[]>(`repos/${repo}/releases?per_page=${perPage}`);
+      return ghApiJsonOptional<GitHubRelease[]>(`repos/${repo}/releases?per_page=${perPage}`, []);
     },
     listPullRequests(repo, perPage = 30) {
-      return ghApiJson<GitHubPullRequest[]>(
+      return ghApiJsonOptional<GitHubPullRequest[]>(
         `repos/${repo}/pulls?state=all&sort=updated&direction=desc&per_page=${perPage}`,
+        [],
       );
     },
     listPullRequestFiles(repo, prNumber, perPage = 50) {
-      return ghApiJson<GitHubCommitFile[]>(`repos/${repo}/pulls/${prNumber}/files?per_page=${perPage}`);
+      return ghApiJsonOptional<GitHubCommitFile[]>(
+        `repos/${repo}/pulls/${prNumber}/files?per_page=${perPage}`,
+        [],
+      );
     },
     listIssues(repo, perPage = 30) {
-      return ghApiJson<GitHubIssue[]>(
+      return ghApiJsonOptional<GitHubIssue[]>(
         `repos/${repo}/issues?state=open&sort=updated&direction=desc&per_page=${perPage}`,
+        [],
       );
     },
   };
