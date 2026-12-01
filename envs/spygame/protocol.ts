@@ -100,12 +100,19 @@ export type EngineSnapshot = {
 
 export type StartOptions = {
   seed: number;
-  mode?: "fight" | "run";
+  /**
+   * - `"fight"`: jump straight to a seeded fight on `row`/`kind`.
+   * - `"run"`: start a new campaign on the map screen.
+   * - `"fresh"`: reset scratch profile + `intro_stage` and boot into `cold_open` -> tutorial.
+   */
+  mode?: "fight" | "run" | "fresh";
   row?: number;
   kind?: string;
   deck?: string;
   profile?: string;
   debug?: boolean;
+  /** When true, do not auto-dismiss tutorial/coach overlays (default true for `mode: "fresh"`). */
+  preserveCoach?: boolean;
 };
 
 /**

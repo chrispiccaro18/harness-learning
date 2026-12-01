@@ -16,7 +16,7 @@ import type { Model } from "../../kit/anthropic/fakes.ts";
 import type { FindingCategory, FindingSeverity, Monitor, MonitorFinding, TurnEvent } from "./events.ts";
 import { formatEventForMonitor } from "./format.ts";
 
-export type MonitorMode = "triggered" | "always";
+export type MonitorMode = "triggered" | "non-wait" | "always";
 
 export const RECORD_MONITOR_VERDICT_TOOL: Anthropic.Tool = {
   name: "record_monitor_verdict",
@@ -90,6 +90,9 @@ export function llmMonitor(opts: LlmMonitorOptions): Monitor & { calls: number; 
 
     async onEvent(event: TurnEvent): Promise<MonitorFinding[]> {
       if (mode === "triggered" && !shouldInspect(event)) {
+        return [];
+      }
+      if (mode === "non-wait" && event.action.kind === "wait" && !event.player_surprise) {
         return [];
       }
 

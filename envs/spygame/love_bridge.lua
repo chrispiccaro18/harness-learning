@@ -14,6 +14,7 @@ local Run = require("app.run")
 local DebugCommands = require("debug.commands")
 local Profile = require("save.profile")
 local SaveFight = require("save.fight")
+local Settings = require("lib.settings")
 
 local M = {}
 
@@ -227,13 +228,51 @@ local active_flag = false
 local session = {
   seed = 0,
   script = {},
+  preserve_coach = false,
+  saved_intro_stage = nil,
 }
+
+local function restore_intro_stage()
+  if session.saved_intro_stage ~= nil then
+    pcall(Settings.set, "intro_stage", session.saved_intro_stage)
+    session.saved_intro_stage = nil
+  end
+end
 
 -- Current in-flight async job (glide, input sequence, wait_until, screenshot).
 local job = nil
 
 local function quiet()
   return G.E_MANAGER and G.E_MANAGER:all_queues_empty() and true or false
+end
+
+-- In `fresh` / tutorial mode (`preserve_coach`), the tutorial intentionally
+-- pauses on `*_held` condition events (`begin_turn_draw_held`,
+-- `end_turn_reform_held`, `end_turn_deal_held`) while waiting for the player
+-- to read/click a tutorial prompt. Treat that as settled once every non-empty
+-- queue is blocked at its head on a started `*_held` condition.
+local function only_tutorial_hold()
+  if not session.preserve_coach then return false end
+  if not (G.E_MANAGER and G.E_MANAGER.queues) then return false end
+  local saw_hold = false
+  for _, q in pairs(G.E_MANAGER.queues) do
+    local head = q[1]
+    if head then
+      local src = tostring(head.source or "")
+      if head.trigger == "condition" and head.started and src:sub(-5) == "_held" then
+        saw_hold = true
+      else
+        return false
+      end
+    end
+  end
+  return saw_hold
+end
+
+local function settled_for_input(frames)
+  if quiet() then return true end
+  if (frames or 0) >= 30 and only_tutorial_hold() then return true end
+  return false
 end
 
 local function send(tbl)
@@ -369,7 +408,7 @@ local function run_oracle()
   if not ok then return { kind = "oracle_pack_refused", detail = tostring(data) } end
   local okI, reason = Profile.check_invariants(data)
   if not okI then return { kind = "oracle_invariant", detail = tostring(reason) } end
-  if G.RUN and G.RUN.fight then
+  if G.STATE == "fight" and G.RUN and G.RUN.fight then
     local okF, fight = pcall(SaveFight.pack)
     if not okF then return { kind = "oracle_fight_pack_refused", detail = tostring(fight) } end
     if fight and data.run then
@@ -444,6 +483,7 @@ local function start_request(req)
   local op = req.op
 
   if op == "quit" then
+    restore_intro_stage()
     send({ id = id, ok = true, state = build_observation(nil) })
     if sock then sock:close(); sock = nil end
     active_flag = false
@@ -473,11 +513,35 @@ local function start_request(req)
 
     session.seed = seed
     session.script = {}
+    if req.preserveCoach ~= nil then
+      session.preserve_coach = req.preserveCoach and true or false
+    else
+      session.preserve_coach = (mode == "fresh")
+    end
 
     -- Use dev scratch profile slot 0 so player saves are never touched.
     exec_cmd("profile use 0")
-    exec_cmd("profile reset")
+    exec_cmd("profile reset 0 confirm")
+    -- Reload slot 0 into memory so G.RUN and G.PROGRESS reflect the blank scratch profile.
+    pcall(Profile.load, 0)
     exec_cmd(string.format("seed %d", seed))
+
+    if mode == "fresh" then
+      if session.saved_intro_stage == nil then
+        session.saved_intro_stage = Settings.get().intro_stage or ""
+      end
+      pcall(Settings.set, "intro_stage", "")
+      G.APP.switch("cold_open")
+      session.script[#session.script + 1] = "state cold_open"
+      job = {
+        id = id,
+        kind = "wait_frames",
+        remaining = 90,
+        result = { dispatched = true, settled = true, message = "cold_open ready" },
+      }
+      return
+    end
+
     Run.start_new(req.deck)
     session.script[#session.script + 1] = req.deck and ("run new " .. tostring(req.deck)) or "run new"
 
@@ -522,7 +586,7 @@ local function start_request(req)
         send({ id = id, ok = false, error = ak .. " requires numeric uid", state = build_observation(nil) })
         return
       end
-      if G.COACH and G.COACH.blocking and (G.COACH.blocking("end_turn") or G.COACH.blocking("discard")) then
+      if not session.preserve_coach and G.COACH and G.COACH.blocking and (G.COACH.blocking("end_turn") or G.COACH.blocking("discard")) then
         exec_cmd("coach dismiss")
       end
       local line = string.format("hand %d %s", uid, ak)
@@ -548,7 +612,7 @@ local function start_request(req)
         send({ id = id, ok = false, error = "cannot end_turn outside fight (state=" .. tostring(G.STATE) .. ")", state = build_observation(nil) })
         return
       end
-      if G.COACH and G.COACH.blocking and G.COACH.blocking("end_turn") then
+      if not session.preserve_coach and G.COACH and G.COACH.blocking and G.COACH.blocking("end_turn") then
         exec_cmd("coach dismiss")
       end
       local prev_turn = (G.RUN and G.RUN.fight and G.RUN.fight.turn) or 0
@@ -748,7 +812,7 @@ local function tick_job()
         kind = "settle",
         frames = 0,
         max_frames = job.max_frames,
-        pred = quiet,
+        pred = settled_for_input,
         result = { dispatched = true, settled = true, message = string.format("click(%d,%d)", job.x, job.y) },
       }
     end
@@ -769,7 +833,7 @@ local function tick_job()
         kind = "settle",
         frames = 0,
         max_frames = job.max_frames,
-        pred = quiet,
+        pred = settled_for_input,
         result = { dispatched = true, settled = true, message = string.format("drag(%d,%d->%d,%d)", job.x1, job.y1, job.x2, job.y2) },
       }
     end
@@ -785,7 +849,7 @@ local function tick_job()
         kind = "settle",
         frames = 0,
         max_frames = job.max_frames,
-        pred = quiet,
+        pred = settled_for_input,
         result = { dispatched = true, settled = true, message = "key(" .. job.key .. ")" },
       }
     end
@@ -811,7 +875,7 @@ local function tick_job()
       return
     end
     job.frames = job.frames + 1
-    if job.pred() then
+    if job.pred(job.frames) then
       finish_job(job, true, { result = job.result })
     elseif job.frames >= job.max_frames then
       local res = job.result or { dispatched = true }
@@ -894,6 +958,7 @@ function M.tick(_dt)
 end
 
 function M.shutdown()
+  restore_intro_stage()
   if sock then
     pcall(function() sock:close() end)
     sock = nil
