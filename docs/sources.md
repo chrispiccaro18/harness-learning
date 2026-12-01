@@ -175,6 +175,7 @@ status.
 | Proactive phase-boundary compaction (keeping utilization at 40–60% via Research → Plan → Implement markdown artifacts, read-only search subagents, and upstream human review of research/plans) outperforms reactive compaction on large brownfield tasks. | [HumanLayer ACE](#humanlayer-advanced-context-engineering-for-coding-agents) | argued, described (uncontrolled BAML & Go case studies; ~$12k/mo Opus for 3 devs) | 05d (follow-up), 09, Phase 2 | untested. Failed on `parquet-java` without a codebase expert; trades cache reuse and review latency for clean phase contexts |
 | Agent harnesses cluster into five tradeoff bundles rather than one architecture; subagent depth co-occurs with file/hierarchical persistence (85% vs. 20%, lift 1.8) and container isolation with policy engines (100% vs. 23%, lift 3.4), while capability growth does not bring audit maturity (40% no audit, 35% basic logs). | [Hu Wei](#hu-wei-architectural-design-decisions-in-ai-agent-harnesses) (`arXiv:2604.18071v1`, 70 projects) | measured, by static code/doc reading; no agent was run (35.7% `*claw*` skew; coding matrix unpublished) | 06, 09, templates | **partly** ([09a](../lessons/09-composition/README.md#a--subagent-isolation-handoff-loss-way-out-and-recursion-cap)): enforced its code-level recursion depth cap (`maxDepth = 1`, `n = 1`), where `assertCanDelegate(1, 1)` blocked depth 1→2 with an `is_error` tool result and the worker fell back to answering directly (`ANSWER: 5`). The five-bundle taxonomy and persistence co-occurrence remain untested. *Revisit when* Phase 2/3 harnesses test deeper delegation trees paired with durable file persistence. |
 | Real-world agent context files (`CLAUDE.md`, `AGENTS.md`, `copilot-instructions.md`) evolve as append-only configuration (59–67% multi-commit, median <15 words deleted), focus on functional ops (Testing 75.9%, Impl 70.8%, Architecture 68.1%), rarely specify Security (14.8%) or Performance (14.5%), and leave 7.6–11.0% formatting violations even when a 4-space rule is explicit. | [Chatlatanagulchai et al.](#chatlatanagulchai-et-al-agent-readmes) (`arXiv:2511.12884v2`, 2,303 files / 1,925 repos) | measured, by repo/git mining + 2 observational indentation case studies; no controlled agent runs | 05e, 06b, 06c, Phase 3 | untested. Recommends putting security rules in prose, which sits in tension with [Ting Yan](#ting-yan-when-do-not-is-not-deny) (4.4–16.6% control coverage) and [Lauren Tan](#lauren-tan-poteto-all-code-is-slop-except-mine) (enforce in code/CI) |
+| Gate in-memory tool-result pruning on provider cache TTL expiry (freezing projected bytes afterward to keep the new cache warm), split system prompts into `stable`/`dynamic`/`runtime` regions, promote memories via multi-day/multi-query "Dreaming" scores (`>= 0.75`), and pair minimal data-boundary banners + homoglyph/special-token scrubbing with runtime taint attenuation instead of verbose anti-injection action lists. | [OpenClaw](#openclawopenclaw) | described, from code (68k-file multi-channel gateway; extensive unit/boundary tests, no offline task benchmarks) | 05b, 05d, 05e, 06d, 06e, 06f, 06g, 08, 09 | untested. Sandbox defaults to `mode: "off"` (`allow: []` means allow-all); arguments-only repeat guard (note@3, stop@20) misses `A→B→A→B` oscillations; plugins run in-process once activated |
 
 ## Where this started
 
@@ -2891,6 +2892,73 @@ measurements)
   pair delegation with durable file state (`05`→`09`) and hard recursion
   depth caps (`09`).
 
+### openclaw/openclaw
+
+[openclaw/openclaw](https://github.com/openclaw/openclaw) · TypeScript / Node
+(v`2026.11.12`, pinned commit `198cb20d504f1c947d910f89f6d61006eabac8b0`,
+committed 2026-12-01, read first-hand 2026-11-30) · outside · **described**
+(source inspection of a 68k-file multi-channel agent gateway; extensive
+unit/boundary tests, no published offline task benchmarks) · full notes in
+[notes/openclaw-harness.md](../notes/openclaw-harness.md)
+
+- **Internalized Pi runtime:** Replaced external `@mariozechner/pi-*` runtime
+  packages with workspace `@openclaw/agent-core` and `@openclaw/ai`, keeping
+  only `@earendil-works/pi-tui` (`package.json:2464`). Two-tier loop adds
+  parallel tools, mid-turn steering, abort-safe assistant-turn persistence,
+  and an arguments-only consecutive tool-repeat guard (redirect note at 3,
+  hard `tool_repeat_limit` at 20, exempting `repeatable` poll tools;
+  `packages/agent-core/src/tool-repeat-guard.ts:1-16`).
+- **3-Region prompt manifest & cache-TTL tool pruning:** Splits system prompts
+  into `stable` (cross-session LRU above `SYSTEM_PROMPT_CACHE_BOUNDARY`),
+  `dynamic` (frozen per series), and `runtime` (`system-prompt-manifest.ts:1-15`),
+  truncating oversized `AGENTS.md` 45/35/15 with regex policy-digest
+  extraction (`bootstrap.ts:28-35, 99-160`). In-memory tool-result pruning
+  waits until provider cache TTL expires (5m default), protects the last 3
+  assistant turns, and freezes projected keys so subsequent turns keep the
+  *new* cache hot without mutating the SQLite transcript
+  (`tool-result-truncation.ts:55-292`).
+- **Delta-only memory flush + calibrated 3-phase "Dreaming":** Pre-compaction
+  hidden turn appends delta-only notes to `memory/YYYY-MM-DD.md` (rejecting
+  duplicate paragraphs, `memory-flush-content.ts:2-22`); scheduled 3am cron
+  runs `light`/`deep`/`rem` phases, promoting facts to `MEMORY.md` only above
+  calibrated thresholds (`minScore: 0.75`, `minRecallCount: 3`,
+  `minUniqueQueries: 3`, `dreaming.ts:35-42`).
+- **Minimal untrusted-data framing + taint attenuation:** Wraps external
+  payloads with per-call 16-hex nonces, folds 30+ angle-bracket homoglyphs,
+  strips cross-model special tokens, and keeps the banner to a short data
+  boundary (`"action lists here made models refuse legitimate user requests"`,
+  `external-content.ts:40-45`); network-tainted turns strip inherited owner
+  authority unless `senderIsOwner === true` (`dangerous-tools.ts:137-148`).
+- **8-layer tool policy, two-phase approvals & dynamic sandboxing:** Intersects
+  8 policy layers with glob-intersection symbols, enforces monotonic
+  `minSecurity`/`maxAsk` host floors, registers exec approval IDs server-side
+  before returning `approval-pending` (`bash-tools.exec-approval-request.ts:105-106`),
+  and hardens Docker/Podman/SSH containers (`readOnlyRoot`, `network: "none"`,
+  `capDrop: ["ALL"]`) with automatic `agent → session` escalation when private
+  attachments or skill selections exist (`session-selection.ts:28-57`).
+- **Model-scoped failover, subagents & lanes:** Cooldowns for `rate_limit`,
+  `timeout`, and `model_not_found` are model-scoped so sibling models on the
+  same auth profile stay usable (`usage-state.ts:114-122`); `stickyRateLimitFallback`
+  keeps fallback caches warm; `spawnedBy` subagents cap depth at 5 with
+  `WeakMap` run receipts; 11 static + dynamic command lanes serialize
+  interactive, cron, and subagent work.
+- **Read with care:**
+  - Sandbox defaults to `mode: "off"` (`sandbox/config.ts:220`) and
+    `sandbox/tool-policy.ts:47-50` keeps the legacy quirk that `allow: []`
+    means allow-all.
+  - Arguments-only repeat guard compares only against the immediately preceding
+    call (`tool-repeat-guard.ts:84`), missing `A → B → A → B` oscillations.
+  - Plugins use manifest-only lazy activation (`activation-planner.ts`) but run
+    in-process with host privileges once loaded; `detectSuspiciousPatterns` is
+    monitoring-only.
+  - High operational complexity (~150 files in `run/`, ~160 in `subagents/`,
+    ~120 in `auth-profiles/`, 1,157-line `security audit` CLI).
+- **Tradeoffs:** Adds TTL-gated in-memory projection (`05b`/`05d`), calibrated
+  multi-day "Dreaming" (`05e`), minimal data-only banners + runtime taint
+  attenuation (`06g`), model-scoped failover cooldowns (`06d`/`08`), and
+  two-phase async approval registration (`06f`) to the Harness Lab tradeoff
+  map.
+
 ## Code to read
 
 Primary sources rather than descriptions, in TypeScript where possible.
@@ -2923,6 +2991,7 @@ Primary sources rather than descriptions, in TypeScript where possible.
 | [earendil-works/absurd](https://github.com/earendil-works/absurd) | SQL & TS/Py/Go, Apache-2.0 | Postgres-only durable execution in a 3,158-line SQL schema (`t_`/`r_`/`c_`/`e_`/`w_` tables, optional UUIDv7 partitioning, `FOR UPDATE SKIP LOCKED` leases, `AB001`/`AB002` fencing, first-write-wins events, `beginStep`/`completeStep` agent logging; note unauthenticated `POST /api/tasks/retry` in `habitat`). Read at `eb36273` on 2026-11-30: see [its entry](#earendil-works-absurd) and [notes](../notes/absurd-harness.md). |
 | [earendil-works/pi-durable-cloudflare](https://github.com/earendil-works/pi-durable-cloudflare) | TypeScript, MIT | Durable Pi harness on Cloudflare Durable Object SQLite with arm-before-admit multiplexed single alarm (60s heartbeat + sleeps), hibernating WebSockets + Chord delta streaming, transactional `requestId`/`ScheduleIntent` idempotency, and crash-idempotent task-owned search subagents with search-turn corpus exclusion. Read at `b68bf92` on 2026-11-30: see [its entry](#earendil-works-pi-durable-cloudflare) and [notes](../notes/pi-durable-cloudflare-harness.md). |
 | [dmmulroy/anti-slop](https://github.com/dmmulroy/anti-slop) | TypeScript, MIT | 18 generic + 5 Effect AST/scope-only Oxlint rules with domain-teaching diagnostics, `// SAFETY:` gate, and skill-driven vendoring + 3-way merge (`UPSTREAM.md`); commit `63dbb09` recommends `cloudflare/oxlint-config` over `anti-slop` for most teams. Read at `63dbb09` on 2026-11-30: see [its entry](#dmmulroy-anti-slop) and [notes](../notes/anti-slop-harness.md). |
+| [openclaw/openclaw](https://github.com/openclaw/openclaw) | TypeScript | Multi-channel agent gateway that internalized Pi (`@openclaw/agent-core`, `@openclaw/ai`, keeping only `@earendil-works/pi-tui`): 3-region cache-aware system prompt manifest (`stable`/`dynamic`/`runtime`) + 45/35/15 `AGENTS.md` policy-digest truncation, cache-TTL-gated frozen in-memory tool-result projection, pre-compaction delta-only memory flush + calibrated 3-phase cron "Dreaming" (`>= 0.75`), homoglyph/special-token-scrubbed data-only external-content banners + runtime taint attenuation, 8-layer tool policy + two-phase exec approvals, opt-in hardened Docker/Podman sandbox with dynamic `agent → session` escalation, model-scoped transient cooldowns, `spawnedBy` depth-5 subagents, and 11+ command lanes. Read at `198cb20d` on 2026-11-30: see [its entry](#openclawopenclaw) and [notes](../notes/openclaw-harness.md). |
 
 ## Leads, not read yet
 
@@ -2946,7 +3015,7 @@ Primary sources rather than descriptions, in TypeScript where possible.
     failures become harness features") and cite no evidence.
 - **Other [`earendil-works`](https://github.com/orgs/earendil-works/repositories) harness repos & references (surveyed 2026-11-30; overview in [notes/pi-harness.md](../notes/pi-harness.md)):**
   - **[`dquickts`](https://github.com/earendil-works/dquickts)**: QuickJS companion to [`djs`](../notes/djs-harness.md) (not read yet; `gondolin`, `psh`, `djs`, `pi-review`, `pi-review-loop`, `absurd`, `pi-durable-cloudflare`, and `pi-claude-code` are now read first-hand in `## Code to read`).
-  - **External references from `pi`:** [`OpenClaw/OpenClaw`](https://github.com/OpenClaw/OpenClaw) (app built on Pi SDK), [`badlogic/pi-share-hf`](https://github.com/badlogic/pi-share-hf) + [`badlogicgames/pi-mono`](https://huggingface.co/datasets/badlogicgames/pi-mono) (public coding-agent session dataset, `07`), [`vitest-evals`](https://www.npmjs.com/package/vitest-evals) (`07`), and Docker Sandboxes ([`docker/sbx-kits-contrib`](https://github.com/docker/sbx-kits-contrib/tree/main/pi)) / [NVIDIA OpenShell](https://docs.nvidia.com/openshell/about/overview) (`06e`, `06g`).
+  - **External references from `pi`:** [`badlogic/pi-share-hf`](https://github.com/badlogic/pi-share-hf) + [`badlogicgames/pi-mono`](https://huggingface.co/datasets/badlogicgames/pi-mono) (public coding-agent session dataset, `07`), [`vitest-evals`](https://www.npmjs.com/package/vitest-evals) (`07`), and Docker Sandboxes ([`docker/sbx-kits-contrib`](https://github.com/docker/sbx-kits-contrib/tree/main/pi)) / [NVIDIA OpenShell](https://docs.nvidia.com/openshell/about/overview) (`06e`, `06g`). ([`OpenClaw/OpenClaw`](#openclawopenclaw) is now read first-hand above.)
 - **From [`poteto`](https://github.com/poteto)'s repos & stars (surveyed 2026-11-30, not read past descriptions):**
   - **[`poteto/plugins`](https://github.com/poteto/plugins)** (TS fork of Cursor plugins) & **`pstack`** (referenced in [her talk](#lauren-tan-poteto-all-code-is-slop-except-mine) for its statechart and verification skills).
   - **[`cloudflare/oxlint-config`](https://github.com/cloudflare/oxlint-config)** (TypeScript): recommended successor to [`dmmulroy/anti-slop`](#dmmulroy-anti-slop) maintained by Cloudflare and the Vite team (`06b`).
