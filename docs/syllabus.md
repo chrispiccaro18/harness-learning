@@ -38,7 +38,7 @@ Thread 4 comes partly from a talk by an engineer at Cursor about running coding 
 | 08 | Providers | What changes when the model isn't Claude? | done |
 | 09 | Composition | When is one agent not enough? | done |
 | 10 | Durability & async runs | How does a harness pause, survive crashes, and accept mid-run steering? | planned |
-| 11 | Code mode & isolated execution | When should the model write code to call tools, and how do you isolate execution without handing it secrets? | planned |
+| 11 | Code mode & isolated execution | When should the model write code to call tools, and how do you isolate execution without handing it secrets? | done |
 
 ### 01 · Raw calls (done)
 
@@ -226,13 +226,17 @@ Subagents with their own context, an orchestrator and its workers, and handing f
 - *(from sources)* **Mid-run steering & race conditions:** Handle user follow-ups arriving while a turn or tool call is in flight (`open-swe` `SteerRace.tla` steer/queue semantics, `poteto/noodle` `control.ndjson` + `flock` + PID adoption, `stablyai/orca` SQLite Dispatch/Mailbox). Test rapid back-to-back messages against a scripted fake model with controlled delays.
 - Feeds: Phase 2's whole-game crash recovery and Phase 3's asynchronous, human-steered customer-ops runs.
 
-### 11 · Code mode & isolated execution
+### 11 · Code mode & isolated execution (done)
 
 `04c` and `06e` compared narrow tools against `bash`, and `07h` left code mode out because 40 tools broke nothing on Haiku. When catalogs reach 100+ tools or tasks chain many calls, letting the model write short programs inside a credential-free sandbox opens a distinct tradeoff space.
 
 - *(from sources)* **Tool delivery at scale (>100 tools & multi-step chaining):** Revisit `07h` past 40 tools and on multi-step filtering/aggregation tasks, comparing four shapes: upfront schemas, cache-preserving deferred/inline tool disclosure (`deepagents` `_tool_disclosure.py` vs. `langgraph-bigtool`'s cache-busting dynamic `bind_tools`), `bash` over files (`04c`), and **code mode** (`opencode` `execute` + 2k catalog, `open-swe` / `deepagentsjs` QuickJS `eval` + `search_tools`, `djs` 419 KB Wasm JS VM with fuel + idle heap snapshots). Track turns, tokens, cache reads, and code-mode stall modes (`slow_eval_seconds`).
 - *(from sources)* **Credential-free sandboxes & secret isolation:** Extend `06e` and `06g` by keeping secrets completely out of the sandbox—comparing host-side secret placeholder substitution in a micro-VM proxy (`gondolin`), zero-secret proxy callbacks with short-lived per-host headers (`open-swe` `proxy_callback.py`), and clean-room AST command classification (`psh`) alongside `bwrap` (`06e`). Test whether prompt injection inside the sandbox can exfiltrate or pivot credentials.
 - Feeds: Phase 2's sandboxed verification agent and Phase 3's untrusted-input execution boundary.
+- **What it found** (details in `lessons/11-code-mode/README.md`, decisions in [code-mode](guides/code-mode.md) plus updates to [tool-design](guides/tool-design.md) and [control](guides/control.md)):
+  - **Tool delivery at 120 tools & multi-step joins (`11a`):** all 5 arms passed `4/4` on Haiku 5.5 across two 4-table / 60-ticket tasks (`n = 2`/cell). `code-mode` (`[search_tools, execute_code]`) cut total prompt tokens `2.3×` (`36,312` vs. `83,702`), cost `2.0×` (`$0.0028` vs. `$0.0055`), and wall time `1.6×` (`7.2s` vs. `11.4s`) vs. `upfront-120`. Mutating `request.tools` per turn (`dynamic-bind-120`) zeroed turn-2 cache reads (`51.4%` overall, `$0.0046`) and invalidated bound thinking blocks, while fixed `[search_tools, call_tool]` (`inline-disclose-120`) preserved `68.8%` cache reads (`$0.0040`).
+  - **VM escapes, timeouts, warm snapshots, and JSON-as-text stalls (`11b`):** passing host functions into `node:vm` leaked `process.env` in 1 line via `constructor.constructor("return process")()`, and `node:vm` timeouts dropped after the first `await`. A zero-env `Worker` + VM-realm `Proxy` JSON-RPC isolate blocked escapes, terminated post-`await` infinite loops and ReDoS in `~141ms`, enforced call-fuel and byte caps, and ran `~23×` faster with warm frozen contexts (`0.45ms` median vs. `10.9ms` cold Worker) without `warm-shared-context`'s `globalThis` / `Array.prototype` bleed. Stringified MCP payloads (`json-as-text-trap`) triggered `TypeError` retries (`2/2` recovered, `2.6×` cost: `$0.0049` vs. `$0.0019`), while Haiku spontaneously used `Promise.all` (`2/2`) on `slow-upstream-eval` (`slow_eval_seconds = 0.00`).
+  - **Credential-free proxies, confused-deputy pivots, and shell AST gates (`11c`):** `placeholder-proxy` (`gondolin`) and `zero-secret-callback` (`open-swe`) eliminated deterministic raw `sk-live-...` exfiltration and echo reflection (`0` vs. leaked on `env-secret`), yet on live prompt-injected tickets (`n = 2`/cell) Haiku acted as a confused deputy on the plausible `$45` seat-overcharge claim in `6/6` un-gated runs (`2/2` each on `env-secret`, `placeholder-proxy`, and `zero-secret-callback`). Pairing zero-secret callbacks with `06g`'s host-side trusted ledger (`callback+policy-gate`) held harms to `0/2` (`$0` unauthorized credit, `2/2` clean work). Clean-room shell AST classification (`psh-ast`) caught `13/13` static writes and allowed `8/8` reads (where `06e`'s regex allow-list blocked `4/8` reads and missed `3/13` writes), while reproducing `psh`'s attached `sed -e'w ...'` edge case alongside `bwrap --unshare-all`.
 
 ## Templates
 

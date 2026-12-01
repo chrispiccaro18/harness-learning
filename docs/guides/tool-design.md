@@ -160,6 +160,10 @@ trap, the limit, and what to use instead, and leave the rest out.
 - [07h · Tool count](../../lessons/07-evals/README.md#h--tool-count): 3,
   5, 15 and 40 tools, and the 40 up front, deferred two ways, or masked
   (780 runs).
+- [11a–b · Tool delivery at scale & code mode](../../lessons/11-code-mode/README.md#a--tool-delivery-at-scale-120-tools--multi-step-joins):
+  120 tools across 12 namespaces on multi-page join tasks across five arms
+  (`upfront-120`, `dynamic-bind-120`, `inline-disclose-120`, `bash-files`,
+  `code-mode`), plus `"JSON-as-text"` bridge normalization (`11b`).
 
 **Revisit when:** running a tool twice safely (lesson 06d), and in the
 spygame, where a fake shell may be the right tool. *Updated after 06a:* tools
@@ -208,3 +212,28 @@ sharpened three tradeoffs for weaker models:
   Haiku unchanged (`07i`) and dropped `gemma4:e2b` from 4/8 to 0/8 (`08d`).
 *Revisit when* tool counts past 5–40 or fuzzy search are tested on local
 models, or with larger `n`.
+
+*Updated after 11:* scaling to **120 tools** across 12 namespaces on multi-page
+4-table join tasks (`n = 4` runs/arm on Haiku 5.5,
+[11a](../../lessons/11-code-mode/README.md#a--tool-delivery-at-scale-120-tools--multi-step-joins))
+answered two of `07h`'s open *revisit when* triggers and now has its own guide,
+[code-mode](code-mode.md):
+- **120 tools up front still broke nothing on Haiku 5.5 (`4/4`), while shifting
+  the token and cost curve.** `upfront-120` sent `19,330` tokens on turn 1 and
+  `83,702` total input tokens (`$0.0055`, `11.4s`), whereas **`code-mode`**
+  (`[search_tools, execute_code]` with compact TypeScript signatures) kept
+  intermediate pages inside an isolated JS sandbox — cutting total input tokens
+  `2.3×` (`36,312`), cost `2.0×` (`$0.0028`), and wall time `1.6×` (`7.2s`,
+  `3.3` turns, `4/4`).
+- **Inline disclosure preserves the prompt cache where dynamic `bind_tools`
+  busts it.** Mutating `request.tools` per turn (`dynamic-bind-120`,
+  `langgraph-bigtool` style) rewrote byte 0 of the prompt prefix (`cache_read = 0`
+  on turn 2, `51.4%` overall cache reads, `$0.0046`) and invalidated bound
+  thinking blocks, while fixed `[search_tools, call_tool]` (`inline-disclose-120`,
+  `deepagents` style) kept `68.8%` cache reads (`$0.0040`).
+- **Normalize JSON strings at the `execute_code` bridge (`11b`).** Returning
+  MCP-style stringified JSON against object signatures triggered `TypeError`
+  retries in `2/2` runs and raised cost `2.6×` (`$0.0049` vs. `$0.0019`),
+  though Haiku recovered `2/2`.
+*Revisit when* local models (`08`) run `code-mode`, or catalogs pass `1,000+`
+tools with denser semantic overlap.

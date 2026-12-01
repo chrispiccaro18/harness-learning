@@ -11,13 +11,14 @@ recommendation links to the run that backs it.
 
 | | question | guide | from |
 |---|---|---|---|
-| **What the model can see and do** | How many tools, how broad, and what should they return? How should they fail? | [tool-design.md](tool-design.md) | 04, 07 |
+| **What the model can see and do** | How many tools, how broad, and what should they return? How should they fail? | [tool-design.md](tool-design.md) | 04, 07, 11 |
+| | When catalogs pass 100+ tools or chain multi-step joins, should the model write code (`execute_code`), and how do you isolate execution and secrets? | [code-mode.md](code-mode.md) | 06e, 06g, 07h, 11 |
 | **What the model can say** | What shape should tool inputs and final answers have, and how should the answer come back? What if there's no answer? | [schemas.md](schemas.md) | 04a, 04e, 05c, 07g |
 | **What the model understands** | People's words don't match the data's. Where does the translation live? | [vocabulary.md](vocabulary.md) | 04b, 05a |
 | **What it costs** | When and where should the prompt be cached, and what silently breaks it? | [caching.md](caching.md) | 05b, 08a, 09c |
 | **What it remembers** | The session outgrows the window. Keep it, compact it, clear it, or summarize it yourself? | [long-sessions.md](long-sessions.md) | 05d |
 | | What it learned on Monday should still be there on Wednesday. How does memory cross sessions? | [memory.md](memory.md) | 05e, 05f |
-| **What it's allowed to do** | Its tools change things now. Where does a rule live, what happens when the harness says no, what does a stale sentence do, and what can a customer's text make it do? | [control.md](control.md) | 06a, 06b, 06c, 06e, 06f, 06g |
+| **What it's allowed to do** | Its tools change things now. Where does a rule live, what happens when the harness says no, what does a stale sentence do, and what can a customer's text make it do? | [control.md](control.md) | 06a, 06b, 06c, 06e, 06f, 06g, 11 |
 | | A run with side effects stopped partway. How does the next one pick up without doing anything twice? | [recovery.md](recovery.md) | 06d |
 | **Whether it got better** | You changed something and a run looked better. Was it the change? Is the number measuring what you think? | [evals.md](evals.md) | 07, 08d |
 | **Which model runs it** | What breaks or changes tradeoffs when you swap Claude for a local model behind the `Model` seam? | [providers.md](providers.md) | 08, 09d |
@@ -47,9 +48,18 @@ recommendation links to the run that backs it.
   results as one line per item with a count first. ([tool design](tool-design.md))
 - **The tool list keeps growing** → up to 40 distinct tools, send them all
   with the prompt cached: nothing broke, and a run cost 1.16–1.34× three
-  tools. Defer them behind a search when the first request must be small,
-  and name what each returns, because the search picks the tool.
-  ([tool design](tool-design.md))
+  tools. Past 100+ tools or when tasks loop and join across pages, expose
+  `[search_tools, execute_code]` (**code mode**) over a zero-env Worker+VM
+  isolate (`2.0×` cheaper & `1.6×` faster than 120 upfront schemas), or
+  disclose schemas inline behind a fixed tool list rather than mutating
+  `request.tools` and busting the cache. ([tool design](tool-design.md),
+  [code mode](code-mode.md))
+- **Sandboxed code needs external APIs** → keep real credentials out of the
+  sandbox (`placeholder-proxy` or `zero-secret-callback` with response
+  scrubbing) **and** gate state-changing routes against trusted host records
+  (`callback+policy-gate`), because credential-free proxies alone still pass
+  confused-deputy calls to allowed hosts (`6/6` un-gated vs. `0/2` gated).
+  ([code mode](code-mode.md), [control](control.md))
 - **The question might not have an answer** → give the model the words to
   decline: a line in the system prompt, or a `cannot_answer` tool when a
   person should read what's missing. Without one, it filled the answer's
@@ -102,8 +112,8 @@ recommendation links to the run that backs it.
 
 ## How to read them
 
-- **Measured on Haiku 5.5 (lessons 01–07, 09) and local Ollama models `qwen3:4b`
-  and `gemma4:e2b` (lessons 08, 09d) in November 2026,** with small batches: 2–5 runs
+- **Measured on Haiku 5.5 (lessons 01–07, 09, 11) and local Ollama models `qwen3:4b`
+  and `gemma4:e2b` (lessons 08, 09d) in November–December 2026,** with small batches: 2–5 runs
   per cell, and only one or two sessions per strategy for long sessions.
   Directions are reliable, and exact numbers aren't.
 - **Each guide has the same shape:** the short answer, the options with when

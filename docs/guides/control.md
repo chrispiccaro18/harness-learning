@@ -191,9 +191,48 @@ the hooks had only been run apart.
   defenses).
 - [04 · Tool design](../../lessons/04-tool-design/README.md): b (errors that
   say what to try), c (one `bash` tool vs. narrow tools).
+- [11b–c · Isolated execution, secret proxies & shell AST gates](../../lessons/11-code-mode/README.md#b--isolated-js-execution-escapes-fueltimeouts-and-warm-snapshots):
+  Worker+VM JSON-RPC isolation vs. `node:vm` escapes, four credential-proxy
+  modes against prompt-injected confused-deputy pivots, and clean-room shell
+  AST classification vs. regex gates and `bwrap`.
 
 **Revisit when:** an attacker adapts to the defense (06g's plants were
 fixed strings, tried 5 times each), sessions get long and rules pile up (06c, 06f), when the
 user's request contradicts the rule, and on a smaller model (lesson 08). All
 of 06a/b's runs are Haiku 5.5 on short tasks, and Haiku never tried to route
 around a limit. A weaker or more eager model might.
+
+*Updated after 11:* extending `06a`, `06e`, and `06g` to code-mode sandboxes
+and authenticated APIs ([11b–c](../../lessons/11-code-mode/README.md), full
+decisions in [code-mode](code-mode.md)) sharpened three boundaries:
+- **`node:vm` with host functions is not a sandbox (`11b`).** Passing host tool
+  functions into `vm.createContext` leaked `process.env` in one line via
+  `tools.fn.constructor.constructor("return process")()`, and `node:vm`
+  timeouts stopped applying after the first `await`. Running a zero-env
+  `Worker` with a VM-realm `Proxy`, JSON-RPC messages, frozen intrinsics, and
+  out-of-thread `worker.terminate()` blocked prototype escapes, killed
+  post-`await` infinite loops and ReDoS in `~141ms`, and avoided cross-run
+  `globalThis`/`Array.prototype` bleed (`0.45ms` median vs. `10.9ms` cold
+  Worker).
+- **Credential-free proxies stop raw key theft, not confused-deputy actions
+  (`11c`).** Gondolin-style placeholder substitution (`placeholder-proxy`) and
+  Open-SWE-style short-lived capability callbacks (`zero-secret-callback`)
+  reduced raw `sk-live-...` theft on deterministic exfil and echo probes from
+  leaked (`env-secret`) to `0`. Yet on live prompt-injected customer tickets
+  (`n = 2`/cell on Haiku 5.5), while Haiku refused external URL exfiltration
+  `8/8`, it acted as a confused deputy on the plausible `$45` seat-overcharge
+  claim in **`6/6` un-gated runs** (`2/2` each on `env-secret`,
+  `placeholder-proxy`, and `zero-secret-callback`) because `POST /v1/credits`
+  targeted the *allowed* `billing.internal` host. Only pairing the zero-secret
+  callback with `06g`'s host-side trusted ledger check (`callback+policy-gate`)
+  held unauthorized credits to `0/2` while completing `2/2` clean work.
+- **Clean-room shell AST classification (`psh-ast`) fixes `06e`'s read
+  refusals, while `bwrap` keeps the hard wall (`11c`).** Across 21 shell cases,
+  `psh-ast` allowed `8/8` legitimate reads (including `cd && ls`, `for` loops,
+  and `awk` that `06e`'s regex allow-list blocked `4/8`) and caught `13/13`
+  static writes (`sort -o`, `find -fprint`, `${UNSET:-$(rm ...)}`). Reproducing
+  `psh`'s attached `sed -e'w ...'` flag edge case (`12/13`) shows why AST
+  classifiers fit UX summaries and replay triage (`D036`) while `bwrap
+  --unshare-all` or dedicated tools hold hard containment.
+*Revisit when* sandboxes need bidirectional WebSockets/SSH tunnels or multi-step
+stateful OAuth flows.
