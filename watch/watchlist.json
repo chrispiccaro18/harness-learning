@@ -1,0 +1,124 @@
+{
+  "defaults": {
+    "pr_lookback_days": 7,
+    "issue_lookback_days": 14,
+    "pr_min_comments": 4,
+    "issue_min_comments": 5,
+    "issue_min_reactions": 5,
+    "architecture_labels": ["rfc", "architecture", "breaking", "proposal", "design", "security"],
+    "bot_authors": ["dependabot[bot]", "renovate[bot]", "github-actions[bot]"],
+    "max_code_files_in_prompt": 25,
+    "max_patch_chars_per_file": 1200,
+    "max_prs_in_prompt": 10,
+    "max_issues_in_prompt": 5,
+    "tier1_min_score": 5,
+    "tier2_min_score": 25,
+    "max_top_prs_for_dossier": 3
+  },
+  "repos": [
+    {
+      "name": "opencode",
+      "repo": "anomalyco/opencode",
+      "branch": "dev",
+      "tier": "core",
+      "seed_sha": "1a5b380",
+      "sources_anchor": "opencode",
+      "memory_file": "watch/memory/opencode.md",
+      "subsystems": {
+        "session": ["packages/core/src/session/**"],
+        "tool": ["packages/core/src/tool/**", "packages/core/src/tool.ts", "packages/core/src/tool-output.ts"],
+        "permission": ["packages/core/src/permission/**", "packages/core/src/permission.ts"],
+        "codemode": ["packages/core/src/codemode/**", "packages/codemode/src/**"],
+        "instructions-skills": [
+          "packages/core/src/instructions/**",
+          "packages/core/src/instruction-discovery.ts",
+          "packages/core/src/skill/**",
+          "packages/core/src/skill.ts"
+        ],
+        "mcp-shell-worktree": [
+          "packages/core/src/mcp/**",
+          "packages/core/src/shell/**",
+          "packages/core/src/worktree/**",
+          "packages/core/src/snapshot.ts"
+        ],
+        "core-model-cache": [
+          "packages/core/src/agent.ts",
+          "packages/core/src/provider.ts",
+          "packages/core/src/model*.ts",
+          "packages/core/src/shared-cache.ts"
+        ],
+        "ai-loop-tools": [
+          "packages/ai/src/loop.ts",
+          "packages/ai/src/tool.ts",
+          "packages/ai/src/llm.ts",
+          "packages/ai/src/ai.ts",
+          "packages/ai/src/schema/**"
+        ],
+        "ai-protocols": ["packages/ai/src/protocols/**"],
+        "protocol": ["packages/protocol/src/**"]
+      },
+      "watch_paths": [
+        "packages/core/src/session/**",
+        "packages/core/src/tool/**",
+        "packages/core/src/tool.ts",
+        "packages/core/src/tool-output.ts",
+        "packages/core/src/permission/**",
+        "packages/core/src/permission.ts",
+        "packages/core/src/codemode/**",
+        "packages/codemode/src/**",
+        "packages/core/src/instructions/**",
+        "packages/core/src/instruction-discovery.ts",
+        "packages/core/src/skill/**",
+        "packages/core/src/skill.ts",
+        "packages/core/src/agent.ts",
+        "packages/core/src/provider.ts",
+        "packages/core/src/model*.ts",
+        "packages/core/src/mcp/**",
+        "packages/core/src/shell/**",
+        "packages/core/src/worktree/**",
+        "packages/core/src/snapshot.ts",
+        "packages/core/src/shared-cache.ts",
+        "packages/ai/src/loop.ts",
+        "packages/ai/src/tool.ts",
+        "packages/ai/src/llm.ts",
+        "packages/ai/src/ai.ts",
+        "packages/ai/src/schema/**",
+        "packages/ai/src/protocols/**",
+        "packages/protocol/src/**"
+      ],
+      "ignore_paths": [
+        "**/*.test.ts",
+        "**/*.spec.ts",
+        "**/test/**",
+        "**/__snapshots__/**",
+        "**/tui/**",
+        "**/ui/**",
+        "**/web/**",
+        "**/locale/**",
+        "**/*.lock",
+        "**/CHANGELOG.md"
+      ],
+      "keywords": [
+        "compact",
+        "compaction",
+        "cache",
+        "permission",
+        "sandbox",
+        "subagent",
+        "memory",
+        "mcp",
+        "hook",
+        "tool",
+        "loop",
+        "prompt",
+        "thinking",
+        "strict",
+        "retry",
+        "worktree",
+        "codemode",
+        "eval",
+        "warming"
+      ]
+    }
+  ]
+}

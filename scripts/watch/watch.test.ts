@@ -1,0 +1,400 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { reply, scripted } from "../../kit/anthropic/fakes.ts";
+import { collectRepoSignals, nextCursorFromSignals } from "./collect.ts";
+import { buildTier2Dossier, renderDossierMarkdown } from "./dossier.ts";
+import {
+  classifySubsystem,
+  determineEscalationTier,
+  filterCodeCompare,
+  filterIssues,
+  filterPullRequests,
+  filterReleases,
+  isWatchedPath,
+  matchesAnyGlob,
+} from "./filter.ts";
+import { parseGitNumstatLog, type GitMirrorClient } from "./git-mirror.ts";
+import type { GitHubClient } from "./github.ts";
+import { buildDigestJson, renderDigest } from "./render.ts";
+import { extractSourcesSection, triageRepoSignals } from "./triage.ts";
+import type {
+  GitHubCompareResult,
+  GitHubIssue,
+  GitHubPullRequest,
+  GitHubRelease,
+  WatchDefaults,
+  WatchedRepo,
+} from "./types.ts";
+
+const DEFAULTS: WatchDefaults = {
+  pr_lookback_days: 7,
+  issue_lookback_days: 14,
+  pr_min_comments: 4,
+  issue_min_comments: 5,
+  issue_min_reactions: 5,
+  architecture_labels: ["rfc", "architecture", "breaking"],
+  bot_authors: ["dependabot[bot]", "renovate[bot]"],
+  max_code_files_in_prompt: 20,
+  max_patch_chars_per_file: 500,
+  max_prs_in_prompt: 10,
+  max_issues_in_prompt: 5,
+  tier1_min_score: 5,
+  tier2_min_score: 25,
+  max_top_prs_for_dossier: 3,
+};
+
+const REPO: WatchedRepo = {
+  name: "opencode",
+  repo: "anomalyco/opencode",
+  branch: "dev",
+  tier: "core",
+  seed_sha: "1a5b380",
+  sources_anchor: "opencode",
+  memory_file: "watch/memory/opencode.md",
+  subsystems: {
+    session: ["packages/core/src/session/**"],
+    tool: ["packages/core/src/tool/**"],
+    permission: ["packages/core/src/permission.ts"],
+    "ai-loop": ["packages/ai/src/**"],
+  },
+  watch_paths: [
+    "packages/core/src/session/**",
+    "packages/core/src/tool/**",
+    "packages/core/src/permission.ts",
+    "packages/ai/src/**",
+  ],
+  ignore_paths: ["**/*.test.ts", "**/tui/**"],
+  keywords: ["compact", "cache", "permission", "sandbox", "subagent"],
+};
+
+test("glob matching handles **, *, ignore_paths precedence, and subsystem classification", () => {
+  assert.equal(matchesAnyGlob("packages/core/src/session/compact.ts", REPO.watch_paths), true);
+  assert.equal(matchesAnyGlob("packages/core/src/session/sub/deep.ts", REPO.watch_paths), true);
+  assert.equal(matchesAnyGlob("packages/core/src/permission.ts", REPO.watch_paths), true);
+  assert.equal(matchesAnyGlob("packages/tui/src/app.ts", REPO.watch_paths), false);
+
+  assert.equal(isWatchedPath("packages/core/src/session/compact.test.ts", REPO), false);
+  assert.equal(isWatchedPath("packages/core/src/session/compact.ts", REPO), true);
+
+  assert.equal(classifySubsystem("packages/core/src/session/compact.ts", REPO), "session");
+  assert.equal(classifySubsystem("packages/ai/src/loop.ts", REPO), "ai-loop");
+});
+
+test("filterCodeCompare keeps watched files, groups by subsystem, and drops ignored/unwatched", () => {
+  const compare: GitHubCompareResult = {
+    status: "ahead",
+    ahead_by: 4,
+    behind_by: 0,
+    total_commits: 4,
+    html_url: "https://github.com/anomalyco/opencode/compare/1a5b380...9999999",
+    commits: [
+      {
+        sha: "abcdef1234567",
+        commit: { message: "feat(session): tighten compaction threshold\n\ndetails", author: { date: "2026-11-30T10:00:00Z" } },
+        html_url: "https://github.com/anomalyco/opencode/commit/abcdef1",
+      },
+    ],
+    files: [
+      { filename: "packages/tui/src/theme.ts", status: "modified", additions: 200, deletions: 50, changes: 250 },
+      { filename: "packages/core/src/session/compact.test.ts", status: "modified", additions: 80, deletions: 10, changes: 90 },
+      {
+        filename: "packages/core/src/session/compact.ts",
+        status: "modified",
+        additions: 40,
+        deletions: 12,
+        changes: 52,
+        patch: "@@ -1,3 +1,5 @@\n+const THRESHOLD = 0.12;",
+      },
+      {
+        filename: "packages/core/src/permission.ts",
+        status: "modified",
+        additions: 10,
+        deletions: 2,
+        changes: 12,
+      },
+    ],
+  };
+
+  const signal = filterCodeCompare(compare, "1a5b380", "9999999", REPO, DEFAULTS);
+  assert.ok(signal);
+  assert.equal(signal.weight, 1.0);
+  assert.equal(signal.compare_truncated, false);
+  assert.equal(signal.watched_files.length, 2);
+  assert.deepEqual(
+    signal.subsystems.map((s) => s.name),
+    ["session", "permission"],
+  );
+});
+
+test("PRs and issues apply bot filtering, weights, and the strict issue dual-gate", () => {
+  const since = "2026-11-25T00:00:00Z";
+  const prs: GitHubPullRequest[] = [
+    {
+      number: 10,
+      title: "chore(deps): bump vitest",
+      body: "cache update",
+      state: "closed",
+      merged_at: "2026-11-29T00:00:00Z",
+      updated_at: "2026-11-29T00:00:00Z",
+      html_url: "https://example.com/pr/10",
+      user: { login: "dependabot[bot]" },
+      labels: [],
+      comments: 0,
+    },
+    {
+      number: 11,
+      title: "RFC: permission rule precedence",
+      body: "Changes how permission layers resolve conflicts.",
+      state: "open",
+      merged_at: null,
+      updated_at: "2026-11-29T12:00:00Z",
+      html_url: "https://example.com/pr/11",
+      user: { login: "alice" },
+      labels: [{ name: "rfc" }],
+      comments: 6,
+    },
+    {
+      number: 12,
+      title: "fix: button padding in sidebar",
+      body: "minor tweak",
+      state: "open",
+      merged_at: null,
+      updated_at: "2026-11-29T12:00:00Z",
+      html_url: "https://example.com/pr/12",
+      user: { login: "bob" },
+      labels: [],
+      comments: 1,
+    },
+  ];
+
+  const filteredPrs = filterPullRequests(prs, since, REPO, DEFAULTS);
+  assert.equal(filteredPrs.length, 1);
+  assert.equal(filteredPrs[0]?.number, 11);
+  assert.equal(filteredPrs[0]?.weight, 0.4);
+
+  const issues: GitHubIssue[] = [
+    {
+      number: 11,
+      title: "RFC: permission rule precedence",
+      body: "",
+      state: "open",
+      updated_at: "2026-11-29T12:00:00Z",
+      html_url: "https://example.com/pr/11",
+      user: { login: "alice" },
+      labels: [{ name: "rfc" }],
+      comments: 10,
+      reactions: { total_count: 10 },
+      pull_request: {},
+    },
+    {
+      number: 20,
+      title: "My cache feels slow on Windows",
+      body: "help",
+      state: "open",
+      updated_at: "2026-11-29T12:00:00Z",
+      html_url: "https://example.com/issues/20",
+      user: { login: "user1" },
+      labels: [],
+      comments: 1,
+      reactions: { total_count: 0 },
+    },
+    {
+      number: 21,
+      title: "Background compaction invalidates prompt cache on provider switch",
+      body: "Repro steps...",
+      state: "open",
+      updated_at: "2026-11-29T12:00:00Z",
+      html_url: "https://example.com/issues/21",
+      user: { login: "user2" },
+      labels: [],
+      comments: 3,
+      reactions: { total_count: 8 },
+    },
+  ];
+
+  const filteredIssues = filterIssues(issues, since, REPO, DEFAULTS);
+  assert.equal(filteredIssues.length, 1);
+  assert.equal(filteredIssues[0]?.number, 21);
+  assert.ok((filteredPrs[0]?.score ?? 0) > (filteredIssues[0]?.score ?? 0));
+});
+
+test("filterReleases respects cursor timestamp and drops drafts", () => {
+  const releases: GitHubRelease[] = [
+    { id: 1, tag_name: "v2.0.0", name: "v2.0.0", body: "big", draft: true, prerelease: false, published_at: "2026-11-30T00:00:00Z", html_url: "https://example.com/r/1" },
+    { id: 2, tag_name: "v1.9.0", name: "v1.9.0", body: "new", draft: false, prerelease: false, published_at: "2026-11-30T00:00:00Z", html_url: "https://example.com/r/2" },
+    { id: 3, tag_name: "v1.8.0", name: "v1.8.0", body: "old", draft: false, prerelease: false, published_at: "2026-11-20T00:00:00Z", html_url: "https://example.com/r/3" },
+  ];
+  const kept = filterReleases(releases, "2026-11-25T00:00:00Z");
+  assert.equal(kept.length, 1);
+  assert.equal(kept[0]?.tag_name, "v1.9.0");
+});
+
+test("parseGitNumstatLog maps commits to watched subsystems and handles rename syntax", () => {
+  const raw = [
+    "---WATCH-COMMIT---",
+    "1111111111111\t2026-11-30T10:00:00Z\tfix(permission): preserve denial reasons",
+    "12\t3\tpackages/core/src/permission.ts",
+    "50\t20\tpackages/tui/src/ignored.ts",
+    "---WATCH-COMMIT---",
+    "2222222222222\t2026-11-30T11:00:00Z\trefactor(session): rename compactor",
+    "5\t5\tpackages/core/src/session/{old.ts => compact.ts}",
+    "10\t2\tpackages/core/src/session/compact.test.ts",
+  ].join("\n");
+
+  const commits = parseGitNumstatLog(raw, REPO);
+  assert.equal(commits.length, 2);
+  assert.equal(commits[0]?.files.length, 1);
+  assert.equal(commits[0]?.files[0]?.subsystem, "permission");
+  assert.equal(commits[1]?.files.length, 1);
+  assert.equal(commits[1]?.files[0]?.filename, "packages/core/src/session/compact.ts");
+});
+
+test("extractSourcesSection pulls the matching ### heading from docs/sources.md", () => {
+  const md = [
+    "## Other",
+    "### alpha",
+    "Alpha notes.",
+    "### opencode",
+    "Read at `1a5b380`.",
+    "- Background compaction.",
+    "### zebra",
+    "Zebra notes.",
+  ].join("\n");
+  const section = extractSourcesSection(md, "opencode");
+  assert.match(section, /Read at `1a5b380`/);
+  assert.doesNotMatch(section, /Zebra notes/);
+});
+
+test("end-to-end collect -> scripted fake triage -> Tier-2 dossier -> LLM-readable digest + JSON", async () => {
+  const fakeGh: GitHubClient = {
+    getHeadSha: () => "deadbeef1234567890",
+    compare: () => ({
+      status: "ahead",
+      ahead_by: 2,
+      behind_by: 0,
+      total_commits: 2,
+      html_url: "https://github.com/anomalyco/opencode/compare/1a5b380...deadbee",
+      commits: [
+        {
+          sha: "deadbeef1234567890",
+          commit: { message: "feat(ai): add structured loop stop hook", author: { date: "2026-11-30T15:00:00Z" } },
+          html_url: "https://github.com/anomalyco/opencode/commit/deadbee",
+        },
+      ],
+      files: [
+        {
+          filename: "packages/ai/src/loop.ts",
+          status: "added",
+          additions: 120,
+          deletions: 0,
+          changes: 120,
+          patch: "@@ -0,0 +1,3 @@\n+export function runLoop() {}",
+        },
+      ],
+    }),
+    listReleases: () => [],
+    listPullRequests: () => [
+      {
+        number: 99,
+        title: "feat(permission): preserve denial reason",
+        body: "Keeps permission denial reasons for tool recovery.",
+        state: "open",
+        merged_at: null,
+        updated_at: "2026-11-30T16:00:00Z",
+        html_url: "https://github.com/anomalyco/opencode/pull/99",
+        user: { login: "alice" },
+        labels: [],
+        comments: 2,
+      },
+    ],
+    listPullRequestFiles: () => [
+      { filename: "packages/core/src/permission.ts", status: "modified", additions: 20, deletions: 4, changes: 24 },
+      { filename: "packages/tui/src/view.ts", status: "modified", additions: 5, deletions: 1, changes: 6 },
+    ],
+    listIssues: () => [],
+  };
+
+  const fakeMirror: GitMirrorClient = {
+    getWatchedCommitLog: () => ({
+      mirrorPath: "state/mirrors/opencode.git",
+      commits: [
+        {
+          sha: "deadbee",
+          date: "2026-11-30T15:00:00Z",
+          subject: "feat(ai): add structured loop stop hook",
+          files: [{ filename: "packages/ai/src/loop.ts", subsystem: "ai-loop", additions: 120, deletions: 0 }],
+        },
+      ],
+    }),
+  };
+
+  const now = new Date("2026-11-30T20:00:00Z");
+  const signals = collectRepoSignals(fakeGh, REPO, undefined, DEFAULTS, now);
+  assert.equal(signals.base_sha, "1a5b380");
+  assert.equal(signals.head_sha, "deadbeef1234567890");
+  assert.ok(signals.total_score > 0);
+
+  const fakeModel = scripted([
+    reply({
+      text: JSON.stringify({
+        summary: "opencode added a new packages/ai/src/loop.ts harness loop.",
+        items: [
+          {
+            id: "code:packages/ai/src/loop.ts",
+            kind: "code",
+            verdict: "new-idea",
+            title: "New AI loop module",
+            reason: "Extracts a standalone loop package with stop hooks.",
+            related_claim: "opencode loop entry in docs/sources.md#opencode",
+            pattern_tag: "extracted-ai-loop",
+            suggested_action: "Run ingest-source on packages/ai/src/loop.ts",
+          },
+        ],
+      }),
+    }),
+  ]);
+
+  const triage = await triageRepoSignals({
+    model: fakeModel,
+    signals,
+    baselineContext: "### opencode\nRead at 1a5b380.",
+    defaults: DEFAULTS,
+  });
+
+  const { tier, reasons } = determineEscalationTier(signals, triage, DEFAULTS);
+  assert.equal(tier, 2); // triggered by actionable triage verdict
+
+  const dossier = buildTier2Dossier({
+    signals,
+    triggers: reasons,
+    gh: fakeGh,
+    gitMirror: fakeMirror,
+    defaults: DEFAULTS,
+  });
+  assert.equal(dossier.untruncated_commits.length, 1);
+  assert.equal(dossier.enriched_prs.length, 1);
+  assert.equal(dossier.enriched_prs[0]?.watched_files.length, 1);
+
+  const dossierMd = renderDossierMarkdown(dossier);
+  assert.match(dossierMd, /kind: tier2-dossier/);
+  assert.match(dossierMd, /## Agent Handoff Prompt/);
+
+  const digestObj = {
+    signals,
+    escalation_tier: tier,
+    escalation_reasons: reasons,
+    triage,
+    dossier_path: "scratch/dossiers/opencode-1a5b380..deadbee.md",
+    dossier_json_path: "scratch/dossiers/opencode-1a5b380..deadbee.json",
+  };
+  const md = renderDigest([digestObj], { generatedAt: now.toISOString(), advanced: false });
+  assert.match(md, /kind: repo-watch-digest/);
+  assert.match(md, /escalation_tier: 2/);
+  assert.match(md, /pattern="extracted-ai-loop"/);
+
+  const json = buildDigestJson([digestObj], { generatedAt: now.toISOString(), advanced: false });
+  assert.equal(json.kind, "repo-watch-digest");
+
+  const next = nextCursorFromSignals(signals);
+  assert.equal(next.last_commit_sha, "deadbeef1234567890");
+});

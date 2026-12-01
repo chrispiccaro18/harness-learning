@@ -1,0 +1,34 @@
+# Cross-Repo Harness Patterns
+
+> Longitudinal map of recurring and diverging harness mechanisms observed across watched repos. Framed as options with tradeoffs (never winners/losers). Triage reads the pattern index here to spot when a second repo adopts or diverges from a pattern we already track.
+
+## Pattern Index
+
+### `background-pre-compaction`
+- **Mechanism:** Summarize older turns in the background before the context window fills, holding the summary until compaction is actually needed so the prompt cache isn't invalidated early.
+- **Seen in:** `anomalyco/opencode` (`1a5b380`, `packages/core/src/session/`).
+- **Contrasting options:** Eager tool-result clearing (Harness Lab `05d`), keyed state patches (`StateCompact`), staged age-based compaction (`Claude Code`).
+- **Docs link:** `docs/sources.md#opencode`, `lessons/05-context/`.
+
+### `tool-output-file-spill`
+- **Mechanism:** Write large tool outputs to a file on disk and return only a preview + file path (`fullOutputPath`) to the model.
+- **Seen in:** `anomalyco/opencode` (`1a5b380`, 2K lines / 50KB threshold; renamed to `fullOutputPath` in `#67421`).
+- **Contrasting options:** In-context shaping/truncation (`04d`), middle truncation (`antigravity`), code-mode filtering before context entry.
+- **Docs link:** `docs/sources.md#opencode`.
+
+### `permission-layer-precedence`
+- **Mechanism:** Combining default, project, user, and runtime permission rules into one verdict.
+- **Seen in:** `anomalyco/opencode` (last-match-wins within layer, approvals only settle `ask`) vs. `google-gemini/gemini-cli` (numeric tier-banded priority, first-match-wins).
+- **Docs link:** `docs/sources.md#opencode`, `docs/sources.md#google-gemini-cli`.
+
+### `codemode-tool-compression`
+- **Mechanism:** Hide a large tool catalog behind a single `execute` tool where the model writes short code calling typed tools, plus a catalog search/filter (skipping oversized tools).
+- **Seen in:** `anomalyco/opencode` (`packages/codemode/src/`, `packages/core/src/codemode/`).
+- **Contrasting options:** Up-front full tool list with prompt caching (`07h`), deferred BM25/keyword tool search (`07h`).
+- **Docs link:** `docs/sources.md#opencode`, `lessons/07-evals/`.
+
+### `subagent-compaction-isolation`
+- **Mechanism:** Controlling whether child subagent activity leaks into parent compaction summaries and status reports.
+- **Seen in:** `anomalyco/opencode` (`135270b`, keeping `codemode` `agent()` children quiet in subagent reports and compaction).
+- **Contrasting options:** Structured line-schema handoffs (`09a`), full-trace sharing (`Cognition`), isolated worktree branches (`orca`).
+- **Docs link:** `lessons/09-composition/`.

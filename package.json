@@ -7,7 +7,8 @@
     "check": "tsc --noEmit",
     "test": "node --test",
     "new": "node scripts/new.ts",
-    "retire": "node scripts/retire.ts"
+    "retire": "node scripts/retire.ts",
+    "watch": "node --env-file-if-exists=.env scripts/watch-repos.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.13.0",

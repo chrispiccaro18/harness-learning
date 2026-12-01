@@ -1,0 +1,192 @@
+// Monitor external harness repos with a 3-tier escalation pipeline:
+//   Tier 0 (quiet):  below threshold -> skip
+//   Tier 1 (digest): filtered code/releases/PRs/issues -> LLM-readable digest (.md + .json)
+//   Tier 2 (dossier): score >= threshold, compare truncated, or actionable triage ->
+//                     local blobless git mirror diff + top PR files + agent handoff dossier
+//
+// Usage:
+//   npm run watch                             # dry-run all watched repos (no cursor advance)
+//   npm run watch -- --repo opencode          # check one repo
+//   npm run watch -- --no-triage              # deterministic filter + dossier only (free)
+//   npm run watch -- --no-dossier             # skip Tier-2 git mirror / dossier generation
+//   npm run watch -- --advance                # advance cursors & append to watch/history.jsonl
+//   npm run watch -- --out scratch/digest.md  # custom digest output path
+
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { client, main, MODEL } from "../kit/anthropic/client.ts";
+import { realModel } from "../kit/anthropic/fakes.ts";
+import { collectRepoSignals, nextCursorFromSignals } from "./watch/collect.ts";
+import { buildTier2Dossier, renderDossierMarkdown } from "./watch/dossier.ts";
+import { determineEscalationTier } from "./watch/filter.ts";
+import { createGitMirrorClient } from "./watch/git-mirror.ts";
+import { createGhClient } from "./watch/github.ts";
+import { buildDigestJson, renderDigest } from "./watch/render.ts";
+import { hasAnySignal, loadRepoBaselineContext, triageRepoSignals } from "./watch/triage.ts";
+import type { RepoDigest, WatchHistoryEntry, Watchlist, WatchState } from "./watch/types.ts";
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+
+const { values } = parseArgs({
+  options: {
+    repo: { type: "string" },
+    "no-triage": { type: "boolean", default: false },
+    "no-dossier": { type: "boolean", default: false },
+    advance: { type: "boolean", default: false },
+    out: { type: "string" },
+    watchlist: { type: "string", default: join(ROOT, "watch", "watchlist.json") },
+    state: { type: "string", default: join(ROOT, "state", "watch-state.json") },
+    history: { type: "string", default: join(ROOT, "watch", "history.jsonl") },
+  },
+});
+
+main(async () => {
+  const watchlistPath = values.watchlist!;
+  const statePath = values.state!;
+  const historyPath = values.history!;
+  const watchlist = JSON.parse(readFileSync(watchlistPath, "utf8")) as Watchlist;
+  const state: WatchState = existsSync(statePath)
+    ? (JSON.parse(readFileSync(statePath, "utf8")) as WatchState)
+    : { repos: {} };
+
+  const selected = values.repo
+    ? watchlist.repos.filter((r) => r.name === values.repo || r.repo === values.repo)
+    : watchlist.repos;
+
+  if (selected.length === 0) {
+    const names = watchlist.repos.map((r) => r.name).join(", ");
+    console.error(`No repo matched --repo=${values.repo}. Available: ${names}`);
+    process.exitCode = 1;
+    return;
+  }
+
+  const gh = createGhClient();
+  const gitMirror = createGitMirrorClient(join(ROOT, "state", "mirrors"));
+  const now = new Date();
+  const generatedAt = now.toISOString();
+  const canTriage = !values["no-triage"] && Boolean(process.env.ANTHROPIC_API_KEY);
+  const model = canTriage ? realModel(client) : undefined;
+
+  const digests: RepoDigest[] = [];
+  const historyEntries: WatchHistoryEntry[] = [];
+
+  for (const repo of selected) {
+    console.log(`Checking ${repo.repo} (${repo.branch})...`);
+    const prevCursor = state.repos[repo.repo];
+    const signals = collectRepoSignals(gh, repo, prevCursor, watchlist.defaults, now);
+
+    const codeFiles = signals.code?.watched_files.length ?? 0;
+    const ahead = signals.code?.ahead_by ?? 0;
+    console.log(
+      `  ${signals.base_sha.slice(0, 7)}..${signals.head_sha.slice(0, 7)}: score=${signals.total_score}, ${ahead} commits, ${codeFiles} watched files, ${signals.releases.length} releases, ${signals.prs.length} PRs, ${signals.issues.length} issues`,
+    );
+
+    let triage = null;
+    let triageSkippedReason: string | undefined;
+
+    if (!hasAnySignal(signals) || signals.total_score < watchlist.defaults.tier1_min_score) {
+      triageSkippedReason = "below tier1 threshold";
+    } else if (values["no-triage"]) {
+      triageSkippedReason = "--no-triage";
+    } else if (!model) {
+      triageSkippedReason = "no ANTHROPIC_API_KEY";
+    } else {
+      console.log(`  Triaging with ${MODEL}...`);
+      const baseline = loadRepoBaselineContext(ROOT, repo);
+      triage = await triageRepoSignals({
+        model,
+        modelName: MODEL,
+        signals,
+        baselineContext: baseline,
+        defaults: watchlist.defaults,
+      });
+      console.log(
+        `  Triage done: ${triage.items.length} items (in=${triage.input_tokens}, out=${triage.output_tokens}, $${triage.cost_usd.toFixed(4)})`,
+      );
+    }
+
+    const { tier, reasons } = determineEscalationTier(signals, triage, watchlist.defaults);
+    console.log(`  Escalation: Tier ${tier} (${reasons.join("; ")})`);
+
+    let dossierRelPath: string | undefined;
+    let dossierJsonRelPath: string | undefined;
+
+    if (tier === 2 && !values["no-dossier"]) {
+      console.log(`  Building Tier-2 deep dossier (blobless git mirror + top PR files)...`);
+      const dossier = buildTier2Dossier({
+        signals,
+        triggers: reasons,
+        gh,
+        gitMirror,
+        defaults: watchlist.defaults,
+      });
+      const slug = `${repo.name}-${signals.base_sha.slice(0, 7)}..${signals.head_sha.slice(0, 7)}`;
+      const dossierDir = join(ROOT, "scratch", "dossiers");
+      mkdirSync(dossierDir, { recursive: true });
+      const mdPath = join(dossierDir, `${slug}.md`);
+      const jsonPath = join(dossierDir, `${slug}.json`);
+      writeFileSync(mdPath, renderDossierMarkdown(dossier), "utf8");
+      writeFileSync(jsonPath, JSON.stringify(dossier, null, 2) + "\n", "utf8");
+      dossierRelPath = relative(ROOT, mdPath);
+      dossierJsonRelPath = relative(ROOT, jsonPath);
+      console.log(
+        `  Wrote dossier: ${dossierRelPath} (${dossier.untruncated_commits.length} watched commits across ${dossier.subsystems.length} subsystems)`,
+      );
+    }
+
+    digests.push({
+      signals,
+      escalation_tier: tier,
+      escalation_reasons: reasons,
+      triage,
+      ...(triageSkippedReason ? { triage_skipped_reason: triageSkippedReason } : {}),
+      ...(dossierRelPath ? { dossier_path: dossierRelPath, dossier_json_path: dossierJsonRelPath } : {}),
+    });
+
+    if (values.advance) {
+      state.repos[repo.repo] = nextCursorFromSignals(signals, prevCursor);
+      historyEntries.push({
+        date: generatedAt.slice(0, 10),
+        repo: repo.repo,
+        name: repo.name,
+        branch: repo.branch,
+        base_sha: signals.base_sha.slice(0, 7),
+        head_sha: signals.head_sha.slice(0, 7),
+        tier,
+        total_score: signals.total_score,
+        commits_ahead: ahead,
+        watched_files: codeFiles,
+        subsystems: (signals.code?.subsystems ?? []).map((s) => s.name),
+        top_prs: signals.prs.slice(0, 3).map((p) => p.number),
+        top_issues: signals.issues.slice(0, 3).map((i) => i.number),
+        triage_revisit: triage?.items.filter((i) => i.verdict === "revisit").length ?? 0,
+        triage_new_idea: triage?.items.filter((i) => i.verdict === "new-idea").length ?? 0,
+        pattern_tags: [...new Set((triage?.items ?? []).map((i) => i.pattern_tag).filter((t): t is string => Boolean(t)))],
+      });
+    }
+  }
+
+  const outPath = values.out ?? join(ROOT, "scratch", "digests", `${generatedAt.slice(0, 10)}.md`);
+  const jsonOutPath = outPath.endsWith(".md") ? outPath.slice(0, -3) + ".json" : outPath + ".json";
+  mkdirSync(dirname(outPath), { recursive: true });
+  writeFileSync(outPath, renderDigest(digests, { generatedAt, advanced: Boolean(values.advance) }), "utf8");
+  writeFileSync(
+    jsonOutPath,
+    JSON.stringify(buildDigestJson(digests, { generatedAt, advanced: Boolean(values.advance) }), null, 2) + "\n",
+    "utf8",
+  );
+
+  if (values.advance) {
+    mkdirSync(dirname(statePath), { recursive: true });
+    writeFileSync(statePath, JSON.stringify(state, null, 2) + "\n", "utf8");
+    mkdirSync(dirname(historyPath), { recursive: true });
+    for (const entry of historyEntries) {
+      appendFileSync(historyPath, JSON.stringify(entry) + "\n", "utf8");
+    }
+    console.log(`Updated cursors: ${relative(ROOT, statePath)} (logged ${historyEntries.length} run(s) to ${relative(ROOT, historyPath)})`);
+  }
+
+  console.log(`Wrote digest: ${relative(ROOT, outPath)} (+ ${relative(ROOT, jsonOutPath)})`);
+});
