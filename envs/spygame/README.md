@@ -38,6 +38,20 @@ Static post-settle screenshots hide transient animations (card snap-backs, token
 
 Across all Haiku arms, `drawPileClicks = 0`: none organically discovered the viewable, ordered draw pile or queue.
 
+### Model Comparison: Haiku 5.5 vs. Opus 5.5 (`seed=42`, Haiku `triggered` Monitor)
+
+| Model + Arm | Verdict | Steps / Events | No-op drags | `surprises` / `what_happened` | Cache write / read % | Cost (+ distill) |
+|---|---|---|---|---|---|---|
+| Haiku 5.5 · `keyframes` (v2) | `tutorial_complete` | 69 / 139 | 8 / 35 | 2 / 0 | 245K / 97.1% | \$0.4973 (+\$0.0177) |
+| Opus 5.5 · `keyframes` | `tutorial_complete` | 79 / 85 | 2 / 28 | 5 / 0 | 149K / 97.5% | \$2.1279 (+\$0.0707) |
+| Haiku 5.5 · `what-happened` | `tutorial_complete` *(now `tutorial_abandoned`)* | 39 / 77 | 9 / 16 | 3 / 0 | 116K / 95.0% | \$0.0840 (+\$0.0115) |
+| Opus 5.5 · `what-happened` | `halted` on F3 untouched win *(pre-`FightExit` oracle fix)* | 55 / 87 | 3 / 30 | 4 / 0 | 130K / 96.5% | \$1.5729 (+\$0.0687) |
+
+- **On-demand `what_happened` failed on Opus too (`0` calls)**: even Opus 5.5 forgot to invoke `what_happened` across 4 `report_surprise` moments, confirming that always-on `keyframes` outperforms an optional inspection tool across model tiers.
+- **`keyframes` prevented a false rule on Opus**: with the `hover` frame on its first drag (`#7`), Opus diagnosed the hidden upper-left `<< PLAY` drop zone immediately; without it on `what-happened` (`#9`), Opus wrongly concluded no drop zone existed until later turns.
+- **Play efficiency & UX signal (~4.3× cost)**: Opus cut total events by 39% (`85` vs. `139`), cut no-op drags 4× (`2/28` vs. `8/35`), avoided Haiku's false softlocks, and spotted a real card-art vs. tutorial-tip contradiction (`push_4` shows 1 empty top slot while costing 2 dark pips). Draw pile inspection stayed `0` on Opus as well. Distilled Opus fixture saved in [mental-model-opus-keyframes-s42.md](fixtures/mental-model-opus-keyframes-s42.md).
+- **Simulation oracle fix**: winning Fight 3 before Security Response ticks up triggers PATH//HACK's `// [ SIMULATION ]` debrief while `G.STATE == "fight"` and `FightExit.is_latched()` is true (`fight_exit` sweeps board zones offstage before `on_resolved`). `love_bridge.lua` now skips `SaveFight.pack()` and `build_fight_view()` once `FightExit.is_latched()` is set.
+
 ## Running
 
 ```bash

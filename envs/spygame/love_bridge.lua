@@ -12,6 +12,7 @@ local Graph = require("map.graph")
 local Encounters = require("rules.encounters")
 local Run = require("app.run")
 local Coach = require("app.coach")
+local FightExit = require("fight.fight_exit")
 local Progression = require("rules.progression")
 local DebugCommands = require("debug.commands")
 local Profile = require("save.profile")
@@ -305,8 +306,12 @@ local function row_of(spec)
   return out
 end
 
+local function fight_exiting()
+  return FightExit and FightExit.is_latched and FightExit.is_latched() and true or false
+end
+
 local function build_fight_view()
-  if G.STATE ~= "fight" or not G.hand_area then return nil end
+  if G.STATE ~= "fight" or not G.hand_area or fight_exiting() then return nil end
   local hand = jarray()
   for i, card in ipairs(G.hand_area.cards or {}) do
     local def = card.def or {}
@@ -431,7 +436,9 @@ local function run_oracle()
   if not ok then return { kind = "oracle_pack_refused", detail = tostring(data) } end
   local okI, reason = Profile.check_invariants(data)
   if not okI then return { kind = "oracle_invariant", detail = tostring(reason) } end
-  if G.STATE == "fight" and G.RUN and G.RUN.fight then
+  -- Once FightExit latches (including tutorial F3's untouched SIMULATION diorama),
+  -- fight_exit sweeps the board zones offstage before clearing G.RUN.fight.
+  if G.STATE == "fight" and G.RUN and G.RUN.fight and not fight_exiting() then
     local okF, fight = pcall(SaveFight.pack)
     if not okF then return { kind = "oracle_fight_pack_refused", detail = tostring(fight) } end
     if fight and data.run then
