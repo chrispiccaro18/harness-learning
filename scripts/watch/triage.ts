@@ -151,11 +151,18 @@ export function buildTriageUserPrompt(
   baselineContext: string,
   defaults: WatchDefaults,
   dossier?: Tier2Dossier,
+  settledIds?: ReadonlySet<string>,
 ): string {
   const sections: string[] = [];
   sections.push(
     `Repository: ${signals.repo.repo} (branch: ${signals.repo.branch}, range: ${signals.base_sha.slice(0, 7)}..${signals.head_sha.slice(0, 7)}, total_score: ${signals.total_score})`,
   );
+
+  if (settledIds && settledIds.size > 0) {
+    sections.push(
+      `## Already Settled Finding IDs (DO NOT flag these again; skip them)\n${[...settledIds].join(", ")}`,
+    );
+  }
 
   if (baselineContext) {
     sections.push(baselineContext);
@@ -247,9 +254,16 @@ export async function triageRepoSignals(opts: {
   baselineContext: string;
   defaults: WatchDefaults;
   dossier?: Tier2Dossier;
+  settledIds?: ReadonlySet<string>;
 }): Promise<RepoTriageResult> {
   const modelName = opts.modelName ?? MODEL;
-  const prompt = buildTriageUserPrompt(opts.signals, opts.baselineContext, opts.defaults, opts.dossier);
+  const prompt = buildTriageUserPrompt(
+    opts.signals,
+    opts.baselineContext,
+    opts.defaults,
+    opts.dossier,
+    opts.settledIds,
+  );
 
   const response = await opts.model({
     model: modelName,

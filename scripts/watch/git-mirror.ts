@@ -112,23 +112,59 @@ export function createGitMirrorClient(mirrorsRoot: string): GitMirrorClient {
         commits: parseGitNumstatLog(raw, repo),
       };
     },
-    getCommitPatch(repo, sha, files, maxChars = 4000) {
+    getCommitPatch(repo, sha, files, maxChars = 8000) {
       const mirrorPath = join(mirrorsRoot, `${repo.name}.git`);
       if (!existsSync(mirrorPath)) return "";
-      const args = ["--git-dir", mirrorPath, "show", "--no-color", "--stat", "--patch", sha];
-      if (files.length > 0) args.push("--", ...files);
-      try {
-        const out = execFileSync("git", args, {
-          encoding: "utf8",
-          maxBuffer: 10 * 1024 * 1024,
-        }).trim();
-        if (out.length <= maxChars) return out;
-        return out.slice(0, maxChars).trimEnd() + "\n… [patch truncated]";
-      } catch {
-        return "";
+      const targetFiles = files.length > 0 ? files : [];
+      if (targetFiles.length === 0) {
+        const args = ["--git-dir", mirrorPath, "show", "--no-color", "--format=%H%n%s", "--patch", sha];
+        try {
+          return truncateOnLineBoundary(
+            execFileSync("git", args, { encoding: "utf8", maxBuffer: 10 * 1024 * 1024 }).trim(),
+            maxChars,
+          );
+        } catch {
+          return "";
+        }
       }
+
+      // Distribute budget across files so one large or alphabetically-first file
+      // never starves later core files (e.g. loop.ts, session/*, resilience.ts).
+      const perFileBudget = Math.max(1200, Math.floor(maxChars / Math.min(targetFiles.length, 4)));
+      const chunks: string[] = [];
+      let remaining = maxChars;
+
+      for (const file of targetFiles) {
+        if (remaining < 400) {
+          chunks.push(`# … omitted remaining file(s); inspect via: git --git-dir ${mirrorPath} show ${sha} -- <file>`);
+          break;
+        }
+        const budget = Math.min(perFileBudget, remaining);
+        try {
+          const out = execFileSync(
+            "git",
+            ["--git-dir", mirrorPath, "show", "--no-color", "--format=", "--patch", sha, "--", file],
+            { encoding: "utf8", maxBuffer: 10 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] },
+          ).trim();
+          if (!out) continue;
+          const clipped = truncateOnLineBoundary(out, budget);
+          chunks.push(clipped);
+          remaining -= clipped.length + 2;
+        } catch {
+          // ignore unreadable path
+        }
+      }
+      return chunks.join("\n\n");
     },
   };
+}
+
+function truncateOnLineBoundary(text: string, maxChars: number): string {
+  if (text.length <= maxChars) return text;
+  const slice = text.slice(0, maxChars);
+  const lastNewline = slice.lastIndexOf("\n");
+  const clean = lastNewline > maxChars * 0.5 ? slice.slice(0, lastNewline) : slice;
+  return clean.trimEnd() + "\n… [patch truncated on line boundary]";
 }
 
 function hasCommit(mirrorPath: string, sha: string): boolean {

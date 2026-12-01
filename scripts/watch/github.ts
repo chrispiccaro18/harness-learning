@@ -20,11 +20,18 @@ export interface GitHubClient {
 }
 
 function ghApiJson<T>(endpoint: string): T {
-  const out = execFileSync("gh", ["api", endpoint], {
-    encoding: "utf8",
-    maxBuffer: 25 * 1024 * 1024,
-  });
-  return JSON.parse(out) as T;
+  try {
+    const out = execFileSync("gh", ["api", endpoint], {
+      encoding: "utf8",
+      maxBuffer: 25 * 1024 * 1024,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    return JSON.parse(out) as T;
+  } catch (err) {
+    const e = err as { stderr?: string | Buffer; message?: string };
+    const stderr = typeof e.stderr === "string" ? e.stderr : e.stderr?.toString("utf8") ?? "";
+    throw new Error(`gh api ${endpoint} failed: ${stderr.trim() || e.message || String(err)}`);
+  }
 }
 
 export function createGhClient(): GitHubClient {

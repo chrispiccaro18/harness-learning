@@ -32,3 +32,9 @@
 - **Seen in:** `anomalyco/opencode` (`135270b`, keeping `codemode` `agent()` children quiet in subagent reports and compaction).
 - **Contrasting options:** Structured line-schema handoffs (`09a`), full-trace sharing (`Cognition`), isolated worktree branches (`orca`).
 - **Docs link:** `lessons/09-composition/`.
+
+### `forced-tool-structured-output-normalization`
+- **Mechanism:** Implement provider-portable structured output via a forced tool call, then rewrite the assistant's forced tool-call block into plain JSON text (`answerAsText`) so the returned `TextResponse.message` can be appended directly into multi-turn history without synthesizing a dummy `tool_result`.
+- **Seen in:** `anomalyco/opencode` (`0d11353`, `packages/ai/src/llm.ts` `generate()`).
+- **Contrasting options:** Native JSON-schema structured outputs (`output_config.format`, avoiding synthetic tool calls where supported), or preserving raw forced `tool_use` + synthetic `tool_result` (keeps append-only blocks and thinking-block signatures untouched at the cost of extra tool plumbing in history).
+- **Docs link:** `docs/sources.md#opencode`, `lessons/05-context/`, `lessons/08-providers/`.

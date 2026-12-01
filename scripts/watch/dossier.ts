@@ -2,7 +2,7 @@
 // escalation threshold, hits GitHub's 300-file compare cap, or has actionable
 // triage verdicts. Produces a self-contained LLM-readable dossier (.md + .json).
 
-import { classifySubsystem, groupFilesBySubsystem, isWatchedPath } from "./filter.ts";
+import { classifySubsystem, groupFilesBySubsystem, isWatchedPath, truncateText } from "./filter.ts";
 import type { GitMirrorClient } from "./git-mirror.ts";
 import type { GitHubClient } from "./github.ts";
 import type {
@@ -68,6 +68,7 @@ export function buildTier2Dossier(opts: {
           subsystem: classifySubsystem(f.filename, repo),
           additions: f.additions,
           deletions: f.deletions,
+          ...(f.patch ? { patch_excerpt: truncateText(f.patch, defaults.max_patch_chars_per_file) } : {}),
         }));
       return {
         number: pr.number,

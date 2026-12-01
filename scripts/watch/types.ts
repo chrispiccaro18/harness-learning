@@ -236,7 +236,13 @@ export interface EnrichedPullRequest {
   state: "merged" | "open" | "closed";
   url: string;
   score: number;
-  watched_files: { filename: string; subsystem: string; additions: number; deletions: number }[];
+  watched_files: {
+    filename: string;
+    subsystem: string;
+    additions: number;
+    deletions: number;
+    patch_excerpt?: string;
+  }[];
   total_files: number;
 }
 

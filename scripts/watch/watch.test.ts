@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import { reply, scripted } from "../../kit/anthropic/fakes.ts";
 import { collectRepoSignals, nextCursorFromSignals } from "./collect.ts";
+import { appendDecision, appendMemoryEvolutionLine, loadSettledIds } from "./decisions.ts";
 import { buildTier2Dossier, renderDossierMarkdown } from "./dossier.ts";
+import { gradeTriage } from "./eval-triage.ts";
 import {
   classifySubsystem,
   determineEscalationTier,
@@ -440,6 +445,91 @@ test("end-to-end collect -> scripted fake triage -> Tier-2 dossier -> LLM-readab
     inferIntegrationTarget({ id: "commit:2", title: "preserve permission denial reasons", subsystems: ["permission"] }).lesson_or_template,
     "lessons/06-control",
   );
+  // Shell output truncation routes to 04-tool-design even if a broader subsystem name mentions worktree
+  assert.equal(
+    inferIntegrationTarget({
+      id: "commit:5b287da",
+      title: "fix(core): keep the start and end of long shell output",
+      patternTag: "tool-output-file-spill",
+      subsystems: ["mcp-shell-worktree"],
+      touchedFiles: ["packages/core/src/shell/capture.ts"],
+    }).lesson_or_template,
+    "lessons/04-tool-design",
+  );
+});
+
+test("decisions ledger suppresses settled IDs, keeps deferred active, and updates memory Evolution Log", () => {
+  const dir = mkdtempSync(join(tmpdir(), "watch-decisions-"));
+  try {
+    const ledger = join(dir, "decisions.jsonl");
+    appendDecision(ledger, { date: "2026-12-01", repo: "anomalyco/opencode", name: "opencode", id: "commit:1", outcome: "integrated", note: "done" });
+    appendDecision(ledger, { date: "2026-12-01", repo: "anomalyco/opencode", name: "opencode", id: "commit:2", outcome: "deferred", note: "later" });
+    appendDecision(ledger, { date: "2026-12-01", repo: "anomalyco/opencode", name: "opencode", id: "commit:3", outcome: "noise", note: "rename" });
+    // Later re-deferring or settling overrides earlier entry
+    appendDecision(ledger, { date: "2026-12-02", repo: "anomalyco/opencode", name: "opencode", id: "commit:2", outcome: "experimented", note: "tested" });
+
+    const settled = loadSettledIds(ledger, "anomalyco/opencode");
+    assert.equal(settled.has("commit:1"), true);
+    assert.equal(settled.has("commit:2"), true);
+    assert.equal(settled.has("commit:3"), true);
+
+    const mem = join(dir, "opencode.md");
+    writeFileSync(mem, "# Repo Memory\n\n## Evolution Log\n- **2026-11-28**: initial\n\n## Open Questions\n- Q1\n", "utf8");
+    assert.equal(appendMemoryEvolutionLine(mem, "**2026-12-01 (`commit:1`)**: integrated"), true);
+    const updated = readFileSync(mem, "utf8");
+    assert.match(updated, /- \*\*2026-11-28\*\*: initial\n- \*\*2026-12-01 \(`commit:1`\)\*\*: integrated\n\n## Open Questions/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("gradeTriage scores recall, false positives, and ID grounding against rubric", () => {
+  const rubric = {
+    min_recall: 0.75,
+    max_false_positives: 0,
+    must_flag: ["commit:a", "commit:b", "commit:c", "commit:d"],
+    must_skip: ["commit:noise"],
+  };
+  const valid = new Set(["commit:a", "commit:b", "commit:c", "commit:d", "commit:noise"]);
+
+  const good = gradeTriage(
+    {
+      summary: "ok",
+      items: [
+        { id: "commit:a", kind: "code", verdict: "revisit", title: "a", reason: "a" },
+        { id: "commit:b", kind: "code", verdict: "revisit", title: "b", reason: "b" },
+        { id: "commit:c", kind: "code", verdict: "new-idea", title: "c", reason: "c" },
+        { id: "commit:noise", kind: "code", verdict: "skip", title: "n", reason: "skip" },
+      ],
+      input_tokens: 0,
+      output_tokens: 0,
+      cost_usd: 0,
+    },
+    rubric,
+    valid,
+  );
+  assert.equal(good.passed, true);
+  assert.equal(good.recall, 0.75);
+  assert.equal(good.false_positives.length, 0);
+
+  const badFp = gradeTriage(
+    {
+      summary: "fp",
+      items: [
+        { id: "commit:a", kind: "code", verdict: "revisit", title: "a", reason: "a" },
+        { id: "commit:b", kind: "code", verdict: "revisit", title: "b", reason: "b" },
+        { id: "commit:c", kind: "code", verdict: "revisit", title: "c", reason: "c" },
+        { id: "commit:noise", kind: "code", verdict: "revisit", title: "n", reason: "oops" },
+      ],
+      input_tokens: 0,
+      output_tokens: 0,
+      cost_usd: 0,
+    },
+    rubric,
+    valid,
+  );
+  assert.equal(badFp.passed, false);
+  assert.deepEqual(badFp.false_positives, ["commit:noise"]);
 });
 
 test("triageRepoSignals fails cleanly when response stops at max_tokens", async () => {

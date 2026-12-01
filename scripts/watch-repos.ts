@@ -17,8 +17,9 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { client, main, MODEL } from "../kit/anthropic/client.ts";
-import { realModel } from "../kit/anthropic/fakes.ts";
+import { realModel, recording } from "../kit/anthropic/fakes.ts";
 import { collectRepoSignals, nextCursorFromSignals } from "./watch/collect.ts";
+import { loadSettledIds } from "./watch/decisions.ts";
 import { buildTier2Dossier, renderDossierMarkdown } from "./watch/dossier.ts";
 import { determineEscalationTier } from "./watch/filter.ts";
 import { createGitMirrorClient } from "./watch/git-mirror.ts";
@@ -40,6 +41,7 @@ const { values } = parseArgs({
     watchlist: { type: "string", default: join(ROOT, "watch", "watchlist.json") },
     state: { type: "string", default: join(ROOT, "state", "watch-state.json") },
     history: { type: "string", default: join(ROOT, "watch", "history.jsonl") },
+    decisions: { type: "string", default: join(ROOT, "watch", "decisions.jsonl") },
   },
 });
 
@@ -47,6 +49,7 @@ main(async () => {
   const watchlistPath = values.watchlist!;
   const statePath = values.state!;
   const historyPath = values.history!;
+  const decisionsPath = values.decisions!;
   const watchlist = JSON.parse(readFileSync(watchlistPath, "utf8")) as Watchlist;
   const state: WatchState = existsSync(statePath)
     ? (JSON.parse(readFileSync(statePath, "utf8")) as WatchState)
@@ -68,7 +71,8 @@ main(async () => {
   const now = new Date();
   const generatedAt = now.toISOString();
   const canTriage = !values["no-triage"] && Boolean(process.env.ANTHROPIC_API_KEY);
-  const model = canTriage ? realModel(client) : undefined;
+  const baseModel = canTriage ? realModel(client) : undefined;
+  const traceStamp = generatedAt.replace(/[:.]/g, "-");
 
   const digests: RepoDigest[] = [];
   const historyEntries: WatchHistoryEntry[] = [];
@@ -76,6 +80,7 @@ main(async () => {
   for (const repo of selected) {
     console.log(`Checking ${repo.repo} (${repo.branch})...`);
     const prevCursor = state.repos[repo.repo];
+    const settledIds = loadSettledIds(decisionsPath, repo.repo);
     const signals = collectRepoSignals(gh, repo, prevCursor, watchlist.defaults, now);
 
     const codeFiles = signals.code?.watched_files.length ?? 0;
@@ -127,10 +132,16 @@ main(async () => {
       triageSkippedReason = "below tier1 threshold";
     } else if (values["no-triage"]) {
       triageSkippedReason = "--no-triage";
-    } else if (!model) {
+    } else if (!baseModel) {
       triageSkippedReason = "no ANTHROPIC_API_KEY";
     } else {
       console.log(`  Triaging with ${MODEL}${dossier ? " (using untruncated Tier-2 dossier)" : ""}...`);
+      const traceDir = join(ROOT, "traces", "raw");
+      mkdirSync(traceDir, { recursive: true });
+      const traceFile = join(traceDir, `watch-${repo.name}-${traceStamp}.jsonl`);
+      const model = recording(baseModel, traceFile, {
+        env: { kind: "watch-triage", model: MODEL, script: "scripts/watch-repos.ts", repo: repo.repo },
+      });
       const baseline = loadRepoBaselineContext(ROOT, repo);
       triage = await triageRepoSignals({
         model,
@@ -139,9 +150,10 @@ main(async () => {
         baselineContext: baseline,
         defaults: watchlist.defaults,
         ...(dossier ? { dossier } : {}),
+        ...(settledIds.size > 0 ? { settledIds } : {}),
       });
       console.log(
-        `  Triage done: ${triage.items.length} items (in=${triage.input_tokens}, out=${triage.output_tokens}, $${triage.cost_usd.toFixed(4)})`,
+        `  Triage done: ${triage.items.length} items (in=${triage.input_tokens}, out=${triage.output_tokens}, $${triage.cost_usd.toFixed(4)}, trace=${relative(ROOT, traceFile)})`,
       );
     }
 
@@ -164,6 +176,7 @@ main(async () => {
         ...(dossier ? { dossier } : {}),
         ...(dossierRelPath ? { dossierPath: dossierRelPath } : {}),
         gitMirror,
+        ...(settledIds.size > 0 ? { settledIds } : {}),
       });
       if (packet) {
         const slug = `${repo.name}-${signals.base_sha.slice(0, 7)}..${signals.head_sha.slice(0, 7)}`;

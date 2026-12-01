@@ -35,9 +35,9 @@
           "packages/core/src/skill/**",
           "packages/core/src/skill.ts"
         ],
-        "mcp-shell-worktree": [
-          "packages/core/src/mcp/**",
-          "packages/core/src/shell/**",
+        "mcp": ["packages/core/src/mcp/**"],
+        "shell": ["packages/core/src/shell/**"],
+        "worktree-snapshot": [
           "packages/core/src/worktree/**",
           "packages/core/src/snapshot.ts"
         ],
