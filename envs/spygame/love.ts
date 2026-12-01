@@ -18,6 +18,7 @@ import {
   type BridgeResponse,
   formatRequestLine,
   type GameAction,
+  type KeyframeCaptureOptions,
   parseResponseLine,
   type SpygameBridge,
   type StartOptions,
@@ -210,8 +211,8 @@ export class LoveSpygameBridge implements SpygameBridge {
     return this.send({ id: this.nextId++, op: "observe", screenshot: opts?.screenshot });
   }
 
-  act(action: GameAction): Promise<BridgeResponse> {
-    return this.send({ id: this.nextId++, op: "act", action });
+  act(action: GameAction, opts?: { capture?: KeyframeCaptureOptions }): Promise<BridgeResponse> {
+    return this.send({ id: this.nextId++, op: "act", action, capture: opts?.capture });
   }
 
   snapshot(): Promise<BridgeResponse> {

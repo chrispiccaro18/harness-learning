@@ -81,6 +81,10 @@ export type GameObservation = {
   fight: FightView | null;
   map: MapView | null;
   options: ScreenOption[];
+  /** Cold-open / tutorial completion stage from game settings (e.g. `""`, `"drill"`, `"done"`). */
+  intro_stage?: string | null;
+  /** Currently standing live coach tip keys (e.g. `["map_intro"]`). */
+  coach_tips?: string[];
   /** Optional path to a rendered PNG screenshot (Surface B/C only). */
   screenshot?: string | null;
   /** Window dimensions in pixels (Surface B/C only, for click/drag coordinates). */
@@ -132,10 +136,31 @@ export type GameAction =
   | { kind: "wait"; frames?: number }
   | { kind: "cmd"; line: string };
 
+export type KeyframeCaptureOptions = {
+  /** Directory to write raw mid-action PNG frames into. */
+  dir: string;
+  /** Filename prefix (e.g. `act-0003`). */
+  prefix: string;
+  /** Frame offsets during settle at which to sample mid-action frames (default `[6, 18, 42, 90, 160]`). */
+  offsets?: number[];
+  /** Capture a frame right before drag release (default true). */
+  preRelease?: boolean;
+  /** Optional minimum settle frames before declaring quiet (helps capture spring snap-backs). */
+  minSettleFrames?: number;
+};
+
+export type KeyframeCapture = {
+  frame: number;
+  /** Frames elapsed since action release (`0` for pre-release hover). */
+  offset: number;
+  label: string;
+  path: string;
+};
+
 export type BridgeRequest =
   | ({ id: number; op: "start" } & StartOptions)
   | { id: number; op: "observe"; screenshot?: string }
-  | { id: number; op: "act"; action: GameAction }
+  | { id: number; op: "act"; action: GameAction; capture?: KeyframeCaptureOptions }
   | { id: number; op: "snapshot" }
   | { id: number; op: "quit" };
 
@@ -144,6 +169,7 @@ export type ActionResult = {
   message?: string;
   command?: string;
   settled: boolean;
+  keyframes?: KeyframeCapture[];
 };
 
 export type BridgeResponse =
@@ -166,7 +192,7 @@ export type SpygameBridge = {
   readonly surface: BridgeSurface;
   start(opts: StartOptions): Promise<BridgeResponse>;
   observe(opts?: { screenshot?: string }): Promise<BridgeResponse>;
-  act(action: GameAction): Promise<BridgeResponse>;
+  act(action: GameAction, opts?: { capture?: KeyframeCaptureOptions }): Promise<BridgeResponse>;
   snapshot(): Promise<BridgeResponse>;
   close(): Promise<void>;
 };

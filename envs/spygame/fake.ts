@@ -8,6 +8,8 @@ import type {
   GameAction,
   GameObservation,
   HandCardView,
+  KeyframeCapture,
+  KeyframeCaptureOptions,
   SpygameBridge,
   StartOptions,
 } from "./protocol.ts";
@@ -23,6 +25,8 @@ export type FakeBridgeOptions = {
   hackMax?: number;
   /** Security tracker max to lose (default 3). */
   securityMax?: number;
+  /** Optional synthetic keyframe generator for offline animation-visibility tests. */
+  syntheticKeyframes?: (action: GameAction, capture: KeyframeCaptureOptions, frame: number) => KeyframeCapture[];
 };
 
 function defaultHand(): HandCardView[] {
@@ -80,6 +84,7 @@ export class FakeSpygameBridge implements SpygameBridge {
   private templateHand: HandCardView[];
   private script: string[] = [];
   private closed = false;
+  private syntheticKeyframes?: FakeBridgeOptions["syntheticKeyframes"];
 
   constructor(opts: FakeBridgeOptions = {}) {
     this.energyPerTurn = opts.energyPerTurn ?? 3;
@@ -87,6 +92,7 @@ export class FakeSpygameBridge implements SpygameBridge {
     this.hackMax = opts.hackMax ?? 2;
     this.securityMax = opts.securityMax ?? 3;
     this.templateHand = opts.initialHand ? opts.initialHand.map(cloneCard) : defaultHand();
+    this.syntheticKeyframes = opts.syntheticKeyframes;
   }
 
   private assertOpen(): void {
@@ -219,10 +225,14 @@ export class FakeSpygameBridge implements SpygameBridge {
     return { id, ok: true, state: this.observation(opts?.screenshot) };
   }
 
-  async act(action: GameAction): Promise<BridgeResponse> {
+  async act(action: GameAction, opts?: { capture?: KeyframeCaptureOptions }): Promise<BridgeResponse> {
     this.assertOpen();
     const id = this.nextId++;
     this.frame += 10;
+    const keyframes =
+      opts?.capture && this.syntheticKeyframes
+        ? this.syntheticKeyframes(action, opts.capture, this.frame)
+        : undefined;
 
     if (action.kind === "wait") {
       this.frame += action.frames ?? 1;
@@ -230,7 +240,7 @@ export class FakeSpygameBridge implements SpygameBridge {
         id,
         ok: true,
         state: this.observation(),
-        result: { dispatched: true, settled: true, message: "waited" },
+        result: { dispatched: true, settled: true, message: "waited", keyframes },
       };
     }
 
@@ -244,7 +254,23 @@ export class FakeSpygameBridge implements SpygameBridge {
         id,
         ok: true,
         state: this.observation(),
-        result: { dispatched: true, settled: true, message: "advanced cold_open -> tutorial fight" },
+        result: { dispatched: true, settled: true, message: "advanced cold_open -> tutorial fight", keyframes },
+      };
+    }
+
+    if (action.kind === "click" || action.kind === "drag" || action.kind === "key") {
+      this.script.push(
+        action.kind === "click"
+          ? `click ${action.x} ${action.y}`
+          : action.kind === "drag"
+            ? `drag ${action.x1} ${action.y1} ${action.x2} ${action.y2}`
+            : `key ${action.key}`,
+      );
+      return {
+        id,
+        ok: true,
+        state: this.observation(),
+        result: { dispatched: true, settled: true, message: action.kind, keyframes },
       };
     }
 
