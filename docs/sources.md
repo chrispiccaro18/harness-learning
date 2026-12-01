@@ -176,7 +176,10 @@ status.
 | Agent harnesses cluster into five tradeoff bundles rather than one architecture; subagent depth co-occurs with file/hierarchical persistence (85% vs. 20%, lift 1.8) and container isolation with policy engines (100% vs. 23%, lift 3.4), while capability growth does not bring audit maturity (40% no audit, 35% basic logs). | [Hu Wei](#hu-wei-architectural-design-decisions-in-ai-agent-harnesses) (`arXiv:2604.18071v1`, 70 projects) | measured, by static code/doc reading; no agent was run (35.7% `*claw*` skew; coding matrix unpublished) | 06, 09, templates | untested. Static taxonomy only; does not measure task success, cost, or runtime safety incidents |
 | Real-world agent context files (`CLAUDE.md`, `AGENTS.md`, `copilot-instructions.md`) evolve as append-only configuration (59–67% multi-commit, median <15 words deleted), focus on functional ops (Testing 75.9%, Impl 70.8%, Architecture 68.1%), rarely specify Security (14.8%) or Performance (14.5%), and leave 7.6–11.0% formatting violations even when a 4-space rule is explicit. | [Chatlatanagulchai et al.](#chatlatanagulchai-et-al-agent-readmes) (`arXiv:2511.12884v2`, 2,303 files / 1,925 repos) | measured, by repo/git mining + 2 observational indentation case studies; no controlled agent runs | 05e, 06b, 06c, Phase 3 | untested. Recommends putting security rules in prose, which sits in tension with [Ting Yan](#ting-yan-when-do-not-is-not-deny) (4.4–16.6% control coverage) and [Lauren Tan](#lauren-tan-poteto-all-code-is-slop-except-mine) (enforce in code/CI) |
 | Asynchronous multi-CLI review panels with structured findings (`verdict` never relaxes a finding), short-circuit synthesis, and an execution-based sandboxed CI verifier ("write a failing test/command to keep each finding") filter reviewer noise; wrapping external CLIs safely requires `--help` capability probing, startup `init` self-audits, disabling nested `Stop` hooks, and choke-point env scrubbing. | [roborev](#kenn-ioroborev) | described, from code (566 test files, live A/B `experiments` config; no offline precision/recall benchmark) | 06b, 06e, 06g, 07 (who checks the work), 08, 09 | untested. CI checker currently requires Codex inside Linux-pinned `nono` (`0.80.0`) and fails open on error/OOM; only 5 of 13 adapters guarantee `ReadOnlyReviewAgent` |
-| Replace peer PR rubber-stamping with multi-model adversarial agentic review, supervise continuous deploys with an LLM loop (`Athena`) that reads logs/metrics and can halt rollouts, pair coding agents with SQL-queryable observability joined to business data, keep merge queues under 3 minutes, and make products legible to coding agents via APIs/`llms.txt`. | [Zeyliger (exe.dev)](#philip-zeyliger-exedev-revisiting-joels-test) | argued, described (one team's 2m30s 54-lane CI build chart; no defect, rollback, or review-quality metrics) | 06d, 07 (who checks the work), 09, Phase 3 | untested. Explicit manifesto for small, high-velocity teams ("Shelley Test"); relies on strong integration tests, feature flags, and multi-model access |
+| Replace peer PR rubber-stamping with multi-model adversarial agentic review, supervise continuous deploys with an LLM loop (`Athena`) that reads logs/metrics and can halt rollouts, pair coding agents with SQL-queryable observability joined to business data, keep merge queues under 3 minutes, and make products legible to coding agents via APIs/`llms.txt`. | [Zeyliger (exe.dev)](#philip-zeyliger-exedev-revisiting-joels-test), [Athena](#josh-bleecher-snyder-exedev-have-an-agent-babysit-your-deployments), [Crawshaw (principal-agent)](#david-crawshaw-the-agent-principal-agent-problem) | argued, described (one team's 2m30s 54-lane CI build chart; no defect, rollback, or review-quality metrics) | 06d, 07 (who checks the work), 09, Phase 3 | untested. Explicit manifesto for small, high-trust teams ("Shelley Test"); Crawshaw notes dropping peer review is untenable in low-trust large orgs |
+| Have a human review the agent's numbered code review (`1.`, `2a.`) and let that same primed reviewer apply selected fixes (`"3: please fix"`, `"2b: stet"`) until reviews stabilize, reducing cognitive debt without reading every raw diff line. | [Bleecher Snyder (exe.dev)](#josh-bleecher-snyder-exedev-review-the-reviews) | described, argued (author's workflow + personal prompt n-grams; no defect metrics) | 06f, 07 (who checks the work), 09 | untested. Contrasts with [pi-review](#earendil-works-pi-review) (returns summary to coding branch) and [roborev](#kenn-ioroborev) (separate worktree fixer); trades read-only isolation for warm reviewer context |
+| Build behavioral clones ("Digital Twin Universe") of third-party SaaS APIs validated against live services to run thousands of deterministic integration and failure-mode scenarios/hour without rate limits or API costs. | [StrongDM (DTU)](#strongdm-software-factory-digital-twin-universe) | described (technique overview; no open-source code or drift/maintenance cost data) | 03 (fakes/replay), 06e, 07 | untested. Trades clone fidelity and upstream API drift maintenance for deterministic high-volume offline testing |
+| For open-source devtools and harnesses, direct agent edits + nightly upstream-rebase cron jobs replace baroque config/plugin systems ("the source code is the extension system"), while multi-bot teams protect human attention by isolating bot channels and stamping every bot post with its runtime location and source link. | [Crawshaw (devtools)](#david-crawshaw-exedev-devtools-must-be-open-source), [exe.dev (Botiquette / Factory)](#exedev-team-botiquette-and-everyone-is-building-a-software-factory) | argued, described (worked `meat.dev`-in-`Shelley` example; no rebase-breakage or cost data) | 06f, 09, Phase 3 | untested. Direct counterpoint to extension/hook architectures (`pi`, `Claude Code`); scoped by author to single-user and small-team software |
 
 ## Where this started
 
@@ -3013,6 +3016,207 @@ precision)
   siloed observability bots, LLM-supervised deploy loops vs. static metric gates,
   and digital-twin API fakes vs. live integration dependencies.
 
+### Josh Bleecher Snyder (exe.dev): "Have an Agent Babysit Your Deployments"
+
+[Have an Agent Babysit Your Deployments](https://blog.exe.dev/athena-deploys-exe)
+· Josh Bleecher Snyder (exe.dev), August 18, 2026 (fetched 2026-11-30) ·
+outside · **described** and **argued** (production workflow overview of Athena;
+no rollback counts, false-alarm rates, incident logs, or token cost data)
+
+- **When an agent beats static code gates:** Canaries and rollout waves are
+  easy to code, while exhaustive automated anomaly detection is hard because
+  `"There are an indefinite number of things that can go wrong"`. Frames deploy
+  supervision as an ideal agent shape: `"Lots of rich data, a very long tail of
+  possible states, relatively few runs (a handful a day, not 100qps)."`
+- **Athena inside `exe-ops`:** Given read access to git diffs, metrics, and
+  logs, Athena decides at each wave whether to proceed and which machines go
+  next, can pause or refuse to start a deploy, escalates via Slack, and
+  `"reports on how to make future runs smoother"`.
+- **Realistic baseline:** `"The question is not: could a human do it better?
+  The question is: in practice, will a human actually do it at all?"` — arguing
+  a diligent agent enables more frequent, smaller deploys than busy humans do.
+- **Read with care:**
+  - Mentions Athena `"self-heals around weird problems"` without clarifying
+    which write/remediation actions are permitted vs. read-only, or what
+    guardrails bound them (`06a`, `06b`).
+  - Zero empirical data on missed regressions, false pauses, or cost.
+- **Tradeoffs:** Sharpens the code-vs-model boundary (`06b`, Thread 2):
+  high-QPS or finite-invariant checks belong in deterministic code, whereas
+  low-frequency, high-context judgment over a long tail of failure modes (like
+  staged deploy supervision) is a candidate for an agent loop with explicit
+  pause/escalation authority.
+
+### Josh Bleecher Snyder (exe.dev): "Review the Reviews"
+
+[Review the Reviews](https://blog.exe.dev/review-the-reviews) · Josh Bleecher
+Snyder (exe.dev), February 15, 2026 (fetched 2026-11-30; cross-posted at
+`commaok.xyz/ai/review-the-reviews/`) · outside · **described** and **argued**
+(author's interactive workflow + top prompt n-grams; no defect or precision
+measurements)
+
+- **Managing cognitive debt:** Responds to Simon Willison's "cognitive debt"
+  observation (shipping unreviewed agent features causes loss of mental model):
+  instead of reading every diff line or skipping review, have an agent review
+  the code and have the human **review the review** — capturing design choices,
+  tradeoffs, bugs, and nits at a higher level of abstraction.
+- **Numbered triage protocol:** Uses a review skill enforcing ever-incrementing
+  hierarchical IDs (`1.`, `2.`, `2a.`, `2b.`) so the human can respond tersely
+  and unambiguously (`"3: please fix"`, `"2b: stet"`).
+- **Warm-context fixing + convergence:** `"An agent who has just done a code
+  review has an ideally primed context window for working on that code. It makes
+  fixes for me."` Amends the commit unseen and repeats until reviews stabilize
+  on known taste disagreements (`"The reviews rarely actually come back clean"`),
+  then skims the final commit.
+- **Read with care:**
+  - Single developer's interactive habit; no comparison against reading diffs
+    directly or against isolated fixers.
+  - Letting the reviewer mutate code requires write access (incompatible with
+    strict read-only review policies like [`roborev`](#kenn-ioroborev)'s
+    `ReadOnlyReviewAgent` or [`Quorum`](#alexey-fateev-quorum)).
+- **Tradeoffs:** Adds a human-in-the-loop middle option beside
+  [`pi-review`](#earendil-works-pi-review) (fresh branch → summary back to
+  coding branch) and [`roborev`](#kenn-ioroborev) (asynchronous daemon +
+  separate fix loop): keeping fixes inside the reviewer's already-primed
+  context trades read-only isolation for zero handoff loss and fast numbered
+  human triage (`06f`, `07`, `09`).
+
+### David Crawshaw: "The agent principal-agent problem"
+
+[The agent principal-agent problem](https://crawshaw.io/blog/agent-principal-agent)
+· David Crawshaw (exe.dev), May 7, 2026 (fetched 2026-11-30) · outside ·
+**argued** and **described** (organizational analysis + 9-person team field
+report; no incident or throughput metrics)
+
+- **Why peer review-then-commit breaks:** Traditional PR review worked in
+  low-trust groups because reviewers could cheaply infer contributor effort
+  from reading the diff. Agents collapse that effort signal, creating an
+  economic **principal-agent problem** ("slop PRs"): a contributor spends 5
+  minutes prompting and dumps high review load onto peers, even when paid.
+- **Small high-trust team alternative (9 engineers at exe.dev):** The human
+  driving the agent reviews and iterates on the code, then pushes and owns the
+  deployment directly — removing the second-human gate while investing heavily
+  in integration/e2e tests and automated commit-analysis workflows.
+- **Explicit low-trust boundary:** `"This is not tenable in low-trust
+  environments, i.e. large companies"` — notes no one has yet documented a
+  scalable low-trust process for agent-driven development (pointing to 1990s
+  Microsoft's QA-synchronized independent teams as a historical clue).
+- **Read with care:**
+  - Organizational essay without quantitative outcomes; directly contrasts with
+    [Stripe Minions](#stripe-minions-stripes-one-shot-end-to-end-coding-agents),
+    which keeps mandatory human PR review at >1,000 merged minion PRs/week.
+- **Tradeoffs:** Clarifies that review-harness design depends on trust
+  topology (`06f`, `07`, `09`): author-owned review + automated checks +
+  deployment ownership fits small high-trust teams, while low-trust orgs and
+  OSS still need cheap-to-verify gates that resist asymmetric review load.
+
+### StrongDM Software Factory: "Digital Twin Universe"
+
+[Digital Twin Universe](https://factory.strongdm.ai/techniques/dtu) · StrongDM
+Software Factory (undated; fetched 2026-11-30) · outside · **described**
+(technique overview; no open-source code, fidelity benchmarks, or maintenance
+cost data)
+
+- **Behavioral clones at the boundary:** Built in-memory behavioral clones of
+  Okta, Jira, Slack, Google Docs, Google Drive, and Google Sheets from API
+  contracts and observed edge cases, validating each twin against the live
+  service `"until we stop finding behavioral differences"`.
+- **What it buys:** Thousands of replayable, deterministic scenarios/hour
+  without rate limits, abuse-detection triggers, or API bills, plus testing
+  dangerous failure modes impossible against live SaaS services.
+- **Read with care:**
+  - High-level product/methodology page with zero implementation details,
+    drift-detection cadence, or cost to keep twins aligned as upstream APIs
+    evolve.
+- **Tradeoffs:** Scales Harness Lab's local fake/replay stance (`03`, `06e`,
+  `07`) from tiny unit fakes to full behavioral service clones — trading
+  upfront build + upstream-drift maintenance (now cheaper with coding agents)
+  for high-volume deterministic testing of external integrations.
+
+### Philip Zeyliger & Josh Bleecher Snyder (sketch.dev): "A Lightweight Merge Queue using GitHub Actions"
+
+[A Lightweight Merge Queue using GitHub Actions](https://sketch.dev/blog/lightweight-merge-queue)
+· Philip Zeyliger & Josh Bleecher Snyder (sketch.dev), May 8, 2025 (fetched
+2026-11-30) · outside · **described** (working GitHub Actions YAML walkthrough)
+
+- **No-PR push-to-queue workflow:** Contributors run
+  `git push -f origin HEAD:refs/heads/queue-main-$USER`. A GitHub Action runs
+  formatters (`prettier`/`gofumpt`) in `auto_fix: true` mode (amending a single
+  commit or appending `"all: fix formatting"` for multi-commit stacks —
+  `"Just say no to failing pushes because of whitespace!"`), fans out parallel
+  test jobs on the resulting SHA with `permissions: read-all`, and non-force
+  pushes to `main`.
+- **Safe CI iteration:** Pairs `queue-main-*` with a `queue-dev-*` dry-run
+  workflow that runs every step except pushing to `main`, plus explicitly
+  frames commit-race probability via the birthday problem (~9% for 10 commits
+  across 480 minutes).
+- **Read with care:**
+  - `revisiting-joel` (Aug 2026) notes the team later replaced GitHub Actions
+    with a 54-lane parallel runner (~2m30s) while keeping the same core queue
+    design; lacks automatic rebase on lost races.
+- **Tradeoffs:** Illustrates deterministic harness autofix (`06b`, compare
+  [Stripe Minions](#stripe-minions-stripes-one-shot-end-to-end-coding-agents)'
+  CI autofixes) — fixing mechanical formatting deterministically in the queue
+  instead of burning agent/human turns on lint rejections.
+
+### David Crawshaw (exe.dev): "Devtools must be open source"
+
+[Devtools must be open source](https://blog.exe.dev/devtools-must-be-open-source)
+· David Crawshaw (exe.dev), August 2, 2026 (fetched 2026-11-30) · outside ·
+**argued** and **described** (worked `meat.dev`-inside-`Shelley` example; no
+data on automated rebase failure rates or token cost)
+
+- **"The source code is the extension system":** Agents collapse both upfront
+  and ongoing maintenance costs of personalizing open-source software via two
+  prompts: (1) clone, build locally, record motivation in git + agent memory;
+  (2) run a nightly cron job to fetch upstream, rebase local patches, verify,
+  and reinstall. Built into `Shelley` as a discoverable skill.
+- **Worked example (`meat.dev` in `Shelley`):** Built an LLM diff-minimizer
+  (`meat.dev`, stripping boilerplate imports/nil-checks/error-handling so human
+  review focuses on architecture/edge cases) directly into `Shelley` in one
+  prompt so commits pre-process in the background before review — arguing a
+  plugin API (VS Code, vimdiff) would have been the wrong extension shape.
+- **Counterpoint to extension/hook architectures:** Questions why open-source
+  agents like [`pi`](#mario-zechner-pi) even need an extension system, and
+  contrasts open-source harnesses (`Shelley`, `pi`, `Codex`) with closed-source
+  `Claude Code`'s fixed hooks.
+- **Read with care:**
+  - Unmeasured nightly rebase reliability (silent merge regressions, token
+    burn, test-suite blind spots); author explicitly limits `"does it seem to
+    work?"` to single-user and small-team tools.
+- **Tradeoffs:** Adds a sharp architectural axis for harness extensibility
+  (`09`, `docs/dependency-layers.md`): **direct source-forking + agent-managed
+  upstream rebases** vs. **plugin/extension/hook APIs** (`pi`, `Claude Code`,
+  `opencode`) — trading cross-user portability and upgrade guarantees for
+  unconstrained internal customization.
+
+### exe.dev team: "Botiquette" and "Everyone Is Building a Software Factory"
+
+[Botiquette](https://blog.exe.dev/botiquette) (Josh Bleecher Snyder, August 5,
+2026) and [Everyone Is Building a Software Factory](https://blog.exe.dev/bones-of-the-software-factory)
+(Philip Zeyliger, March 27, 2026) · both fetched 2026-11-30 · outside ·
+**described** and **argued** (team norms + product essay for exe.dev VMs; no
+measurements)
+
+- **Six multi-bot operational norms (`Botiquette`):** (1) bots never post to
+  human spaces (attention protection); (2) no expectation humans read bot
+  spaces; (3) humans write their own words; (4) pasted bot output is clearly
+  block-quoted; (5) **every bot post must state where it is running and where
+  its source code lives**; (6) bots get names for reference, with `"it/its"`
+  pronouns.
+- **Heterogeneous workflows over one-size-fits-all (`Software Factory`):**
+  `"7 people. 9 workflows."` Lists their internal mix (support-rotation Slack
+  newsletter, ClickHouse log integration, flake-fighting background agent,
+  multi-VM conversation inbox aggregator, Claude Code, `pi`, `Shelley`) and
+  argues DevProd teams shouldn't freeze one workflow too early — treating
+  cheap, shareable VMs as the shared primitive.
+- **Read with care:** `Software Factory` directly promotes exe.dev's VM
+  hosting product; `Botiquette` is an unmeasured cultural policy.
+- **Tradeoffs:** Rule #5 in `Botiquette` (stamping every bot output with
+  runtime host + source link) is a lightweight auditability primitive (`06d`,
+  Phase 3) for teams running many background agents, while `"7 people, 9
+  workflows"` argues for a shared isolation primitive (`06e`) over premature
+  workflow standardization.
+
 ## Code to read
 
 Primary sources rather than descriptions, in TypeScript where possible.
@@ -3074,8 +3278,7 @@ Primary sources rather than descriptions, in TypeScript where possible.
   - **[`poteto/plugins`](https://github.com/poteto/plugins)** (TS fork of Cursor plugins) & **`pstack`** (referenced in [her talk](#lauren-tan-poteto-all-code-is-slop-except-mine) for its statechart and verification skills).
   - **[`cloudflare/oxlint-config`](https://github.com/cloudflare/oxlint-config)** (TypeScript): recommended successor to [`dmmulroy/anti-slop`](#dmmulroy-anti-slop) maintained by Cloudflare and the Vite team (`06b`).
   - **[`anaisbetts/mcp-computer-use`](https://github.com/anaisbetts/mcp-computer-use)** (Rust): MCP server implementing OpenAI CUA for desktop runtime verification.
-- **From [Philip Zeyliger's "Revisiting Joel's Test"](#philip-zeyliger-exedev-revisiting-joels-test) (2026-11-30, not read yet):**
-  - **[Athena Deploys exe.dev](https://blog.exe.dev/athena-deploys-exe)**: primary write-up of exe.dev's LLM-supervised continuous deployment loop (reads logs/metrics, writes deploy lessons, can halt rollouts; `06b`, `06d`, Phase 3).
-  - **[Review the Reviews](https://blog.exe.dev/review-the-reviews)** and **[Crawshaw: Agent Principal-Agent](https://crawshaw.io/blog/agent-principal-agent)**: follow-up notes on agentic code review (`07`, `09`).
-  - **[StrongDM: Digital Twin Universe](https://factory.strongdm.ai/techniques/dtu)**: building local digital-twin fakes for external APIs in agent integration tests (`03`, `06e`, `07`).
+- **From [Philip Zeyliger's "Revisiting Joel's Test"](#philip-zeyliger-exedev-revisiting-joels-test) & its linked posts (2026-11-30; all 8 primary links now read above; secondary links not read yet):**
+  - **[Simon Willison: Cognitive Debt](https://simonwillison.net/2026/Feb/15/cognitive-debt/)**: cited by [Review the Reviews](#josh-bleecher-snyder-exedev-review-the-reviews) on losing mental models when shipping unreviewed agent features.
+  - **[`meat.dev`](https://meat.dev)** and **[Customizing Shelley](https://blog.exe.dev/customizing-shelley)**: LLM diff-minimizer and Shelley self-personalization skill cited by [Devtools must be open source](#david-crawshaw-exedev-devtools-must-be-open-source).
 - **Google Antigravity CLI (`agy`):** observed first-hand while running inside it (2026-11-29). Relevant to `01d`, `04b`, `04d`, `05b`, `06a`, `06e`, `06f`, `07`, and `09`, plus patterns not yet on the syllabus: two-tier `run_command` sandboxing (`.git/` mounted read-only inside a writable workspace, paired with an `after`-hook that tells the model to retry with `BypassSandbox: true` and a prompt rule that shapes shell syntax for the `before`-hook's `binary + subcommand` prefix matcher); middle-truncation of large tool outputs with full spill-to-disk; append-only settings/clock updates inside user turns (`<USER_SETTINGS_CHANGE>`) to preserve the cached system prefix; 3-tier progressive skill loading; dual compact/full JSONL transcripts; reactive inbox wakeups instead of polling; orchestration-as-code (`run_workflow`); and non-syllabus patterns including mid-transcript model hot-swapping, bilateral doc-to-code lint contracts (`LINT.IfChange`/`ThenChange`), structured pre-execution disambiguation (`ask_question`), zero-turn piggybacked progress telemetry (`update_steps`), conditional watchdog timers with jittered cron (`schedule`), and user-only slash commands (`/compact`, `/learn`) that the agent can recommend but not invoke. Full write-up in [notes/antigravity-harness.md](../notes/antigravity-harness.md).
