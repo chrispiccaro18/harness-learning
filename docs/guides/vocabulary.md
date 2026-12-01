@@ -17,12 +17,25 @@ right answer (formats).
 | **Glossary in the prompt** | It's small, or it describes how your data words things. Best accuracy and fewest turns. | It's big and uncached: every token is sent on every turn. | grows with its size × turns. Uncached, it stops being cheapest at roughly 1,600 tokens (an estimate from two batches). Cache it (see [caching](caching.md)). |
 | **Lookup tool** | It's big, and its entries look unfamiliar (product names, account codes, jargon), so the model knows to look them up. | The term looks like plain English. The model never looked up "timing out", and missed "times out". | flat, whatever the glossary's size |
 | **Forgiving tools** (take people's words and say how they read them) | The mapping has one right answer that code can compute: ID formats, field values, every wording of a phrase. | You can't say how you read the input. A silent guess is worse than an error. | none extra, but a word only resolves in the field it's given |
+| **Hard retrieve-before-use gate** (`retrieve_knowledge` required by a `before` hook before domain tools run) | Many specialist roles share a large (`300+` entry) glossary, or models skip optional lookup tools. Startup prompt stays small (`~2.3k` vs. `~19.9k` tokens) and lookup is guaranteed in code. | Single-turn tasks that never needed the glossary: every run pays the retrieval step. | flat startup tokens (`~31%` cheaper than a cached 346-term prompt across 3 specialist roles) |
+| **Ephemeral FTS5 + Claim-hash stamps** (`node:sqlite` `porter unicode61` index per call + scoped collision tags) | Large multi-tenant glossaries and customer notes where roles differ in `tools` and notes can drift from live state. Stemming catches word forms (`"freeze"` → `"freezing up"`). | Models that ignore optional search tools on everyday-looking words (*revisit on small local models*). | lowest measured at 346 terms (`$0.0192` vs. `$0.0283` cached prompt across 12 runs) |
 
 ## If cost doesn't matter
 
-Put the whole glossary in the prompt, cache it, and keep forgiving tools as
-well. Cached, even an 11k-token glossary was cheaper than an uncached lookup
-tool. The forgiving tools catch whatever the prompt doesn't.
+For **one agent role** with a stable `tools` list, put the glossary in the
+prompt with explicit scope-override tags (`OVERRIDES GLOBAL`), cache it, and
+keep forgiving tools as well.
+
+*Updated after Phase 3 Slice 1:* When **several specialist agents** carry
+different `tools` lists (`sales-handoff`, `bug-report`, `workflow-suggest`),
+Anthropic's `tools → system → messages` cache order creates a **separate cache
+prefix per role**, multiplying cold cache writes on a large `system` glossary
+(`~19.9k` tokens × 3 roles) and pushing multi-turn retries past Haiku's 100K
+long-prompt pricing tier (`123.7k` cumulative input tokens on a 0-hit ticket
+search). Across 48 runs at 346 terms, on-demand scoped retrieval (`fts5-claims`
+`$0.0192` and `retrieve-gate` `$0.0195`, both `12/12`) cut startup tokens `8.5×`
+and cost `~31–32%` less than cached `scoped-prompt` (`$0.0283`, `12/12`, `85.7%`
+cache read) while avoiding raw concatenation's 8-turn retry failure (`11/12`).
 
 ## Rules either way
 
@@ -54,6 +67,11 @@ tool. The forgiving tools catch whatever the prompt doesn't.
   vs. `T-0012`, and forgiving vs. helpful errors.
 - [05c · Structured outputs](../../lessons/05-context/README.md#c--structured-outputs):
   what the answer says when the model doesn't know a word.
+- [Phase 3 · Slice 1 Knowledge Comparison](../../capstones/customer-ops/README.md#slice-1-comparison-knowledge-scopes-346-term-glossary--stale-claims-compare-knowledgets):
+  4 arms (`raw-concat`, `scoped-prompt`, `retrieve-gate`, `fts5-claims`) × 6
+  scenarios × 2 batches (`48` runs) at 346 terms across 3 specialist roles.
 
-**Revisit when:** a weaker model (lesson 08) may need everyday words spelled
-out too. Phase 3's shared glossary will be the first real test of a big one.
+**Revisit when:** running `fts5-claims` vs. `retrieve-gate` on a small local
+model (`gemma4:e2b`, lesson 08) where optional `search_knowledge` compliance may
+drop without `retrieve-gate`'s hard `before` hook, or when stale notes describe
+un-instrumented facts that no live tool call contradicts.

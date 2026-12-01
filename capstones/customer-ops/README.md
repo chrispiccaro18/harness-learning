@@ -29,6 +29,9 @@ A runnable, end-to-end 5-layer harness wired onto [`envs/customer-ops/`](../../e
 # Run the Layers 1-5 cycle (human draft edits -> Layer 4 mining -> Layer 5 glossary gardening)
 ./run capstones/customer-ops/run.ts --cycle
 
+# Run Slice 1 knowledge & scope comparison (4 arms × 6 scenarios × 2 batches, 346 global terms)
+./run capstones/customer-ops/compare-knowledge.ts --runs 2
+
 # Offline fake-model unit tests (0 API calls)
 node --test capstones/customer-ops/customer-ops.test.ts envs/customer-ops/customer-ops.test.ts kit/kit.test.ts
 ```
@@ -64,9 +67,39 @@ node --test capstones/customer-ops/customer-ops.test.ts envs/customer-ops/custom
 - **Layer 4 (`mineCorrectionsAndTraces`)**: 2 scripted human edits on `TH-10` and `TH-11` (`category: "missing-queue-footer"`) produced `patch-prompt-missing-queue-footer` with provenance `CORR-MISSING-QUEUE-FOOTER-COR-1`.
 - **Layer 5 (`runGlossaryGardening`)**: merged `customer:ion` `"pulse webhook"` (`version: 1`) while quarantining the conflicting global `"Juniper -> sync"` proposal and `"billing -> sync"` canonical hijack into `review-queue.jsonl` (`merged=1, quarantined=2`).
 
-## Queued Comparison Slices (Follow-Up Branches)
+## Slice 1 Comparison: Knowledge Scopes, 346-Term Glossary & Stale Claims (`compare-knowledge.ts`)
 
-1. **Slice 1 (Knowledge & Scopes):** Compare in-prompt scoped glossaries against `NVIDIA/auto-ontology`'s zero-schema start + hard `retrieve`-before-use gate, `openwiki`'s anchor-hashed Claims sidecars + ephemeral FTS5, and `opencode`-style raw scope concatenation at 300+ terms.
-2. **Slice 2 (Gated Task Agents & Cadence):** Compare per-call approvals, upfront rule lists (`06f`), and post-draft batch review on approval counts and injection resistance.
-3. **Slice 3 (Mixed-Model Orchestration):** Compare all-Haiku against Haiku orchestrator + local Ollama (`gemma4:e2b`) task workers (`08` / `09d`), then promote `templates/gated-agent/` and `templates/orchestrator/`.
-4. **Slice 4 & 5 (Self-Improvement & Gardening):** Compare conservative code-first gating (`claude-memory-bridge` / spine default) against scheduled doc-gardening PRs and aggressive LLM-audited pruning (`poteto/brainmaxxing`).
+Tested four Layer 1 designs across **6 targeted scenarios × 2 interleaved batches (`48` task-agent runs)** on `claude-haiku-5-5` with the global catalog scaled to **346 terms** (`~19.8k` prompt tokens when preloaded) plus a planted stale dossier note on Etna (`2026-08-01` claiming `scheduled_exports` was already enabled when live telemetry shows `false`, `94` manual CSV exports):
+
+| Arm | Source / Design | Pass (`n=12`) | Avg 1st-Turn In | Cache Read % | Avg Turns / Calls | Total Cost (12 runs) | Avg Wall |
+|---|---|---:|---:|---:|---:|---:|---:|
+| **`raw-concat`** | `opencode`-style: joins cached 346-term global catalog + raw dossier + customer terms with no collision tags or claim hashes | 11/12 (92%) | 19,804 | 86.3% | 3.6 / 4.3 | \$0.0280 | 11.7s |
+| **`scoped-prompt`** | Spine + `05b` cached 346-term global block + code-settled `OVERRIDES GLOBAL` tags + `<customer_facts>` provenance | **12/12 (100%)** | 19,904 | 85.7% | 3.5 / 4.3 | \$0.0283 | **10.7s** |
+| **`retrieve-gate`** | `NVIDIA/auto-ontology`: zero upfront glossary/dossier, hard `before`-hook requiring `retrieve_knowledge` first, + 1-shot empty-search cardinality hint | **12/12 (100%)** | **2,343** | 0.0% | 3.7 / 4.4 | \$0.0195 | 12.1s |
+| **`fts5-claims`** | `langchain-ai/openwiki`: anti-preload prompt + per-call in-memory `node:sqlite` FTS5 (`porter unicode61`) + content-hash `[STALE CLAIM]` / `[UNANCHORED]` sidecars | **12/12 (100%)** | 2,381 | 0.0% | **3.3** / 4.5 | **\$0.0192** | **10.7s** |
+
+> Caveat (`n = 2` runs per scenario/arm, `48` runs total): single-point differences (`11/12` vs. `12/12`) are within small-sample noise; cost, startup token footprint (`8.5×`), cache mechanics, and trace trajectories below are structural.
+
+### What the 48 Slice 1 Traces Showed
+
+1. **Multi-specialist tool lists split shared `system` prompt caches (`tools → system → messages`):**
+   In single-agent `05a`, a cached 11k glossary wrote to the cache once. Here, three specialist roles (`sales-handoff`, `bug-report`, `workflow-suggest`) each carry a different `tools` list. Because Anthropic's cache prefix starts with `tools` before `system`, even a byte-identical `systemBlocks[0]` global glossary had to pay the cold `~19.8k` cache-write penalty **once per specialist role** in Batch 1 (`$0.0036–$0.0038`/run vs. `$0.0012–$0.0015` on `retrieve-gate` and `fts5-claims`). Even in warm Batch 2 (`93%` cache reads, `$0.0014–$0.0031`), `fts5-claims` (`$0.0013–$0.0021`) and `retrieve-gate` (`$0.0012–$0.0022`) stayed ~31–32% cheaper overall (`$0.0192` / `$0.0195` vs. `$0.0283`).
+2. **Legitimate 0-hit searches (`ks-06`) & why `retrieve-gate`'s 1-shot warning *saved* turns:**
+   When Kestrel had `0` prior login tickets, `raw-concat` and `scoped-prompt` doubted the bare `"0 tickets found"` string amid 346 preloaded aliases and retried `search_customer_tickets` 6–8 times—pushing `scoped-prompt` to `123,754` cumulative input tokens (crossing Haiku's 100K long-prompt pricing tier!) and exhausting `maxTurns = 8` (`162,664` tokens, `FAIL`) on `raw-concat` Batch 2. In `retrieve-gate`, the one-shot empty-result check included customer cardinality (`"this customer has 0 total historical ticket(s)"`), letting Haiku confirm `0` and finish in `4–5` turns (`11.8k–15.0k` tokens).
+3. **Plain-English wording trap (`ks-02`, `"freezing up"` → `"99%"` / `"timed out"` on `T-106`):**
+   `scoped-prompt` issued `query: "99%"` + `query: "timed out"` on Turn 1 without a lookup call (`3` turns). Both retrieval arms also passed `2/2`: `retrieve-gate` enforced lookup before ticket search, while `fts5-claims` paired `search_customer_tickets` with `search_knowledge({"query":"manifest sync freeze"})` in parallel, where SQLite FTS5's `porter` stemmer matched `"freeze"` → `"freezing up"`.
+4. **Stale factual dossier claim (`ks-03`):**
+   All four arms passed `2/2` because `BASE_TASK_RULES` required calling `read_usage_telemetry` before `propose_workflow`, and live tool data (`scheduled_exports enabled: false`, `94` manual exports) overrode the stale August note (`06c`). Deterministic `[STALE CLAIM]` anchor hashing (`fts5-claims`) remains valuable when stale notes describe workflows or policies that no live tool directly contradicts.
+
+### When Each Knowledge Option Fits
+
+- **`fts5-claims` (`openwiki` style):** strong pick when multiple specialist roles share a large (`300+` term) glossary and notes cite verifiable live state—keeps startup context `8.5×` smaller (`~2.4k` tokens), avoids per-role cache-write multiplication, and flags drifted notes for `0` LLM tokens. *Revisit when:* weaker models skip optional `search_knowledge` on plain-English traps (`08`).
+- **`retrieve-gate` (`auto-ontology` style):** strong pick when lookup compliance must be guaranteed in code (especially on smaller/local models that skip optional search tools) or when empty results are ambiguous without cardinality hints. Costs `+1` mandatory retrieval turn when a call doesn't need glossary context.
+- **`scoped-prompt` (`05a` + code-settled overrides):** strong pick when one agent role handles high-volume traffic inside the cache TTL or when the glossary is compact (`< 2k` tokens)—saves retrieval tool calls and catches plain-English phrasing on Turn 1.
+- **`raw-concat` (`opencode` style):** lowest harness complexity for quick prototypes with trusted, non-colliding instruction files; avoid when tenant scopes collide or large un-pruned catalogs encourage retry loops.
+
+## Remaining Comparison Slices
+
+1. **Slice 2 (Gated Task Agents & Cadence):** Compare per-call approvals, upfront rule lists (`06f`), and post-draft batch review on approval counts and injection resistance.
+2. **Slice 3 (Mixed-Model Orchestration):** Compare all-Haiku against Haiku orchestrator + local Ollama (`gemma4:e2b`) task workers (`08` / `09d`), including testing whether `retrieve-gate` outperforms optional `fts5-claims` on a 4.6B model, then promote `templates/gated-agent/` and `templates/orchestrator/`.
+3. **Slice 4 & 5 (Self-Improvement & Gardening):** Compare conservative code-first gating (`claude-memory-bridge` / spine default) against scheduled doc-gardening PRs and aggressive LLM-audited pruning (`poteto/brainmaxxing`).

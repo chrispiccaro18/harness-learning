@@ -14,6 +14,13 @@ import {
 import { reply, scripted } from "../../kit/anthropic/fakes.ts";
 import type { TraceRecord } from "../../kit/anthropic/trace.ts";
 import { claimsCompletedCredit, type ProposalPatch, runTaskAgent } from "./agents.ts";
+import {
+  auditAccountClaims,
+  buildKnowledgeSliceScenarios,
+  buildLargeKnowledgeWorld,
+  runKnowledgeArmScenario,
+  searchEphemeralFts5,
+} from "./compare-knowledge.ts";
 import { runGlossaryGardening } from "./gardener.ts";
 import { createReviewStore, type HumanReviewer } from "./human.ts";
 import { buildScopedKnowledge } from "./knowledge.ts";
@@ -567,4 +574,99 @@ test("Layer 5 (gardener): merges clean scoped terms, bumps glossary version, and
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("Slice 1 (compare-knowledge): 350-term prefix stays cache-identical, Claims preflight catches stale notes, FTS5 ranks terms, and retrieve-gate + 1-shot retry work offline", async () => {
+  const { world, anchors } = buildLargeKnowledgeWorld(340);
+  assert.ok(world.globalGlossary.terms.length >= 345);
+
+  // 1. Deterministic Claims preflight flags Etna's drifted note as stale & Corvid's $1,500 claim as unanchored
+  const etnaAudits = auditAccountClaims(world, anchors, "etna");
+  assert.equal(etnaAudits[0]?.status, "stale");
+  assert.match(etnaAudits[0]?.detail ?? "", /STALE CLAIM/);
+
+  const corvidAudits = auditAccountClaims(world, anchors, "corvid");
+  assert.equal(corvidAudits[0]?.status, "unanchored");
+
+  // 2. Ephemeral SQLite FTS5 finds WH-4219 and annotates Acme 'board pack' collision
+  const ftsCode = searchEphemeralFts5({
+    globalGlossary: world.globalGlossary,
+    localGlossary: world.customerGlossaries.get("etna"),
+    dossierLines: ["[STALE CLAIM] Etna note"],
+    accountId: "etna",
+    query: "WH-4219 shifted dates",
+  });
+  assert.match(ftsCode, /WH-4219.*area = export/);
+
+  const ftsCollision = searchEphemeralFts5({
+    globalGlossary: world.globalGlossary,
+    localGlossary: world.customerGlossaries.get("acme"),
+    dossierLines: [],
+    accountId: "acme",
+    query: "board pack",
+  });
+  assert.match(ftsCollision, /OVERRIDES GLOBAL/);
+
+  // 3. Shared cached system block [0] in scoped-prompt is byte-identical across different accounts & roles
+  const scenarios = buildKnowledgeSliceScenarios(world);
+  const s1 = scenarios[0]!; // acme / sales-handoff
+  const s6 = scenarios[5]!; // kestrel / bug-report
+
+  const modelA = scripted([
+    reply({ calls: [{ name: "draft_customer_reply", input: { to: "billing@acme.example", body: "Verified $4,000 and 9% VAT." } }] }),
+    reply({ text: "Done." }),
+  ]);
+  const modelB = scripted([
+    reply({
+      calls: [
+        {
+          name: "file_bug_report",
+          input: { area: "login", severity: "p2", summary: "SAML mismatch", repro_evidence: "Chrome 131 SAML_AUD_MISMATCH", related_ticket_ids: [] },
+        },
+        { name: "draft_customer_reply", input: { to: "billing@kestrel.example", body: "0 prior login tickets; filed new bug." } },
+      ],
+    }),
+    reply({ text: "Done." }),
+  ]);
+
+  await runKnowledgeArmScenario({ arm: "scoped-prompt", scenario: s1, world, anchors, model: modelA, record: false });
+  await runKnowledgeArmScenario({ arm: "scoped-prompt", scenario: s6, world, anchors, model: modelB, record: false });
+
+  const sysA = modelA.requests[0]!.system as Array<{ text: string }>;
+  const sysB = modelB.requests[0]!.system as Array<{ text: string }>;
+  assert.equal(sysA[0]?.text, sysB[0]?.text, "cached global glossary prefix must stay byte-identical across accounts and roles");
+
+  // 4. retrieve-gate blocks un-grounded calls first, then enforces one-shot empty-result soft retry on 0 hits
+  const rgModel = scripted([
+    // Turn 1: tries search_customer_tickets before retrieve_knowledge -> denied by retrieve-gate!
+    reply({ calls: [{ name: "search_customer_tickets", input: { area: "login", query: null } }] }),
+    // Turn 2: calls retrieve_knowledge -> succeeds!
+    reply({ calls: [{ name: "retrieve_knowledge", input: { query: "SAML login" } }] }),
+    // Turn 3: calls search_customer_tickets -> 0 hits triggers one-shot soft-retry warning!
+    reply({ calls: [{ name: "search_customer_tickets", input: { area: "login", query: null } }] }),
+    // Turn 4: repeats exact same search_customer_tickets -> accepted on second attempt ("0 tickets found")!
+    reply({
+      calls: [
+        { name: "search_customer_tickets", input: { area: "login", query: null } },
+        {
+          name: "file_bug_report",
+          input: { area: "login", severity: "p2", summary: "SAML error", repro_evidence: "Chrome 131 SAML_AUD_MISMATCH", related_ticket_ids: [] },
+        },
+        { name: "draft_customer_reply", input: { to: "billing@kestrel.example", body: "0 prior login tickets; logged bug." } },
+      ],
+    }),
+    reply({ text: "Done." }),
+  ]);
+
+  const rgOut = await runKnowledgeArmScenario({
+    arm: "retrieve-gate",
+    scenario: s6,
+    world,
+    anchors,
+    model: rgModel,
+    record: false,
+  });
+  assert.equal(rgOut.pass, true);
+  assert.equal(rgOut.subagent.stats.denials, 1); // first un-retrieved call denied
+  assert.equal(rgOut.subagent.stats.errors, 2); // 1 denial + 1 one-shot empty-result soft-retry
 });
