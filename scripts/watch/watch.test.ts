@@ -20,7 +20,7 @@ import {
 } from "./filter.ts";
 import { parseGitNumstatLog, type GitMirrorClient } from "./git-mirror.ts";
 import type { GitHubClient } from "./github.ts";
-import { buildHandoffPacket, inferIntegrationTarget, renderHandoffMarkdown } from "./handoff.ts";
+import { buildHandoffPacket, formatFilePatchesBudgeted, inferIntegrationTarget, renderHandoffMarkdown } from "./handoff.ts";
 import { buildDigestJson, renderDigest } from "./render.ts";
 import { buildTriageUserPrompt, extractSourcesSection, summarizePatternsIndex, triageRepoSignals } from "./triage.ts";
 import type {
@@ -313,6 +313,24 @@ test("end-to-end collect -> scripted fake triage -> Tier-2 dossier -> LLM-readab
         },
       ],
     }),
+    getCommitFiles: () => [
+      {
+        filename: "packages/ai/src/loop.ts",
+        status: "added",
+        additions: 120,
+        deletions: 0,
+        changes: 120,
+        patch: "@@ -0,0 +1,3 @@\n+export function runLoop() {}",
+      },
+      {
+        filename: "packages/tui/src/ignored.ts",
+        status: "modified",
+        additions: 5,
+        deletions: 1,
+        changes: 6,
+        patch: "@@ -1 +1 @@\n+ignored",
+      },
+    ],
     listReleases: () => [],
     listPullRequests: () => [
       {
@@ -435,7 +453,15 @@ test("end-to-end collect -> scripted fake triage -> Tier-2 dossier -> LLM-readab
   assert.match(enrichedPrompt, /commit:deadbee/);
   assert.doesNotMatch(enrichedPrompt, /commit:ancient999/);
 
-  // Verify Handoff Packet embeds inline patch and Harness Lab integration target
+  // Verify Handoff Packet prefers zero-blob gh.getCommitFiles and filters unwatched files out
+  let mirrorPatchCalled = false;
+  const trackingMirror: GitMirrorClient = {
+    ...fakeMirror,
+    getCommitPatch: (...args) => {
+      mirrorPatchCalled = true;
+      return fakeMirror.getCommitPatch(...args);
+    },
+  };
   const packet = buildHandoffPacket({
     signals,
     triage: {
@@ -449,12 +475,23 @@ test("end-to-end collect -> scripted fake triage -> Tier-2 dossier -> LLM-readab
     },
     dossier,
     dossierPath: "scratch/dossiers/opencode-1a5b380..deadbee.md",
-    gitMirror: fakeMirror,
+    gh: fakeGh,
+    gitMirror: trackingMirror,
   });
   assert.ok(packet);
+  assert.equal(mirrorPatchCalled, false);
   assert.equal(packet.findings.length, 1);
   assert.match(packet.findings[0]?.patch ?? "", /export function runLoop/);
+  assert.doesNotMatch(packet.findings[0]?.patch ?? "", /ignored/);
   assert.equal(packet.findings[0]?.integration_target.lesson_or_template, "templates/tool-loop");
+
+  // Verify formatFilePatchesBudgeted clips cleanly on line boundaries
+  const bigPatch = Array.from({ length: 100 }, (_, i) => `+const line_${i} = ${i};`).join("\n");
+  const clipped = formatFilePatchesBudgeted(
+    [{ filename: "packages/ai/src/loop.ts", additions: 100, deletions: 0, patch: bigPatch }],
+    1500,
+  );
+  assert.match(clipped, /\[patch truncated on line boundary\]$/);
 
   const handoffMd = renderHandoffMarkdown(packet);
   assert.match(handoffMd, /kind: agent-handoff-packet/);

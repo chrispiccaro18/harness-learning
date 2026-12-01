@@ -3,10 +3,13 @@
 // `git show` patches for triaged commits and maps each finding to a concrete
 // Harness Lab integration & test target.
 
+import { isWatchedPath } from "./filter.ts";
 import type { GitMirrorClient } from "./git-mirror.ts";
+import type { GitHubClient } from "./github.ts";
 import type {
   AgentHandoffPacket,
   CollectedRepoSignals,
+  GitHubCommitFile,
   HandoffFinding,
   RepoTriageResult,
   Tier2Dossier,
@@ -143,11 +146,52 @@ function slugifyShort(text: string): string {
   );
 }
 
+export function formatFilePatchesBudgeted(
+  files: readonly Pick<GitHubCommitFile, "filename" | "additions" | "deletions" | "patch">[],
+  maxChars: number,
+  suggestedAction?: string,
+): string {
+  const withPatches = files.filter((f) => Boolean(f.patch));
+  if (withPatches.length === 0) return "";
+  const orderedNames = prioritizeFilesForPatch(
+    withPatches.map((f) => f.filename),
+    suggestedAction,
+  );
+  const byName = new Map(withPatches.map((f) => [f.filename, f]));
+  const perFileBudget = Math.max(1200, Math.floor(maxChars / Math.min(orderedNames.length, 4)));
+
+  const chunks: string[] = [];
+  let remaining = maxChars;
+  for (const name of orderedNames) {
+    if (remaining < 400) {
+      chunks.push(`# … omitted remaining file(s) due to ${maxChars}-char budget`);
+      break;
+    }
+    const f = byName.get(name)!;
+    const header = `--- ${f.filename} (+${f.additions}/-${f.deletions})\n`;
+    const budget = Math.min(perFileBudget, remaining);
+    const full = header + f.patch!.trim();
+    const clipped = clipOnLineBoundary(full, budget);
+    chunks.push(clipped);
+    remaining -= clipped.length + 2;
+  }
+  return chunks.join("\n\n");
+}
+
+function clipOnLineBoundary(text: string, maxChars: number): string {
+  if (text.length <= maxChars) return text;
+  const slice = text.slice(0, maxChars);
+  const lastNewline = slice.lastIndexOf("\n");
+  const clean = lastNewline > maxChars * 0.5 ? slice.slice(0, lastNewline) : slice;
+  return clean.trimEnd() + "\n… [patch truncated on line boundary]";
+}
+
 export function buildHandoffPacket(opts: {
   signals: CollectedRepoSignals;
   triage: RepoTriageResult;
   dossier?: Tier2Dossier;
   dossierPath?: string;
+  gh?: GitHubClient;
   gitMirror?: GitMirrorClient;
   settledIds?: ReadonlySet<string>;
   maxPatchChars?: number;
@@ -180,13 +224,26 @@ export function buildHandoffPacket(opts: {
         touchedFiles = matched.files.map((f) => f.filename);
         subsystems = [...new Set(matched.files.map((f) => f.subsystem))];
       }
-      if (opts.gitMirror) {
+      const budget = opts.maxPatchChars ?? 8000;
+      // Prefer GitHub Commit API so local bare mirrors stay 100% blob-free (~1-4 MiB).
+      if (opts.gh) {
+        try {
+          const apiFiles = opts.gh
+            .getCommitFiles(opts.signals.repo.repo, sha)
+            .filter((f) => isWatchedPath(f.filename, opts.signals.repo));
+          const formatted = formatFilePatchesBudgeted(apiFiles, budget, item.suggested_action);
+          if (formatted) patch = formatted;
+        } catch {
+          // Fall back to gitMirror if commit lookup fails
+        }
+      }
+      if (!patch && opts.gitMirror) {
         const ordered = prioritizeFilesForPatch(touchedFiles, item.suggested_action);
         const fetched = opts.gitMirror.getCommitPatch(
           opts.signals.repo,
           sha,
           ordered,
-          opts.maxPatchChars ?? 8000,
+          budget,
         );
         if (fetched) patch = fetched;
       }

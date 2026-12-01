@@ -14,6 +14,7 @@
 
 ## Filter & Signal Lessons
 - 130+ Rust workspace crates; `watch_paths` targets core harness crates (`core/src/{session,tasks,tools,unified_exec,guardian,agent}`, `code-mode*`, `sandboxing`, `execpolicy`, `memories`, `hooks`, `protocol`, `exec-server`) while excluding `tui/`, `cli/`, `tests/`, and `.snap` snapshots.
+- 300-commit archaeology (2026-12-01, ~40 commits/day): added `codex-rs/rmcp-client/src/**`, `codex-rs/codex-mcp/src/**`, `codex-rs/app-server/src/**`, and `codex-rs/skills/src/**`, and excluded exact `**/tests.rs` (e.g., `session/tests.rs` had 12 test-only commits in 7 days).
 
 ## Open Questions / Watch-For
 - Whether `code-mode*` crates expand programmatic tool composition or add critical-path timing capture (`parallel.rs:88`).

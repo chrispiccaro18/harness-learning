@@ -27,7 +27,12 @@
       "subsystems": {
         "session": ["packages/core/src/session/**"],
         "tool": ["packages/core/src/tool/**", "packages/core/src/tool.ts", "packages/core/src/tool-output.ts"],
-        "permission": ["packages/core/src/permission/**", "packages/core/src/permission.ts"],
+        "permission": [
+          "packages/core/src/permission/**",
+          "packages/core/src/permission.ts",
+          "packages/schema/src/agent.ts"
+        ],
+        "memory-home": ["packages/core/src/plugin/home-memory*.ts"],
         "codemode": ["packages/core/src/codemode/**", "packages/codemode/src/**"],
         "instructions-skills": [
           "packages/core/src/instructions/**",
@@ -64,6 +69,8 @@
         "packages/core/src/tool-output.ts",
         "packages/core/src/permission/**",
         "packages/core/src/permission.ts",
+        "packages/schema/src/agent.ts",
+        "packages/core/src/plugin/home-memory*.ts",
         "packages/core/src/codemode/**",
         "packages/codemode/src/**",
         "packages/core/src/instructions/**",
@@ -96,7 +103,11 @@
         "**/web/**",
         "**/locale/**",
         "**/*.lock",
-        "**/CHANGELOG.md"
+        "**/CHANGELOG.md",
+        "packages/core/src/models-dev.ts",
+        "packages/core/src/mcp/oauth.ts",
+        "packages/core/src/tool/plugin/image-generate.ts",
+        "packages/core/src/tool/plugin/video*.ts"
       ],
       "keywords": [
         "compact",
@@ -134,6 +145,7 @@
         "ai-transport": ["packages/ai/src/**", "src/provider-runtime/**"],
         "runner-compaction": [
           "src/agents/embedded-agent-runner/**",
+          "src/agents/embedded-agent-subscribe*.ts",
           "src/agents/system-prompt-manifest.ts",
           "src/agents/embedded-agent-helpers/bootstrap*.ts",
           "src/context-engine/**"
@@ -141,6 +153,7 @@
         "memory-dreaming": [
           "src/memory/**",
           "src/memory-host-sdk/**",
+          "packages/memory-host-sdk/src/**",
           "extensions/memory-core/src/**",
           "src/agents/memory-flush*.ts"
         ],
@@ -149,11 +162,17 @@
           "src/agents/tool-policy*.ts",
           "src/agents/bash-tools.exec-approval*.ts",
           "src/agents/native-mcp-policy.ts",
+          "src/agents/agent-bundle-mcp-runtime-shared.ts",
           "src/infra/exec-approvals*.ts"
         ],
         "sandbox": ["src/agents/sandbox/**"],
         "hooks-plugins": ["src/hooks/**", "src/plugins/activation-planner.ts"],
-        "subagents-acp": ["src/agents/subagents/**", "src/acp/**", "src/sessions/**"],
+        "subagents-acp": [
+          "src/agents/subagents/**",
+          "src/agents/worktrees/**",
+          "src/acp/**",
+          "src/sessions/**"
+        ],
         "failover-recovery": ["src/agents/auth-profiles/**", "src/agents/model-fallback*.ts", "src/cron/service/run-recovery.ts"],
         "trajectory": ["src/trajectory/**"]
       },
@@ -162,22 +181,26 @@
         "packages/ai/src/**",
         "src/provider-runtime/**",
         "src/agents/embedded-agent-runner/**",
+        "src/agents/embedded-agent-subscribe*.ts",
         "src/agents/system-prompt-manifest.ts",
         "src/agents/embedded-agent-helpers/bootstrap*.ts",
         "src/context-engine/**",
         "src/memory/**",
         "src/memory-host-sdk/**",
+        "packages/memory-host-sdk/src/**",
         "extensions/memory-core/src/**",
         "src/agents/memory-flush*.ts",
         "src/security/**",
         "src/agents/tool-policy*.ts",
         "src/agents/bash-tools.exec-approval*.ts",
         "src/agents/native-mcp-policy.ts",
+        "src/agents/agent-bundle-mcp-runtime-shared.ts",
         "src/infra/exec-approvals*.ts",
         "src/agents/sandbox/**",
         "src/hooks/**",
         "src/plugins/activation-planner.ts",
         "src/agents/subagents/**",
+        "src/agents/worktrees/**",
         "src/acp/**",
         "src/sessions/**",
         "src/agents/auth-profiles/**",
@@ -188,6 +211,7 @@
       "ignore_paths": [
         "**/*.test.ts",
         "**/*.spec.ts",
+        "**/*.test-support.ts",
         "**/__tests__/**",
         "**/test/**",
         "**/__snapshots__/**",
@@ -243,7 +267,12 @@
           "codex-rs/core/src/tools/**",
           "codex-rs/core/src/unified_exec/**",
           "codex-rs/tools/src/**",
-          "codex-rs/apply-patch/src/**"
+          "codex-rs/apply-patch/src/**",
+          "codex-rs/skills/src/**"
+        ],
+        "mcp": [
+          "codex-rs/rmcp-client/src/**",
+          "codex-rs/codex-mcp/src/**"
         ],
         "codemode": [
           "codex-rs/code-mode*/src/**"
@@ -262,7 +291,8 @@
         ],
         "protocol-server": [
           "codex-rs/protocol/src/**",
-          "codex-rs/exec-server/src/**"
+          "codex-rs/exec-server/src/**",
+          "codex-rs/app-server/src/**"
         ]
       },
       "watch_paths": [
@@ -277,6 +307,9 @@
         "codex-rs/core/src/unified_exec/**",
         "codex-rs/tools/src/**",
         "codex-rs/apply-patch/src/**",
+        "codex-rs/skills/src/**",
+        "codex-rs/rmcp-client/src/**",
+        "codex-rs/codex-mcp/src/**",
         "codex-rs/code-mode*/src/**",
         "codex-rs/sandboxing/src/**",
         "codex-rs/linux-sandbox/src/**",
@@ -287,10 +320,12 @@
         "codex-rs/core/src/agent/**",
         "codex-rs/hooks/src/**",
         "codex-rs/protocol/src/**",
-        "codex-rs/exec-server/src/**"
+        "codex-rs/exec-server/src/**",
+        "codex-rs/app-server/src/**"
       ],
       "ignore_paths": [
         "**/tests/**",
+        "**/tests.rs",
         "**/*_test.rs",
         "**/*_tests.rs",
         "**/*.snap",

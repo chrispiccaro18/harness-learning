@@ -179,6 +179,7 @@ main(async () => {
         triage,
         ...(dossier ? { dossier } : {}),
         ...(dossierRelPath ? { dossierPath: dossierRelPath } : {}),
+        gh,
         gitMirror,
         ...(settledIds.size > 0 ? { settledIds } : {}),
       });

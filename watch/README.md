@@ -21,9 +21,9 @@ Requires `gh auth status` (GitHub CLI). If `.env` has `ANTHROPIC_API_KEY`, Haiku
 |---|---|---|
 | **Tier 0 (quiet)** | `total_score < 5` | One-line summary; skips triage and digest body. |
 | **Tier 1 (digest)** | `5 <= total_score < 25` | Filtered code (`weight 1.0`), releases (`0.9`), PRs (`0.4`), and dual-gated issues (`0.2`) → LLM-readable Markdown + JSON sidecar in `scratch/digests/YYYY-MM-DD.{md,json}`. |
-| **Tier 2 (deep dossier)** | `total_score >= 25`, GitHub Compare truncated at 300 files, or actionable triage verdict | Updates a shallow blobless bare mirror (`state/mirrors/<repo>.git`, `--depth=300` + tree-only `--name-status`), maps every watched commit to its harness subsystem, enriches top PRs with watched file patches, and writes `scratch/dossiers/<repo>-<range>.{md,json}`. Built *before* triage when score/truncation triggers so triage sees all subsystems. |
+| **Tier 2 (deep dossier)** | `total_score >= 25`, GitHub Compare truncated at 300 files, or actionable triage verdict | Updates a shallow, zero-blob bare mirror (`state/mirrors/<repo>.git`, `--depth=500`, tree-only `--name-status`, auto-rebuilt if `> 50 MiB`), maps every watched commit to its harness subsystem, enriches top PRs with watched file patches, and writes `scratch/dossiers/<repo>-<range>.{md,json}`. Built *before* triage when score/truncation triggers so triage sees all subsystems. |
 
-Whenever triage flags actionable items (`revisit` or `new-idea`), the pipeline also generates a self-contained **Agent Handoff Packet** in `scratch/handoffs/<repo>-<range>.{md,json}` with per-file prioritized `git show` / PR patches, Harness Lab integration targets (`npm run new` commands), and per-finding `npm run watch:record` close-out commands.
+Whenever triage flags actionable items (`revisit` or `new-idea`), the pipeline also generates a self-contained **Agent Handoff Packet** in `scratch/handoffs/<repo>-<range>.{md,json}` with per-file prioritized patches fetched via the GitHub Commit/PR APIs (keeping local mirrors blob-free at ~1–5 MiB/repo), Harness Lab integration targets (`npm run new` commands), and per-finding `npm run watch:record` close-out commands.
 
 ## Longitudinal Learning Store (`watch/`)
 
