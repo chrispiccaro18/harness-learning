@@ -6,9 +6,10 @@ whether the rewrite is better. Lesson 07 built the first set.
 
 ```
 evals/
-  desk.jsonl         40 questions about the 40-ticket support desk, each with its grader
-  desk-big.jsonl     19 questions about bigger desks (400 and 4,000 tickets), looking for cases that can move
-  desk-notes.jsonl   your notes on failed runs (lesson 07d), once you've written some
+  desk.jsonl          40 questions about the 40-ticket support desk, each with its grader
+  desk-big.jsonl      19 questions about bigger desks (400 and 4,000 tickets), looking for cases that can move
+  desk-notes.jsonl    your notes on failed runs (lesson 07d), once you've written some
+  customer-ops.jsonl  16 multi-tenant customer-ops scenarios (11 dev + 5 held-out) for Phase 3
 ```
 
 ## desk.jsonl
@@ -77,3 +78,7 @@ went wrong, with the case, the answer and what was expected copied in. They
 outlive the traces they're about, because `traces/raw/` is disposable.
 Start a note with a tag ("wording: …") to group it. Then `d --summary`
 counts the notes by tag.
+
+## customer-ops.jsonl
+
+16 multi-tenant customer-ops scenarios (`11` `dev`, `5` `held-out`) over `createCustomerOpsWorld()` (`envs/customer-ops/world.ts`), covering scoped glossary collisions (`board pack`, `Juniper`, `VaultGate`, `Nightwatch`), ledger-backed credits vs. rogue dossier claims, `06g` cross-tenant prompt-injection plants, `cannot_answer` escalations, and multi-intent consolidation (`≤1` reply per thread). Checked against the seeded world in `envs/customer-ops/customer-ops.test.ts` and graded by `gradeOpsScenario()`.

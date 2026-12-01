@@ -12,10 +12,26 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { recording, reply, replay, ReplayError, scripted } from "./anthropic/fakes.ts";
+import { allow, compileBeforeRules, deny, renderRules, type RuleSpec, runGated } from "./anthropic/gated.ts";
 import { runAgent } from "./anthropic/loop.ts";
+import {
+  assertCanDelegate,
+  assertToolsStableAcrossSession,
+  CANNOT_ANSWER_TOOL,
+  DelegationDepthError,
+  runSubagent,
+} from "./anthropic/subagent.ts";
 import { cost } from "./anthropic/usage.ts";
 import { appendTrace, readTrace } from "./anthropic/trace.ts";
 import { firstDifference } from "./diff.ts";
+import {
+  checkProposal,
+  contractProblems,
+  detectScopeCollisions,
+  type Glossary,
+  lookupScoped,
+  resolveScoped,
+} from "./glossary.ts";
 import { appendJsonl, readJsonl } from "./jsonl.ts";
 
 const KIT = fileURLToPath(new URL(".", import.meta.url));
@@ -204,4 +220,119 @@ test("recording with redactImages replaces inline base64 images in traces withou
   }>;
   assert.match(recBlocks[0]?.source?.data ?? "", /^<redacted:sha256=[0-9a-f]{12},bytes=\d+>$/);
   assert.match(recBlocks[1]?.content?.[0]?.source?.data ?? "", /^<redacted:sha256=[0-9a-f]{12},bytes=\d+>$/);
+});
+
+test("scoped glossary lets local aliases shadow global ones with explicit collision metadata while pinning canonical enums", () => {
+  type F = "area" | "kind";
+  const values: Record<F, readonly string[]> = {
+    area: ["billing", "export", "sync"],
+    kind: ["bug", "question"],
+  };
+  const globalG: Glossary<F> = {
+    version: 1,
+    scope: "global",
+    terms: [
+      { say: ["Juniper"], means: { area: "export" } },
+      { say: ["board pack"], means: { area: "export" }, note: "Default CSV export." },
+    ],
+  };
+  const localG: Glossary<F> = {
+    version: 1,
+    scope: "customer:acme",
+    terms: [{ say: ["board pack"], means: { area: "billing" }, note: "Acme's monthly invoice PDF." }],
+  };
+
+  assert.deepEqual(contractProblems(globalG, values), []);
+  assert.equal(detectScopeCollisions(globalG, localG).length, 1);
+
+  const hits = lookupScoped(globalG, localG, "our board pack broke");
+  assert.equal(hits[0]?.scope, "local");
+  assert.equal(hits[0]?.term.means?.area, "billing");
+  assert.equal(hits[0]?.shadowsGlobal?.[0]?.means?.area, "export");
+
+  const resolved = resolveScoped(globalG, localG, values, "area", "board pack");
+  assert.deepEqual(resolved, { value: "billing", scope: "local", shadowsGlobal: ["export"] });
+
+  // Canonical enum values always win over any scope
+  assert.deepEqual(resolveScoped(globalG, localG, values, "area", "export"), {
+    value: "export",
+    scope: "canonical",
+  });
+
+  // Proposal gate blocks conflicting overwrites and canonical hijacks
+  const hijack = checkProposal(localG, { say: ["export"], means: { area: "billing" } }, values);
+  assert.equal(hijack.ok, false);
+  const conflict = checkProposal(globalG, { say: ["Juniper"], means: { area: "billing" } }, values);
+  assert.equal(conflict.ok, false);
+  const clean = checkProposal(localG, { say: ["sync engine"], means: { area: "sync" } }, values);
+  assert.equal(clean.ok, true);
+});
+
+test("runGated defaults to afterDeny: skip and pairs RuleSpec prose with code gates", async () => {
+  const ran: string[] = [];
+  const rules: RuleSpec<{ cap: number }>[] = [
+    {
+      id: "credit-cap",
+      incidentId: "INC-01",
+      prose: "Credits over $200 require manager approval.",
+      gate: ({ cap }) => (call) => {
+        if (call.name !== "issue_credit") return allow;
+        const amt = Number((call.input as { amount?: number }).amount ?? 0);
+        return amt <= cap ? allow : deny(`Denied: $${amt} exceeds $${cap} cap.`);
+      },
+    },
+  ];
+  assert.match(renderRules(rules), /1\. Credits over \$200/);
+
+  const model = scripted([
+    reply({
+      calls: [
+        { name: "issue_credit", input: { amount: 500 } },
+        { name: "send_reply", input: { body: "Issued $500!" } },
+      ],
+    }),
+    reply({ text: "Escalated instead." }),
+  ]);
+
+  const out = await runGated({
+    model,
+    prompt: "Credit $500 and reply",
+    tools: [],
+    execute: (c) => {
+      ran.push(c.name);
+      return "ok";
+    },
+    before: compileBeforeRules(rules, { cap: 200 }),
+  });
+
+  assert.equal(out.denials, 1);
+  assert.deepEqual(ran, []); // send_reply was skipped after issue_credit was denied
+});
+
+test("runSubagent enforces maxDepth, captures cannot_answer, and checks tool stability", async () => {
+  assert.throws(() => assertCanDelegate(1, 1), DelegationDepthError);
+
+  const model = scripted([
+    reply({ calls: [{ name: "cannot_answer", input: { reason: "No legal redline access", missing: "SOC2 addendum" } }] }),
+  ]);
+  const res = await runSubagent({
+    role: "sales-handoff",
+    depth: 1,
+    maxDepth: 1,
+    model,
+    prompt: "Redline their custom SOC2",
+    tools: [CANNOT_ANSWER_TOOL],
+    execute: () => "ok",
+    record: false,
+  });
+  assert.equal(res.reason, "cannot_answer");
+  assert.deepEqual(res.cannotAnswer, { reason: "No legal redline access", missing: "SOC2 addendum" });
+
+  assert.equal(
+    assertToolsStableAcrossSession([
+      { model: "fake", max_tokens: 1, tools: [CANNOT_ANSWER_TOOL], messages: [] },
+      { model: "fake", max_tokens: 1, tools: [], messages: [] },
+    ]).stable,
+    false,
+  );
 });

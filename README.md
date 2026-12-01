@@ -40,8 +40,9 @@ Harness *code* is cheap. Rewrite it and throw it away often. *Data* and
 | `lessons/` | reference | Read, run and fork these. Don't edit them in place. |
 | `experiments/` | **disposable** | Yours to wreck. Start with `npm run new`, delete with `npm run retire`. |
 | `kit/` | durable | Shared, domain-agnostic code (the loop, traces, fakes, measuring), but only code that was written once and then needed again. |
-| `envs/` | durable | Domains the agents act in: the support desk now, the spygame and customer-ops later. Data, tools and graded questions. Same bar as the kit. |
+| `envs/` | durable | Domains the agents act in: the support desk, the spygame (`envs/spygame/`), and customer-ops (`envs/customer-ops/`). Data, tools and graded questions. Same bar as the kit. |
 | `templates/` | durable | Whole harness shapes to fork, each with its tradeoffs written up. The first is [`tool-loop`](templates/tool-loop/README.md). Candidates are in `templates/CANDIDATES.md`. |
+| `capstones/` | durable | End-to-end multi-layer harnesses wired to a domain, e.g. [`customer-ops`](capstones/customer-ops/README.md) (Phase 3 spine). |
 | `docs/` | durable | Ideas that span lessons, e.g. [dependency layers](docs/dependency-layers.md): what to own vs. pin, from your harness down to the model. |
 | `docs/guides/` | durable | [Practical guides](docs/guides/README.md): what the lessons found, as decisions. Which option to pick when you care about what, with links to the runs behind it. |
 | `docs/sources.md` | durable | [Outside ideas](docs/sources.md) as claims to test: who claims what, on what evidence, and what our runs found. |
