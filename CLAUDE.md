@@ -28,8 +28,12 @@ See the table in README.md. The rules that matter when you change things:
   small scripts named `a-*.ts`, `b-*.ts`, and so on, each runnable on its own.
   Lessons never import from other lessons or experiments, but they may import
   from `kit/` and `envs/` once code has graduated there.
-- `experiments/` belongs to the user and is disposable. Don't tidy it, and
-  don't delete anything there unless asked.
+- `experiments/` is where agents test hypotheses: watch picks and queue items
+  (`docs/lab.md#the-queue`). Fork with `npm run new`, and write the brief
+  before coding. A folder is disposable until a guide, source or template
+  candidate cites it as evidence. `npm run retire` refuses while anything
+  outside the logs still cites it. Don't delete a cited folder: move what's
+  cited somewhere durable first.
 - `kit/` only takes code that has already been written once and is needed
   again. Don't pre-build abstractions there. Files at the top of `kit/` are
   provider-neutral and never import an SDK (`kit/kit.test.ts` enforces

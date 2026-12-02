@@ -66,10 +66,10 @@ connections between the parts.
 
 | part | in the repo today | missing |
 |---|---|---|
-| Observatory | `watch/`: watchlist, per-repo memory, `patterns.md`, the `decisions.jsonl` ledger, handoff packets, and `npm run watch:meta`'s cross-repo picks. `docs/sources.md`: outside claims with their kind of evidence and a *revisit when* | findings from the field harnesses as an input; drift checks for new models, APIs and prices; one queue |
-| Lab | lessons 01–09, `evals/`, `envs/desk/`, 11 guides in `docs/guides/`, and [lab.md](lab.md): what's been run and what's open, by category | a strength convention a reader (or later the Builder) can check; a way to re-run a guide's evidence on a new model |
-| Builder | `templates/tool-loop/`, 4 candidates in `templates/CANDIDATES.md`, `npm run new -- x --from <template>` writing the template and commit into the fork's README | everything that chooses. Today you and an agent read the guides and choose |
-| Field | `envs/spygame/`: bridge, Player, and an LLM Monitor that tags findings `game_bug`, `ux_mismatch`, `perception_error`, `harness_error` or `observation`. Customer-ops isn't started | a record of which decisions a harness used; a path from its harness findings back to the lab |
+| Observatory | `watch/`: watchlist, per-repo memory, `patterns.md`, the `decisions.jsonl` ledger, handoff packets, and `npm run watch:meta`'s cross-repo picks (at most 3, each with a brief written before coding). `docs/sources.md`: outside claims with their kind of evidence and a *revisit when* | findings from the field harnesses as an input; drift checks for new models, APIs and prices |
+| Lab | lessons 01–11, `evals/`, `envs/desk/`, 13 guides in `docs/guides/`, [lab.md](lab.md) (what's been run and what's open, by category), the queue ([queue.jsonl](queue.jsonl), two items logged after the fact), and `experiments/`, where agents run queue items | a strength convention a reader (or later the Builder) can check; a way to re-run a guide's evidence on a new model |
+| Builder | `templates/tool-loop/`, the candidates in `templates/CANDIDATES.md`, `npm run new -- x --from <template>` writing the template and commit into the fork's README. Customer-ops is the second build of the gated-agent and orchestrator candidates, and moved `gated.ts`, `subagent.ts` and `glossary.ts` into the kit | everything that chooses. Today you and an agent read the guides and choose |
+| Field | `envs/spygame/`: bridge, Player, and an LLM Monitor that tags findings `game_bug`, `ux_mismatch`, `perception_error`, `harness_error` or `observation`. `capstones/customer-ops/`: five layers running end to end, an eval with 5 held-out cases, a reviewer that turns repeated human corrections into proposed checks, and the first of five comparison slices | a record of which decisions a harness used; a path from its harness findings back to the lab |
 
 ## Threads
 
@@ -101,8 +101,8 @@ These apply the threads to the loop itself.
    from where the monorepo strains, not from a design up front.
    See [Seams](#seams).
 2. **Build by hand twice, then extract.** This is the kit and template rule,
-   applied to the Builder. The spygame player is the first harness built from
-   the lab's guides, and customer-ops is the second. The Builder is extracted
+   applied to the Builder. The spygame player and customer-ops are the two
+   harnesses built by hand from the lab's guides. The Builder is extracted
    from what those two builds did.
 3. **Claims carry their evidence.** Agents run this lab, and agents
    overclaim. The first draft of this spec listed an untested source figure
@@ -201,7 +201,13 @@ whatever the two sides already use.
    `perception_error` and `harness_error`. For example, Haiku 5.5 and Opus 5.5
    each called the optional `what_happened` tool 0 times (seed 42, one run
    each, `envs/spygame/README.md`). That's a lab question about optional
-   inspection tools, found in the field.
+   inspection tools, found in the field. Customer-ops found three by reading
+   its traces: a cache write paid once per specialist role, retried searches
+   on a bare "0 found", and a check that missed a negation. Each is now an
+   open item or a Run line in [lab.md](lab.md). Not every harness finding is
+   a lab question: a fix to one harness's own prompt or check stays in that
+   harness, where customer-ops' reviewer handles it. It goes to the lab when
+   a guide could change.
 3. **Counters:** turns, tokens, cache reads, cost, stop reasons, tool errors,
    gate denials, human corrections.
 
@@ -223,19 +229,34 @@ the data were real.
 
 - **Today:** watch handoff packets and `watch:meta`'s top picks, the open
   *revisit when* lines in `docs/sources.md`, and `watch/decisions.jsonl` for
-  what happened to each finding.
-- **Next:** harness findings from the field join the same stream, in one
-  queue that agents fill and run within these limits (decided 2026-12-01):
+  what happened to each finding. The loop has run twice by hand, before the
+  queue existed:
+  - **watch:** openclaw's PR `#210125` became a brief, an experiment in
+    `experiments/` and changes to two guides, `sources.md` and
+    `CANDIDATES.md` (`q-001`).
+  - **field:** customer-ops' Slice 1 compared four knowledge designs and
+    changed the vocabulary guide (`q-002`).
+- **Next:** both kinds go through one queue that agents fill and run within
+  these limits (decided 2026-12-01):
   - at most 3 hypotheses open at once
   - up to $10 of API spend each, with a control in the same sweep as every
     arm
   - dropped after 14 days untouched, or when testing what would falsify it
     would cost more than its budget
-- **Each hypothesis carries:** where it came from, the claim, the expected
-  effect and what would falsify it, the arms and the control, a cost
-  estimate, and the guide it could change.
-- **Becomes a schema when** the queue holds items from at least two kinds of
-  source (watch and field) and their formats clash.
+- **Each hypothesis carries a fixed envelope:** where it came from, the
+  claim, the expected effect and what would falsify it, the control, a
+  budget, and what it could change. Beyond that, the format depends on the
+  source (decided 2026-12-01, format in [lab.md](lab.md#the-queue)):
+  - a watch item carries the watch's fixed brief. It comes from outside code
+    we can't go back to, and it's compared across repos.
+  - a field item carries free-form detail and a pointer to the harness's
+    data. We own that data and can go back to it, so the format follows
+    what the harness found.
+- **This was the seam the spec waited for.** By 2026-12-01 there were three
+  formats: the watch brief, customer-ops' `ProposalPatch`, and this spec's
+  draft. Neither real run used the draft, and neither stated an expected
+  effect before it ran. The envelope keeps what the keeper needs, and the
+  watch brief now asks for the expectation.
 
 ## What shifts underneath
 
@@ -249,7 +270,7 @@ domain at one point in time. These are the things that move.
 | drift between sessions with nothing changed | narrow tools went from 2/10 to 5/10 between sessions (`07e`) | a control in the same sweep, never an old baseline | any guide built on comparisons across sessions |
 | prices and their ratios | Haiku's 100K long-prompt tier; output tokens were 74% of a cached-prefix fork's bill at 96.8% cache reads (`09c`, 3 runs) | the pricing page; cost in canary runs | caching, composition, mixed models |
 | local runtimes | an Ollama renderer keeps a mid-conversation system turn in place (`gemma4:e2b`) or hoists it (`qwen3:4b`), which decides cache hits (`08a`) | Ollama version, model template changes | providers |
-| tool ecosystems | 40 tools broke nothing on Haiku 5.5 (`07h`); MCP catalogs and code mode go past that (lesson 11, not run) | tool count in a harness's decision log | tool design, lesson 11 |
+| tool ecosystems | 40 tools broke nothing on Haiku 5.5 (`07h`). At 120 tools all five ways of delivering them passed, and code mode cost about half of sending every schema up front (`11a`, 2 runs per cell) | tool count in a harness's decision log | tool design, code mode |
 | the domain | one stale sentence in the prompt (`06c`); words drifting from the glossary | field findings, `cannot_answer` reasons | vocabulary, memory, control |
 | attacks, and how people approve | `06g`'s injection runs. "People approve 93% of prompts" is Anthropic's figure, untested here | approvals per task, from field counters | control |
 | evals going stale | 16 of 17 dev cases passed every run (`07b`) | pass rates near 100% on held-out cases | evals |
@@ -257,7 +278,7 @@ domain at one point in time. These are the things that move.
 | models being retired | not yet | provider deprecation notices | which evidence can be re-run. Golden traces keep grading reproducible, not the model's behavior |
 | the instruments | watch triage runs on Haiku; the spygame Monitor is an LLM | the instrument's own eval (`npm run watch:eval`); spot checks | every finding that instrument produced |
 | the agents writing this repo | Claude Code and Gemini both write here (`AGENTS.md` includes `CLAUDE.md`) | review diffs for claims without evidence | guides, sources, this spec |
-| your attention and budget | the repo is a week old and `watch/decisions.jsonl` has 2 entries | the queue's size | how much the loop can test |
+| your attention and budget | on 2026-12-01 alone, master gained two lessons, a field harness and an experiment (about 19,500 lines), and five guides changed. The API spend was well under a dollar | the queue's size; how long the weekly entry is | how much the loop can test |
 
 ### Noticing drift: rules and canaries
 
@@ -268,6 +289,50 @@ domain at one point in time. These are the things that move.
 
 Start both small: rules for tool count, context size and model ID, and three
 or four canaries (to-do).
+
+## How many runs, on which models (proposed)
+
+Not decided yet: see [Decisions for you](#decisions-for-you). Lessons 10 and
+11 ran 2 runs per cell, and so did most of customer-ops' Slice 1. Whether
+that's enough depends on what kind of finding it is.
+
+| kind of finding | examples | what it needs | other models |
+|---|---|---|---|
+| **mechanism:** code or protocol, the model isn't in it | O(N²) snapshot growth (`10a`), the cache prefix order (Slice 1), VM escapes (`11b`), lease fencing (`10c`) | a fake-model test or a deterministic benchmark. One run is enough | not needed, unless the provider's API works differently |
+| **cost and size:** depends on what the model did, but varies little | tokens, cache reads, dollars per run | 3 or more runs, reported as a range | when a harness runs on another model |
+| **behavior:** what the model chooses to do | duplicate sends (`q-001`), the confused deputy (`11c`, 6 of 6), retried searches (Slice 1) | sized to the gap, below | the model check, below |
+
+**Behavior runs,** pass or fail, each arm against a control in the same
+sweep, with `07e`'s permutation test:
+- **2 per arm can't show a difference.** Even 2/2 against 0/2 comes up by
+  chance one time in three. Report it as "seen in k of n".
+- **5 per arm screens.** It can tell 5/5 from 0/5 (chance about 1 in 125),
+  and 5/5 from 1/5 just barely (about 1 in 20). Gaps of about 80 points.
+- **10 per arm before a guide's recommendation changes,** in a new sweep, so
+  the win runs again (ground rule 8). `07e`'s 10/10 against 5/10 came out at
+  p 0.035. Gaps of about 50 points.
+- Smaller gaps need 20 or more per arm. Run that only when one decision
+  hinges on it.
+
+Money isn't what limits this on Haiku. At the per-run costs measured here
+($0.0006–$0.01), 10 runs × 4 arms × 6 cases is 240 runs, about $0.15–$2.40.
+Wall time and reading are the limits.
+
+**The model check.** Before a harness runs on a model with a tradeoff it
+took from runs on another model, rerun those runs on the new model:
+- only the behavior findings behind its decisions, since mechanisms carry
+  over
+- only the deciding cells: the arm it picked and the runner-up
+- with the original model in the same sweep as the control
+- 5 runs per cell per model
+
+The guide records the result beside the old one: it holds, it's weaker, or
+it flips. A flip reopens the decision before the harness ships. The decision
+log's "inside what the run tested?" field is what triggers a check, and it
+enters the queue as a field item, under the queue's limits. Customer-ops'
+Slice 3 (local `gemma4:e2b` workers) would be the first. Canaries cover new
+models as they come out. The model check covers the models a harness actually
+uses, so it costs less.
 
 ## How you'd know the loop helps
 
@@ -303,7 +368,9 @@ on toy data, that isn't expected soon.
 
 | date | seam | what strained | what we did |
 |---|---|---|---|
-| | | | |
+| 2026-12-01 | evidence in a disposable folder | Two guides, `sources.md` and `CANDIDATES.md` cite `experiments/02-…`, which `npm run retire` would delete. The watch also told agents to fork into `experiments/`, which `CLAUDE.md` said belonged to you | `experiments/` is now where agents test hypotheses (your call). `retire` refuses a folder that anything outside the logs cites (`scripts/retire-guard.ts`, with a test) |
+| 2026-12-01 | three formats for a thing to test | the watch's brief, customer-ops' `ProposalPatch` and the queue's draft, with neither real run using the draft | a fixed envelope, plus a fixed brief for watch items and free-form detail for field items ([lab.md](lab.md#the-queue)). The watch brief now asks for the expected effect |
+| 2026-12-01 | two layouts for a field harness | spygame's Player and Monitor live in `envs/spygame/`. Customer-ops splits its domain (`envs/`) from its harness (`capstones/`). The code says "capstone", this spec says "field harness" | not moved yet, because a customer-ops branch may be in flight. Move spygame's harness code when it's next worked on, and pick one name then |
 
 ## Other ways to run the loop
 
@@ -329,34 +396,42 @@ Other approaches disagree with it:
 
 There are no dates. Each stage says what moves it on.
 
+Customer-ops got ahead of this order: it was built by hand on 2026-12-01,
+before Stage 0 was done. The stages below are updated for that.
+
 **Stage 0: tighten what exists.**
-- A decision log for the spygame player, written after the fact from what it
-  already chose.
+- A decision log for customer-ops, written after the fact. Its README's
+  layer table already names each choice, its tradeoff and the runs behind
+  it. Then one for spygame.
 - A strength convention in the guides, plus a check that every number in a
-  guide's evidence links a run.
+  guide's evidence links a run. The run sizes above are the proposal.
 - The fork record from `npm run new` gains kit file hashes.
-- Start the seam log and the weekly log (`docs/changes.md`).
+- Start the seam log and the weekly log (`docs/changes.md`). Both started.
 - The lab's map ([lab.md](lab.md)) replaces the syllabus, the field
   harnesses' plans move to `field/`, and the queue
-  ([queue.jsonl](queue.jsonl)) starts with one writer.
-- The queue keeper's first runs happen by hand. Write its skill after them.
-- *Moves on when* spygame's decision log exists and two guides use the
+  ([queue.jsonl](queue.jsonl)) starts with one writer. Done on 2026-12-01.
+- The queue keeper's first runs happen by hand. The first, on 2026-12-01,
+  logged `q-001` and `q-002` after the fact and wrote the weekly entry.
+  Write its skill after a few more.
+- *Moves on when* customer-ops' decision log exists and two guides use the
   strength convention.
 
 **Stage 1: the second harness, by hand.**
-- Customer-ops, built from the gated-agent and orchestrator candidates
-  (Phase 3), with its own decision log.
+- Customer-ops is built from the gated-agent and orchestrator candidates.
+  Its decision log and counters aren't yet.
+- Spygame, built further: its decision log, and its harness moved out of
+  `envs/` (see the seam log).
 - The code that derives counters from traces, written when both harnesses
   need it.
-- Harness findings from both harnesses land beside the watch handoffs.
+- Harness findings from both harnesses reach the queue as field items.
 - *Moves on when* two decision logs exist and both harnesses report counters.
 
 **Stage 2: extract.**
 - A decision card schema built from the fields both logs used.
 - Builder v0: given a situation, print the picks, their evidence and
-  strength, and the gaps. No scaffolding yet.
+  strength, and the gaps, including models the runs never used (the model
+  check). No scaffolding yet.
 - The canary suite and drift rules.
-- One hypothesis queue, with limits.
 - *Moves on when* a gap from Builder v0 has led to a lab run.
 
 **Stage 3: scaffold and close the loop.**
@@ -364,10 +439,6 @@ There are no dates. Each stage says what moves it on.
   fake-model tests, counters.
 - Upgrades to harnesses in use go through PRs with the eval gate.
 - Split the repo only if the seam log calls for it.
-
-Lessons 10 and 11 come in when a harness needs them (the spygame player's
-whole-game runs need durability, and a big tool catalog needs lesson 11),
-not as a gate on everything else.
 
 ## Before this spec is final
 
@@ -403,17 +474,36 @@ not as a gate on everything else.
 - [x] **Where the queue lives** (2026-12-01): its own local file,
   [queue.jsonl](queue.jsonl). The queue keeper is the only writer, and any
   agent can read it ([lab.md](lab.md#the-queue)).
+- [x] **Who `experiments/` belongs to** (2026-12-01): the agents. You'll make
+  your own directory or repo for your own experiments. `retire` refuses a
+  folder that a guide, source or candidate still cites.
+- [x] **The queue's format by source** (2026-12-01): watch items keep a
+  fixed brief, and field items can be free-form, since we own their data
+  and can go back to it. Every item shares an envelope the keeper needs.
+- [ ] **Run sizes** (proposed): mechanisms need one deterministic run, costs
+  a range over 3 or more, and behavior 5 per arm to screen and 10 per arm
+  before a guide changes. See
+  [How many runs](#how-many-runs-on-which-models-proposed).
+- [ ] **The model check** (proposed, from your idea): before a harness runs
+  on a model the runs behind its decisions didn't use, rerun the deciding
+  behavior cells on it, with the original model as the control.
 
 ### Investigations an agent can run
 
-- [ ] **Spygame's decision log.** Write it from what the player already
-  chose (surface, visibility arm, Monitor cadence, caching, model), naming the
-  guide or run behind each choice and whether spygame's situation is inside
-  what that run tested. Note which fields it needed.
+- [ ] **Customer-ops' decision log.** Start from its README's layer table.
+  For each choice, name the guide or run behind it, and whether customer-ops'
+  situation is inside what that run tested (model, tool count, session
+  length). Note which fields it needed.
+- [ ] **Spygame's decision log.** The same, from what the player already
+  chose (surface, visibility arm, Monitor cadence, caching, model). Compare
+  the fields with customer-ops'.
 - [ ] **Evidence strength audit.** List each guide's recommendations with
-  their runs, sessions and models. Flag the ones resting on 3 runs or fewer
-  or on one session. Draft a strength scale from what turns up, and try it on
-  two guides.
+  their runs, sessions and models, and tag each finding as mechanism, cost
+  or behavior. Flag the behavior findings resting on fewer than 5 runs per
+  arm. Lessons 10 and 11 and Slice 1 add several at 2. The rerun list that
+  comes out is the first use of the run sizes, if you accept them. Also:
+  the guides' index quotes code mode's "2.0× cheaper" without its 2 runs per
+  cell.
 - [ ] **The spygame Monitor's findings by category so far.** Is the
   `harness_error` and `perception_error` stream big enough to feed the lab?
 - [ ] **Counters a trace can't give.** Human corrections and gate decisions
@@ -441,6 +531,9 @@ not as a gate on everything else.
 ### Reconciling
 
 - [ ] Line up Stages 0–1 with spygame's steps 5–6 and customer-ops' step 4,
-  so work on findings and self-improvement isn't planned twice.
+  so work on findings and self-improvement isn't planned twice. Customer-ops'
+  reviewer is built now: compare its `ProposalPatch` with the queue's
+  envelope, and its held-out counter with the held-out rule in
+  [How you'd know the loop helps](#how-youd-know-the-loop-helps).
 - [ ] Once the decisions above are made, drop "draft" from this spec's title
   and from its link in the README.

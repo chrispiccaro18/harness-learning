@@ -356,7 +356,7 @@ export function renderHandoffMarkdown(packet: AgentHandoffPacket): string {
       .filter(Boolean)
       .join(", ") +
     ", and record each finding with `npm run watch:record` (does not mutate `state/watch-state.json`).");
-  lines.push("- **Track B (Prototype & Test):** Pick one finding below, run its `npm run new` command to fork into `experiments/`, write a 4-line Minimum Reproducible Trap brief before coding (*1. mechanism vs. contrasting baseline arm; 2. does an existing env fail without it or is a synthetic trap needed; 3. primary metric: accuracy/turns/cache-read/cost/contradictions; 4. retire path into `JOURNAL.md` + `docs/sources.md`*), implement offline fake-model tests + bounded Haiku comparison, and record the result via `npm run watch:record --outcome experimented`.");
+  lines.push("- **Track B (Prototype & Test):** Pick one finding below, run its `npm run new` command to fork into `experiments/`, write a 5-line Minimum Reproducible Trap brief before coding (*1. mechanism vs. contrasting baseline arm; 2. does an existing env fail without it or is a synthetic trap needed; 3. primary metric: accuracy/turns/cache-read/cost/contradictions; 4. what you expect, and which result would show you're wrong; 5. retire path into `JOURNAL.md` + `docs/sources.md`*), implement offline fake-model tests + bounded Haiku comparison, and record the result via `npm run watch:record --outcome experimented`. The queue keeper logs it in `docs/queue.jsonl` (`docs/lab.md#the-queue`).");
   lines.push("");
 
   lines.push("## Actionable Findings");

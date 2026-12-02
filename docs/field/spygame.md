@@ -1,10 +1,16 @@
 # Field harness: spygame player
 
-The plan for the first field harness ([ecosystem.md](../ecosystem.md)). It
-moved here from the syllabus's Phase 2 on 2026-12-01. The work so far is in
+The plan for a field harness ([ecosystem.md](../ecosystem.md)). It moved
+here from the syllabus's Phase 2 on 2026-12-01. The work so far is in
 [`envs/spygame/`](../../envs/spygame/README.md): the bridge, three surfaces,
 a Player, and a Monitor that tags findings. Threads (thread 2 and so on) are
 in [ecosystem.md](../ecosystem.md#threads).
+
+The Player and Monitor are harness code living in `envs/`. Customer-ops
+splits its domain (`envs/customer-ops/`) from its harness
+(`capstones/customer-ops/`). Move the Player and Monitor to match when
+spygame is next worked on (logged as a seam in
+[ecosystem.md](../ecosystem.md#seam-log)).
 
 A harness that plays PATH//HACK (`~/projects/love/spygame`) like a person and reports design, balance and bug findings that future agents building the game can use. The game already has a headless step harness, a seeded RNG, a debug script language and the Auto Hacker bot (`game/tests/bot_run.lua`).
 

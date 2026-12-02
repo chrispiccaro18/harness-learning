@@ -41,7 +41,7 @@ Harness *code* is cheap. Rewrite it and throw it away often. *Data* and
 | path | lifetime | rule |
 |---|---|---|
 | `lessons/` | reference | Read, run and fork these. Don't edit them in place. |
-| `experiments/` | **disposable** | Yours to wreck. Start with `npm run new`, delete with `npm run retire`. |
+| `experiments/` | **disposable** | Where agents test hypotheses. Start with `npm run new`, delete with `npm run retire`, which refuses while a guide or source still cites the folder. |
 | `kit/` | durable | Shared, domain-agnostic code (the loop, traces, fakes, measuring), but only code that was written once and then needed again. |
 | `envs/` | durable | Domains the agents act in: the support desk, the spygame (`envs/spygame/`), and customer-ops (`envs/customer-ops/`). Data, tools and graded questions. Same bar as the kit. |
 | `templates/` | durable | Whole harness shapes to fork, each with its tradeoffs written up. The first is [`tool-loop`](templates/tool-loop/README.md). Candidates are in `templates/CANDIDATES.md`. |
@@ -89,12 +89,12 @@ it builds join into one loop is [docs/ecosystem.md](docs/ecosystem.md) (draft).
 - [x] **10 Durability & async runs**: delta-log + periodic-snapshot persistence vs. O(N²) full snapshots, tunable durability (`"sync"` / `"async"` / `"exit"`), tool-boundary pauses vs. mid-node `interrupt()` + `@task` memoization, SQLite `arm-before-admit` intents, `AB002` lease fencing, transactional outboxes, SHA-256 drift invalidation, and mid-run steering (`SteerRace.tla`)
 - [x] **11 Code mode & isolated execution**: 120-tool delivery arms (`upfront-120`, `dynamic-bind-120`, `inline-disclose-120`, `bash-files`, `code-mode`), Worker+VM JSON-RPC isolation vs. `node:vm` prototype escapes and warm context bleed, credential-free proxies (`gondolin` placeholders & `open-swe` callbacks) + `06g` policy gates against confused-deputy pivots, and clean-room shell AST classification (`psh`) alongside `bwrap`
 
-- [ ] **10 Durability & async runs** and **11 Code mode & isolated execution**: planned. Their open items are in [docs/lab.md](docs/lab.md).
-
 **Phase 2: spygame player** ([plan](docs/field/spygame.md)). A harness that
 plays `~/projects/love/spygame` like a person and reports design, balance and
 bug findings that future agents building the game can use.
 
-**Phase 3: customer-ops orchestrator** ([plan](docs/field/customer-ops.md)). A
-toy version of a multi-layer harness: a top-level orchestrator, per-customer
-knowledge, a shared glossary, and a reviewer that improves future agents.
+**Phase 3: customer-ops orchestrator** ([plan](docs/field/customer-ops.md),
+[code](capstones/customer-ops/README.md)). A toy version of a multi-layer
+harness: a top-level orchestrator, per-customer knowledge, a shared glossary,
+and a reviewer that improves future agents. All five layers run end to end,
+and the first of five comparison slices is done.

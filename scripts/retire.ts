@@ -3,12 +3,14 @@
 //   npm run retire -- 03          (or the full folder name)
 //
 // Asks what you learned, appends it to JOURNAL.md with the commit that still
-// holds the code, then deletes the folder. Lessons in lessons/ can't be retired.
+// holds the code, then deletes the folder. Lessons in lessons/ can't be retired,
+// and neither can an experiment a guide, source or candidate still cites.
 import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
+import { findCiting } from "./retire-guard.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const EXPERIMENTS = join(ROOT, "experiments");
@@ -22,6 +24,16 @@ if (!name) {
   process.exit(1);
 }
 const rel = `experiments/${name}`;
+
+// A guide, source or candidate that cites this folder would be left pointing
+// at nothing. Move the evidence or drop the citation first.
+const cited = findCiting(ROOT, rel);
+if (cited.length > 0) {
+  console.error(`${rel} is still cited as evidence by:`);
+  for (const path of cited) console.error(`  ${path}`);
+  console.error("Move what they cite somewhere durable, or update them, then retire it.");
+  process.exit(1);
+}
 
 const git = (...args: string[]) => {
   try {

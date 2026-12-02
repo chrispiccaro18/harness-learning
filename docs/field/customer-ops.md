@@ -1,8 +1,17 @@
 # Field harness: customer-ops orchestrator
 
-The plan for the second field harness ([ecosystem.md](../ecosystem.md)). It
-moved here from the syllabus's Phase 3 on 2026-12-01. It isn't started.
-Threads (thread 4 and so on) are in [ecosystem.md](../ecosystem.md#threads).
+The plan for a field harness ([ecosystem.md](../ecosystem.md)). It moved
+here from the syllabus's Phase 3 on 2026-12-01. Threads (thread 4 and so on)
+are in [ecosystem.md](../ecosystem.md#threads).
+
+**Status (2026-12-01):** all five steps below run end to end in
+[`capstones/customer-ops/`](../../capstones/customer-ops/README.md), on the
+domain in `envs/customer-ops/`, graded by `evals/customer-ops.jsonl` (11 dev
+cases, 5 held out and not yet run). It passed 11/11 dev cases at one run each
+on Haiku 5.5. Slice 1 of five comparison slices is done (step 1's knowledge
+designs; results in [lab.md](../lab.md#vocabulary)). Slices 2–5 are listed in
+the capstone's README. What's not built yet: a decision log, counters, and a
+way for its harness findings to reach the lab's queue.
 
 **Data:** toy data shaped like real data, with the privacy boundary built as
 if it were real: counters derived locally, and only a summary leaves the
@@ -17,7 +26,10 @@ A toy version of the multi-layer harness from the interview sketch.
 5. **Glossary upkeep.** New terms proposed from conversations, and conflicts flagged instead of overwritten. *(from sources)* OpenAI runs a recurring "doc-gardening" agent that finds docs which no longer match the code and opens fix-up PRs, with linters checking the docs' structure. Compare that with `poteto/brainmaxxing`'s three-cadence loop (`/reflect` → `/ruminate` → `/meditate`, aggressive LLM-audited pruning across `brain/`, `CLAUDE.md`, and `MEMORY.md` + bare-wikilink index), `claude-memory-bridge`'s conservative code-first consolidation, and `Agent READMEs` (`arXiv:2511.12884v2`)'s proposals for CI drift-checking context files against live manifests (`package.json`/`Makefile`) and task-scoped semantic section retrieval (trading `05b` cache prefix stability for smaller, higher-signal prompts).
 
 Step 4 is the [ecosystem loop](../ecosystem.md) inside one harness. Whatever
-its reviewer turns out to need is a candidate mechanism for the loop.
+its reviewer turns out to need is a candidate mechanism for the loop. The
+built reviewer (`reviewer.ts`) already has three: each proposal carries the
+incident it came from, proposals are ordered check > tool > prompt, and a
+counter records how many times the held-out cases were looked at.
 
 Templates this harness is the second build of (see
 [CANDIDATES.md](../../templates/CANDIDATES.md)): the gated agent (its task

@@ -11,14 +11,16 @@ became a lab that agents run.
 | [guides/](guides/README.md) | what the runs concluded, as decisions |
 | [queue.jsonl](queue.jsonl) | the hypotheses being run now (at most 3) |
 | [changes.md](changes.md) | the weekly log of what changed |
-| [field/](field/) | plans for the harnesses that do real work: [spygame](field/spygame.md), [customer-ops](field/customer-ops.md) |
+| [field/](field/) | plans for the harnesses that do real work: [spygame](field/spygame.md), [customer-ops](field/customer-ops.md). Their code is in `envs/spygame/` and `capstones/customer-ops/` |
+| [`experiments/`](../experiments/README.md) | where agents run queue items and watch picks |
 | [templates/CANDIDATES.md](../templates/CANDIDATES.md) | harness shapes, and how close each is to becoming a template |
 
 ## How to use it
 
 - **Lesson IDs are run IDs.** `07i` is lesson 07, script `i`. Everything
-  cites them, so they stay as they are. A queue item's runs go in the lesson
-  they extend, as its next script letter, or in a new lesson when none fits.
+  cites them, so they stay as they are. A queue item runs in `experiments/`
+  (`npm run new`) and is cited by its folder and its `q-` ID. A folder a guide
+  cites stays: `npm run retire` refuses it.
 - **Each category lists what's been run and what's open.** A "Run" line
   points at the lesson that holds the details. The category's guide holds the
   decision. An "Open" item hasn't been run.
@@ -57,22 +59,44 @@ state is derived from the lines:
 - its spend is the sum of its `ran` lines
 - its age is the time since its last line
 
-This is a starting shape. Change it when it strains, and log the seam in
-[ecosystem.md](ecosystem.md#seam-log).
+Every `opened` line carries the same envelope. It's what the keeper needs to
+hold the limits and write the weekly log:
+- `source`: `{ "kind": "watch" | "field" | "lab", "ref": … }`
+- `claim`, `expect`, and `falsified_if`: written before the run
+  ([ground rule 8](ecosystem.md#ground-rules))
+- `control`, `budget_usd`, and `lands_in`: the guide, source status or
+  template candidate the result could change
+
+What else it carries depends on where it came from (decided 2026-12-01):
+- **watch:** a fixed `brief`, the same lines the watch handoff asks for:
+  `mechanism` vs. `baseline`, `env_or_trap`, `metric`, `retire_path`. These
+  come from outside code we can't go back to, and they're compared across
+  repos, so the format stays fixed.
+- **field:** a free-form `detail`, plus `data`: where the harness keeps what
+  it saw (traces, corrections, an eval split). We own that data and can go
+  back to it, so the format follows whatever the harness found. Only harness
+  findings come here. A fix to one harness's own prompt or check stays in
+  that harness (customer-ops' reviewer handles those).
+- **lab:** an open item from this file, with a free-form `detail`.
+
+`ran` lines carry `spent_usd`, `runs` (a path), `model`, `n` (runs per cell)
+and `result`. A line written after the fact carries `"backfilled": true`.
 
 ```jsonl
-{"ts":"2026-12-03","id":"q-001","event":"opened","category":"tools","claim":"…","source":"watch: opencode commit:0d11353","expect":"…","falsified_if":"…","arms":["…"],"control":"…","budget_usd":10,"guide":"docs/guides/tool-design.md"}
-{"ts":"2026-12-05","id":"q-001","event":"ran","spent_usd":2.4,"runs":"lessons/07-evals/README.md#…","result":"…"}
-{"ts":"2026-12-06","id":"q-001","event":"closed","outcome":"guide-changed","note":"…"}
+{"ts":"2026-12-03","id":"q-003","event":"opened","source":{"kind":"watch","ref":"opencode commit:0d11353"},"claim":"…","expect":"…","falsified_if":"…","control":"…","budget_usd":10,"lands_in":"docs/guides/tool-design.md","brief":{"mechanism":"…","baseline":"…","env_or_trap":"…","metric":"…","retire_path":"…"}}
+{"ts":"2026-12-05","id":"q-003","event":"ran","spent_usd":0.4,"runs":"experiments/03-…/README.md","model":"claude-haiku-5-5","n":5,"result":"…"}
+{"ts":"2026-12-06","id":"q-003","event":"closed","outcome":"guide-changed","changed":["docs/guides/tool-design.md"]}
 ```
 
 `event` is one of:
 - `opened`
 - `ran`
-- `closed`, with an `outcome` of `guide-changed`, `no-change` or `inconclusive`
+- `closed`, with an `outcome` of `guide-changed`, `no-change` or
+  `inconclusive`, and `changed`: the files it changed
 - `dropped`, with a `reason`
 
-IDs are `q-NNN` and never reused.
+IDs are `q-NNN` and never reused. This is a starting shape. Change it when it
+strains, and log the seam in [ecosystem.md](ecosystem.md#seam-log).
 
 ## Lesson index
 
@@ -87,8 +111,12 @@ IDs are `q-NNN` and never reused.
 | 07 | Traces & evals | How do you know a change helped? | run | evals, tools, schemas |
 | 08 | Providers | What changes when the model isn't Claude? | run | providers, caching, tools, evals |
 | 09 | Composition | When is one agent not enough? | run | composition, schemas, caching, providers, evals |
-| 10 | Durability & async runs | How does a harness pause, survive crashes, and accept mid-run steering? | planned | recovery |
-| 11 | Code mode & isolated execution | When should the model write code to call tools, and how do you isolate execution without handing it secrets? | planned | tools, control |
+| 10 | Durability & async runs | How does a harness pause, survive crashes, and accept mid-run steering? | run | recovery |
+| 11 | Code mode & isolated execution | When should the model write code to call tools, and how do you isolate execution without handing it secrets? | run | tools, caching, control |
+
+Runs outside the lessons are cited by where they live: a field harness's
+comparison (customer-ops Slice 1, in `capstones/customer-ops/README.md`) or a
+queue item (`q-001`, in its `experiments/` folder).
 
 ## Categories
 
@@ -120,7 +148,8 @@ guide: the other categories build on these mechanics.
 
 ### Tools
 
-What the model can see and do. Guide: [tool design](guides/tool-design.md).
+What the model can see and do. Guides: [tool design](guides/tool-design.md),
+[code mode](guides/code-mode.md).
 
 **Run:**
 - `04`: tools are the model's senses and hands. Errors steer: a leaked
@@ -144,6 +173,20 @@ What the model can see and do. Guide: [tool design](guides/tool-design.md).
 - `08c`: on `gemma4:e2b`, forgiving tools (3/3 vs. 0/3 terse or helpful) and
   task tools (3/3 vs. 0/3 custom `bash`, 1/3 narrow) closed the gap with
   Haiku.
+- `11a`: 120 tools and multi-step joins across 4 tables, 5 ways of
+  delivering tools, Haiku 5.5, 2 tasks × 2 runs per arm. All 5 passed 4/4.
+  Code mode (`search_tools` plus `execute_code`) cost $0.0028 a run against
+  $0.0055 for all 120 schemas up front, and took 7.2s against 11.4s. See
+  [Caching and cost](#caching-and-cost) for what changing the tool list did.
+- `11b`: code mode's own failure modes, 2 runs each. Payloads returned as
+  JSON inside a string caused `TypeError` retries that Haiku recovered from
+  (2/2) at 2.6× the cost. On a slow upstream, Haiku batched its calls with
+  `Promise.all` (2/2).
+- Customer-ops Slice 1 (Haiku 5.5, 2 runs per scenario): when a customer
+  had no matching tickets, a bare "0 tickets found" led to 6–8 retried
+  searches in the two arms with the glossary in the prompt, and one ran out
+  of turns. A one-time hint giving the customer's total ticket count let the
+  `retrieve-gate` arm finish in 4–5 turns.
 
 **Open:**
 - *(from sources)* Replace the narrow tools with one wide one (`bash` over
@@ -155,20 +198,11 @@ What the model can see and do. Guide: [tool design](guides/tool-design.md).
 - *(from sources)* Anthropic's `concise`/`detailed` `ResponseFormat` and
   semantic, 0-indexed IDs. Stripe's blocking errors vs. ignored `warn`
   fields, and modular vs. monolithic skills.
-- *(from sources)* **Tool delivery at scale (>100 tools and multi-step
-  chaining, lesson 11):**
-  - Revisit `07h` past 40 tools and on multi-step filtering and aggregation
-    tasks, comparing four shapes:
-    - upfront schemas
-    - cache-preserving deferred or inline tool disclosure (`deepagents`
-      `_tool_disclosure.py` vs. `langgraph-bigtool`'s cache-busting dynamic
-      `bind_tools`)
-    - `bash` over files (`04c`)
-    - **code mode** (`opencode` `execute` + a 2k catalog, `open-swe` /
-      `deepagentsjs` QuickJS `eval` + `search_tools`, `djs`'s 419 KB Wasm JS
-      VM with fuel and idle heap snapshots)
-  - Track turns, tokens, cache reads, and code mode's stall modes
-    (`slow_eval_seconds`).
+- **Code mode on a smaller model.** `11a` ran only on Haiku 5.5. Does a
+  local model write working glue code, or skip `search_tools`?
+- *(from customer-ops)* **Saying how many there are.** Does adding the
+  total count to an empty result cut retries outside customer-ops, for
+  example on the desk's empty searches?
 
 ### Schemas and answers
 
@@ -203,10 +237,21 @@ People's words don't match the data's. Guide: [vocabulary](guides/vocabulary.md)
 - `05a`: a glossary of aliases in three places: in the prompt, behind a
   resolve tool that returns candidates, and inside forgiving tools. Aliases
   are data anyone can add to, and renaming a stored value is a migration.
+- Customer-ops Slice 1: a 346-term glossary shared by three specialist
+  agents, 4 designs, 6 scenarios × 2 runs each on Haiku 5.5. Pass rates were
+  11/12 to 12/12, within noise. Two retrieval designs (a hard
+  retrieve-before-use gate, and per-call full-text search with stale-note
+  flags) started at about 2.4k prompt tokens instead of 19.8k and cost
+  $0.019 against $0.028 for 12 runs. A stale dossier note did no harm in any
+  arm, because a rule made the agent read live telemetry first (as in `06c`).
+  Code now settles which scope wins (`kit/glossary.ts`).
 
 **Open:**
-- A shared glossary and its upkeep: [customer-ops](field/customer-ops.md),
-  steps 1 and 5.
+- A shared glossary's upkeep: [customer-ops](field/customer-ops.md),
+  slices 4 and 5.
+- **Retrieval on a smaller model.** Does a local model skip an optional
+  search tool, so that only the hard gate holds? Planned as customer-ops
+  slice 3.
 
 ### Caching and cost
 
@@ -222,9 +267,22 @@ Guide: [caching](guides/caching.md).
 - `09c`: a cached-prefix fork is discounted, not free. At 96.8% cache reads,
   3 forks cost $0.00085 (79% of 3 fresh subagents), because uncached output
   tokens were 74% of the bill.
+- `11a`: changing `request.tools` every turn (binding the tools a search
+  found) left turn 2 with no cache reads, 51.4% over the run. Keeping a fixed
+  `[search_tools, call_tool]` list and disclosing schemas in results kept
+  68.8%.
+- Customer-ops Slice 1: the cache prefix starts with `tools`, then `system`.
+  Three specialist roles with three different tool lists each paid the
+  19.8k-token glossary's cache write once, even though the glossary block was
+  byte-identical. That's part of why the retrieval designs cost less.
 
-**Open:** nothing listed here. A cache item is in the memory follow-up under
-[Long sessions and memory](#long-sessions-and-memory).
+**Open:**
+- *(from customer-ops)* **One tool list across roles.** Give every
+  specialist the same `tools` list and enforce each role's subset in a
+  before-hook. Does the shared prefix then cache once, and what does the
+  model do with tools it may not use?
+- A cache item is in the memory follow-up under
+  [Long sessions and memory](#long-sessions-and-memory).
 
 ### Long sessions and memory
 
@@ -272,6 +330,39 @@ The model proposes and the harness decides. Guide: [control](guides/control.md).
     prompt line and the model judge 5 of 5. Only a trusted record (the
     ledger) stopped it.
   - The prompt line and the hooks together let nothing through (0 of 35).
+- `11b`: running the model's code. Passing host functions into `node:vm`
+  reached `process.env` in one line, and `node:vm` timeouts stopped working
+  after the first `await`. A `Worker` with an empty env, speaking JSON to a
+  VM inside it, blocked those escapes and stopped infinite loops and ReDoS in
+  about 141ms. Warm, frozen contexts ran about 23× faster than a cold
+  `Worker` without leaking globals between runs. A `Worker` shares the host's
+  kernel, so code from an attacker still needs a Wasm VM or an OS sandbox.
+- `11c`: keeping secrets out of the sandbox, 2 runs per cell. Placeholder
+  substitution (`gondolin`) and zero-secret callbacks (`open-swe`) stopped
+  the raw key from leaking. But on a prompt-injected ticket with a plausible
+  $45 overcharge claim, Haiku issued the credit in 6 of 6 runs without a
+  gate, whichever way secrets were kept. A gate against the trusted ledger
+  (as in `06g`) held it to 0 of 2. A shell parser that classifies commands
+  caught 13 of 13 writes and allowed 8 of 8 reads, where `06e`'s regex
+  allow-list blocked 4 of 8 reads and missed 3 of 13 writes.
+- `q-001` (`experiments/02-limit-repeated-actions-by/`, from openclaw's PR
+  `#210125`), Haiku 5.5, 3 runs per cell: limits on repeated actions.
+  - With an operator in the chat, Haiku asked before re-sending: 0 duplicate
+    emails in 12 runs, under either guard.
+  - In an unattended loop with a check in between and slightly edited
+    arguments, a guard on consecutive identical calls let a second email
+    through in 3 of 3 runs. A budget of one completed send per tool stopped
+    it in 3 of 3.
+  - When the task was to email 3 customers, that per-tool budget blocked
+    the second and third email in 3 of 3 runs. Keying the budget on tool plus
+    ticket ID sent all 3, and still stopped the duplicate in the unattended
+    loop (3 of 3).
+  - `afterDeny: "skip"` only covers the rest of the current turn: in 1 of 6
+    runs Haiku closed an un-emailed ticket on the next turn.
+- Customer-ops (Haiku 5.5, one run per case): a check for false credit
+  claims denied the sentence "No refund or credit of $450 has been issued",
+  because it matched the words without the negation. A clause-level negation
+  check, as in `06a`, removed the denial.
 
 **Open:**
 - *(from sources, not run yet)* **Approval fatigue.** Count the approvals a
@@ -291,21 +382,18 @@ The model proposes and the harness decides. Guide: [control](guides/control.md).
 - *(from sources, not run yet)* Anthropic's sandbox is also bubblewrap, with
   a proxy for the network, and they report 84% fewer permission prompts.
   Count what ours removes.
-- *(from sources)* **Credential-free sandboxes and secret isolation (lesson
-  11):** extend `06e` and `06g` by keeping secrets out of the sandbox
-  entirely. Compare:
-  - host-side secret placeholder substitution in a micro-VM proxy
-    (`gondolin`)
-  - zero-secret proxy callbacks with short-lived per-host headers
-    (`open-swe` `proxy_callback.py`)
-  - clean-room AST command classification (`psh`), alongside `bwrap` (`06e`)
-
-  Test whether prompt injection inside the sandbox can exfiltrate or pivot
-  credentials.
+- **Code from an attacker.** `11b`'s `Worker` isolates glue code the model
+  writes, not hostile code. Compare a Wasm VM with fuel limits (`djs`) and
+  `bwrap` on the same escapes.
+- **Repeat budgets on a smaller model.** On `gemma4:e2b` the trouble was the
+  opposite of duplicates: it reported a send as delivered after a receipt
+  timeout (6 of 6), and wrote its `ANSWER:` line into the customer's email
+  (5 of 6). Does a dedicated tool for the final answer fix the second?
 
 ### Recovery and durability
 
-A run with side effects stops partway. Guide: [recovery](guides/recovery.md).
+A run with side effects stops partway, or outlives one request. Guides:
+[recovery](guides/recovery.md), [durability](guides/durability.md).
 
 **Run:**
 - `06d`: effects that survive a crash, plus budgets and interrupts.
@@ -316,41 +404,43 @@ A run with side effects stops partway. Guide: [recovery](guides/recovery.md).
   - A hard turn limit stopped the agent between "reply" and "close" in 5 of 5
     runs. A warning the turn before made it report instead (5 of 5).
 
-**Open:** lesson 10. Lessons `01`–`09` assume a synchronous loop that runs
-while a caller waits, and `06d` only tested idempotent effects within a
-single turn. Real long-running harnesses pause for hours, survive process
-restarts, and accept steering mid-flight.
-- *(from sources)* **Persistence and replay shapes.** Compare:
-  - append-only JSONL replay (`01-resume`)
-  - full per-step snapshots vs. a delta log with periodic snapshots
-    (`langgraph` `DeltaChannel`, against O(N²) message bloat)
-  - tunable `durability` (`"sync"` / `"async"` / `"exit"`)
+- `10a`: how a run is stored. Mostly measured in code, plus live crash
+  runs on Haiku 5.5 (2 per arm).
+  - At 200 turns, a full snapshot per step had grown to 10.6 MB (O(N²)). A
+    delta log with a snapshot every 20 turns was 15.3× smaller, and resumed
+    from cold in 0.30 ms against 0.53 ms for replaying a JSONL log.
+  - A crash at turn 50 lost 0 turns with `"sync"` writes, 3 with `"async"`
+    and 50 with `"exit"`.
+- `10b`: pausing mid-run, 2 runs per arm. A pause at a tool boundary resumed
+  in a fresh process with the side effect done once (2/2). A
+  `langgraph`-style `interrupt()` inside a step re-ran the step from its
+  first line, doing the side effect twice unless it was wrapped in a
+  memoized `task()`.
+- `10c`: workers that crash and come back, 2 live runs per arm. A lease
+  epoch rejected a stale worker's late writes (2/2), a transactional outbox
+  with claim IDs stopped 2 duplicate deliveries, and a fingerprint of the
+  source caught a ticket that closed during a pause (2/2, against 0/2
+  without).
+- `10d`: messages that arrive mid-run, 2 runs per arm. Pushing them straight
+  into the shared message list broke `tool_use`/`tool_result` pairing (an
+  API 400). Draining them at the next `tool_result` (`steer`) or atomically
+  at `end_turn` (`queue-safe`) stranded none. `steer` redirected at about
+  half the cost. `queue-safe` finished the first task before starting the
+  second.
+- `q-001` (see [Control](#control)): when a budget refused a send,
+  `terminate: true` stopped the run with one email sent, its ticket still
+  open, and no summary (3 of 3). Returning the refusal as an error result
+  let the agent report what was and wasn't sent (3 of 3). Resetting the
+  budget on every `role: "user"` message, which includes the harness's own
+  check feedback, let duplicates through in 2 of 3 runs.
 
-  Measure storage growth, crash windows, and resume latency on a 50–200 turn
-  run.
-- *(from sources)* **Pausing and resuming mid-run.** Compare explicit
-  tool-boundary pause hooks against exception-driven mid-node `interrupt()`.
-  `langgraph`'s version re-executes the node from line 1, which requires
-  isolating side effects in memoized `@task`s and keeping call order
-  deterministic. Test what breaks when a side effect or branch sits before
-  the pause.
-- *(from sources)* **Leases, outboxes and inverted control.** Compare:
-  - single-writer SQLite transactional intents with arm-before-admit alarms
-    (`pi-durable-cloudflare`)
-  - Postgres-only SQL queues with lease fencing (`absurd`)
-  - a checkpointed transactional `outbox` with exactly-once webhook claims
-    (`open-swe`)
-  - code-owned durable state machines with source-fingerprint drift
-    invalidation (`openwiki` `.run.json` plus an inverted-control lifecycle
-    MCP)
-- *(from sources)* **Mid-run steering and race conditions.** Handle user
-  follow-ups that arrive while a turn or tool call is in flight:
-  - `open-swe`'s `SteerRace.tla` steer and queue semantics
-  - `poteto/noodle`'s `control.ndjson` with `flock` and PID adoption
-  - `stablyai/orca`'s SQLite Dispatch/Mailbox
-
-  Test rapid back-to-back messages against a scripted fake model with
-  controlled delays.
+**Open:**
+- **Which one a person means.** When someone sends a message mid-run, do
+  they mean "change course now" (`steer`) or "do this next" (`queue-safe`)?
+  That's a field question for customer-ops' asynchronous runs.
+- **Postgres.** `10c` ran `absurd`'s lease fencing on `node:sqlite`, not on
+  Postgres with real concurrent workers.
+- Whole-game crash recovery: [spygame](field/spygame.md).
 
 ### Evals
 
@@ -495,6 +585,13 @@ When one agent isn't enough. Guide: [composition](guides/composition.md).
 - `09e`: an orchestrator that mines its workers' traces and hands off a
   prototype→production bundle (rules and eval cases, not code). A
   between-sessions eval gate decides (see [Evals](#evals)).
+- Customer-ops (`capstones/customer-ops/`): an orchestrator, three
+  specialists with hard gates, one consolidated reply per thread, a reviewer
+  and a glossary gardener. It passed 11/11 dev cases at one run each on
+  Haiku 5.5 ($0.049). The first sweep passed 10/11: a specialist's
+  `cannot_answer` about its own slice of a thread had locked the whole
+  thread. Returning it to the orchestrator as a handoff, and keeping a
+  separate escalation for a thread nobody can answer, fixed it.
 
 **Open:**
 - *(from sources)* **More shapes for readers and writers:**
