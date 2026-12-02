@@ -60,7 +60,7 @@ One principle sets where the walls go: **walls around what persists, none
 around what's disposable.** That's the README's persist-vs.-iterate table
 turned into checks. `experiments/` and `scratch/` stay wall-free, so trying
 things stays cheap. The one wall that touches experiments (W9) stops durable
-files from pointing into them.
+files from pointing into them, except through links pinned to a commit.
 
 ## The walls
 
@@ -217,21 +217,37 @@ once.
     `model.ts` imports it, and lessons 08 and 09 both use the adapter, so it
     stays.
 
-**W9 · Durable files never point into `experiments/`.** Files under `docs/`,
-`kit/`, `envs/`, `templates/`, `lessons/`, `capstones/` and `replications/`,
-plus the README and CLAUDE.md, may mention an `experiments/NN-*` path only
-as a commit-pinned link, for example a GitHub permalink at a SHA.
+**W9 · Durable files cite experiments only through pinned links.**
+Experiments stay disposable, even when a guide cites one (decided 2026-12-02:
+pin, not promote). So a file names an `experiments/NN-*` folder only inside a
+link pinned to a commit that holds it (`…/tree/<sha>/experiments/NN-name` or
+`…/blob/<sha>/…`), with link text such as "experiment 02" rather than the
+path. The logs (`JOURNAL.md`, `docs/changes.md`, `docs/queue.jsonl`,
+`watch/decisions.jsonl`, `watch/memory/`) keep plain paths, since they record
+history.
 
-- *Today:*
+- *Check:* the retire guard from #33 (`scripts/retire-guard.ts`), run over
+  every folder in `experiments/`: each one has to be retirable right now.
+  `npm run retire` runs the same check on one folder before it deletes, so
+  the wall and the tool agree on what counts as pinned and what counts as a
+  log. It covers every tracked file outside the logs, not only the durable
+  folders, and it checks that the pinned commit holds the folder.
+- *Today:* nothing, once #33 lands. It pinned the 14 citations that were
+  there:
   - `docs/guides/control.md`, `docs/guides/recovery.md`,
-    `templates/CANDIDATES.md` and `docs/sources.md` point at
-    `experiments/02-*`.
-  - Older references to `experiments/01-resume`, from before the Gemini
-    work, in `kit/README.md`, `docs/syllabus.md`, the lesson 06 README and
-    `templates/CANDIDATES.md`.
-- *Message:* `W9 docs/guides/control.md:146 links experiments/02-.... Experiments are
-  disposable and get retired. Link a commit-pinned permalink, or move the finding
-  into a lesson first.`
+    `templates/CANDIDATES.md`, `docs/sources.md` and `docs/lab.md` pointed at
+    `experiments/02-*`;
+  - older references to `experiments/01-resume`, from before the Gemini
+    work, were in `kit/README.md`, `docs/lab.md` (then `docs/syllabus.md`),
+    the lesson 06 README and `templates/CANDIDATES.md`.
+- *Message:* `W9 docs/guides/control.md:146 names it without a pinned link
+  (experiments/02-limit-repeated-actions-by). Experiments are disposable and get
+  retired, and a plain path breaks when they do. Link it pinned to a commit that
+  holds it, with text that doesn't repeat the path:
+  [experiment 02](https://github.com/<owner>/<repo>/tree/<sha>/experiments/02-…).`
+- *Cost:* a pinned link shows the evidence as it was at that commit, on
+  GitHub. Rerunning it means checking out that commit. A pin to a commit
+  that was never pushed passes the check but doesn't resolve on GitHub.
 
 **W10 · Replications stay separate and say what they copy.** Re-creating
 another project is how this repo tests a source's claim instead of only
@@ -262,9 +278,9 @@ name, like the lab terms in decision 4):
 - *Cost:* "faithful" stays a judgment call. The wall makes sure the claim is
   written down, not that it's true.
 
-Who may *create* an experiment is deliberately not walled. The Track B
-worktree suggests experiment 02 was started on your request, and the harm came
-from durable files pointing at it, which W9 covers.
+Who may *create* an experiment is deliberately not walled: since 2026-12-01
+`experiments/` belongs to agents (#33). The harm came from durable files
+pointing at one by plain path, which W9 covers.
 
 ## Where the walls run
 
@@ -351,7 +367,8 @@ This follows Tan's order: walls first, then the old examples, then scale.
    - the player, monitor, CLI and prompts move to `capstones/spygame/`;
    - `tools.ts` splits into the SDK-typed definitions and the session
      executor.
-3. **Experiment links:** pin them to a commit.
+3. **Experiment links:** pin them to a commit. Done in #33, which pinned
+   the 14 citations of experiments 01 and 02.
 4. **Lessons 10 and 11**, the newest and so the likeliest models for lesson 12:
    - one helper per script;
    - each script leads with the hand-written mechanism, at most about 80 lines;
@@ -399,8 +416,14 @@ Made on 2026-12-02:
 1. **Caps:** 300 lines per lesson script and 1,500 lines per PR. Both come
    from the repo's history and are starting points; "How we'll know" says
    when to move them.
-2. **`experiments/01-resume` links:** pinned to a commit, like the links to
-   experiment 02.
+2. **Experiment links: pin, not promote.** Experiments stay disposable even
+   when a guide cites them, so durable files link them pinned to a commit,
+   for `experiments/01-resume` as for experiment 02. #33 first took the other
+   option: a cited folder stays, and `npm run retire` refuses it. That keeps
+   the evidence runnable in the tree, but `experiments/` fills with folders
+   that are durable in all but name. #33 now has the retire guard accept
+   pinned links and refuse plain paths, and W9 runs that guard on every
+   PR.
 3. **GitHub identity:** agents share your account, held by guard hooks, for
    now. A separate agent account comes when "The weak joint" says to revisit.
 4. **Re-creations of other projects** get a place of their own, separate from
