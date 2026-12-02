@@ -1,0 +1,572 @@
+# Walls: rules the repo enforces, not just states
+
+*Status: plan, nothing built yet (2026-12-01). Decisions made 2026-12-02. When the walls exist, this file
+becomes the list of which rule is enforced where.*
+
+## Why
+
+Two kinds of drift showed up in the work merged on Nov 30 and Dec 1:
+
+- **Lessons stopped being small.** Lessons 10 and 11 have about 4,100 lines
+  of script each (4,057 and 4,121), against 436 for lesson 02. Most of the extra is re-creations of other
+  projects rather than the lesson's concept, and the write-ups are hard to read
+  without `notes/` open.
+- **The durable folders drifted from their rules.** Customer-ops text got into
+  a kit tool description that moved in from lesson 09, so the kit's text no
+  longer matches what 09a measured, though customer-ops cites 09a for it.
+  Kit code was written for the first time in `kit/`, with one consumer. A
+  player loop and monitor live in `envs/`. Durable guides link to an
+  experiment that will be retired.
+
+Every one of those rules is in CLAUDE.md. What separates the rules that held
+from the ones that drifted is whether something checks them:
+
+| Rule | Checked by | Violations added Nov 30 to Dec 1 |
+|---|---|---|
+| Top-level kit files import no SDK | `kit/kit.test.ts` | 0 |
+| Kit imports no env, lesson, experiment or template | `kit/kit.test.ts` | 0 |
+| Lessons are small | nothing | 15 scripts over 300 lines (before: 1 in 65) |
+| Kit is domain-agnostic in what it says | nothing | 1 tool description |
+| Kit only takes code written once and needed again | nothing | the scoped half of `kit/glossary.ts` |
+| Envs hold worlds, tools and graders | nothing | 3 files in `envs/spygame/` |
+| Experiments are disposable | nothing | 9 plain-path citations of `experiments/02-*`, beside 4 older ones of `01-resume` |
+| Sources are claims to test | nothing | 232 line-number references into outside code |
+
+*How these were counted:* at `fbdd3eb` (the last merge on Dec 1), against
+`3025f0c` (the last before Nov 30).
+- *Scripts:* each non-test `.ts` under `lessons/`, by `wc -l`
+  (`git ls-tree -r --name-only fbdd3eb lessons`, then
+  `git show fbdd3eb:<file> | wc -l`). Lesson sizes add up the same counts.
+- *Line references:* `grep -oE '[A-Za-z0-9_./-]+\.[A-Za-z]{1,5}:[0-9]+'` over
+  `docs/sources.md`: 0 at `3025f0c`, 232 at `fbdd3eb`. The first draft said
+  201; counting only code files (`.ts .tsx .js .mjs .py .go .rs .lua`) gives
+  202.
+- *PR sizes (W2):* lines added under `lessons/` and `capstones/`, tests
+  excluded: `git diff --numstat <merge>^1 <merge> -- lessons capstones
+  ':(exclude)*.test.ts'`.
+- *Experiment citations:* `git grep -c 'experiments/0[12]-' fbdd3eb`, outside
+  `experiments/`, `scripts/`, `run` and the logs.
+
+That's one period and one agent, so it's a lead, not a finding. But it matches
+what [Lauren Tan's talk](sources.md#lauren-tan-poteto-all-code-is-slop-except-mine)
+argues: put most of the effort into decisions made once in code, and keep prose
+as the smallest layer. Her "inverse trust pyramid", from the widest layer to the
+narrowest:
+
+1. **Structure.** Make the mistake hard to express at all.
+2. **Static checks.** Catch what the code still allows, and put the guidance in
+   the error message, where the agent sees it at the violation.
+3. **Runtime checks.** Verify behavior, and run the checks where they can't be
+   skipped.
+4. **Prose and human review.** Only for judgment calls.
+
+Her order for adding a rule: write the check that stops new cases, clean up the
+old examples (agents copy what they find), add verification, and only then
+scale. The last step matters here: lesson 12 will be modeled on lessons 10 and
+11 as they stand.
+
+## Scope
+
+This plan covers the two kinds of drift above. It doesn't cover evidence that
+disappears with a worktree, results that are built into the setup, claims that
+go beyond the code, or the bugs found in `watch` and lesson 11. The same
+approach extends to those, in a later plan.
+
+One principle sets where the walls go: **walls around what persists, none
+around what's disposable.** That's the README's persist-vs.-iterate table
+turned into checks. `experiments/` stays wall-free, so trying
+things stays cheap. The one wall that touches experiments (W9) stops durable
+files from pointing into them, except through links pinned to a commit.
+
+## The walls
+
+Each wall has a rule, a check, the message the check prints, what it finds
+today, and what it costs. The messages follow Tan's point: say what's wrong,
+why the rule exists, and what to do instead, so an agent can fix the problem
+without reading CLAUDE.md first.
+
+Static walls live in `scripts/walls/walls.test.ts` (kit walls extend
+`kit/kit.test.ts`), so `npm test` runs them. `npm run walls` runs only those.
+
+### For small, readable lessons
+
+**W1 · Script size, with a ratchet.** A lesson script (non-test `.ts` under
+`lessons/`) is at most 300 lines.
+
+- *Why 300:* lessons 01–07 have 65 scripts, with a median of 116 lines and a
+  90th percentile of 207 (nearest rank, at `fbdd3eb`). Only one (`07-evals/eval.ts`, 587) is over 300. Now
+  16 are.
+- *Ratchet:* `scripts/walls/allow.json` lists today's violators with their
+  current length. A listed file may shrink but not grow. A file that gets
+  under the cap drops off the list. A new violator fails. CI also fails if
+  the list gains entries or raises a number (see "Where the walls run"). The
+  test prints the list's size, so cleanup progress is visible.
+- *Message:*
+  ```
+  W1 lessons/10-durability/runtime.ts is 1,990 lines (cap 300).
+  Lessons are the lab's evidence, and a person checks them by reading them; the
+  median script in lessons 01-07 is 116 lines.
+  Split by script (one helper per script, as lessons/06-control does), and lead
+  each script with the hand-written mechanism. Re-creations of other projects go
+  in replications/<name>/ (W10), and the README links them.
+  ```
+- *Cost:* line count is a proxy. An agent can pass it by splitting one tangled
+  file into seven tangled ones. W3 and review limit that, but "is this small?"
+  stays partly a judgment call.
+
+**W2 · Slice budget per PR (CI only).** A PR adds at most 1,500 non-test lines
+across `lessons/`, `field/` and `replications/`, unless you add the
+`big-slice` label.
+
+- *Why 1,500:* every lesson PR before Nov 30 fit under it except lesson 04
+  (1,595, a direct commit) and lesson 07's first PR (1,568). Lessons 09, 10
+  and 11 and customer-ops (then in `capstones/`) added 2,261, 4,316, 4,410
+  and 3,337. Lesson 08
+  (1,137) fit.
+- *Message:* `W2 This PR adds 4,316 lines to lessons/ and field/ (budget
+  1,500). Land one slice per PR, measured before the next. If this really is one
+  slice, ask the repo owner for the big-slice label.`
+- *Cost:* friction on legitimately large slices, such as big fixtures. The label
+  is the escape hatch, and it keeps a person in the loop for exactly the
+  exceptions.
+
+**W3 · README shape.** Each lesson README:
+
+- has the sections Try, Break it, Persist vs. iterate, Journal prompts and
+  Graduate it;
+- names every non-test script in its folder, so there is no hidden machinery;
+- links `docs/sources.md` if any sources row points at the lesson.
+
+*Today:* lessons 01–07 all have the first four sections, and six of seven have
+Graduate it. None of 08–11 has Graduate it. The lesson 07 and 08 READMEs don't link
+`docs/sources.md`, though sources rows point at both. Lesson 07's gap predates
+the Gemini work.
+
+*Cost:* checks the presence of sections, not their quality. "Concept before
+results" stays a review question.
+
+**W4 · Line-number tours of outside code go in `notes/`.** `docs/sources.md`
+has no `file.ext:NN` references. In `docs/guides/`, any such reference must
+point to a file that exists in this repo.
+
+- *Today:* `docs/sources.md` went from 0 such references to 232. Most entries
+  already link a `notes/` file. The fix is moving the references there, or
+  into the replication's README if the source has one (W10). Each entry
+  keeps only who claims what, on what evidence, and our status.
+- *Message:* `W4 docs/sources.md:3504 cites knowledge/tools.py:25. Sources hold
+  claims to test; code walkthroughs go in the linked notes/ file or replication.`
+
+### For durable folders that keep their rules
+
+**W5 · Envs hold worlds, not agents.**
+
+- Files under `envs/` may import from `kit/anthropic/` and `kit/ollama/` only
+  with `import type`.
+- They may import the SDK only with `import type`, and only in a file named
+  `tools.ts`.
+
+This is CLAUDE.md's "data free of SDK imports, with the tool definitions in
+their own file", made checkable.
+
+*Today:* every env passes. `envs/spygame/play.ts`, `player.ts` and
+`monitor.ts` imported `MODEL` or `client`, and #33 moved them to
+`field/spygame/`. A test in `envs/spygame/spygame.test.ts` already checks
+that one env; W5 runs a check like it over every env.
+
+*Message:*
+```
+W5 envs/spygame/player.ts imports MODEL from kit/anthropic/client.ts.
+envs/ holds a domain's data, the tools onto it, and graders. Code that calls a
+model (players, monitors, CLIs) goes in field/<name>/ and imports the env.
+Type-only imports from the kit are fine.
+```
+
+**W6 · The kit's model-visible text names no domain.** String literals in
+`kit/` (tool descriptions, prompts, errors) contain no env vocabulary.
+
+- *Vocabulary:* the tool names in `envs/*/tools.ts`, the proper nouns in env
+  data (customer names and the like), the env folder names, plus a short hand
+  list: customer, ticket, tenant.
+- *Comments are exempt.* Provenance comments ("graduated when customer-ops
+  needed it") are legitimate, and a few already exist.
+- *Today:* `kit/anthropic/subagent.ts:56-57` ("the customer's core question",
+  "legal contract redlines").
+- *Cost:* the string-literal scan is a regex, not a parser, so expect a
+  false positive now and then. Fix them in the vocabulary list, which W8's
+  label covers, not with an inline escape hatch.
+
+**W7 · Kit text keeps the wording its evidence measured.** Model-visible
+text in the kit (a tool's name, description and input schema, or a prompt)
+that moved in from a lesson matches the lesson's copy, the text the lesson's
+runs measured. If it differs, the module's W8 header names the run that
+measured the new text (`measured: <run id or q-NNN>`).
+
+- *Why the edit is blocked here* (decided 2026-12-02): block the measured run
+  where results carry a version stamp, and block the edit where they don't.
+  Field harnesses stamp every trace (#33), so a field harness's own text is
+  covered by the gate on its measured runs. Lesson runs carry no stamp, so
+  the only way to keep kit text tied to the lesson runs it cites is to check
+  the text. This is a narrower form of the "pin the rendered tool schemas
+  with a golden test" idea in `docs/sources.md`: the golden copy is the
+  lesson's own.
+- *Check:* for each `Anthropic.Tool` the kit exports, find the tool with the
+  same name in the origin file from the W8 header, and compare name,
+  description and input schema. A difference passes only with a `measured:`
+  line.
+- *Today:* the kit's only model-visible text is `cannot_answer` in
+  `kit/anthropic/subagent.ts`, and only customer-ops imports it.
+  - It moved in from `lessons/09-composition/orchestrator.ts` in `b87ebc8`,
+    and already differed ("…the data, authority, or tools you were given…
+    so the orchestrator or a human reviewer can handle it" against 09a's
+    "…the data or tools you were given… so the orchestrator or a person can
+    fix it").
+  - `94bb891` rewrote it for customer-ops ("Call this ONLY when the
+    customer's core question cannot be answered at all…").
+  - 07g and 09a each measured their own copy, so their results stand. What
+    broke is customer-ops' evidence: `agents.ts` cites 07g and 09a for text
+    neither run tested. #33 records it as an open item in
+    `field/customer-ops/PLAN.md`.
+- *Message:*
+  ```
+  W7 kit/anthropic/subagent.ts: cannot_answer's description differs from its origin,
+  lessons/09-composition/orchestrator.ts, whose wording 09a measured. Callers cite
+  09a for this tool, and lesson runs carry no version stamp, so the kit keeps the
+  lesson's wording. Pass your own text from the caller (cannotAnswerTool({ description })),
+  or add "measured: <run>" to the header, naming the run that tested the new text.
+  ```
+- *Structure that goes with it:* kit tools become small factories whose
+  default is the origin's text, so a field harness never has a reason to
+  edit the kit's text. A field harness passing its own text makes a new
+  version of that harness, which its gate on measured runs already covers.
+- *Revisit when:* lesson results carry a version stamp. A gate on the
+  lessons' measured runs can then replace this check, as it does for field
+  harnesses.
+
+**W8 · Kit provenance, and no dead exports.**
+
+- *Header:* each kit module starts with a header naming where it graduated
+  from (`path@commit`) and who uses it, plus a `measured:` line for any text
+  that differs from its origin (W7). The test checks that:
+  - the origin file existed at that commit;
+  - each named user really imports the module;
+  - every exported value has at least one importer outside the kit, tests
+    excluded.
+- *Label:* a PR that changes `kit/` needs the `kit-reviewed` label (CI). Whether
+  code was "written once and needed again" is a judgment, so it stays with a
+  person. The wall only makes sure a person looked.
+- *Today:*
+  - `gated.ts` and `subagent.ts` have real origins (lessons 06 and 09), with
+    one consumer each.
+  - `glossary.ts`'s scoped functions (`lookupScoped`, `resolveScoped`,
+    `detectScopeCollisions`, `checkProposal`) were first written in the kit.
+    Only customer-ops uses them: its env, its field harness and its tests.
+  - `ollama/compat.ts` was also first written in the kit, but CLAUDE.md
+    allows `kit/<provider>/` once a second provider is in use. The adapter's
+    `model.ts` imports it, and lessons 08 and 09 both use the adapter, so it
+    stays.
+
+**W9 · Durable files cite experiments only through pinned links.**
+Experiments stay disposable, even when a guide cites one (decided 2026-12-02:
+pin, not promote). So a file names an `experiments/NN-*` folder only inside a
+link pinned to a commit that holds it (`…/tree/<sha>/experiments/NN-name` or
+`…/blob/<sha>/…`), with link text such as "experiment 02" rather than the
+path. The logs (`JOURNAL.md`, `docs/changes.md`, `docs/queue.jsonl`,
+`watch/decisions.jsonl`, `watch/memory/`) keep plain paths, since they record
+history.
+
+- *Check:* the retire guard from #33 (`scripts/retire-guard.ts`), run over
+  every folder in `experiments/`: each one has to be retirable right now.
+  `npm run retire` runs the same check on one folder before it deletes, so
+  the wall and the tool agree on what counts as pinned and what counts as a
+  log. It covers every tracked file outside the logs, not only the durable
+  folders, and it checks that the pinned commit holds the folder.
+- *Today:* nothing, once #33 lands. It pinned the 14 citations that were
+  there:
+  - `docs/guides/control.md`, `docs/guides/recovery.md`,
+    `templates/CANDIDATES.md`, `docs/sources.md` and `docs/lab.md` pointed at
+    `experiments/02-*`;
+  - older references to `experiments/01-resume`, from before the Gemini
+    work, were in `kit/README.md`, `docs/lab.md` (then `docs/syllabus.md`),
+    the lesson 06 README and `templates/CANDIDATES.md`.
+- *Message:* `W9 docs/guides/control.md:146 names it without a pinned link
+  (experiments/02-limit-repeated-actions-by). Experiments are disposable and get
+  retired, and a plain path breaks when they do. Link it pinned to a commit that
+  holds it, with text that doesn't repeat the path:
+  [experiment 02](https://github.com/<owner>/<repo>/tree/<sha>/experiments/02-…).`
+- *Cost:* a pinned link shows the evidence as it was at that commit, on
+  GitHub. Rerunning it means checking out that commit. A pin to a commit
+  that was never pushed passes the check but doesn't resolve on GitHub.
+
+**W10 · Replications stay separate and say what they copy.** Re-creating
+another project is how this repo tests a source's claim instead of only
+reading about it. It goes wrong when the re-creation hides inside a lesson,
+next to the mechanism the lesson teaches, with nothing saying what's faithful.
+So re-creations get their own folder, `replications/<name>/` (a placeholder
+name, like the lab terms in decision 4):
+
+- *Imports:* nothing under `lessons/`, `kit/`, `envs/`, `field/` or
+  `templates/` imports from `replications/`. A lesson links to a replication
+  from its README. A replication may import the kit and envs.
+- *README:* each replication's README has:
+  - **Upstream:** the repo's URL and the commit it copies;
+  - **Claim:** a link to the `docs/sources.md` entry it tests, which must exist;
+  - **Differences:** what it simplifies, leaves out or guesses.
+- *Size:* W1's cap doesn't apply, since a faithful copy is as big as it needs
+  to be. W2 still applies, so it's one replication per PR.
+  - This strains against the repo's purpose since #33: CLAUDE.md asks for
+    work that's "small, and easy to check", and a 2,000-line replication
+    still has to be checked. What makes it checkable is the README, not the
+    size: with the upstream commit and the Differences list, a person can
+    diff it against upstream and read only what differs. If that diff turns
+    out hard to read, the Differences list is the place to tighten.
+- *Persistence:* replications are durable, because sources entries link to
+  them. W9 covers them.
+- *Today:* re-creations in `lessons/10-durability/runtime.ts` (the Durable
+  Object session, Noodle, Orca) and most of `lessons/11-code-mode/shell-ast.ts`.
+- *Message:*
+  ```
+  W10 replications/noodle/README.md has no Differences section. A replication
+  says what it leaves out, so nobody takes it for the original. List what's
+  simplified, skipped or guessed, with the upstream file for each.
+  ```
+- *Cost:* "faithful" stays a judgment call. The wall makes sure the claim is
+  written down, not that it's true.
+
+**Not a wall yet: the queue's limits.** `docs/queue.jsonl` has limits (3
+open, $10 each, dropped after 14 days; `docs/lab.md#the-queue`) held by
+prose and by the keeper, and `docs/ecosystem.md` lists a `node:test` check
+for them as a to-do. No item has broken a limit yet, so under "Fewer rules
+over time" the check waits for the first one. It's cheap to write then.
+
+Who may *create* an experiment is deliberately not walled: since 2026-12-01
+`experiments/` belongs to agents (#33). The harm came from durable files
+pointing at one by plain path, which W9 covers.
+
+## Where the walls run
+
+A check the agent can skip is a soft guardrail. Lesson 06 found that the hook
+is the guarantee. Today the only walls are tests the agent chooses to run:
+there's no CI, and `master` has no protection.
+
+1. **Locally, for fast feedback:**
+   - `npm run walls`;
+   - a pre-push hook through `core.hooksPath`, which all worktrees share.
+2. **In CI, so the checks can't be skipped.** Two GitHub Actions workflows
+   run on every PR:
+   - `walls.yml`, on `pull_request`: `npm ci`, `npm run check` and
+     `npm test`.
+   - `walls-gate.yml`, on `pull_request_target`: the checks that only read
+     the diff and the labels.
+     - the W2 diff budget;
+     - the W8 kit label;
+     - the ratchet: `allow.json` may not gain entries or raise numbers
+       against the base branch without a `walls-change` label. The same
+       label covers changes to the walls themselves: `.github/workflows/`,
+       `scripts/walls/`, `kit/kit.test.ts`, the guard script and
+       `.claude/settings.json`.
+
+     `pull_request_target` runs the workflow as it is on `master`, so a PR
+     can't edit the check that judges it. This workflow never checks out
+     the PR's code.
+3. **On GitHub:** a ruleset on `master` that:
+   - requires a PR;
+   - requires the `walls` and `walls-gate` checks to pass;
+   - has an empty bypass list, so it applies to admins too;
+   - blocks force pushes.
+
+   The repo is public, so this is free.
+4. **In the agent harnesses:** extend `.agents/scripts/guard-command.mjs`,
+   which already blocks `gh pr merge` and pushes to `master`, to also deny:
+   - `--no-verify`;
+   - adding labels (`gh pr edit --add-label`, `gh label`);
+   - write calls through `gh api` to rulesets or branch protection.
+
+   Claude Code sessions aren't guarded at all today. Commit a
+   `.claude/settings.json` that runs the same script on Bash calls, through a
+   small adapter for Claude Code's hook input and output format.
+
+**The weak joint: agents push as you.** Every PR is opened from your account.
+So CI can't tell whether you or an agent added a label, and an agent holding
+your token could edit the ruleset. Decided on 2026-12-02: keep the shared
+account for now. What holds it:
+
+- the guard hooks deny adding labels and writing to rulesets or branch
+  protection, in both harnesses;
+- `walls-gate` runs from `master`, so a PR can't weaken it;
+- the ruleset has no bypass, so not even your account can push to `master`
+  directly.
+
+That's enough against an agent that drifts, which is what happened. It isn't
+enough against one that works around the guard, for example by calling the
+GitHub API from a script instead of through `gh`.
+
+*Revisit when:* a guard catches an agent adding a label or touching a ruleset,
+a label shows up that you didn't add, or agents run somewhere the guard hooks
+don't. The next step is then a separate agent account:
+
+- Write access, so it can't edit rulesets or settings;
+- a token without the `workflow` scope, so it can't change CI;
+- CI counts a label only if you added it.
+
+## Order of work
+
+This follows Tan's order: walls first, then the old examples, then scale.
+
+0. **Walls go up, green on day one.** One PR adds W1–W10, CI, the ruleset and
+   the guard changes, with `allow.json` holding today's violations. It also
+   adds `replications/` to the README's layout table and to CLAUDE.md. From
+   then on, nothing new drifts.
+1. **Kit first**, because everything imports it and agents copy it most:
+   - put 09a's `cannot_answer` wording back in the kit behind a factory,
+     with customer-ops passing its own (a new customer-ops version, with
+     its line in `versions.jsonl`), and add W7's origin check;
+   - move the scoped glossary functions to `envs/customer-ops/`, their only
+     user.
+2. **Spygame split:** mostly done in #33. The bridge, protocol, format,
+   events, fake and tool definitions stay in `envs/spygame/`, and the player,
+   monitor, CLI and prompts moved to `field/spygame/`. Left:
+   `envs/spygame/tools.ts` (694 lines) splits into the SDK-typed tool
+   definitions and the session executor (`createSpygameSession`).
+3. **Experiment links:** pin them to a commit. Done in #33, which pinned
+   the 14 citations of experiments 01 and 02.
+4. **Lessons 10 and 11**, the newest and so the likeliest models for lesson 12:
+   - the lettered scripts and their run IDs stay (`10a`-`10d`, `11a`-`11c`),
+     since guides, sources and `docs/lab.md` cite them. Only helpers
+     (`runtime.ts`, `shell-ast.ts` and the like) split or move;
+   - one helper per script;
+   - each script leads with the hand-written mechanism, at most about 80 lines;
+   - re-creations of other projects move to `replications/` (the Durable
+     Object session, Noodle and Orca in `runtime.ts`, most of `shell-ast.ts`),
+     each with its upstream commit, the claim it tests and its differences.
+     If one can't name an upstream commit or a claim, it's cut instead, and
+     the lesson README and any `docs/lab.md` Run line that cites it record
+     the commit where it last lived;
+   - internal IDs (`AB002`, `D036`, `SteerRace.tla`) are defined where they're
+     used, or moved to `notes/`.
+
+   Then split lesson 09's 380–450-line scripts by part, the same way:
+   `09a`, `09b` and `09e` stay the entry scripts, and the parts become
+   helpers.
+5. **Sources:** move the 232 line references into the `notes/` files.
+
+Each step is its own PR and removes its entries from `allow.json`. Resume
+parallel agent work after step 4. The first lesson built after that tests
+whether the walls hold.
+
+## How we'll know it works
+
+Treat the walls as a claim to test, like everything else here.
+
+- *Baseline:* the table at the top (rules with a check held, rules without
+  drifted).
+- *After:* for each PR, count:
+  - wall failures;
+  - how each was resolved (fixed, allowlisted, or overridden with a label);
+  - false positives.
+
+  A wall whose failures are mostly false positives gets loosened or dropped.
+  Each wall gets a line saying which drift it is for (Marmelab's rule that a
+  rule needs an incident), so a later ablation can tell whether it still earns
+  its place.
+- *Revisit when:* the agent harness changes how it runs checks, the repo grows
+  a second human contributor, or the repo's purpose changes again (since
+  #33 it's a lab that agents run and a person checks).
+
+Once a wall exists, its CLAUDE.md rule shrinks to the why plus "(enforced by
+W5)". The how lives in the error message, which reaches the agent at the
+moment it matters.
+
+## Other ways
+
+This plan blocks drift on every PR. Two other approaches disagree with that,
+and each could be the better pick in some situations.
+
+### Gate only at promotion
+
+Leave PRs free, and check only when something becomes durable: when a run
+becomes a guide's evidence, a shape becomes a template, or code moves into
+the kit. This is the repo's own idea, not an outside source: #33 gates
+customer-ops' measured runs rather than its edits, and its ground rule 4
+says people gate what persists.
+
+- *Wins:* agents pay nothing for checks on work that gets thrown away, and
+  there's one gate per promotion instead of one per PR.
+- *Costs:* `lessons/` is durable from the moment it lands. Lessons 10 and 11
+  were never promoted, and they're what lesson 12 will copy. Drift waits in
+  the tree until promotion, and agents copy what they find, which is Tan's
+  point.
+- *Where it could win:* anywhere nothing copies the work before it's
+  promoted. This plan already works that way in two places. Experiments get
+  no walls until a durable file cites one (W9), and field harnesses gate
+  their measured runs instead of their edits (decision 6). If new lessons
+  landed in a staging folder and moved into `lessons/` only once reviewed,
+  W1–W3 could run at that move instead of on every PR.
+
+### Fewer rules over time
+
+[Marmelab](sources.md#marmelab-the-state-of-ai-harness-engineering-2026)
+argues for adding "a rule only after a failure you've seen", and for
+removing "each part in turn to see which ones were pulling their weight".
+Its evidence is a literature review and a survey of repos, so it's argued,
+not measured. #33's ground rule 7 says the same for this repo: when a rule
+hasn't fired in a long time, run an ablation before adding anything.
+
+- *Wins:* the set of rules stays small enough to read, the messages stay
+  trusted, and rules that guard against nothing stop costing friction.
+- *Costs:* a wall that never fires may be working. Zero hits can't tell
+  "not needed" from "preventing", so an ablation has to switch the wall to
+  warn-only for a while and count what it would have blocked. Drift can
+  come back during that time.
+- *Where it pushes against this plan:*
+  - Step 0 puts up all ten walls at once. Most have an incident in the table
+    at the top, but two parts don't: W8's dead-export check and W4's rule for
+    `docs/guides/`. Under this option they wait for a failure.
+  - Marmelab also tests every rule twice, once where it should fire and once
+    where it shouldn't, because one-sided tests drift a guard "towards
+    blocking everything". "How we'll know" counts false positives after the
+    fact, which is the same concern caught later.
+
+## Decisions
+
+Made on 2026-12-02:
+
+1. **Caps:** 300 lines per lesson script and 1,500 lines per PR. Both come
+   from the repo's history and are starting points; "How we'll know" says
+   when to move them.
+2. **Experiment links: pin, not promote.** Experiments stay disposable even
+   when a guide cites them, so durable files link them pinned to a commit,
+   for `experiments/01-resume` as for experiment 02. #33 first took the other
+   option: a cited folder stays, and `npm run retire` refuses it. That keeps
+   the evidence runnable in the tree, but `experiments/` fills with folders
+   that are durable in all but name. #33 now has the retire guard accept
+   pinned links and refuse plain paths, and W9 runs that guard on every
+   PR.
+3. **GitHub identity:** agents share your account, held by guard hooks, for
+   now. A separate agent account comes when "The weak joint" says to revisit.
+4. **Re-creations of other projects** get a place of their own, separate from
+   lessons (W10), as part of moving from course terms to lab terms. The names
+   are placeholders until you choose:
+
+   | Now | Placeholder |
+   |---|---|
+   | re-creations inside lessons | `replications/` |
+   | `lessons/` | `studies/` |
+
+   Only `replications/` is needed for the walls. Renaming `lessons/` touches
+   paths across docs, guides, sources and CLAUDE.md, so it gets its own PR
+   after step 0, where W4 and W9 catch any link it breaks. Run IDs (`07i`)
+   stay either way: `docs/lab.md` uses them as permanent citations, and a
+   folder rename doesn't change them. `field/` (#33) is already a lab term.
+   `replications/` is logged as a seam in `docs/ecosystem.md`.
+5. **Scoped glossary functions** (`lookupScoped`, `resolveScoped`,
+   `detectScopeCollisions`, `checkProposal`) move to `envs/customer-ops/` in
+   step 1.
+6. **Edit gates and measured-run gates:** block the measured run where
+   results carry a version stamp (field harnesses, #33), and block the edit
+   where they don't (lesson runs). W7 is this plan's edit gate. It started
+   as a snapshot of all kit tool text, on the premise that 07g and 09a
+   measured the kit's `cannot_answer`. They each measured their own copy,
+   so W7 now checks that kit text matches the lesson copy it came from. W2's
+   line budget and W8's kit label also block edits, for other reasons
+   (reading time, and whether code earned its place in the kit), so this
+   split doesn't change them.
