@@ -37,7 +37,7 @@ Thread 4 comes partly from a talk by an engineer at Cursor about running coding 
 | 07 | Traces & evals | How do you know a change helped? | done |
 | 08 | Providers | What changes when the model isn't Claude? | done |
 | 09 | Composition | When is one agent not enough? | done |
-| 10 | Durability & async runs | How does a harness pause, survive crashes, and accept mid-run steering? | planned |
+| 10 | Durability & async runs | How does a harness pause, survive crashes, and accept mid-run steering? | done |
 | 11 | Code mode & isolated execution | When should the model write code to call tools, and how do you isolate execution without handing it secrets? | done |
 
 ### 01 · Raw calls (done)
@@ -216,7 +216,7 @@ Subagents with their own context, an orchestrator and its workers, and handing f
   - **Mixing models (`09d`):** Claude Haiku 5.5 lead + local Ollama `gemma4:e2b` workers (`thinking: disabled`, forgiving/task tools, plain-text boundary) passed `2/2` while cutting API cost `3.3×` vs. single Claude (`$0.00012` vs. `$0.00039`) and `4.5×` vs. `claude+claude` (`$0.00054`), in `5.9s` warm.
   - **Trace mining & eval gate (`09e`):** `mineTraceFiles` caught repeated wording-variant searches (`2×`), `assertToolsStableAcrossSession` verified tools never mutated mid-session, and the between-sessions eval gate rejected the candidate (`4/4` on both, `24` vs. `22` calls on Haiku 5.5) instead of shipping an unverified change.
 
-### 10 · Durability & async runs
+### 10 · Durability & async runs (done)
 
 `01`–`09` assume a synchronous `while` loop that runs while a caller waits; `06d` only tested single-turn effect idempotency. Real long-running harnesses pause for hours, survive process restarts, and accept human steering mid-flight.
 
@@ -225,6 +225,11 @@ Subagents with their own context, an orchestrator and its workers, and handing f
 - *(from sources)* **Leases, outboxes & inverted control:** Compare single-writer SQLite transactional intents + arm-before-admit alarms (`pi-durable-cloudflare`), Postgres-only SQL queues + lease fencing (`absurd`), checkpointed transactional `outbox` + exactly-once webhook claims (`open-swe`), and code-owned durable state machines with source-fingerprint drift invalidation (`openwiki` `.run.json` + inverted-control lifecycle MCP).
 - *(from sources)* **Mid-run steering & race conditions:** Handle user follow-ups arriving while a turn or tool call is in flight (`open-swe` `SteerRace.tla` steer/queue semantics, `poteto/noodle` `control.ndjson` + `flock` + PID adoption, `stablyai/orca` SQLite Dispatch/Mailbox). Test rapid back-to-back messages against a scripted fake model with controlled delays.
 - Feeds: Phase 2's whole-game crash recovery and Phase 3's asynchronous, human-steered customer-ops runs.
+- **What it found** (details in `lessons/10-durability/README.md`, decisions in [durability](guides/durability.md) plus updates to [recovery](guides/recovery.md)):
+  - **Persistence & durability (`10a`):** doubling `100` → `200` turns grew `full-snapshots` `3.98×` (`2,654.1` → `10,567.8 KB`, `93.3×` `jsonl-replay`), while `delta-periodic` (`K=20`) stayed `15.3×` smaller (`689.2 KB`) and cut cold resume from `0.532 ms` to `0.301 ms`. Crash@50 lost `0` (`"sync"`), `3` (`"async"`, `29×` lower foreground step stall), and `50` (`"exit"`), and live Haiku 5.5 turn-1 crash recovery paid `+23%` tokens on `"exit"` (`$0.00094` vs. `$0.00077`).
+  - **Pausing & resuming (`10b`):** `tool-boundary` checkpoints resumed in a fresh runner with `1.0` pre-pause audit effect (`2/2`). Mid-node `interrupt()` re-ran the node from line 1, duplicating unmemoized side effects (`2.0` vs. `1.0` with `task()`), and a non-deterministic branch before `interrupt()` missed task memoization and misrouted `resumeValues[0]`.
+  - **Leases, outboxes & drift invalidation (`10c`):** `arm-before-admit` prevented stranded SQLite DO turns (`0` vs. `1`), `lease_epoch` (`AB002`) fenced `2/2` late zombie Worker 1 writes, transactional `outbox` + `claim_id` prevented `2` duplicate deliveries (`2/2` live), and `.run.json` SHA-256 source-fingerprint invalidation caught a ticket closed during pause (`2/2` vs. `0/2` stale without fingerprint).
+  - **Mid-run steering & `SteerRace.tla` (`10d`):** naive shared-array `messages.push` broke `tool_use`→`tool_result` adjacency (`400`); `queue-racy` stranded `1` late message arriving during the closing `end_turn`; and atomic drain-before-exit (`steer` and `queue-safe`) left `0` stranded (`2/2` live `Acme Corp` → `Corvid Labs` redirect, with `steer` avoiding `4.0` Acme `get_ticket` calls at `$0.00071` vs. `$0.00147` for `queue-safe`).
 
 ### 11 · Code mode & isolated execution (done)
 
