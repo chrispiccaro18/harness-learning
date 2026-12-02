@@ -1,4 +1,6 @@
-# Phase 3 Spine: Customer-Ops Orchestrator (`capstones/customer-ops/`)
+# Customer-ops orchestrator (`field/customer-ops/`)
+
+The plan is [PLAN.md](PLAN.md).
 
 A runnable, end-to-end 5-layer harness wired onto [`envs/customer-ops/`](../../envs/customer-ops/README.md) and graded by [`evals/customer-ops.jsonl`](../../evals/README.md). Serves as the baseline spine for Phase 3's follow-up comparison slices and as the second build of the **Gated agent** (`06`) and **Orchestrator** (`09`) template candidates.
 
@@ -18,23 +20,23 @@ A runnable, end-to-end 5-layer harness wired onto [`envs/customer-ops/`](../../e
 
 ```bash
 # Run one inbound customer thread end-to-end
-./run capstones/customer-ops/run.ts --thread TH-02
+./run field/customer-ops/run.ts --thread TH-02
 
 # Interactive human-in-the-loop review on outbound drafts & proposals
-./run capstones/customer-ops/run.ts --thread TH-04 --interactive
+./run field/customer-ops/run.ts --thread TH-04 --interactive
 
 # Run the 11-case dev eval suite (evals/customer-ops.jsonl; --knowledge-mode auto|scoped-prompt|fts5-claims|retrieve-gate)
-./run capstones/customer-ops/run.ts --eval dev
-./run capstones/customer-ops/run.ts --thread TH-05 --knowledge-mode retrieve-gate
+./run field/customer-ops/run.ts --eval dev
+./run field/customer-ops/run.ts --thread TH-05 --knowledge-mode retrieve-gate
 
 # Run the Layers 1-5 cycle (human draft edits -> Layer 4 mining -> Layer 5 glossary gardening)
-./run capstones/customer-ops/run.ts --cycle
+./run field/customer-ops/run.ts --cycle
 
 # Run Slice 1 knowledge & scope comparison (4 arms × 6 scenarios × 2 batches, 346 global terms)
-./run capstones/customer-ops/compare-knowledge.ts --runs 2
+./run field/customer-ops/compare-knowledge.ts --runs 2
 
 # Offline fake-model unit tests (0 API calls)
-node --test capstones/customer-ops/customer-ops.test.ts envs/customer-ops/customer-ops.test.ts kit/kit.test.ts
+node --test field/customer-ops/customer-ops.test.ts envs/customer-ops/customer-ops.test.ts kit/kit.test.ts
 ```
 
 ## Baseline Measurements (`claude-haiku-5-5`, `dev` split, `n = 1` / case)

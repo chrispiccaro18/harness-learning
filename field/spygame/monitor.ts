@@ -15,9 +15,16 @@ import { isToolUse } from "../../kit/anthropic/blocks.ts";
 import { MODEL } from "../../kit/anthropic/client.ts";
 import type { Model } from "../../kit/anthropic/fakes.ts";
 import { cost } from "../../kit/anthropic/usage.ts";
-import type { FindingCategory, FindingSeverity, Monitor, MonitorFinding, TurnEvent } from "./events.ts";
-import { formatEventForMonitor } from "./format.ts";
-import type { GameAction, KeyframeCapture } from "./protocol.ts";
+import type {
+  FindingCategory,
+  FindingSeverity,
+  Monitor,
+  MonitorFinding,
+  MotionCueContext,
+  MotionCueGenerator,
+  TurnEvent,
+} from "../../envs/spygame/events.ts";
+import { formatEventForMonitor } from "../../envs/spygame/format.ts";
 
 export type MonitorMode = "triggered" | "non-wait" | "always";
 
@@ -171,22 +178,6 @@ const VISUAL_CUE_SYSTEM = [
   "Do NOT explain game rules, strategy, hidden mechanics, or advise what to do next. Do NOT speculate beyond what is visibly shown.",
   'If nothing visibly moved or changed, reply exactly: "No visible motion or screen change."',
 ].join("\n");
-
-export type MotionCueContext = {
-  action: GameAction;
-  beforePath?: string | null;
-  stripPath?: string | null;
-  settledPath?: string | null;
-  keyframes: KeyframeCapture[];
-  event: TurnEvent;
-};
-
-export type MotionCueGenerator = {
-  calls: number;
-  usage: { input: number; output: number };
-  costUsd: number;
-  describe(ctx: MotionCueContext): Promise<string>;
-};
 
 function fileSha256(path?: string | null): string | null {
   if (!path || !existsSync(path)) return null;

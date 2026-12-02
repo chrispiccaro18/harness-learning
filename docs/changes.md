@@ -33,7 +33,7 @@ on Haiku 5.5, plus local `gemma4:e2b`.
     Closed: guides changed.
   - `q-002`, from the field (customer-ops Slice 1): four ways to give three
     specialists a 346-term glossary. $0.095, 2 runs per scenario
-    ([results](../capstones/customer-ops/README.md#slice-1-comparison-knowledge-scopes-346-term-glossary--stale-claims-compare-knowledgets)).
+    ([results](../field/customer-ops/README.md#slice-1-comparison-knowledge-scopes-346-term-glossary--stale-claims-compare-knowledgets)).
     Closed: guide changed.
 - **Moved:** guides and source statuses, with the run behind each.
   - New [durability](guides/durability.md) guide (lesson 10, `28f3876`, 2
@@ -71,16 +71,21 @@ on Haiku 5.5, plus local `gemma4:e2b`.
   - The draft spec [ecosystem.md](ecosystem.md). `CLAUDE.md` and the README
     now say the repo is a lab that agents run.
   - `docs/syllabus.md` became [lab.md](lab.md), with lessons 10 and 11, the
-    customer-ops runs and `q-001` filed by category. Phases 2 and 3 moved to
-    [field/](field/).
+    customer-ops runs and `q-001` filed by category.
+  - Field harnesses live in [`field/`](../field/), each with its code, plan
+    and tests: `capstones/customer-ops/` moved there, and so did spygame's
+    Player, Monitor and `play.ts` from `envs/spygame/`, which keeps the
+    game's bridges and tools.
   - `experiments/` now belongs to the agents, and `npm run retire` refuses a
     folder that a guide or source still cites.
-- **Seams:** three logged in [ecosystem.md](ecosystem.md#seam-log): evidence
-  in a disposable folder, three formats for a thing to test, and two layouts
-  for a field harness.
-- **Needs you:**
-  - Two proposals in
-    [ecosystem.md](ecosystem.md#decisions-for-you): run sizes, and the model
-    check before a harness uses a model its runs didn't.
-  - The vocabulary guide's short answer changed on 2 runs per scenario. Under
-    the proposed run sizes it would need 10 per arm in a fresh sweep.
+- **Seams:** four logged in [ecosystem.md](ecosystem.md#seam-log): evidence
+  in a disposable folder, three formats for a thing to test, two layouts for
+  a field harness, and a harness that changes itself outside the loop.
+- **Needs you:** three proposals in
+  [ecosystem.md](ecosystem.md#decisions-for-you).
+  - **Run sizes.** If you accept them, the vocabulary guide's short answer,
+    which changed on 2 runs per scenario (`q-002`), gets rerun first at 10
+    per arm as `q-003`.
+  - **The model check** before a harness uses a model its runs didn't.
+  - **Changes made in the field:** a change log per harness and its version
+    on every trace, so data from before and after a fix stays apart.

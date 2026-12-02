@@ -3,15 +3,15 @@
 A **template** is a whole harness shape you can fork and build on. It's one
 of four layers, and each layer is reused in a different way:
 
-| | `kit/` | `envs/` | `templates/` | `capstones/` |
+| | `kit/` | `envs/` | `templates/` | `field/` |
 |---|---|---|---|---|
 | holds | mechanisms: the loop, traces, fakes, `measure` | one world: its data, tools and graded questions | a harness shape, wired from kit pieces | a shape plus a world: the thing you actually run |
 | domain | agnostic | specific | agnostic, with marked gaps for a domain | specific |
 | reused by | `import` | `import` | forking: `npm run new -- x --from <template>` | not reused: it's the end product |
 | a change to the original | reaches every user | reaches every user of that world | doesn't reach existing forks | n/a |
-| earns its place | code written once, needed again | a world needed by a second lesson, experiment or capstone | a shape built twice, with fake-model tests | it's the goal |
+| earns its place | code written once, needed again | a world needed by a second lesson, experiment or field harness | a shape built twice, with fake-model tests | it's the goal |
 
-Dependencies point one way: capstones and templates import envs and the kit,
+Dependencies point one way: field harnesses and templates import envs and the kit,
 envs import the kit, and the kit imports neither (`kit/kit.test.ts`
 enforces that last part).
 
@@ -41,8 +41,8 @@ you customize them.
 2. **Domain code lives in `envs/`, not in the fork.** A domain is reusable
    within itself. Phase 2 has a player agent and a verification agent on the
    same game, forked from different templates, and both import
-   `envs/spygame/`. The fork holds only the glue and that agent's own prompt
-   and policy.
+   `envs/spygame/`. The fork (in `field/spygame/`) holds only the glue and
+   that agent's own prompt and policy.
 3. **Don't define the domain interface ahead of time.** A template's gap for
    a domain will probably look like the `Model` seam in
    `kit/anthropic/fakes.ts`: something like `{ tools, execute, describe }`.

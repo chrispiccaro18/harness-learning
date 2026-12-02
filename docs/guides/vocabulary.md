@@ -67,7 +67,7 @@ cache read) while avoiding raw concatenation's 8-turn retry failure (`11/12`).
   vs. `T-0012`, and forgiving vs. helpful errors.
 - [05c · Structured outputs](../../lessons/05-context/README.md#c--structured-outputs):
   what the answer says when the model doesn't know a word.
-- [Phase 3 · Slice 1 Knowledge Comparison](../../capstones/customer-ops/README.md#slice-1-comparison-knowledge-scopes-346-term-glossary--stale-claims-compare-knowledgets):
+- [Phase 3 · Slice 1 Knowledge Comparison](../../field/customer-ops/README.md#slice-1-comparison-knowledge-scopes-346-term-glossary--stale-claims-compare-knowledgets):
   4 arms (`raw-concat`, `scoped-prompt`, `retrieve-gate`, `fts5-claims`) × 6
   scenarios × 2 batches (`48` runs) at 346 terms across 3 specialist roles.
 

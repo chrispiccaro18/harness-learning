@@ -43,9 +43,9 @@ Harness *code* is cheap. Rewrite it and throw it away often. *Data* and
 | `lessons/` | reference | Read, run and fork these. Don't edit them in place. |
 | `experiments/` | **disposable** | Where agents test hypotheses. Start with `npm run new`, delete with `npm run retire`, which refuses while a guide or source still cites the folder. |
 | `kit/` | durable | Shared, domain-agnostic code (the loop, traces, fakes, measuring), but only code that was written once and then needed again. |
-| `envs/` | durable | Domains the agents act in: the support desk, the spygame (`envs/spygame/`), and customer-ops (`envs/customer-ops/`). Data, tools and graded questions. Same bar as the kit. |
+| `envs/` | durable | Domains the agents act in: the support desk, the spygame (`envs/spygame/`), and customer-ops (`envs/customer-ops/`). Data, tools and graded questions, never the harness that acts in them. Same bar as the kit. |
 | `templates/` | durable | Whole harness shapes to fork, each with its tradeoffs written up. The first is [`tool-loop`](templates/tool-loop/README.md). Candidates are in `templates/CANDIDATES.md`. |
-| `capstones/` | durable | End-to-end multi-layer harnesses wired to a domain, e.g. [`customer-ops`](capstones/customer-ops/README.md) (Phase 3 spine). |
+| `field/` | durable | Harnesses that do real work in a domain: [`spygame`](field/spygame/README.md) and [`customer-ops`](field/customer-ops/README.md). Each folder holds the harness's code, its `PLAN.md` and its tests. The domain stays in `envs/`. |
 | `docs/` | durable | Ideas that span lessons, e.g. [dependency layers](docs/dependency-layers.md): what to own vs. pin, from your harness down to the model. |
 | `docs/guides/` | durable | [Practical guides](docs/guides/README.md): what the lessons found, as decisions. Which option to pick when you care about what, with links to the runs behind it. |
 | `docs/lab.md` | durable | [The lab's map](docs/lab.md): what's been run and what's open, by category, plus the queue's rules. `docs/queue.jsonl` (the hypotheses being run now) and `docs/changes.md` (the weekly log) have one writer, the queue keeper. |
@@ -89,12 +89,13 @@ it builds join into one loop is [docs/ecosystem.md](docs/ecosystem.md) (draft).
 - [x] **10 Durability & async runs**: delta-log + periodic-snapshot persistence vs. O(N²) full snapshots, tunable durability (`"sync"` / `"async"` / `"exit"`), tool-boundary pauses vs. mid-node `interrupt()` + `@task` memoization, SQLite `arm-before-admit` intents, `AB002` lease fencing, transactional outboxes, SHA-256 drift invalidation, and mid-run steering (`SteerRace.tla`)
 - [x] **11 Code mode & isolated execution**: 120-tool delivery arms (`upfront-120`, `dynamic-bind-120`, `inline-disclose-120`, `bash-files`, `code-mode`), Worker+VM JSON-RPC isolation vs. `node:vm` prototype escapes and warm context bleed, credential-free proxies (`gondolin` placeholders & `open-swe` callbacks) + `06g` policy gates against confused-deputy pivots, and clean-room shell AST classification (`psh`) alongside `bwrap`
 
-**Phase 2: spygame player** ([plan](docs/field/spygame.md)). A harness that
+**Phase 2: spygame player** ([plan](field/spygame/PLAN.md),
+[code](field/spygame/README.md)). A harness that
 plays `~/projects/love/spygame` like a person and reports design, balance and
 bug findings that future agents building the game can use.
 
-**Phase 3: customer-ops orchestrator** ([plan](docs/field/customer-ops.md),
-[code](capstones/customer-ops/README.md)). A toy version of a multi-layer
+**Phase 3: customer-ops orchestrator** ([plan](field/customer-ops/PLAN.md),
+[code](field/customer-ops/README.md)). A toy version of a multi-layer
 harness: a top-level orchestrator, per-customer knowledge, a shared glossary,
 and a reviewer that improves future agents. All five layers run end to end,
 and the first of five comparison slices is done.

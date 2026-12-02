@@ -11,7 +11,7 @@ became a lab that agents run.
 | [guides/](guides/README.md) | what the runs concluded, as decisions |
 | [queue.jsonl](queue.jsonl) | the hypotheses being run now (at most 3) |
 | [changes.md](changes.md) | the weekly log of what changed |
-| [field/](field/) | plans for the harnesses that do real work: [spygame](field/spygame.md), [customer-ops](field/customer-ops.md). Their code is in `envs/spygame/` and `capstones/customer-ops/` |
+| [`field/`](../field/) | the harnesses that do real work, each with its plan: [spygame](../field/spygame/PLAN.md), [customer-ops](../field/customer-ops/PLAN.md). Their domains are in `envs/` |
 | [`experiments/`](../experiments/README.md) | where agents run queue items and watch picks |
 | [templates/CANDIDATES.md](../templates/CANDIDATES.md) | harness shapes, and how close each is to becoming a template |
 
@@ -27,7 +27,7 @@ became a lab that agents run.
 - **Any agent can add an open item.** Mark it *(from sources)* when an
   outside source suggested it, and give the source an entry in
   [sources](sources.md). An item tied to one field harness goes in that
-  harness's plan in `field/` instead.
+  harness's plan (`field/<name>/PLAN.md`) instead.
 - **When a lesson finishes,** set its status in the [lesson index](#lesson-index)
   and move its items from Open to Run in each category it touched.
 - **The queue draws from the open items,** and from watch handoffs and field
@@ -74,9 +74,12 @@ What else it carries depends on where it came from (decided 2026-12-01):
   repos, so the format stays fixed.
 - **field:** a free-form `detail`, plus `data`: where the harness keeps what
   it saw (traces, corrections, an eval split). We own that data and can go
-  back to it, so the format follows whatever the harness found. Only harness
-  findings come here. A fix to one harness's own prompt or check stays in
-  that harness (customer-ops' reviewer handles those).
+  back to it, so the format follows whatever the harness found. Harness
+  findings come here, not domain findings. A harness can also fix itself
+  (customer-ops' reviewer installs checks). Those fixes are recorded in the
+  harness and read by the keeper, which queues one when it goes against a
+  guide's pick or shows up in a second harness
+  ([proposed](ecosystem.md#changes-made-in-the-field-proposed)).
 - **lab:** an open item from this file, with a free-form `detail`.
 
 `ran` lines carry `spent_usd`, `runs` (a path), `model`, `n` (runs per cell)
@@ -115,7 +118,7 @@ strains, and log the seam in [ecosystem.md](ecosystem.md#seam-log).
 | 11 | Code mode & isolated execution | When should the model write code to call tools, and how do you isolate execution without handing it secrets? | run | tools, caching, control |
 
 Runs outside the lessons are cited by where they live: a field harness's
-comparison (customer-ops Slice 1, in `capstones/customer-ops/README.md`) or a
+comparison (customer-ops Slice 1, in `field/customer-ops/README.md`) or a
 queue item (`q-001`, in its `experiments/` folder).
 
 ## Categories
@@ -226,7 +229,7 @@ Guide: [schemas](guides/schemas.md).
 
 **Open:**
 - Routing way-out reports to a person:
-  [customer-ops](field/customer-ops.md).
+  [customer-ops](../field/customer-ops/PLAN.md).
 
 ### Vocabulary
 
@@ -247,7 +250,7 @@ People's words don't match the data's. Guide: [vocabulary](guides/vocabulary.md)
   Code now settles which scope wins (`kit/glossary.ts`).
 
 **Open:**
-- A shared glossary's upkeep: [customer-ops](field/customer-ops.md),
+- A shared glossary's upkeep: [customer-ops](../field/customer-ops/PLAN.md),
   slices 4 and 5.
 - **Retrieval on a smaller model.** Does a local model skip an optional
   search tool, so that only the hard gate holds? Planned as customer-ops
@@ -305,7 +308,7 @@ Guides: [long sessions](guides/long-sessions.md), [memory](guides/memory.md).
   - an adaptive `tokenEstimationMultiplier` with per-call `cache_control`
     gating (`deepagentsjs`)
 - Context management over a whole game, and tiered memory:
-  [spygame](field/spygame.md), steps 4 and 5.
+  [spygame](../field/spygame/PLAN.md), steps 4 and 5.
 
 ### Control
 
@@ -440,7 +443,7 @@ A run with side effects stops partway, or outlives one request. Guides:
   That's a field question for customer-ops' asynchronous runs.
 - **Postgres.** `10c` ran `absurd`'s lease fencing on `node:sqlite`, not on
   Postgres with real concurrent workers.
-- Whole-game crash recovery: [spygame](field/spygame.md).
+- Whole-game crash recovery: [spygame](../field/spygame/PLAN.md).
 
 ### Evals
 
@@ -585,7 +588,7 @@ When one agent isn't enough. Guide: [composition](guides/composition.md).
 - `09e`: an orchestrator that mines its workers' traces and hands off a
   prototype→production bundle (rules and eval cases, not code). A
   between-sessions eval gate decides (see [Evals](#evals)).
-- Customer-ops (`capstones/customer-ops/`): an orchestrator, three
+- Customer-ops (`field/customer-ops/`): an orchestrator, three
   specialists with hard gates, one consolidated reply per thread, a reviewer
   and a glossary gardener. It passed 11/11 dev cases at one run each on
   Haiku 5.5 ($0.049). The first sweep passed 10/11: a specialist's

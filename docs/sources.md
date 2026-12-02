@@ -23,7 +23,7 @@ them that turned up while reading:
   of 3 of 3 turned out to be a bug, which only the transcripts showed.
 - **Other models, other tasks.** Most measurements used other models, some
   of them two generations old, and most were on coding agents with a person
-  watching. Neither capstone is a coding agent.
+  watching. Neither field harness is a coding agent.
 - **Write-ups report what worked.** Nobody posts the harness change that
   did nothing.
 - **The fixtures aren't always published.** StateCompact's benchmark is one
@@ -229,7 +229,7 @@ status.
   Anthropic's [auto mode post](#anthropic-claude-code-auto-mode) reports
   this first-hand, so cite that one instead.
 - **Read with care:** Claude Code is a coding agent with a person watching.
-  Worktrees and explore-plan-act are shaped by that, and neither capstone is
+  Worktrees and explore-plan-act are shaped by that, and neither field harness is
   a coding agent.
 
 ### Marmelab: "The State Of AI Harness Engineering 2026"

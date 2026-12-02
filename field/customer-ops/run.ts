@@ -1,10 +1,10 @@
 // Runnable CLI for the Phase 3 Customer-Ops 5-Layer Harness.
 //
 // Examples:
-//   ./run capstones/customer-ops/run.ts --thread TH-02
-//   ./run capstones/customer-ops/run.ts --eval dev
-//   ./run capstones/customer-ops/run.ts --cycle
-//   ./run capstones/customer-ops/run.ts --thread TH-04 --interactive
+//   ./run field/customer-ops/run.ts --thread TH-02
+//   ./run field/customer-ops/run.ts --eval dev
+//   ./run field/customer-ops/run.ts --cycle
+//   ./run field/customer-ops/run.ts --thread TH-04 --interactive
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";

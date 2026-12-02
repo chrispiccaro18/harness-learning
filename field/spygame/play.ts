@@ -1,21 +1,21 @@
 // Runnable CLI to play PATH//HACK with any surface + visibility arm + real-time monitor combo.
 //
 // Examples:
-//   ./run envs/spygame/play.ts --surface headless --format compact --monitor triggered --seed 42 --max-steps 8
-//   ./run envs/spygame/play.ts --surface vision-raw --visibility keyframes --mode fresh --monitor triggered --seed 42 --max-steps 80 --distill scratch/mental-model-keyframes.md
+//   ./run field/spygame/play.ts --surface headless --format compact --monitor triggered --seed 42 --max-steps 8
+//   ./run field/spygame/play.ts --surface vision-raw --visibility keyframes --mode fresh --monitor triggered --seed 42 --max-steps 80 --distill scratch/mental-model-keyframes.md
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { client, MODEL } from "../../kit/anthropic/client.ts";
 import { realModel, recording } from "../../kit/anthropic/fakes.ts";
-import { codeMonitor, type Monitor } from "./events.ts";
-import type { ObservationStyle } from "./format.ts";
-import { HeadlessSpygameBridge } from "./headless.ts";
-import { LoveSpygameBridge } from "./love.ts";
-import { llmMonitor, type MonitorMode, type MotionCueGenerator, visualMotionCueGenerator } from "./monitor.ts";
+import { codeMonitor, type Monitor, type MotionCueGenerator } from "../../envs/spygame/events.ts";
+import type { ObservationStyle } from "../../envs/spygame/format.ts";
+import { HeadlessSpygameBridge } from "../../envs/spygame/headless.ts";
+import { LoveSpygameBridge } from "../../envs/spygame/love.ts";
+import { llmMonitor, type MonitorMode, visualMotionCueGenerator } from "./monitor.ts";
 import { defaultPlayerSystem, distillMentalModel, freshPlayerSystem, runSpygamePlayer } from "./player.ts";
-import type { SpygameBridge } from "./protocol.ts";
-import { type AnimationVisibility, type PlayerSurface, toolsForSurface, type WhatHappenedMode } from "./tools.ts";
+import type { SpygameBridge } from "../../envs/spygame/protocol.ts";
+import { type AnimationVisibility, type PlayerSurface, toolsForSurface, type WhatHappenedMode } from "../../envs/spygame/tools.ts";
 
 const { values } = parseArgs({
   options: {

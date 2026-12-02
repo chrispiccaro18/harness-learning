@@ -53,7 +53,7 @@ You sit at the arrows: what enters the lab's queue, what a guide recommends,
 and what changes in a harness people use all pass through you
 ([Where you sit](#where-you-sit)).
 
-Customer-ops' step 4 ([field/customer-ops.md](field/customer-ops.md)) is
+Customer-ops' step 4 ([field/customer-ops.md](../field/customer-ops/PLAN.md)) is
 this same loop inside one harness:
 human corrections become proposed rules, evals score them, and a person
 approves them. This spec is that loop across harnesses. Whatever Phase 3 builds
@@ -69,7 +69,7 @@ connections between the parts.
 | Observatory | `watch/`: watchlist, per-repo memory, `patterns.md`, the `decisions.jsonl` ledger, handoff packets, and `npm run watch:meta`'s cross-repo picks (at most 3, each with a brief written before coding). `docs/sources.md`: outside claims with their kind of evidence and a *revisit when* | findings from the field harnesses as an input; drift checks for new models, APIs and prices |
 | Lab | lessons 01–11, `evals/`, `envs/desk/`, 13 guides in `docs/guides/`, [lab.md](lab.md) (what's been run and what's open, by category), the queue ([queue.jsonl](queue.jsonl), two items logged after the fact), and `experiments/`, where agents run queue items | a strength convention a reader (or later the Builder) can check; a way to re-run a guide's evidence on a new model |
 | Builder | `templates/tool-loop/`, the candidates in `templates/CANDIDATES.md`, `npm run new -- x --from <template>` writing the template and commit into the fork's README. Customer-ops is the second build of the gated-agent and orchestrator candidates, and moved `gated.ts`, `subagent.ts` and `glossary.ts` into the kit | everything that chooses. Today you and an agent read the guides and choose |
-| Field | `envs/spygame/`: bridge, Player, and an LLM Monitor that tags findings `game_bug`, `ux_mismatch`, `perception_error`, `harness_error` or `observation`. `capstones/customer-ops/`: five layers running end to end, an eval with 5 held-out cases, a reviewer that turns repeated human corrections into proposed checks, and the first of five comparison slices | a record of which decisions a harness used; a path from its harness findings back to the lab |
+| Field | `field/spygame/`: a Player, and an LLM Monitor that tags findings `game_bug`, `ux_mismatch`, `perception_error`, `harness_error` or `observation`. `field/customer-ops/`: five layers running end to end, an eval with 5 held-out cases, a reviewer that turns repeated human corrections into proposed checks, and the first of five comparison slices | a record of which decisions a harness used; a path from its harness findings back to the lab |
 
 ## Threads
 
@@ -140,7 +140,8 @@ how many hypotheses the Observatory can produce.
 | Design and run a sweep | agents, for hypotheses in the queue | canary sweeps could start on a new model by themselves |
 | Change a guide's recommendation | an agent drafts, you review the diff | a check can catch missing evidence links. The judgment stays with you |
 | Pick options for a new harness | you and an agent, reading the guides | Builder v0 prints picks and gaps. You still choose |
-| Upgrade a harness in use | a PR you approve | stays a PR |
+| Change a harness's code | a PR you approve | stays a PR |
+| Install a check, tool or glossary entry a harness's own reviewer proposed | its eval gate plus a person (customer-ops' `HumanReviewer`), logged in its change log ([proposed](#changes-made-in-the-field-proposed)) | stays with a person. The change log is how the lab sees it |
 | Sunset an option | you | stays with you |
 
 To catch up, you read one page a week: [`docs/changes.md`](changes.md).
@@ -200,14 +201,13 @@ whatever the two sides already use.
    surprised you, not the domain. The spygame Monitor tags these
    `perception_error` and `harness_error`. For example, Haiku 5.5 and Opus 5.5
    each called the optional `what_happened` tool 0 times (seed 42, one run
-   each, `envs/spygame/README.md`). That's a lab question about optional
+   each, `field/spygame/README.md`). That's a lab question about optional
    inspection tools, found in the field. Customer-ops found three by reading
    its traces: a cache write paid once per specialist role, retried searches
    on a bare "0 found", and a check that missed a negation. Each is now an
-   open item or a Run line in [lab.md](lab.md). Not every harness finding is
-   a lab question: a fix to one harness's own prompt or check stays in that
-   harness, where customer-ops' reviewer handles it. It goes to the lab when
-   a guide could change.
+   open item or a Run line in [lab.md](lab.md). Not every harness finding
+   becomes a lab question, but every change it leads to is recorded (see
+   [Changes made in the field](#changes-made-in-the-field-proposed)).
 3. **Counters:** turns, tokens, cache reads, cost, stop reasons, tool errors,
    gate denials, human corrections.
 
@@ -224,6 +224,41 @@ human corrections. For customer data, derive locally and export only the
 summary. The summary is the privacy boundary. Customer-ops will use toy data
 shaped like real data (decided 2026-12-01), with this boundary built as if
 the data were real.
+
+### Changes made in the field (proposed)
+
+A field harness changes between the lab's runs, and most of those changes
+don't come from the lab. Customer-ops' reviewer installs a check after people
+correct the same thing twice, its gardener merges glossary terms, and a
+person fixes a prompt. Each one changes the harness that produced the data
+the loop reads. Two things follow:
+
+- **Data from before and after a change isn't one sample.** A counter or a
+  finding rate that moves across a change could be the change, or drift
+  between sessions (`07e`). Pooling them hides both. To say a fix helped,
+  run with and without it in one sweep, as the harness's own eval gate
+  already does on its dev cases.
+- **A fix can hide a finding.** Once a local check stops a failure, the
+  failure stops showing in that harness's data. The lab never sees it, though
+  another harness may hit the same thing.
+
+So every change to a field harness, whatever made it, leaves three marks:
+
+1. **A line in the harness's change log** (`field/<name>/changes.jsonl`,
+   append-only and committed): what changed (a check, tool, prompt, glossary
+   entry, code or model), the incidents behind it, who approved it, what eval
+   it passed, and the harness version after it.
+2. **The version on every trace.** Customer-ops already stamps each trace
+   with its live patch IDs, glossary version and policy version
+   (`field/customer-ops/orchestrator.ts:320`). It doesn't stamp the code's
+   commit. And its installed patches, corrections and review queue live in
+   `state/`, which git ignores. Rules persist (thread 1), so installed
+   patches belong in the committed change log.
+3. **A look from the queue keeper.** It reads each change log every week and
+   lists the changes in the weekly log. A change becomes a field item in the
+   queue when it goes against a pick in the harness's decision log, or when
+   the same kind of fix shows up in a second harness. Otherwise it stays in
+   the harness, where the loop can still see it.
 
 ### Observatory → Lab: hypotheses
 
@@ -370,7 +405,8 @@ on toy data, that isn't expected soon.
 |---|---|---|---|
 | 2026-12-01 | evidence in a disposable folder | Two guides, `sources.md` and `CANDIDATES.md` cite `experiments/02-…`, which `npm run retire` would delete. The watch also told agents to fork into `experiments/`, which `CLAUDE.md` said belonged to you | `experiments/` is now where agents test hypotheses (your call). `retire` refuses a folder that anything outside the logs cites (`scripts/retire-guard.ts`, with a test) |
 | 2026-12-01 | three formats for a thing to test | the watch's brief, customer-ops' `ProposalPatch` and the queue's draft, with neither real run using the draft | a fixed envelope, plus a fixed brief for watch items and free-form detail for field items ([lab.md](lab.md#the-queue)). The watch brief now asks for the expected effect |
-| 2026-12-01 | two layouts for a field harness | spygame's Player and Monitor live in `envs/spygame/`. Customer-ops splits its domain (`envs/`) from its harness (`capstones/`). The code says "capstone", this spec says "field harness" | not moved yet, because a customer-ops branch may be in flight. Move spygame's harness code when it's next worked on, and pick one name then |
+| 2026-12-01 | two layouts for a field harness | spygame's Player and Monitor lived in `envs/spygame/`. Customer-ops split its domain (`envs/`) from its harness (`capstones/`). The code said "capstone", this spec "field harness" | one layout and one name: `field/<name>/` holds a harness's code, `PLAN.md` and tests, and `envs/<name>/` its domain. `capstones/` became `field/`, the plans moved out of `docs/field/`, and a test keeps `envs/spygame/` from importing its harness |
+| 2026-12-01 | a harness changed outside the loop | customer-ops' reviewer and gardener change the harness between sessions. The record of what they installed lives in `state/`, which git ignores, so the data the loop reads can't be tied to the harness that produced it | proposed: a committed change log per harness, its version on every trace, and the keeper reading both ([Changes made in the field](#changes-made-in-the-field-proposed)) |
 
 ## Other ways to run the loop
 
@@ -419,10 +455,12 @@ before Stage 0 was done. The stages below are updated for that.
 **Stage 1: the second harness, by hand.**
 - Customer-ops is built from the gated-agent and orchestrator candidates.
   Its decision log and counters aren't yet.
-- Spygame, built further: its decision log, and its harness moved out of
-  `envs/` (see the seam log).
+- Spygame, built further: its decision log.
+- A change log for each harness and its version on every trace
+  ([proposed](#changes-made-in-the-field-proposed)), starting with
+  customer-ops, whose reviewer already changes it.
 - The code that derives counters from traces, written when both harnesses
-  need it.
+  need it. It splits them by harness version.
 - Harness findings from both harnesses reach the queue as field items.
 - *Moves on when* two decision logs exist and both harnesses report counters.
 
@@ -467,8 +505,10 @@ before Stage 0 was done. The stages below are updated for that.
   - Lesson IDs stay as run IDs. A more formal scheme can come later, when a
     seam asks for one.
   - The Templates section was dropped, since `templates/CANDIDATES.md` has it.
-  - Phases 2 and 3 moved to [field/spygame.md](field/spygame.md) and
-    [field/customer-ops.md](field/customer-ops.md).
+  - Phases 2 and 3 moved to `docs/field/`, and later the same day to
+    [field/spygame/PLAN.md](../field/spygame/PLAN.md) and
+    [field/customer-ops/PLAN.md](../field/customer-ops/PLAN.md), beside
+    each harness's code.
   - The four threads moved here, beside the ground rules.
   - The two Gemini skills that wrote to the syllabus now write to `lab.md`.
 - [x] **Where the queue lives** (2026-12-01): its own local file,
@@ -484,9 +524,19 @@ before Stage 0 was done. The stages below are updated for that.
   a range over 3 or more, and behavior 5 per arm to screen and 10 per arm
   before a guide changes. See
   [How many runs](#how-many-runs-on-which-models-proposed).
+  - If you accept them, the first rerun is the vocabulary guide. Its short
+    answer changed on 2026-12-01 on 2 runs per scenario (`q-002`). The
+    keeper would open it as `q-003`: Slice 1's deciding arms, `scoped-prompt`
+    against `retrieve-gate` and `fts5-claims`, at 10 per arm in a fresh
+    sweep.
 - [ ] **The model check** (proposed, from your idea): before a harness runs
   on a model the runs behind its decisions didn't use, rerun the deciding
   behavior cells on it, with the original model as the control.
+- [ ] **Changes made in the field** (proposed, from your question): every
+  change to a field harness, whoever makes it, goes in a committed change
+  log and stamps a version on its traces, so the loop can tell data from
+  before and after a change apart. See
+  [Changes made in the field](#changes-made-in-the-field-proposed).
 
 ### Investigations an agent can run
 

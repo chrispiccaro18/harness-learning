@@ -6,7 +6,14 @@
 // perception errors, and harness failures.
 //
 // No SDK imports: pure domain event types + deterministic checks.
-import type { ActionResult, BridgeSurface, EngineSnapshot, GameAction, GameObservation } from "./protocol.ts";
+import type {
+  ActionResult,
+  BridgeSurface,
+  EngineSnapshot,
+  GameAction,
+  GameObservation,
+  KeyframeCapture,
+} from "./protocol.ts";
 
 export type TurnEvent = {
   seq: number;
@@ -64,6 +71,28 @@ export type MonitorFinding = {
 export type Monitor = {
   readonly name: string;
   onEvent(event: TurnEvent): Promise<MonitorFinding[]> | MonitorFinding[];
+};
+
+/** What a motion-cue generator sees for one action: screenshots only, no game state. */
+export type MotionCueContext = {
+  action: GameAction;
+  beforePath?: string | null;
+  stripPath?: string | null;
+  settledPath?: string | null;
+  keyframes: KeyframeCapture[];
+  event: TurnEvent;
+};
+
+/**
+ * Describes what visibly moved during an action, for Surface C's motion-cue
+ * arm. The tools take one as a parameter; the LLM-backed one lives with the
+ * harness (`field/spygame/monitor.ts`).
+ */
+export type MotionCueGenerator = {
+  calls: number;
+  usage: { input: number; output: number };
+  costUsd: number;
+  describe(ctx: MotionCueContext): Promise<string>;
 };
 
 export type CodeMonitorOptions = {

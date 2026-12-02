@@ -83,7 +83,7 @@ Skills never mutate the `tools` list and are never inlined upfront:
 2. **Tier 2 (`SKILL.md` router)**: Loaded via `read_file` only when triggered; acts as a ~65–110 line map (e.g. `agy-customizations/SKILL.md` links to 5 subdocs in `./docs/`).
 3. **Tier 3 (`docs/*.md`, `references/*.md`, or live `.md` URLs)**: Loaded on demand for the exact sub-topic.
 
-This is a live implementation of OpenAI's "~100-line map" claim in [`docs/sources.md`](../docs/sources.md) and Phase 2's tiered memory in [`docs/field/spygame.md`](../docs/field/spygame.md).
+This is a live implementation of OpenAI's "~100-line map" claim in [`docs/sources.md`](../docs/sources.md) and Phase 2's tiered memory in [`field/spygame/PLAN.md`](../field/spygame/PLAN.md).
 
 ### Append-Only Environment Deltas
 To avoid mutating the top-level `system` prompt (which would break prefix caching on every turn, `01d` & `05b`), dynamic state changes are appended inside the newest `USER_INPUT` step as XML tags:

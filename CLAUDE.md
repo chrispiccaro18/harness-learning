@@ -42,12 +42,15 @@ See the table in README.md. The rules that matter when you change things:
   actually used. The kit is domain-agnostic: nothing in it knows about
   tickets or games, and it never imports from `envs/`, lessons, experiments
   or templates (also enforced by `kit/kit.test.ts`).
-- `envs/<name>/` holds domains: the worlds agents act in (the support desk;
-  later the spygame and customer-ops). Each has its data, the tools onto it
-  and questions the harness can grade. Same bar as the kit: an env moves here
-  when a second lesson, experiment or capstone needs it. Envs import the
-  kit, never each other. Keep the data free of SDK imports, with the tool
-  definitions in their own file.
+- `envs/<name>/` holds domains: the worlds agents act in (the support desk,
+  the spygame, customer-ops). Each has its data, the tools onto it and
+  questions the harness can grade. Same bar as the kit: an env moves here
+  when a second lesson, experiment or field harness needs it. Envs import the
+  kit, never each other, and never a field harness. Keep the data free of
+  SDK imports, with the tool definitions in their own file.
+- `field/<name>/` holds a harness that does real work in a domain: its code,
+  its `PLAN.md`, and its tests. The domain it acts in stays in
+  `envs/<name>/`. Field harnesses import envs and the kit.
 - `templates/` holds whole harness shapes to fork. A shape is promoted from
   `templates/CANDIDATES.md` only once it has been built twice and has
   fake-model tests.

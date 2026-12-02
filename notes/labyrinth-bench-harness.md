@@ -40,7 +40,7 @@
 
 ## How It Expands Harness Lab's Tradeoff Map
 
-1. **Empirical decomposition of wiping vs. accumulating ([`05 · Long sessions`](../docs/guides/long-sessions.md), [Phase 2](../docs/field/spygame.md)):** Shows `W+R+M` is a 3-channel interaction that dramatically lifts sub-ceiling models while causing feedback-loss perseveration or 21× re-derivation taxes on others—and proves `W+R+M+K` (ordered action→outcome ledger) fixes what a failure-only pad (`W+R+M+P`) cannot.
+1. **Empirical decomposition of wiping vs. accumulating ([`05 · Long sessions`](../docs/guides/long-sessions.md), [Phase 2](../field/spygame/PLAN.md)):** Shows `W+R+M` is a 3-channel interaction that dramatically lifts sub-ceiling models while causing feedback-loss perseveration or 21× re-derivation taxes on others—and proves `W+R+M+K` (ordered action→outcome ledger) fixes what a failure-only pad (`W+R+M+P`) cannot.
 2. **Quantitative Thread 4 evidence ([`06 · Control`](../docs/guides/control.md)):** Cleanest measurement yet of soft prompt rule (0/30 guesses stopped, median 4.5→5.5) vs. 5-line hard interceptor (0 guesses, median 21–28)—alongside hard enforcement's real cost (killing a depth-32 run).
 3. **Zero-judge structural failure-attribution traps ([`07 · Evals`](../docs/guides/evals.md)):** Value collisions + static decoys + recall revisions (`C: 3→6→3`) let code classify wrong answers by mechanism without an LLM judge.
 4. **Local-provider trap ([`08 · Providers`](../docs/lab.md#providers)):** Ollama `/v1` silently dropping `num_ctx` reinforces verifying effective server-side parameters.

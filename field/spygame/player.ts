@@ -11,17 +11,16 @@ import { isToolUse } from "../../kit/anthropic/blocks.ts";
 import { MODEL } from "../../kit/anthropic/client.ts";
 import type { Model } from "../../kit/anthropic/fakes.ts";
 import { cost } from "../../kit/anthropic/usage.ts";
-import type { Monitor, MonitorFinding, TurnEvent } from "./events.ts";
-import type { ObservationStyle } from "./format.ts";
-import type { MotionCueGenerator } from "./monitor.ts";
-import type { GameObservation, SpygameBridge, StartOptions } from "./protocol.ts";
+import type { Monitor, MonitorFinding, MotionCueGenerator, TurnEvent } from "../../envs/spygame/events.ts";
+import type { ObservationStyle } from "../../envs/spygame/format.ts";
+import type { GameObservation, SpygameBridge, StartOptions } from "../../envs/spygame/protocol.ts";
 import {
   type AnimationVisibility,
   createSpygameSession,
   type PlayerSurface,
   toolsForSurface,
   type WhatHappenedMode,
-} from "./tools.ts";
+} from "../../envs/spygame/tools.ts";
 
 export type PlayerVerdict =
   | "win"

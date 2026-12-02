@@ -20,8 +20,8 @@
 //                      sidecars stamping drifted/unanchored dossier facts (`06c`).
 //
 // Run:
-//   ./run capstones/customer-ops/compare-knowledge.ts --runs 2
-//   ./run capstones/customer-ops/compare-knowledge.ts --runs 1 --arm retrieve-gate
+//   ./run field/customer-ops/compare-knowledge.ts --runs 2
+//   ./run field/customer-ops/compare-knowledge.ts --runs 1 --arm retrieve-gate
 import type Anthropic from "@anthropic-ai/sdk";
 import { parseArgs } from "node:util";
 import {

@@ -11,7 +11,8 @@ envs/
                    tools return. Never imports an SDK.
     tools.ts       the narrow tools (list, count, get, search) and their
                    executor. Anthropic-shaped.
-  spygame/       Phase 2 verification environment driving PATH//HACK (`envs/spygame/README.md`)
+  spygame/       PATH//HACK behind three bridges, and the tools onto them. The
+                 harness that plays it is in field/spygame/
   customer-ops/  Phase 3 multi-tenant SaaS accounts, ledger, telemetry, scoped
                  glossaries, and tenant-isolated tools (`envs/customer-ops/README.md`)
 ```
@@ -26,7 +27,7 @@ different world won't need it.
 - **Dependencies point one way.** Envs import the kit. The kit never imports
   an env (`kit/kit.test.ts` enforces this), and envs never import each other.
 - **Same bar as the kit.** Code moves here when a second lesson, experiment or
-  capstone needs it. Until then it stays where it was written.
+  field harness needs it. Until then it stays where it was written.
 - **Keep the data provider-neutral.** The tool definitions go in their own
   file, so a second provider only has to replace that file.
 
