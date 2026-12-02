@@ -24,9 +24,9 @@ The lab's first week. Master gained lessons 10 and 11, the customer-ops
 harness and one watch experiment, about 19,500 lines in total. All of it ran
 on Haiku 5.5, plus local `gemma4:e2b`.
 
-- **Queue:** two items, logged after the fact because they ran before the
-  queue existed ([queue.jsonl](queue.jsonl)). Neither wrote down an expected
-  effect before it ran.
+- **Queue:** three items ([queue.jsonl](queue.jsonl)). The first two were
+  logged after the fact, because they ran before the queue existed, and
+  neither wrote down an expected effect before it ran.
   - `q-001`, from the watch (openclaw PR `#210125`): limits on repeated side
     effects. About $0.05, 3 runs per cell
     ([experiments/02](../experiments/02-limit-repeated-actions-by/README.md)).
@@ -35,6 +35,11 @@ on Haiku 5.5, plus local `gemma4:e2b`.
     specialists a 346-term glossary. $0.095, 2 runs per scenario
     ([results](../field/customer-ops/README.md#slice-1-comparison-knowledge-scopes-346-term-glossary--stale-claims-compare-knowledgets)).
     Closed: guide changed.
+  - `q-003`, from the lab (2026-12-02): `q-002` rerun at 10 runs per cell,
+    with its expected effect and falsifier written first. $0.42, 240 runs
+    on customer-ops version `12292d0119ee`
+    ([results](../field/customer-ops/README.md#rerun-at-10-batches-q-003)).
+    Came out as expected. Closed: guide changed.
 - **Moved:** guides and source statuses, with the run behind each.
   - New [durability](guides/durability.md) guide (lesson 10, `28f3876`, 2
     live runs per arm): a delta log with periodic snapshots and `"sync"`
@@ -59,6 +64,13 @@ on Haiku 5.5, plus local `gemma4:e2b`.
     cache it". Now that's for one agent role. With several specialist roles,
     the two retrieval designs cost about 31% less at the same pass rate (12
     runs per arm).
+  - [Vocabulary](guides/vocabulary.md) again (`q-003`, `7bbd3a2`, 60 runs
+    per arm): the retrieval designs cost 14–15% less, not 31%. The saving
+    comes from each role's cache writes and from retry loops on an empty
+    search, and with a warm cache and no retry loop the designs cost about
+    the same (2.9% apart). Which design fits when is unchanged. Also fixed:
+    `q-002`'s 123.7k cumulative tokens were read as crossing a 100K pricing
+    tier, but no single request passed about 27k.
   - [Sources](sources.md): opencode's code mode is now "held on multi-step
     joins". Statuses were added or updated for tool deferral, idempotency,
     open-swe's outbox and steering, `djs`, `gondolin` and `psh`, and
@@ -88,8 +100,8 @@ on Haiku 5.5, plus local `gemma4:e2b`.
   (2026-12-02) re-creations of other projects inside lessons.
 - **Decided 2026-12-02** ([ecosystem.md](ecosystem.md#decisions-for-you)):
   - Run sizes, and the model check. The keeper opened `q-003` to rerun the
-    vocabulary guide's comparison at 10 runs per cell (180 runs, about
-    $0.40, not run yet).
+    vocabulary guide's comparison at 10 runs per cell. It ran the same day
+    (Queue, above).
   - Fixes made in the field start two loops: a new version stamped on every
     trace, and a written-down claim the keeper can queue. Customer-ops now
     stamps its traces, and its
@@ -122,7 +134,9 @@ on Haiku 5.5, plus local `gemma4:e2b`.
     per PR; agents keep using your GitHub account, held by guard hooks;
     re-creations go in `replications/` (a placeholder name); and two
     approaches that disagree with blocking every PR are written up beside it.
+  - Step 0a of the walls plan: W8's dead-export check and W4's rule for
+    `docs/guides/` start as warnings, with no incident behind either yet,
+    and block once a person confirms a hit as real drift.
 - **Needs you:**
-  - Step 0a of the walls plan: whether W8's dead-export check and W4's rule
-    for `docs/guides/` start as warnings, since neither has an incident
-    behind it yet.
+  - Review step 0a, the static walls (PR #39).
+  - Review `q-003`'s change to the vocabulary guide, in its PR.
