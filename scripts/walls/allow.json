@@ -1,0 +1,58 @@
+{
+  "_note": "Today's violations (docs/walls.md, step 0). W1 and W4 are ratchets: a listed number may shrink, not grow. Each later step removes its entries. W7 can't check kit/anthropic/subagent.ts until step 1 gives it a header; its cannot_answer text differs from lesson 09's copy.",
+  "W1": {
+    "lessons/07-evals/eval.ts": 587,
+    "lessons/09-composition/a-subagents.ts": 386,
+    "lessons/09-composition/b-readers-writers.ts": 389,
+    "lessons/09-composition/e-trace-mining.ts": 454,
+    "lessons/10-durability/a-persistence.ts": 382,
+    "lessons/10-durability/b-pause-resume.ts": 579,
+    "lessons/10-durability/c-leases-outbox.ts": 718,
+    "lessons/10-durability/d-steering.ts": 388,
+    "lessons/10-durability/runtime.ts": 1990,
+    "lessons/11-code-mode/a-scale-delivery.ts": 598,
+    "lessons/11-code-mode/b-vm-isolation.ts": 514,
+    "lessons/11-code-mode/c-secret-isolation.ts": 491,
+    "lessons/11-code-mode/catalog.ts": 756,
+    "lessons/11-code-mode/secret-proxy.ts": 403,
+    "lessons/11-code-mode/shell-ast.ts": 910,
+    "lessons/11-code-mode/vm-sandbox.ts": 449
+  },
+  "W4": {
+    "docs/sources.md": 232
+  },
+  "W3": [
+    "lessons/01-raw-calls/README.md: no Graduate it section",
+    "lessons/03-fake-model/README.md: doesn't name guess.ts",
+    "lessons/04-tool-design/README.md: doesn't link docs/sources.md",
+    "lessons/05-context/README.md: doesn't link docs/sources.md",
+    "lessons/07-evals/README.md: doesn't link docs/sources.md",
+    "lessons/08-providers/README.md: no Graduate it section",
+    "lessons/08-providers/README.md: doesn't link docs/sources.md",
+    "lessons/09-composition/README.md: no Graduate it section",
+    "lessons/10-durability/README.md: no Graduate it section",
+    "lessons/11-code-mode/README.md: no Graduate it section"
+  ],
+  "W6": [
+    "kit/anthropic/subagent.ts: customer",
+    "kit/shell.ts: desk"
+  ],
+  "W8": [
+    "kit/anthropic/blocks.ts: no header",
+    "kit/anthropic/client.ts: no header",
+    "kit/anthropic/fakes.ts: no header",
+    "kit/anthropic/gated.ts: no header",
+    "kit/anthropic/loop.ts: no header",
+    "kit/anthropic/measure.ts: no header",
+    "kit/anthropic/subagent.ts: no header",
+    "kit/anthropic/trace.ts: no header",
+    "kit/anthropic/usage.ts: no header",
+    "kit/diff.ts: no header",
+    "kit/glossary.ts: no header",
+    "kit/jsonl.ts: no header",
+    "kit/ollama/compat.ts: no header",
+    "kit/ollama/model.ts: no header",
+    "kit/shell.ts: no header",
+    "kit/term.ts: no header"
+  ]
+}
