@@ -37,17 +37,32 @@ test("changes to the walls need the owner's label, but allow.json is left to the
   assert.deepEqual(walls(g.wallsChanged([file("scripts/walls/checks.ts")], ["walls-change"])), ["walls (walls-change)"]);
 });
 
-test("the ratchet lets allow.json shrink and fails when it grows", () => {
-  const base = { _note: "x", W1: { "a.ts": 400, "b.ts": 350 }, W3: ["one", "two"] };
-  assert.deepEqual(g.ratchet(base, { _note: "changed", W1: { "a.ts": 380 }, W3: ["two"] }, []), []);
-  const grown = g.ratchet(base, { W1: { "a.ts": 401, "c.ts": 310 }, W3: ["one", "three"], W5: ["new"] }, []);
-  assert.deepEqual(walls(grown), ["ratchet"]);
-  assert.match(grown[0]?.message ?? "", /W1 raises "a.ts" from 400 to 401; W1 adds "c.ts" at 310; W3 adds "three"; W5 adds "new"/);
-  assert.deepEqual(walls(g.ratchet(base, { W3: ["new"] }, ["walls-change"])), ["ratchet (walls-change)"]);
+const BASE = { _note: "x", W1: { "a.ts": 400, "b.ts": 350 }, W3: ["one", "two"], W5: [] };
+
+test("the ratchet lets allow.json shrink, down to empty keys", () => {
+  assert.deepEqual(g.ratchet(BASE, { _note: "changed", W1: { "a.ts": 380 }, W3: [], W5: [] }, []), []);
+});
+
+test("no label lets an existing wall's list grow, or its key go", () => {
+  const grown = { ...BASE, W1: { "a.ts": 401, "b.ts": 350, "c.ts": 310 }, W3: ["one", "two", "three"], W5: ["envs/x.ts -> kit"] };
+  for (const labels of [[], ["walls-change", "big-slice", "kit-reviewed"]]) {
+    const found = g.ratchet(BASE, grown, labels);
+    assert.deepEqual(walls(found), ["ratchet"], `labels: ${labels.join(",")}`);
+    assert.match(found[0]?.message ?? "", /W1 raises "a.ts" from 400 to 401; W1 adds "c.ts" at 310; W3 adds "three"; W5 adds "envs\/x.ts -> kit"/);
+  }
+  const dropped = g.ratchet(BASE, { W1: BASE.W1, W3: BASE.W3 }, ["walls-change"]);
+  assert.deepEqual(walls(dropped), ["ratchet"]);
+  assert.match(dropped[0]?.message ?? "", /drops W5/);
+});
+
+test("a new wall may list what it finds on day one, with the owner's label", () => {
+  const withNew = { ...BASE, W11: ["lessons/01-a/README.md: no Graduate it section"] };
+  assert.deepEqual(walls(g.ratchet(BASE, withNew, [])), ["ratchet"]);
+  assert.deepEqual(walls(g.ratchet(BASE, withNew, ["walls-change"])), ["ratchet (walls-change)"]);
 });
 
 test("gate runs the ratchet only when the PR touches allow.json", () => {
-  const grown = { W3: ["new"] };
-  assert.deepEqual(g.gate({ files: [file("docs/x.md")], labels: [], baseAllow: {}, headAllow: grown }), []);
-  assert.deepEqual(walls(g.gate({ files: [file("scripts/walls/allow.json")], labels: [], baseAllow: {}, headAllow: grown })), ["ratchet"]);
+  const grown = { ...BASE, W3: ["one", "two", "new"] };
+  assert.deepEqual(g.gate({ files: [file("docs/x.md")], labels: [], baseAllow: BASE, headAllow: grown }), []);
+  assert.deepEqual(walls(g.gate({ files: [file("scripts/walls/allow.json")], labels: [], baseAllow: BASE, headAllow: grown })), ["ratchet"]);
 });

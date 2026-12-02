@@ -66,16 +66,24 @@ export function wallsChanged(files: readonly PrFile[], labels: readonly string[]
   }];
 }
 
-/** allow.json may lose entries and lower numbers, never gain or raise them. */
+/**
+ * allow.json may lose entries and lower numbers. It gains entries only when a
+ * PR puts up a new wall (a key the base branch's copy doesn't have), with the
+ * owner's label. No label lets an existing wall's list grow, and a wall keeps
+ * its key once emptied, so it can't come back later as "new".
+ */
 export function ratchet(base: Allow, head: Allow, labels: readonly string[]): Finding[] {
+  const walls = (a: Allow) => Object.keys(a).filter((k) => !k.startsWith("_") && typeof a[k] !== "string");
+  const added = walls(head).filter((w) => !(w in base));
+  const dropped = walls(base).filter((w) => !(w in head));
   const grown: string[] = [];
-  for (const [wall, listed] of Object.entries(head)) {
-    if (wall.startsWith("_") || typeof listed === "string") continue;
+  for (const wall of walls(head).filter((w) => w in base)) {
+    const listed = head[wall];
     const before = base[wall];
     if (Array.isArray(listed)) {
       const had = Array.isArray(before) ? before : [];
       for (const key of listed) if (!had.includes(key)) grown.push(`${wall} adds "${key}"`);
-    } else {
+    } else if (listed && typeof listed === "object") {
       const had = before && typeof before === "object" && !Array.isArray(before) ? before : {};
       for (const [key, n] of Object.entries(listed)) {
         const was = had[key];
@@ -84,15 +92,34 @@ export function ratchet(base: Allow, head: Allow, labels: readonly string[]): Fi
       }
     }
   }
-  if (grown.length === 0) return [];
-  return [{
-    wall: "ratchet",
-    message:
-      `${ALLOW_FILE} grows: ${grown.join("; ")}. It lists the violations that existed when the walls went up, ` +
-      `and each step only removes them. Fix the new violation instead, or ask the repo owner for the ` +
-      `${LABELS.wallsChange} label if the wall is wrong.`,
-    ...(labels.includes(LABELS.wallsChange) ? { overriddenBy: LABELS.wallsChange } : {}),
-  }];
+  const findings: Finding[] = [];
+  // Never overridden: a label can't grow an existing wall's list.
+  if (grown.length > 0) {
+    findings.push({
+      wall: "ratchet",
+      message:
+        `${ALLOW_FILE} grows an existing wall's list: ${grown.join("; ")}. The list holds the violations that ` +
+        `existed when each wall went up, and it only shrinks. Fix the new violation. If the wall is wrong ` +
+        `for this case, change the check in scripts/walls/checks.ts instead, which needs the repo owner's ` +
+        `${LABELS.wallsChange} label. No label lets the list grow.`,
+    });
+  }
+  if (dropped.length > 0) {
+    findings.push({
+      wall: "ratchet",
+      message: `${ALLOW_FILE} drops ${dropped.join(", ")}. Keep an emptied wall's key as [] (or {}), so it can't come back later as a new wall with new entries.`,
+    });
+  }
+  if (added.length > 0) {
+    findings.push({
+      wall: "ratchet",
+      message:
+        `${ALLOW_FILE} adds ${added.join(", ")}: a new wall, which may list the violations it finds on the day ` +
+        `it goes up. That needs the repo owner's ${LABELS.wallsChange} label. From then on its list only shrinks.`,
+      ...(labels.includes(LABELS.wallsChange) ? { overriddenBy: LABELS.wallsChange } : {}),
+    });
+  }
+  return findings;
 }
 
 export function gate(input: { files: readonly PrFile[]; labels: readonly string[]; baseAllow: Allow; headAllow: Allow }): Finding[] {

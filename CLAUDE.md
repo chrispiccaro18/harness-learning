@@ -113,10 +113,12 @@ See the table in README.md. The rules that matter when you change things:
   the walls (`npm run walls`, `docs/walls.md`), which check the rules on this
   page. A wall's failure says what to do. Don't add to
   `scripts/walls/allow.json` to make one pass: it lists the violations that
-  existed when the walls went up, and each later step only removes entries.
-  The labels `big-slice`, `kit-reviewed` and `walls-change` let CI pass an
-  exception, so only the repo owner adds them. Never add one yourself; ask. They must
-  never call the API: use the fakes in `kit/anthropic/fakes.ts` (scripted, replay; see lesson 03).
+  existed when the walls went up, it only shrinks, and CI refuses any new
+  entry under an existing wall, whatever the labels. Fix the violation, or
+  change the check if it's wrong. The labels `big-slice`, `kit-reviewed`
+  and `walls-change` let CI pass an exception, so only the repo owner adds
+  them. Never add one yourself; ask. Tests must never call the API: use the
+  fakes in `kit/anthropic/fakes.ts` (scripted, replay; see lesson 03).
 - Use `@anthropic-ai/sdk` and its types (`Anthropic.MessageParam`, etc.). Don't
   redefine API shapes.
 - Dependency stance (`docs/dependency-layers.md`): the SDK handles transport

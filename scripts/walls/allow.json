@@ -1,5 +1,5 @@
 {
-  "_note": "Today's violations (docs/walls.md, step 0). W1 and W4 are ratchets: a listed number may shrink, not grow. Each later step removes its entries. W7 can't check kit/anthropic/subagent.ts until step 1 gives it a header; its cannot_answer text differs from lesson 09's copy.",
+  "_note": "The violations that existed when each wall went up (docs/walls.md). Lists only shrink: walls-gate refuses any new entry or higher number under an existing wall, whatever the labels. W1 and W4 are ratchets, whose numbers may go down. Every wall keeps its key, [] when empty. A new wall may list what it finds on day one, with the repo owner's walls-change label. W7 can't check kit/anthropic/subagent.ts until step 1 gives it a header; its cannot_answer text differs from lesson 09's copy.",
   "W1": {
     "lessons/07-evals/eval.ts": 587,
     "lessons/09-composition/a-subagents.ts": 386,
@@ -18,9 +18,6 @@
     "lessons/11-code-mode/shell-ast.ts": 910,
     "lessons/11-code-mode/vm-sandbox.ts": 449
   },
-  "W4": {
-    "docs/sources.md": 232
-  },
   "W3": [
     "lessons/01-raw-calls/README.md: no Graduate it section",
     "lessons/03-fake-model/README.md: doesn't name guess.ts",
@@ -33,10 +30,15 @@
     "lessons/10-durability/README.md: no Graduate it section",
     "lessons/11-code-mode/README.md: no Graduate it section"
   ],
+  "W4": {
+    "docs/sources.md": 232
+  },
+  "W5": [],
   "W6": [
     "kit/anthropic/subagent.ts: customer",
     "kit/shell.ts: desk"
   ],
+  "W7": [],
   "W8": [
     "kit/anthropic/blocks.ts: no header",
     "kit/anthropic/client.ts: no header",
@@ -54,5 +56,7 @@
     "kit/ollama/model.ts: no header",
     "kit/shell.ts: no header",
     "kit/term.ts: no header"
-  ]
+  ],
+  "W9": [],
+  "W10": []
 }

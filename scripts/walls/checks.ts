@@ -128,6 +128,13 @@ export function stringLiterals(src: string): { text: string; line: number }[] {
   return out;
 }
 
+/**
+ * Every wall that runs here. allow.json has a key for each, empty when it has
+ * nothing to list, because walls-gate treats a key the base branch lacks as a
+ * new wall. A tripwire that becomes blocking gets its own ID (say "W8-exports").
+ */
+export const WALLS = ["W1", "W3", "W4", "W5", "W6", "W7", "W8", "W9", "W10"];
+
 // ── W1 · lesson scripts are at most 300 lines (ratchet) ──────────────────────
 
 export const SCRIPT_CAP = 300;

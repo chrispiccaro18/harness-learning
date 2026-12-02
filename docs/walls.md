@@ -115,8 +115,9 @@ the incident as the wall's reason.
 - *Ratchet:* `scripts/walls/allow.json` lists today's violators with their
   current length. A listed file may shrink but not grow. A file that gets
   under the cap drops off the list. A new violator fails. CI also fails if
-  the list gains entries or raises a number (see "Where the walls run"). The
-  test prints the list's size, so cleanup progress is visible.
+  the list gains entries or raises a number, and no label lets it (see
+  "Where the walls run"). The test prints the list's size, so cleanup
+  progress is visible.
 - *Message:*
   ```
   W1 lessons/10-durability/runtime.ts is 1,990 lines (cap 300).
@@ -381,11 +382,12 @@ run: there was no CI, and `master` had no protection.
      the diff and the labels.
      - the W2 diff budget;
      - the W8 kit label;
-     - the ratchet: `allow.json` may not gain entries or raise numbers
-       against the base branch without a `walls-change` label. The same
-       label covers changes to the walls themselves: `.github/workflows/`,
-       `scripts/walls/`, `kit/kit.test.ts`, the guard script and
-       `.claude/settings.json`.
+     - the ratchet: under a wall it already lists, `allow.json` may not
+       gain entries or raise numbers against the base branch, whatever the
+       labels. Only a new wall may list violations, on the day it goes up,
+       with a `walls-change` label. The same label covers changes to the
+       walls themselves: `.github/workflows/`, `scripts/walls/`,
+       `kit/kit.test.ts`, the guard script and `.claude/settings.json`.
 
      `pull_request_target` runs the workflow as it is on `master`, so a PR
      can't edit the check that judges it. This workflow never checks out
@@ -395,10 +397,14 @@ run: there was no CI, and `master` had no protection.
    ways in `gate.test.ts`. It reads the PR's files, labels and both copies
    of `allow.json` through the API, and runs locally the same way
    (`GH_TOKEN=… PR_NUMBER=… GITHUB_REPOSITORY=… node scripts/walls/gate.ts`).
-   Two choices the plan left open:
+   Three choices the plan left open:
    - `walls-change` covers `scripts/walls/` except `allow.json`, which the
      ratchet judges. Otherwise every step that removes entries would need
      the label.
+   - No label grows an existing wall's list (decided 2026-12-02, decision 8
+     below). Every wall keeps a key in `allow.json`, `[]` when empty, and
+     the repo test checks the keys against `WALLS` in `checks.ts`, so a
+     wall with nothing listed can't pass as new.
    - It covers all of `.github/`, not only the workflows, since the
      ruleset's definition lives there too.
 
@@ -523,6 +529,10 @@ Treat the walls as a claim to test, like everything else here.
   - how each was resolved (fixed, allowlisted, or overridden with a label);
   - false positives.
 
+  `walls-gate` prints an "overridden by `<label>`" line for each exception,
+  and the keeper copies the count per label into the weekly log, so heavy
+  use of an escape hatch shows up as a number.
+
   A wall whose failures are mostly false positives gets loosened or dropped.
   Each wall gets a line saying which drift it is for (Marmelab's rule that a
   rule needs an incident), so a later ablation can tell whether it still earns
@@ -632,4 +642,18 @@ Made on 2026-12-02:
 7. **Tripwires before walls:** a check with no incident behind it starts as
    a warning, and becomes blocking when a person confirms a hit as real
    drift. W4's guides rule and W8's dead-export check start this way, and so
-   would the queue's limits.
+   would the queue's limits. A tripwire that becomes blocking gets its own
+   ID (say `W8-exports`), so it can list what it finds on the day it does.
+8. **No label grows an existing wall's list** (your worry that the
+   allowlist becomes an exception that's used too much). `allow.json`
+   holds the violations each wall found on the day it went up, and only
+   shrinks. A new violation gets fixed; a false positive gets fixed in the
+   check, with your `walls-change` label, where the diff shows the rule
+   changing. Before this, one label covered both changing a wall and
+   growing its list, so either could ride along with the other. The file
+   stays when it's empty, as the way a new wall goes up green.
+   - *Cost:* a real false positive takes a change to the check, not a
+     one-line entry.
+   - *The other option:* delete `allow.json` once empty, so a new wall can
+     only go up after its violations are fixed. Stricter, and less
+     machinery, but each new wall then waits on a cleanup PR first.
