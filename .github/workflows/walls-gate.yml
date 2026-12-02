@@ -1,0 +1,39 @@
+# The walls that read only a PR's diff and labels (docs/walls.md): W2's slice
+# budget, W8's kit label, the allow.json ratchet, and the label on changes to
+# the walls themselves. The master ruleset requires this job, named
+# `walls-gate`, to pass.
+#
+# pull_request_target runs this file as it is on the base branch, so a PR can't
+# change the check that judges it. It checks out the base branch, never the PR,
+# and scripts/walls/gate.ts reads the PR through the API, parsing allow.json as
+# data. Don't add a step that checks out or runs the PR's code here.
+name: walls-gate
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: walls-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  walls-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # No ref: on pull_request_target this is the base branch's latest commit.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - run: node scripts/walls/gate.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}

@@ -1,11 +1,12 @@
 # Walls: rules the repo enforces, not just states
 
-*Status: step 0a built (2026-12-02): the static walls in `scripts/walls/`, run
-by `npm test` and `npm run walls`, with today's violations in
-`scripts/walls/allow.json`. CI, the ruleset and the guard hooks (0b, 0c) aren't
-built yet, so for now the walls hold only where someone runs the tests.
-Decisions made 2026-12-02. As the walls go up, this file becomes the list of
-which rule is enforced where.*
+*Status (2026-12-02): steps 0a and 0b built. The static walls are in
+`scripts/walls/`, run by `npm test` and `npm run walls`, with today's
+violations in `scripts/walls/allow.json`. CI runs them on every PR
+(`walls`), and `walls-gate` checks the diff and labels. The `master` ruleset
+that requires both goes on once both have reported on a PR. The guard hooks
+(0c) aren't built yet. Decisions made 2026-12-02. As the walls go up, this
+file becomes the list of which rule is enforced where.*
 
 ## Why
 
@@ -366,8 +367,8 @@ pointing at one by plain path, which W9 covers.
 ## Where the walls run
 
 A check the agent can skip is a soft guardrail. Lesson 06 found that the hook
-is the guarantee. Today the only walls are tests the agent chooses to run:
-there's no CI, and `master` has no protection.
+is the guarantee. Before step 0b, the only walls were tests the agent chose to
+run: there was no CI, and `master` had no protection.
 
 1. **Locally, for fast feedback:**
    - `npm run walls`;
@@ -389,13 +390,37 @@ there's no CI, and `master` has no protection.
      `pull_request_target` runs the workflow as it is on `master`, so a PR
      can't edit the check that judges it. This workflow never checks out
      the PR's code.
+
+   *Built in 0b.* The gate's logic is `scripts/walls/gate.ts`, tested both
+   ways in `gate.test.ts`. It reads the PR's files, labels and both copies
+   of `allow.json` through the API, and runs locally the same way
+   (`GH_TOKEN=… PR_NUMBER=… GITHUB_REPOSITORY=… node scripts/walls/gate.ts`).
+   Two choices the plan left open:
+   - `walls-change` covers `scripts/walls/` except `allow.json`, which the
+     ratchet judges. Otherwise every step that removes entries would need
+     the label.
+   - It covers all of `.github/`, not only the workflows, since the
+     ruleset's definition lives there too.
+
+   Run against merged PRs, it fails #32 and #34 on W2 (4,316 and 4,410
+   lines, the counts in W2 above), and would have asked for `kit-reviewed`
+   and `walls-change` on #33 (`kit/kit.test.ts`) and `walls-change` on #39,
+   which created the walls. #40 passes (344 of 1,500 lines). Customer-ops'
+   own PR (#35) counts 0, because it landed in `capstones/`.
 3. **On GitHub:** a ruleset on `master` that:
    - requires a PR;
    - requires the `walls` and `walls-gate` checks to pass;
    - has an empty bypass list, so it applies to admins too;
    - blocks force pushes.
 
-   The repo is public, so this is free.
+   The repo is public, so this is free. Its definition is
+   `.github/rulesets/master.json`. GitHub doesn't read that file: it's the
+   record of what was applied, through `gh api` (POST to create, PUT to the
+   ruleset's ID to change it). Two details beyond the list above: the
+   checks must come from GitHub Actions (`integration_id` 15368), so nothing
+   else can report a passing `walls`, and `master` can't be deleted. PRs
+   need no approving review, since every PR is opened from your account
+   and GitHub doesn't let an author approve their own.
 4. **In the agent harnesses:** extend `.agents/scripts/guard-command.mjs`,
    which already blocks `gh pr merge` and pushes to `master`, to also deny:
    - `--no-verify`;
@@ -441,8 +466,10 @@ This follows Tan's order: walls first, then the old examples, then scale.
      don't link their sources, `kit/shell.ts` shows the model a `/desk`
      root, and this file named experiment 02 by plain path in three places
      (now fixed).
-   - **0b:** CI (`walls.yml`, `walls-gate.yml` with W2, W8's label and the
-     ratchet against the base branch), then the `master` ruleset.
+   - **0b (built):** CI (`walls.yml`, `walls-gate.yml` with W2, W8's label
+     and the ratchet against the base branch), the three labels, then the
+     `master` ruleset, applied once both checks have reported on a PR, so
+     a check that never runs can't block every merge.
    - **0c:** the guard hooks and the pre-push hook.
 
    After 0b, new drift fails before it merges. Drift the checks don't
