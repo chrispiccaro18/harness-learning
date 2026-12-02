@@ -28,9 +28,16 @@ test("the repo passes every wall, apart from the violations allow.json lists", a
   t.diagnostic(`allowlisted: ${verdict.allowed} violations still to clean up (scripts/walls/allow.json)`);
   for (const s of verdict.shrunk) t.diagnostic(`shrank, so lower it in allow.json: ${s}`);
   for (const w of [...c.w4GuideRefs(repo), ...c.w8DeadExports(repo)]) t.diagnostic(`tripwire ${w.wall}: ${w.message}`);
+  const keys = Object.keys(allow).filter((k) => !k.startsWith("_"));
   const problems = [
     ...verdict.failures,
     ...verdict.fixed.map((f) => `${f} no longer happens. Remove it from scripts/walls/allow.json.`),
+    ...c.WALLS.filter((w) => !keys.includes(w)).map(
+      (w) => `${w} has no key in scripts/walls/allow.json. Every wall has one, [] when it has nothing to list.`,
+    ),
+    ...keys.filter((k) => !c.WALLS.includes(k)).map(
+      (k) => `scripts/walls/allow.json has a key for ${k}, which isn't in WALLS (scripts/walls/checks.ts).`,
+    ),
   ];
   assert.deepEqual(problems, [], `\n${problems.join("\n\n")}\n`);
 });

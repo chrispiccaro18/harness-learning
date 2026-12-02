@@ -93,7 +93,8 @@ on Haiku 5.5, plus local `gemma4:e2b`.
   - The [walls plan](walls.md) (PR #37, 2026-12-02): checks that would
     enforce the rules that drifted this week, where they run (CI from
     `master`, a ruleset with no bypass, guard hooks), and the order of work.
-    A plan only. Nothing in it is built yet.
+    Steps 0a (#39, the static walls) and 0b (CI, labels and the ruleset)
+    were built the same day.
 - **Seams:** five logged in [ecosystem.md](ecosystem.md#seam-log): evidence
   in a disposable folder, three formats for a thing to test, two layouts for
   a field harness, a harness that changes itself outside the loop, and

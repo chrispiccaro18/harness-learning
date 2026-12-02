@@ -1,0 +1,38 @@
+# The walls that read the code (docs/walls.md): the type-check and every test,
+# scripts/walls/ included. Runs on the PR's own code, with read-only access and
+# no secrets. The master ruleset requires this job, named `walls`, to pass.
+name: walls
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: walls-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  walls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history: W9 checks that each pinned experiment link's commit
+          # holds the folder it names.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+      # envs/spygame/keyframes.ts stitches keyframe strips with ImageMagick's
+      # `montage`, and its tests expect a strip. The runner image doesn't have it.
+      - run: sudo apt-get update -q && sudo apt-get install -y -q imagemagick
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
