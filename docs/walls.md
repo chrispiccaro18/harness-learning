@@ -439,6 +439,56 @@ Once a wall exists, its CLAUDE.md rule shrinks to the why plus "(enforced by
 W5)". The how lives in the error message, which reaches the agent at the
 moment it matters.
 
+## Other ways
+
+This plan blocks drift on every PR. Two other approaches disagree with that,
+and each could be the better pick in some situations.
+
+### Gate only at promotion
+
+Leave PRs free, and check only when something becomes durable: when a run
+becomes a guide's evidence, a shape becomes a template, or code moves into
+the kit. This is the repo's own idea, not an outside source: #33 gates
+customer-ops' measured runs rather than its edits, and its ground rule 4
+says people gate what persists.
+
+- *Wins:* agents pay nothing for checks on work that gets thrown away, and
+  there's one gate per promotion instead of one per PR.
+- *Costs:* `lessons/` is durable from the moment it lands. Lessons 10 and 11
+  were never promoted, and they're what lesson 12 will copy. Drift waits in
+  the tree until promotion, and agents copy what they find, which is Tan's
+  point.
+- *Where it could win:* anywhere nothing copies the work before it's
+  promoted. This plan already works that way in two places. Experiments get
+  no walls until a durable file cites one (W9), and field harnesses gate
+  their measured runs instead of their edits (decision 6). If new lessons
+  landed in a staging folder and moved into `lessons/` only once reviewed,
+  W1–W3 could run at that move instead of on every PR.
+
+### Fewer rules over time
+
+[Marmelab](sources.md#marmelab-the-state-of-ai-harness-engineering-2026)
+argues for adding "a rule only after a failure you've seen", and for
+removing "each part in turn to see which ones were pulling their weight".
+Its evidence is a literature review and a survey of repos, so it's argued,
+not measured. #33's ground rule 7 says the same for this repo: when a rule
+hasn't fired in a long time, run an ablation before adding anything.
+
+- *Wins:* the set of rules stays small enough to read, the messages stay
+  trusted, and rules that guard against nothing stop costing friction.
+- *Costs:* a wall that never fires may be working. Zero hits can't tell
+  "not needed" from "preventing", so an ablation has to switch the wall to
+  warn-only for a while and count what it would have blocked. Drift can
+  come back during that time.
+- *Where it pushes against this plan:*
+  - Step 0 puts up all ten walls at once. Most have an incident in the table
+    at the top, but two parts don't: W8's dead-export check and W4's rule for
+    `docs/guides/`. Under this option they wait for a failure.
+  - Marmelab also tests every rule twice, once where it should fire and once
+    where it shouldn't, because one-sided tests drift a guard "towards
+    blocking everything". "How we'll know" counts false positives after the
+    fact, which is the same concern caught later.
+
 ## Decisions
 
 Made on 2026-12-02:
