@@ -118,6 +118,13 @@ interleaved batches (240 runs)**, `claude-haiku-5-5`, harness version
 written down before the run. Each role writes its cached prompt during
 batch 1, and batches 2–10 read it.
 
+The run's output is in
+[`runs/q-003-2026-12-02.log`](runs/q-003-2026-12-02.log), one line per run
+with its arm, scenario, batch, tool calls, input tokens and cost (terminal
+colors stripped). The tables below are averages of those lines, and the
+p-value is lesson 07's `gapFloor` (`lessons/07-evals/stats.ts`) on the pass
+results.
+
 | Arm | Pass (`n=60`) | Mean $/run | vs. `scoped-prompt` | Batch 1 $/run | Batches 2–10 $/run | Total (60 runs) |
 |---|---:|---:|---:|---:|---:|---:|
 | `raw-concat` | 60/60 | 0.00185 | −3.1% | 0.00270 | 0.00175 | \$0.1110 |
