@@ -77,10 +77,15 @@ on Haiku 5.5, plus local `gemma4:e2b`.
     Player, Monitor and `play.ts` from `envs/spygame/`, which keeps the
     game's bridges and tools.
   - `experiments/` now belongs to the agents, and `npm run retire` refuses a
-    folder that a guide or source still cites.
-- **Seams:** four logged in [ecosystem.md](ecosystem.md#seam-log): evidence
+    folder that a guide or source still cites (changed 2026-12-02, below).
+  - The [walls plan](walls.md) (PR #37, 2026-12-02): checks that would
+    enforce the rules that drifted this week, where they run (CI from
+    `master`, a ruleset with no bypass, guard hooks), and the order of work.
+    A plan only. Nothing in it is built yet.
+- **Seams:** five logged in [ecosystem.md](ecosystem.md#seam-log): evidence
   in a disposable folder, three formats for a thing to test, two layouts for
-  a field harness, and a harness that changes itself outside the loop.
+  a field harness, a harness that changes itself outside the loop, and
+  (2026-12-02) re-creations of other projects inside lessons.
 - **Decided 2026-12-02** ([ecosystem.md](ecosystem.md#decisions-for-you)):
   - Run sizes, and the model check. The keeper opened `q-003` to rerun the
     vocabulary guide's comparison at 10 runs per cell (180 runs, about
@@ -94,4 +99,30 @@ on Haiku 5.5, plus local `gemma4:e2b`.
   - Customer-ops' measured runs (`run.ts --eval`, `compare-knowledge.ts`)
     refuse a version with no line in that log. Editing stays free. A kit or
     domain change made for something else is logged as `upstream`.
-- **Needs you:** nothing waiting.
+  - Experiments are cited through links pinned to a commit, not kept in
+    place once cited ("pin, not promote"). A folder stays disposable, and
+    `npm run retire` refuses plain paths and pins to a commit without the
+    folder. The 14 citations of experiments 01 and 02 were pinned
+    (`a9af86a`).
+  - Block the measured run where results carry a version stamp (field
+    harnesses), and block the edit where they don't (lesson runs). For the
+    kit, the walls plan's W7 checks that text moved in from a lesson still
+    matches the lesson's copy (`e46c7e1`).
+    - Found on the way: 07g and 09a each measured their own copy of
+      `cannot_answer`, so their results stand. The kit's copy, used only by
+      customer-ops, differed from 09a's when it moved into the kit and was
+      rewritten in `94bb891`. Customer-ops cites 07g and 09a for text neither
+      tested. It's an open item in
+      [its plan](../field/customer-ops/PLAN.md#open).
+  - Which kit code customer-ops graduated: `gated.ts`, `subagent.ts` and the
+    unscoped half of `glossary.ts` came from lessons 06, 09 and 05. The
+    scoped half was first written in the kit, and moves to
+    `envs/customer-ops/` in the walls plan's step 1 (`a15bb44`).
+  - The walls plan's own decisions: 300 lines per lesson script and 1,500
+    per PR; agents keep using your GitHub account, held by guard hooks;
+    re-creations go in `replications/` (a placeholder name); and two
+    approaches that disagree with blocking every PR are written up beside it.
+- **Needs you:**
+  - Step 0a of the walls plan: whether W8's dead-export check and W4's rule
+    for `docs/guides/` start as warnings, since neither has an incident
+    behind it yet.
