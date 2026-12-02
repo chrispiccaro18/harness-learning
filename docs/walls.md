@@ -12,10 +12,11 @@ Two kinds of drift showed up in the work merged on Nov 30 and Dec 1:
   projects rather than the lesson's concept, and the write-ups are hard to read
   without `notes/` open.
 - **The durable folders drifted from their rules.** Customer-ops text got into
-  a kit tool description that lessons 07g and 09a measured. Kit code was
-  written for the first time in `kit/`, with one consumer. A player loop and
-  monitor live in `envs/`. Durable guides link to an experiment that will be
-  retired.
+  a kit tool description that moved in from lesson 09, so the kit's text no
+  longer matches what 09a measured, though customer-ops cites 09a for it.
+  Kit code was written for the first time in `kit/`, with one consumer. A
+  player loop and monitor live in `envs/`. Durable guides link to an
+  experiment that will be retired.
 
 Every one of those rules is in CLAUDE.md. What separates the rules that held
 from the ones that drifted is whether something checks them:
@@ -175,30 +176,58 @@ Type-only imports from the kit are fine.
   false positive now and then. Fix them in the vocabulary list, which W8's
   label covers, not with an inline escape hatch.
 
-**W7 · Measured tool text is pinned.** Every tool definition the kit exports
-(name, description, input schema) is snapshotted in
-`kit/tool-snapshots.json`. This is the "pin the rendered tool schemas with a
-golden test" idea from `docs/sources.md`. Here only its first half has held,
-once.
+**W7 · Kit text keeps the wording its evidence measured.** Model-visible
+text in the kit (a tool's name, description and input schema, or a prompt)
+that moved in from a lesson matches the lesson's copy, the text the lesson's
+runs measured. If it differs, the module's W8 header names the run that
+measured the new text (`measured: <run id or q-NNN>`).
 
-- *Today:* this would have stopped the `cannot_answer` rewrite in `94bb891`,
-  which replaced the neutral text 09a measured ("Call this when the task cannot
-  be completed accurately with the data, authority, or tools you were given. Do
-  not guess or substitute a proxy...").
+- *Why the edit is blocked here* (decided 2026-12-02): block the measured run
+  where results carry a version stamp, and block the edit where they don't.
+  Field harnesses stamp every trace (#33), so a field harness's own text is
+  covered by the gate on its measured runs. Lesson runs carry no stamp, so
+  the only way to keep kit text tied to the lesson runs it cites is to check
+  the text. This is a narrower form of the "pin the rendered tool schemas
+  with a golden test" idea in `docs/sources.md`: the golden copy is the
+  lesson's own.
+- *Check:* for each `Anthropic.Tool` the kit exports, find the tool with the
+  same name in the origin file from the W8 header, and compare name,
+  description and input schema. A difference passes only with a `measured:`
+  line.
+- *Today:* the kit's only model-visible text is `cannot_answer` in
+  `kit/anthropic/subagent.ts`, and only customer-ops imports it.
+  - It moved in from `lessons/09-composition/orchestrator.ts` in `b87ebc8`,
+    and already differed ("…the data, authority, or tools you were given…
+    so the orchestrator or a human reviewer can handle it" against 09a's
+    "…the data or tools you were given… so the orchestrator or a person can
+    fix it").
+  - `94bb891` rewrote it for customer-ops ("Call this ONLY when the
+    customer's core question cannot be answered at all…").
+  - 07g and 09a each measured their own copy, so their results stand. What
+    broke is customer-ops' evidence: `agents.ts` cites 07g and 09a for text
+    neither run tested. #33 records it as an open item in
+    `field/customer-ops/PLAN.md`.
 - *Message:*
   ```
-  W7 The description of cannot_answer changed. Lessons 07g and 09a measured this
-  text; changing it changes what those results mean. Pass your own description
-  from the capstone (cannotAnswerTool({ description })), or rerun 07g/09a and
-  update the snapshot in the same PR.
+  W7 kit/anthropic/subagent.ts: cannot_answer's description differs from its origin,
+  lessons/09-composition/orchestrator.ts, whose wording 09a measured. Callers cite
+  09a for this tool, and lesson runs carry no version stamp, so the kit keeps the
+  lesson's wording. Pass your own text from the caller (cannotAnswerTool({ description })),
+  or add "measured: <run>" to the header, naming the run that tested the new text.
   ```
-- *Structure that goes with it:* kit tools become small factories with a
-  neutral default, so a capstone never has a reason to edit the kit's text.
+- *Structure that goes with it:* kit tools become small factories whose
+  default is the origin's text, so a field harness never has a reason to
+  edit the kit's text. A field harness passing its own text makes a new
+  version of that harness, which its gate on measured runs already covers.
+- *Revisit when:* lesson results carry a version stamp. A gate on the
+  lessons' measured runs can then replace this check, as it does for field
+  harnesses.
 
 **W8 · Kit provenance, and no dead exports.**
 
 - *Header:* each kit module starts with a header naming where it graduated
-  from (`path@commit`) and who uses it. The test checks that:
+  from (`path@commit`) and who uses it, plus a `measured:` line for any text
+  that differs from its origin (W7). The test checks that:
   - the origin file existed at that commit;
   - each named user really imports the module;
   - every exported value has at least one importer outside the kit, tests
@@ -357,8 +386,9 @@ This follows Tan's order: walls first, then the old examples, then scale.
    adds `replications/` to the README's layout table and to CLAUDE.md. From
    then on, nothing new drifts.
 1. **Kit first**, because everything imports it and agents copy it most:
-   - restore the neutral `cannot_answer` text behind a factory, with the
-     capstone passing its own, and add W7's snapshot;
+   - put 09a's `cannot_answer` wording back in the kit behind a factory,
+     with customer-ops passing its own (a new customer-ops version, with
+     its line in `versions.jsonl`), and add W7's origin check;
    - move the scoped glossary functions to `envs/customer-ops/`, their only
      user.
 2. **Spygame split:**
@@ -441,3 +471,12 @@ Made on 2026-12-02:
 5. **Scoped glossary functions** (`lookupScoped`, `resolveScoped`,
    `detectScopeCollisions`, `checkProposal`) move to `envs/customer-ops/` in
    step 1.
+6. **Edit gates and measured-run gates:** block the measured run where
+   results carry a version stamp (field harnesses, #33), and block the edit
+   where they don't (lesson runs). W7 is this plan's edit gate. It started
+   as a snapshot of all kit tool text, on the premise that 07g and 09a
+   measured the kit's `cannot_answer`. They each measured their own copy,
+   so W7 now checks that kit text matches the lesson copy it came from. W2's
+   line budget and W8's kit label also block edits, for other reasons
+   (reading time, and whether code earned its place in the kit), so this
+   split doesn't change them.
