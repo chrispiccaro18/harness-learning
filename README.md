@@ -43,8 +43,9 @@ Harness *code* is cheap. Rewrite it and throw it away often. *Data* and
 | `lessons/` | reference | Read, run and fork these. Don't edit them in place. |
 | `experiments/` | **disposable** | Yours to wreck. Start with `npm run new`, delete with `npm run retire`. |
 | `kit/` | durable | Shared, domain-agnostic code (the loop, traces, fakes, measuring), but only code that was written once and then needed again. |
-| `envs/` | durable | Domains the agents act in: the support desk now, the spygame and customer-ops later. Data, tools and graded questions. Same bar as the kit. |
+| `envs/` | durable | Domains the agents act in: the support desk, the spygame (`envs/spygame/`), and customer-ops (`envs/customer-ops/`). Data, tools and graded questions. Same bar as the kit. |
 | `templates/` | durable | Whole harness shapes to fork, each with its tradeoffs written up. The first is [`tool-loop`](templates/tool-loop/README.md). Candidates are in `templates/CANDIDATES.md`. |
+| `capstones/` | durable | End-to-end multi-layer harnesses wired to a domain, e.g. [`customer-ops`](capstones/customer-ops/README.md) (Phase 3 spine). |
 | `docs/` | durable | Ideas that span lessons, e.g. [dependency layers](docs/dependency-layers.md): what to own vs. pin, from your harness down to the model. |
 | `docs/guides/` | durable | [Practical guides](docs/guides/README.md): what the lessons found, as decisions. Which option to pick when you care about what, with links to the runs behind it. |
 | `docs/lab.md` | durable | [The lab's map](docs/lab.md): what's been run and what's open, by category, plus the queue's rules. `docs/queue.jsonl` (the hypotheses being run now) and `docs/changes.md` (the weekly log) have one writer, the queue keeper. |
@@ -85,6 +86,8 @@ it builds join into one loop is [docs/ecosystem.md](docs/ecosystem.md) (draft).
 - [x] **07 Traces & evals**: how you know a change actually helped. Stage 1, the method: the noise floor, an eval set, grading from traces, reading failures. Stage 2, the first comparisons: fuzzy search, what a tool says and can do, and how much its description matters. Stage 3: cases that can move (traps, not size), a way out, tool count (40 broke nothing), and taking the harness apart (only thinking earned its place)
 - [x] **08 Providers**: swapping Claude for local Ollama models (`qwen3:4b`, `gemma4:e2b`) behind the `Model` seam (`kit/ollama/`), mid-conversation `role: "system"` KV-cache tradeoffs, guardrails on a small model, and cross-model ablations
 - [x] **09 Composition**: subagent isolation and structured handoffs, `cannot_answer` way out, recursion depth cap in code, readers vs. writers contradiction checks, cached-prefix forks vs. fresh subagents, mixed-model orchestration (Claude + Ollama `gemma4:e2b`), and trace mining with a between-sessions eval gate
+- [x] **10 Durability & async runs**: delta-log + periodic-snapshot persistence vs. O(N²) full snapshots, tunable durability (`"sync"` / `"async"` / `"exit"`), tool-boundary pauses vs. mid-node `interrupt()` + `@task` memoization, SQLite `arm-before-admit` intents, `AB002` lease fencing, transactional outboxes, SHA-256 drift invalidation, and mid-run steering (`SteerRace.tla`)
+- [x] **11 Code mode & isolated execution**: 120-tool delivery arms (`upfront-120`, `dynamic-bind-120`, `inline-disclose-120`, `bash-files`, `code-mode`), Worker+VM JSON-RPC isolation vs. `node:vm` prototype escapes and warm context bleed, credential-free proxies (`gondolin` placeholders & `open-swe` callbacks) + `06g` policy gates against confused-deputy pivots, and clean-room shell AST classification (`psh`) alongside `bwrap`
 
 - [ ] **10 Durability & async runs** and **11 Code mode & isolated execution**: planned. Their open items are in [docs/lab.md](docs/lab.md).
 

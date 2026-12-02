@@ -6,11 +6,14 @@ check.
 
 ```
 envs/
-  desk/        the support desk from lesson 04 (used by lessons 04 and 05)
-    desk.ts      seeded tickets, the ID format, graded questions, and what the
-                 tools return. Never imports an SDK.
-    tools.ts     the narrow tools (list, count, get, search) and their
-                 executor. Anthropic-shaped.
+  desk/          the support desk from lesson 04 (used by lessons 04 and 05)
+    desk.ts        seeded tickets, the ID format, graded questions, and what the
+                   tools return. Never imports an SDK.
+    tools.ts       the narrow tools (list, count, get, search) and their
+                   executor. Anthropic-shaped.
+  spygame/       Phase 2 verification environment driving PATH//HACK (`envs/spygame/README.md`)
+  customer-ops/  Phase 3 multi-tenant SaaS accounts, ledger, telemetry, scoped
+                 glossaries, and tenant-isolated tools (`envs/customer-ops/README.md`)
 ```
 
 ## How this differs from `kit/`
