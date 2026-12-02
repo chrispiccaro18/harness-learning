@@ -43,6 +43,7 @@ import {
   resolveEffectiveKnowledgeMode,
   searchEphemeralFts5,
 } from "./knowledge.ts";
+import { harnessStamp } from "./version.ts";
 
 // ── Declarative patch schema (installed between sessions by Layer 4) ────────
 
@@ -559,6 +560,7 @@ export async function runTaskAgent(opts: {
       glossaryVersion: knowledge.glossaryVersionTag,
       policyVersion: knowledge.policyVersion,
       patchIds: patches.map((p) => p.id),
+      harness: harnessStamp(world, patches),
     },
     record,
   });

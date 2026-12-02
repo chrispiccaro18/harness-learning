@@ -141,7 +141,7 @@ how many hypotheses the Observatory can produce.
 | Change a guide's recommendation | an agent drafts, you review the diff | a check can catch missing evidence links. The judgment stays with you |
 | Pick options for a new harness | you and an agent, reading the guides | Builder v0 prints picks and gaps. You still choose |
 | Change a harness's code | a PR you approve | stays a PR |
-| Install a check, tool or glossary entry a harness's own reviewer proposed | its eval gate plus a person (customer-ops' `HumanReviewer`), logged in its change log ([proposed](#changes-made-in-the-field-proposed)) | stays with a person. The change log is how the lab sees it |
+| Install a check, tool or glossary entry a harness's own reviewer proposed | its eval gate plus a person (customer-ops' `HumanReviewer`). It makes a new version, logged with its claim ([Changes made in the field](#changes-made-in-the-field)) | stays with a person. The version log is how the lab sees it |
 | Sunset an option | you | stays with you |
 
 To catch up, you read one page a week: [`docs/changes.md`](changes.md).
@@ -207,7 +207,7 @@ whatever the two sides already use.
    on a bare "0 found", and a check that missed a negation. Each is now an
    open item or a Run line in [lab.md](lab.md). Not every harness finding
    becomes a lab question, but every change it leads to is recorded (see
-   [Changes made in the field](#changes-made-in-the-field-proposed)).
+   [Changes made in the field](#changes-made-in-the-field)).
 3. **Counters:** turns, tokens, cache reads, cost, stop reasons, tool errors,
    gate denials, human corrections.
 
@@ -225,40 +225,50 @@ summary. The summary is the privacy boundary. Customer-ops will use toy data
 shaped like real data (decided 2026-12-01), with this boundary built as if
 the data were real.
 
-### Changes made in the field (proposed)
+### Changes made in the field
 
 A field harness changes between the lab's runs, and most of those changes
 don't come from the lab. Customer-ops' reviewer installs a check after people
 correct the same thing twice, its gardener merges glossary terms, and a
 person fixes a prompt. Each one changes the harness that produced the data
-the loop reads. Two things follow:
+the loop reads, so pooling data across it mixes two harnesses, and a fix can
+hide a failure the lab never sees.
 
-- **Data from before and after a change isn't one sample.** A counter or a
-  finding rate that moves across a change could be the change, or drift
-  between sessions (`07e`). Pooling them hides both. To say a fix helped,
-  run with and without it in one sweep, as the harness's own eval gate
-  already does on its dev cases.
-- **A fix can hide a finding.** Once a local check stops a failure, the
-  failure stops showing in that harness's data. The lab never sees it, though
-  another harness may hit the same thing.
+A fix starts two loops (decided 2026-12-02):
 
-So every change to a field harness, whatever made it, leaves three marks:
+1. **Fast and local: the fix is a new version.** The old version stops being
+   used for that work but isn't deleted, so it can be rerun. Every trace
+   carries its version's stamp, and the version records how it came about
+   (`built`, `field-fix` or `lab-upgrade`). Data from a field-fix version is
+   its own group, never pooled with its parent's.
+2. **Slow and general: the fix writes down its claim.** What the fix
+   suggests about harnesses in general, or "domain only". The queue keeper
+   reads the claims weekly and opens a queue item when a claim goes against
+   a guide's pick or the same fix shows up in a second harness.
 
-1. **A line in the harness's change log** (`field/<name>/changes.jsonl`,
-   append-only and committed): what changed (a check, tool, prompt, glossary
-   entry, code or model), the incidents behind it, who approved it, what eval
-   it passed, and the harness version after it.
-2. **The version on every trace.** Customer-ops already stamps each trace
-   with its live patch IDs, glossary version and policy version
-   (`field/customer-ops/orchestrator.ts:320`). It doesn't stamp the code's
-   commit. And its installed patches, corrections and review queue live in
-   `state/`, which git ignores. Rules persist (thread 1), so installed
-   patches belong in the committed change log.
-3. **A look from the queue keeper.** It reads each change log every week and
-   lists the changes in the weekly log. A change becomes a field item in the
-   queue when it goes against a pick in the harness's decision log, or when
-   the same kind of fix shows up in a second harness. Otherwise it stays in
-   the harness, where the loop can still see it.
+The first loop acts on thin evidence, usually the harness's own eval at one
+run per case ("seen in k of n"), which is fine for a local change that can
+be rolled back. The second confirms at 10 runs per arm before a guide
+changes. The retired version and its replacement are a ready-made comparison
+for it: rerun both in one sweep.
+
+**What's built (customer-ops, 2026-12-02):**
+- `field/customer-ops/version.ts` stamps every trace with a version id. The
+  id covers the code `run.ts` reaches through imports (the harness, its
+  domain and the kit files it uses), the installed patches, and the global
+  glossary and policy versions. `run.ts` prints the version, and says when
+  it has no line in the log.
+- `field/customer-ops/versions.jsonl`, written by hand for now: one line per
+  version, with its parent, origin, what changed and why, the eval it was
+  checked against, and its claim. A test checks the format and that every
+  parent comes before its child.
+
+**Not built yet:** the reviewer writing its own line when it installs a
+patch, and moving installed patches out of `state/` (which git ignores) into
+the committed log. Write those after a few more lines by hand show which
+fields matter. One version history per harness for now: a line can name the
+use case a fix targets, and the history splits only when two use cases need
+different versions at once.
 
 ### Observatory → Lab: hypotheses
 
@@ -407,7 +417,7 @@ on toy data, that isn't expected soon.
 | 2026-12-01 | evidence in a disposable folder | Two guides, `sources.md` and `CANDIDATES.md` cite `experiments/02-…`, which `npm run retire` would delete. The watch also told agents to fork into `experiments/`, which `CLAUDE.md` said belonged to you | `experiments/` is now where agents test hypotheses (your call). `retire` refuses a folder that anything outside the logs cites (`scripts/retire-guard.ts`, with a test) |
 | 2026-12-01 | three formats for a thing to test | the watch's brief, customer-ops' `ProposalPatch` and the queue's draft, with neither real run using the draft | a fixed envelope, plus a fixed brief for watch items and free-form detail for field items ([lab.md](lab.md#the-queue)). The watch brief now asks for the expected effect |
 | 2026-12-01 | two layouts for a field harness | spygame's Player and Monitor lived in `envs/spygame/`. Customer-ops split its domain (`envs/`) from its harness (`capstones/`). The code said "capstone", this spec "field harness" | one layout and one name: `field/<name>/` holds a harness's code, `PLAN.md` and tests, and `envs/<name>/` its domain. `capstones/` became `field/`, the plans moved out of `docs/field/`, and a test keeps `envs/spygame/` from importing its harness |
-| 2026-12-01 | a harness changed outside the loop | customer-ops' reviewer and gardener change the harness between sessions. The record of what they installed lives in `state/`, which git ignores, so the data the loop reads can't be tied to the harness that produced it | proposed: a committed change log per harness, its version on every trace, and the keeper reading both ([Changes made in the field](#changes-made-in-the-field-proposed)) |
+| 2026-12-01 | a harness changed outside the loop | customer-ops' reviewer and gardener change the harness between sessions. The record of what they installed lives in `state/`, which git ignores, so the data the loop reads can't be tied to the harness that produced it | decided 2026-12-02: a fix makes a new version, stamped on every trace, and writes down its claim. Customer-ops has the stamp and a hand-written `versions.jsonl` ([Changes made in the field](#changes-made-in-the-field)) |
 
 ## Other ways to run the loop
 
@@ -457,9 +467,10 @@ before Stage 0 was done. The stages below are updated for that.
 - Customer-ops is built from the gated-agent and orchestrator candidates.
   Its decision log and counters aren't yet.
 - Spygame, built further: its decision log.
-- A change log for each harness and its version on every trace
-  ([proposed](#changes-made-in-the-field-proposed)), starting with
-  customer-ops, whose reviewer already changes it.
+- Versions for each harness ([Changes made in the field](#changes-made-in-the-field)).
+  Customer-ops stamps its traces and has a hand-written `versions.jsonl`.
+  Next: its reviewer writes its own line when it installs a patch, and then
+  spygame gets the same.
 - The code that derives counters from traces, written when both harnesses
   need it. It splits them by harness version.
 - Harness findings from both harnesses reach the queue as field items.
@@ -531,11 +542,11 @@ before Stage 0 was done. The stages below are updated for that.
   runs on a model the runs behind its decisions didn't use, rerun the
   deciding behavior cells on it at 5 per cell, with the original model as
   the control. A different-looking result is confirmed at 10 per arm.
-- [ ] **Changes made in the field** (proposed, from your question): every
-  change to a field harness, whoever makes it, goes in a committed change
-  log and stamps a version on its traces, so the loop can tell data from
-  before and after a change apart. See
-  [Changes made in the field](#changes-made-in-the-field-proposed).
+- [x] **Changes made in the field** (2026-12-02, your two loops): a fix
+  makes a new version, stamped on every trace, and writes down its claim.
+  The keeper moves a claim into the queue when it goes against a guide or
+  recurs in a second harness. First step built for customer-ops. See
+  [Changes made in the field](#changes-made-in-the-field).
 
 ### Investigations an agent can run
 

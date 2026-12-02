@@ -29,6 +29,7 @@ import {
 } from "./human.ts";
 import { KNOWLEDGE_MODES, type KnowledgeMode } from "./knowledge.ts";
 import { runCustomerOpsThread } from "./orchestrator.ts";
+import { harnessStamp } from "./version.ts";
 import {
   evaluateAndGateProposal,
   loadActivePatches,
@@ -71,6 +72,17 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     });
     const human: HumanReviewer = values.interactive ? interactiveCliHuman() : autoApproveHuman;
     const model = realModel(client);
+
+    // Every trace carries this stamp. An unrecorded version means the harness
+    // changed without a line in versions.jsonl, so its data can't be told
+    // apart from the version before it.
+    const stamp = harnessStamp(world, activePatches);
+    console.log(dim(`harness version ${stamp.id} (${stamp.origin})`));
+    if (stamp.origin === "unrecorded") {
+      console.log(
+        `Version ${stamp.id} isn't in field/customer-ops/versions.jsonl. Add a line for it (origin, parent, what changed and why) before comparing its runs with another version's.`,
+      );
+    }
 
     if (values.cycle) {
       console.log(cyan(`=== Phase 3 End-to-End Cycle (${MODEL}) ===`));

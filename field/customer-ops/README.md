@@ -39,6 +39,20 @@ A runnable, end-to-end 5-layer harness wired onto [`envs/customer-ops/`](../../e
 node --test field/customer-ops/customer-ops.test.ts envs/customer-ops/customer-ops.test.ts kit/kit.test.ts
 ```
 
+## Versions
+
+Every trace carries `env.harness`: a version id covering the code `run.ts`
+reaches (this folder, `envs/customer-ops/`, and the kit files it uses), the
+installed patches, and the global glossary and policy versions
+(`version.ts`). [`versions.jsonl`](versions.jsonl) records each version's
+parent, origin (`built`, `field-fix` or `lab-upgrade`), what changed and
+why, the eval it was checked against, and its claim. `run.ts` prints the
+version, and says when it has no line there. Compare runs within one
+version, or rerun two versions in one sweep. Why:
+[docs/ecosystem.md](../../docs/ecosystem.md#changes-made-in-the-field).
+
+The baseline below ran on version `35b9b6b647a0`.
+
 ## Baseline Measurements (`claude-haiku-5-5`, `dev` split, `n = 1` / case)
 
 > Caveat: single-sweep baseline (`n = 1` per scenario across 11 `dev` cases; `held-out` untouched at `heldOutLooks = 0`). Use same-sweep `n >= 3` controls when comparing arms in follow-up slices (`07e`).

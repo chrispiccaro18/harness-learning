@@ -43,6 +43,7 @@ import {
   glossaryVersionTag,
   type KnowledgeMode,
 } from "./knowledge.ts";
+import { harnessStamp } from "./version.ts";
 
 export const DELEGATE_TASK_AGENT_TOOL: Anthropic.Tool = {
   name: "delegate_task_agent",
@@ -324,6 +325,7 @@ async function runAsyncOrchestratorLoop(opts: {
           glossaryVersion,
           policyVersion: world.policy.version,
           patchIds: patches.map((p) => p.id),
+          harness: harnessStamp(world, patches),
         },
       })
     : opts.model;

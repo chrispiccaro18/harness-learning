@@ -53,6 +53,10 @@ See the table in README.md. The rules that matter when you change things:
   `envs/<name>/`. Field harnesses import envs and the kit. Before a field
   harness runs on a model that the runs behind its decisions didn't use,
   run the model check (`docs/ecosystem.md#how-many-runs-on-which-models`).
+  A fix to a field harness makes a new version: add a line to its
+  `versions.jsonl` with the parent, origin, what changed and why, the eval
+  it was checked against, and its claim (or "domain only"). Don't compare
+  runs across versions unless they ran in one sweep.
 - `templates/` holds whole harness shapes to fork. A shape is promoted from
   `templates/CANDIDATES.md` only once it has been built twice and has
   fake-model tests.

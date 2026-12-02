@@ -81,9 +81,14 @@ on Haiku 5.5, plus local `gemma4:e2b`.
 - **Seams:** four logged in [ecosystem.md](ecosystem.md#seam-log): evidence
   in a disposable folder, three formats for a thing to test, two layouts for
   a field harness, and a harness that changes itself outside the loop.
-- **Decided 2026-12-02:** run sizes, and the model check
-  ([ecosystem.md](ecosystem.md#decisions-for-you)). The keeper opened `q-003`
-  to rerun the vocabulary guide's comparison at 10 runs per cell (180 runs,
-  about $0.40, not run yet).
-- **Needs you:** how fixes made in the field are recorded and fed to the
-  lab ([ecosystem.md](ecosystem.md#changes-made-in-the-field-proposed)).
+- **Decided 2026-12-02** ([ecosystem.md](ecosystem.md#decisions-for-you)):
+  - Run sizes, and the model check. The keeper opened `q-003` to rerun the
+    vocabulary guide's comparison at 10 runs per cell (180 runs, about
+    $0.40, not run yet).
+  - Fixes made in the field start two loops: a new version stamped on every
+    trace, and a written-down claim the keeper can queue. Customer-ops now
+    stamps its traces, and its
+    [`versions.jsonl`](../field/customer-ops/versions.jsonl) has five lines
+    written by hand. One says a lab-driven upgrade (from `q-002`) landed
+    without its dev cases being rerun.
+- **Needs you:** nothing waiting.

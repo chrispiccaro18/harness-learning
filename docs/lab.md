@@ -76,10 +76,10 @@ What else it carries depends on where it came from (decided 2026-12-01):
   it saw (traces, corrections, an eval split). We own that data and can go
   back to it, so the format follows whatever the harness found. Harness
   findings come here, not domain findings. A harness can also fix itself
-  (customer-ops' reviewer installs checks). Those fixes are recorded in the
-  harness and read by the keeper, which queues one when it goes against a
-  guide's pick or shows up in a second harness
-  ([proposed](ecosystem.md#changes-made-in-the-field-proposed)).
+  (customer-ops' reviewer installs checks). Each fix makes a new version and
+  writes down its claim in the harness's `versions.jsonl`. The keeper opens
+  a field item for a claim that goes against a guide's pick or shows up in a
+  second harness ([decided 2026-12-02](ecosystem.md#changes-made-in-the-field)).
 - **lab:** an open item from this file, with a free-form `detail`.
 
 `ran` lines carry `spent_usd`, `runs` (a path), `model`, `n` (runs per cell)

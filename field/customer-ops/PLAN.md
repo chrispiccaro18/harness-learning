@@ -9,7 +9,8 @@ folder ([README](README.md)), on the domain in `envs/customer-ops/`, graded by `
 cases, 5 held out and not yet run). It passed 11/11 dev cases at one run each
 on Haiku 5.5. Slice 1 of five comparison slices is done (step 1's knowledge
 designs; results in [lab.md](../../docs/lab.md#vocabulary)). Slices 2–5 are listed in
-the harness's README. What's not built yet: a decision log, counters, and a
+the harness's README. Every trace carries its version, and
+[versions.jsonl](versions.jsonl) logs each one. What's not built yet: a decision log, counters, and a
 way for its harness findings to reach the lab's queue.
 
 **Data:** toy data shaped like real data, with the privacy boundary built as
