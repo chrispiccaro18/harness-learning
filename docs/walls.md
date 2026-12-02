@@ -1,7 +1,11 @@
 # Walls: rules the repo enforces, not just states
 
-*Status: plan, nothing built yet (2026-12-01). Decisions made 2026-12-02. When the walls exist, this file
-becomes the list of which rule is enforced where.*
+*Status: step 0a built (2026-12-02): the static walls in `scripts/walls/`, run
+by `npm test` and `npm run walls`, with today's violations in
+`scripts/walls/allow.json`. CI, the ruleset and the guard hooks (0b, 0c) aren't
+built yet, so for now the walls hold only where someone runs the tests.
+Decisions made 2026-12-02. As the walls go up, this file becomes the list of
+which rule is enforced where.*
 
 ## Why
 
@@ -85,8 +89,19 @@ today, and what it costs. The messages follow Tan's point: say what's wrong,
 why the rule exists, and what to do instead, so an agent can fix the problem
 without reading CLAUDE.md first.
 
-Static walls live in `scripts/walls/walls.test.ts` (kit walls extend
-`kit/kit.test.ts`), so `npm test` runs them. `npm run walls` runs only those.
+Static walls live in `scripts/walls/` (checks in `checks.ts`, run by
+`walls.test.ts`), so `npm test` runs them. `npm run walls` runs only those.
+The kit's walls live there too, not in `kit/kit.test.ts` as first planned:
+W6 reads the envs and W7 imports lessons, which the kit's own test forbids
+the kit to do. Each check has a test where it should fire and one where it
+shouldn't.
+
+Two checks are **tripwires** (decided 2026-12-02): W4's rule for
+`docs/guides/` and W8's dead-export check print a warning in `npm run walls`
+and never fail. Neither has an incident behind it yet. The keeper copies the
+warnings into the weekly log, and a warning a person confirms as real drift
+is the incident: the PR that fixes it makes the check blocking and records
+the incident as the wall's reason.
 
 ### For small, readable lessons
 
@@ -138,16 +153,18 @@ across `lessons/`, `field/` and `replications/`, unless you add the
 - links `docs/sources.md` if any sources row points at the lesson.
 
 *Today:* lessons 01–07 all have the first four sections, and six of seven have
-Graduate it. None of 08–11 has Graduate it. The lesson 07 and 08 READMEs don't link
-`docs/sources.md`, though sources rows point at both. Lesson 07's gap predates
-the Gemini work.
+Graduate it. None of 08–11 has Graduate it. The lesson 04, 05, 07 and 08
+READMEs don't link `docs/sources.md`, though sources rows point at all four;
+the gaps in 04, 05 and 07 predate the Gemini work. Lesson 03's README never
+names `guess.ts`. Ten violations in all, found by 0a's first run.
 
 *Cost:* checks the presence of sections, not their quality. "Concept before
 results" stays a review question.
 
 **W4 · Line-number tours of outside code go in `notes/`.** `docs/sources.md`
 has no `file.ext:NN` references. In `docs/guides/`, any such reference must
-point to a file that exists in this repo.
+point to a file that exists in this repo. The guides rule is a tripwire: no
+guide has had such a reference yet.
 
 - *Today:* `docs/sources.md` went from 0 such references to 232. Most entries
   already link a `notes/` file. The fix is moving the references there, or
@@ -249,8 +266,12 @@ measured the new text (`measured: <run id or q-NNN>`).
   that differs from its origin (W7). The test checks that:
   - the origin file existed at that commit;
   - each named user really imports the module;
-  - every exported value has at least one importer outside the kit, tests
-    excluded.
+  - as a tripwire, not a failure: no exported value goes unnamed by every
+    other file. As first written ("an importer outside the kit, tests
+    excluded"), 3 of its 5 hits on 2026-12-02 were false positives: an
+    import between kit modules, and two exports used only by tests. The
+    narrower check finds the 2 real ones, `OLLAMA_MODEL` and
+    `redactBase64Images`, which step 1 removes.
 - *Label:* a PR that changes `kit/` needs the `kit-reviewed` label (CI). Whether
   code was "written once and needed again" is a judgment, so it stays with a
   person. The wall only makes sure a person looked.
@@ -285,11 +306,11 @@ history.
   - `docs/guides/control.md`, `docs/guides/recovery.md`,
     `templates/CANDIDATES.md`, `docs/sources.md` and `docs/lab.md` pointed at
     `experiments/02-*`;
-  - older references to `experiments/01-resume`, from before the Gemini
+  - older references to experiment 01 (`01-resume`), from before the Gemini
     work, were in `kit/README.md`, `docs/lab.md` (then `docs/syllabus.md`),
     the lesson 06 README and `templates/CANDIDATES.md`.
 - *Message:* `W9 docs/guides/control.md:146 names it without a pinned link
-  (experiments/02-limit-repeated-actions-by). Experiments are disposable and get
+  (experiments/02-…). Experiments are disposable and get
   retired, and a plain path breaks when they do. Link it pinned to a commit that
   holds it, with text that doesn't repeat the path:
   [experiment 02](https://github.com/<owner>/<repo>/tree/<sha>/experiments/02-…).`
@@ -412,10 +433,21 @@ don't. The next step is then a separate agent account:
 
 This follows Tan's order: walls first, then the old examples, then scale.
 
-0. **Walls go up, green on day one.** One PR adds W1–W10, CI, the ruleset and
-   the guard changes, with `allow.json` holding today's violations. It also
-   adds `replications/` to the README's layout table and to CLAUDE.md. From
-   then on, nothing new drifts.
+0. **Walls go up, green on day one,** in three PRs so each stays readable:
+   - **0a (built):** W1 and W3–W10 in `scripts/walls/`, with `allow.json`
+     holding today's 45 violations, and `replications/` in the README's
+     layout table and CLAUDE.md. Its first run also found what the "Today"
+     lines had missed: lesson 03's README skips `guess.ts`, lessons 04 and 05
+     don't link their sources, `kit/shell.ts` shows the model a `/desk`
+     root, and this file named experiment 02 by plain path in three places
+     (now fixed).
+   - **0b:** CI (`walls.yml`, `walls-gate.yml` with W2, W8's label and the
+     ratchet against the base branch), then the `master` ruleset.
+   - **0c:** the guard hooks and the pre-push hook.
+
+   After 0b, new drift fails before it merges. Drift the checks don't
+   describe still gets through, which is what review and "How we'll know"
+   are for.
 1. **Kit first**, because everything imports it and agents copy it most:
    - put 09a's `cannot_answer` wording back in the kit behind a factory,
      with customer-ops passing its own (a new customer-ops version, with
@@ -535,7 +567,7 @@ Made on 2026-12-02:
    when to move them.
 2. **Experiment links: pin, not promote.** Experiments stay disposable even
    when a guide cites them, so durable files link them pinned to a commit,
-   for `experiments/01-resume` as for experiment 02. #33 first took the other
+   for experiment 01 as for experiment 02. #33 first took the other
    option: a cited folder stays, and `npm run retire` refuses it. That keeps
    the evidence runnable in the tree, but `experiments/` fills with folders
    that are durable in all but name. #33 now has the retire guard accept
@@ -570,3 +602,7 @@ Made on 2026-12-02:
    line budget and W8's kit label also block edits, for other reasons
    (reading time, and whether code earned its place in the kit), so this
    split doesn't change them.
+7. **Tripwires before walls:** a check with no incident behind it starts as
+   a warning, and becomes blocking when a person confirms a hit as real
+   drift. W4's guides rule and W8's dead-export check start this way, and so
+   would the queue's limits.

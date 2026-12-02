@@ -69,6 +69,10 @@ See the table in README.md. The rules that matter when you change things:
   runs (`run.ts --eval`, `compare-knowledge.ts`) refuse an unlogged version
   and print the line to fill in. If you changed the kit or a domain for
   something else, its origin is `upstream`. Never edit an earlier line.
+- `replications/<name>/` holds a re-creation of another project, made to test
+  a source's claim. Its README names the upstream commit it copies, links
+  the `docs/sources.md` entry it tests, and lists what it simplifies, leaves
+  out or guesses. Nothing durable imports one; a lesson links to it (W10).
 - `templates/` holds whole harness shapes to fork. A shape is promoted from
   `templates/CANDIDATES.md` only once it has been built twice and has
   fake-model tests.
@@ -105,7 +109,11 @@ See the table in README.md. The rules that matter when you change things:
   There's no build step, so use only erasable syntax: no `enum`, `namespace` or
   constructor parameter properties, and `import type` for type-only imports.
   Relative imports end in `.ts`. Type-check with `npm run check`. Tests are
-  `*.test.ts` files using `node:test`; `npm test` runs them all. They must
+  `*.test.ts` files using `node:test`; `npm test` runs them all, including
+  the walls (`npm run walls`, `docs/walls.md`), which check the rules on this
+  page. A wall's failure says what to do. Don't add to
+  `scripts/walls/allow.json` to make one pass: it lists the violations that
+  existed when the walls went up, and each later step only removes entries. They must
   never call the API: use the fakes in `kit/anthropic/fakes.ts` (scripted, replay; see lesson 03).
 - Use `@anthropic-ai/sdk` and its types (`Anthropic.MessageParam`, etc.). Don't
   redefine API shapes.

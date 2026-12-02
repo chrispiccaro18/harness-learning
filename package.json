@@ -8,6 +8,7 @@
     "test": "node --test",
     "new": "node scripts/new.ts",
     "retire": "node scripts/retire.ts",
+    "walls": "node --test scripts/walls/",
     "watch": "node --env-file-if-exists=.env scripts/watch-repos.ts",
     "watch:meta": "node --env-file-if-exists=.env scripts/watch-meta.ts",
     "watch:eval": "node --env-file-if-exists=.env scripts/watch/eval-triage.ts",
