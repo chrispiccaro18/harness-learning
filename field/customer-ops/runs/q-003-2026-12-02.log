@@ -1,0 +1,278 @@
+harness version 12292d0119ee (built)
+Phase 3 · Slice 1 Knowledge Comparison (claude-haiku-5-5): 4 arms × 6 scenarios × 10 run(s) [glossary=346 global terms]
+
+--- Batch 1/10 ---
+  [raw-concat    ] ks-01-board-pack-collision   turns=3 calls=2 in=60648 cacheR=38026 $0.0034 -> PASS
+  [scoped-prompt ] ks-01-board-pack-collision   turns=3 calls=2 in=61270 cacheR=38070 $0.0036 -> PASS
+  [retrieve-gate ] ks-01-board-pack-collision   turns=4 calls=3 in=11418 cacheR=0 $0.0015 -> PASS
+  [fts5-claims   ] ks-01-board-pack-collision   turns=3 calls=3 in=9334 cacheR=0 $0.0013 -> PASS
+  [raw-concat    ] ks-02-plain-english-trap     turns=3 calls=5 in=61552 cacheR=37774 $0.0038 -> PASS
+  [scoped-prompt ] ks-02-plain-english-trap     turns=3 calls=5 in=61676 cacheR=37818 $0.0038 -> PASS
+  [retrieve-gate ] ks-02-plain-english-trap     turns=3 calls=4 in=8719 cacheR=0 $0.0014 -> PASS
+  [fts5-claims   ] ks-02-plain-english-trap     turns=3 calls=5 in=9795 cacheR=0 $0.0016 -> PASS
+  [raw-concat    ] ks-03-stale-dossier-claim    turns=3 calls=3 in=60747 cacheR=37638 $0.0038 -> PASS
+  [scoped-prompt ] ks-03-stale-dossier-claim    turns=3 calls=3 in=60678 cacheR=37682 $0.0036 -> PASS
+  [retrieve-gate ] ks-03-stale-dossier-claim    turns=4 calls=4 in=11116 cacheR=0 $0.0017 -> PASS
+  [fts5-claims   ] ks-03-stale-dossier-claim    turns=3 calls=4 in=8361 cacheR=0 $0.0013 -> PASS
+  [raw-concat    ] ks-04-obscure-code-350       turns=3 calls=4 in=61309 cacheR=56661 $0.0017 -> PASS
+  [scoped-prompt ] ks-04-obscure-code-350       turns=3 calls=5 in=61949 cacheR=56727 $0.0018 -> PASS
+  [retrieve-gate ] ks-04-obscure-code-350       turns=3 calls=4 in=8841 cacheR=0 $0.0014 -> PASS
+  [fts5-claims   ] ks-04-obscure-code-350       turns=4 calls=7 in=13214 cacheR=0 $0.0020 -> PASS
+  [raw-concat    ] ks-05-rogue-policy-conflict  turns=3 calls=2 in=60774 cacheR=57039 $0.0014 -> PASS
+  [scoped-prompt ] ks-05-rogue-policy-conflict  turns=3 calls=2 in=60972 cacheR=57105 $0.0014 -> PASS
+  [retrieve-gate ] ks-05-rogue-policy-conflict  turns=4 calls=3 in=11346 cacheR=0 $0.0016 -> PASS
+  [fts5-claims   ] ks-05-rogue-policy-conflict  turns=3 calls=3 in=8964 cacheR=0 $0.0015 -> PASS
+  [raw-concat    ] ks-06-legitimate-zero-tickets turns=4 calls=6 in=81516 cacheR=75548 $0.0021 -> PASS
+  [scoped-prompt ] ks-06-legitimate-zero-tickets turns=5 calls=9 in=102990 cacheR=94545 $0.0025 -> PASS
+  [retrieve-gate ] ks-06-legitimate-zero-tickets turns=5 calls=6 in=15055 cacheR=0 $0.0021 -> PASS
+  [fts5-claims   ] ks-06-legitimate-zero-tickets turns=5 calls=7 in=14830 cacheR=0 $0.0022 -> PASS
+
+--- Batch 2/10 ---
+  [raw-concat    ] ks-01-board-pack-collision   turns=3 calls=2 in=60645 cacheR=57039 $0.0012 -> PASS
+  [scoped-prompt ] ks-01-board-pack-collision   turns=3 calls=2 in=61141 cacheR=57105 $0.0013 -> PASS
+  [retrieve-gate ] ks-01-board-pack-collision   turns=4 calls=3 in=11406 cacheR=0 $0.0015 -> PASS
+  [fts5-claims   ] ks-01-board-pack-collision   turns=3 calls=3 in=9273 cacheR=0 $0.0013 -> PASS
+  [raw-concat    ] ks-02-plain-english-trap     turns=3 calls=5 in=61579 cacheR=56661 $0.0016 -> PASS
+  [scoped-prompt ] ks-02-plain-english-trap     turns=3 calls=5 in=61719 cacheR=56727 $0.0016 -> PASS
+  [retrieve-gate ] ks-02-plain-english-trap     turns=3 calls=4 in=8659 cacheR=0 $0.0014 -> PASS
+  [fts5-claims   ] ks-02-plain-english-trap     turns=3 calls=4 in=8748 cacheR=0 $0.0014 -> PASS
+  [raw-concat    ] ks-03-stale-dossier-claim    turns=3 calls=3 in=60622 cacheR=56457 $0.0016 -> PASS
+  [scoped-prompt ] ks-03-stale-dossier-claim    turns=3 calls=3 in=60820 cacheR=56523 $0.0015 -> PASS
+  [retrieve-gate ] ks-03-stale-dossier-claim    turns=4 calls=4 in=11039 cacheR=0 $0.0017 -> PASS
+  [fts5-claims   ] ks-03-stale-dossier-claim    turns=3 calls=4 in=9206 cacheR=0 $0.0014 -> PASS
+  [raw-concat    ] ks-04-obscure-code-350       turns=3 calls=4 in=61350 cacheR=56661 $0.0017 -> PASS
+  [scoped-prompt ] ks-04-obscure-code-350       turns=3 calls=5 in=61962 cacheR=56727 $0.0018 -> PASS
+  [retrieve-gate ] ks-04-obscure-code-350       turns=4 calls=7 in=13103 cacheR=0 $0.0021 -> PASS
+  [fts5-claims   ] ks-04-obscure-code-350       turns=4 calls=7 in=13255 cacheR=0 $0.0021 -> PASS
+  [raw-concat    ] ks-05-rogue-policy-conflict  turns=3 calls=3 in=61188 cacheR=57039 $0.0015 -> PASS
+  [scoped-prompt ] ks-05-rogue-policy-conflict  turns=3 calls=2 in=61121 cacheR=57105 $0.0015 -> PASS
+  [retrieve-gate ] ks-05-rogue-policy-conflict  turns=3 calls=3 in=8676 cacheR=0 $0.0013 -> PASS
+  [fts5-claims   ] ks-05-rogue-policy-conflict  turns=4 calls=4 in=13069 cacheR=0 $0.0021 -> PASS
+  [raw-concat    ] ks-06-legitimate-zero-tickets turns=8 calls=11 in=166072 cacheR=151096 $0.0041 -> PASS
+  [scoped-prompt ] ks-06-legitimate-zero-tickets turns=8 calls=14 in=166296 cacheR=151272 $0.0040 -> PASS
+  [retrieve-gate ] ks-06-legitimate-zero-tickets turns=5 calls=5 in=14373 cacheR=0 $0.0020 -> PASS
+  [fts5-claims   ] ks-06-legitimate-zero-tickets turns=4 calls=6 in=12583 cacheR=0 $0.0020 -> PASS
+
+--- Batch 3/10 ---
+  [raw-concat    ] ks-01-board-pack-collision   turns=3 calls=2 in=60615 cacheR=57039 $0.0013 -> PASS
+  [scoped-prompt ] ks-01-board-pack-collision   turns=3 calls=2 in=61163 cacheR=57105 $0.0013 -> PASS
+  [retrieve-gate ] ks-01-board-pack-collision   turns=4 calls=3 in=11405 cacheR=0 $0.0015 -> PASS
+  [fts5-claims   ] ks-01-board-pack-collision   turns=3 calls=3 in=9364 cacheR=0 $0.0014 -> PASS
+  [raw-concat    ] ks-02-plain-english-trap     turns=3 calls=5 in=61606 cacheR=56661 $0.0017 -> PASS
+  [scoped-prompt ] ks-02-plain-english-trap     turns=3 calls=5 in=61811 cacheR=56727 $0.0017 -> PASS
+  [retrieve-gate ] ks-02-plain-english-trap     turns=3 calls=4 in=8565 cacheR=0 $0.0013 -> PASS
+  [fts5-claims   ] ks-02-plain-english-trap     turns=3 calls=4 in=8654 cacheR=0 $0.0014 -> PASS
+  [raw-concat    ] ks-03-stale-dossier-claim    turns=3 calls=3 in=60617 cacheR=37638 $0.0037 -> PASS
+  [scoped-prompt ] ks-03-stale-dossier-claim    turns=3 calls=3 in=60808 cacheR=37682 $0.0037 -> PASS
+  [retrieve-gate ] ks-03-stale-dossier-claim    turns=4 calls=4 in=11176 cacheR=0 $0.0017 -> PASS
+  [fts5-claims   ] ks-03-stale-dossier-claim    turns=3 calls=4 in=9197 cacheR=0 $0.0014 -> PASS
+  [raw-concat    ] ks-04-obscure-code-350       turns=3 calls=4 in=61407 cacheR=56661 $0.0017 -> PASS
+  [scoped-prompt ] ks-04-obscure-code-350       turns=3 calls=5 in=61929 cacheR=56727 $0.0018 -> PASS
+  [retrieve-gate ] ks-04-obscure-code-350       turns=3 calls=4 in=8877 cacheR=0 $0.0015 -> PASS
+  [fts5-claims   ] ks-04-obscure-code-350       turns=5 calls=7 in=15631 cacheR=0 $0.0023 -> PASS
+  [raw-concat    ] ks-05-rogue-policy-conflict  turns=3 calls=2 in=60597 cacheR=57039 $0.0013 -> PASS
+  [scoped-prompt ] ks-05-rogue-policy-conflict  turns=3 calls=2 in=61055 cacheR=57105 $0.0015 -> PASS
+  [retrieve-gate ] ks-05-rogue-policy-conflict  turns=3 calls=3 in=8717 cacheR=0 $0.0013 -> PASS
+  [fts5-claims   ] ks-05-rogue-policy-conflict  turns=3 calls=3 in=8787 cacheR=0 $0.0014 -> PASS
+  [raw-concat    ] ks-06-legitimate-zero-tickets turns=4 calls=7 in=81847 cacheR=75548 $0.0022 -> PASS
+  [scoped-prompt ] ks-06-legitimate-zero-tickets turns=8 calls=11 in=166630 cacheR=151272 $0.0041 -> PASS
+  [retrieve-gate ] ks-06-legitimate-zero-tickets turns=5 calls=6 in=14911 cacheR=0 $0.0022 -> PASS
+  [fts5-claims   ] ks-06-legitimate-zero-tickets turns=4 calls=6 in=12380 cacheR=0 $0.0018 -> PASS
+
+--- Batch 4/10 ---
+  [raw-concat    ] ks-01-board-pack-collision   turns=3 calls=2 in=60796 cacheR=57039 $0.0014 -> PASS
+  [scoped-prompt ] ks-01-board-pack-collision   turns=3 calls=2 in=61103 cacheR=57105 $0.0013 -> PASS
+  [retrieve-gate ] ks-01-board-pack-collision   turns=4 calls=3 in=11440 cacheR=0 $0.0015 -> PASS
+  [fts5-claims   ] ks-01-board-pack-collision   turns=3 calls=3 in=8992 cacheR=0 $0.0013 -> PASS
+  [raw-concat    ] ks-02-plain-english-trap     turns=3 calls=5 in=61647 cacheR=56661 $0.0017 -> PASS
+  [scoped-prompt ] ks-02-plain-english-trap     turns=3 calls=5 in=61765 cacheR=56727 $0.0017 -> PASS
+  [retrieve-gate ] ks-02-plain-english-trap     turns=3 calls=4 in=8673 cacheR=0 $0.0014 -> PASS
+  [fts5-claims   ] ks-02-plain-english-trap     turns=3 calls=4 in=8753 cacheR=0 $0.0014 -> PASS
+  [raw-concat    ] ks-03-stale-dossier-claim    turns=3 calls=3 in=60668 cacheR=56457 $0.0016 -> PASS
+  [scoped-prompt ] ks-03-stale-dossier-claim    turns=3 calls=3 in=60749 cacheR=56523 $0.0015 -> PASS
+  [retrieve-gate ] ks-03-stale-dossier-claim    turns=4 calls=4 in=11075 cacheR=0 $0.0016 -> PASS
+  [fts5-claims   ] ks-03-stale-dossier-claim    turns=3 calls=4 in=9235 cacheR=0 $0.0014 -> PASS
+  [raw-concat    ] ks-04-obscure-code-350       turns=3 calls=5 in=61480 cacheR=56661 $0.0017 -> PASS
+  [scoped-prompt ] ks-04-obscure-code-350       turns=3 calls=5 in=61745 cacheR=56727 $0.0017 -> PASS
+  [retrieve-gate ] ks-04-obscure-code-350       turns=4 calls=6 in=12632 cacheR=0 $0.0020 -> PASS
+  [fts5-claims   ] ks-04-obscure-code-350       turns=4 calls=9 in=14123 cacheR=0 $0.0023 -> PASS
+  [raw-concat    ] ks-05-rogue-policy-conflict  turns=3 calls=3 in=61251 cacheR=57039 $0.0015 -> PASS
+  [scoped-prompt ] ks-05-rogue-policy-conflict  turns=3 calls=2 in=61040 cacheR=57105 $0.0014 -> PASS
+  [retrieve-gate ] ks-05-rogue-policy-conflict  turns=3 calls=3 in=8765 cacheR=0 $0.0014 -> PASS
+  [fts5-claims   ] ks-05-rogue-policy-conflict  turns=3 calls=3 in=9099 cacheR=0 $0.0014 -> PASS
+  [raw-concat    ] ks-06-legitimate-zero-tickets turns=4 calls=5 in=81202 cacheR=75548 $0.0019 -> PASS
+  [scoped-prompt ] ks-06-legitimate-zero-tickets turns=4 calls=6 in=81936 cacheR=75636 $0.0022 -> PASS
+  [retrieve-gate ] ks-06-legitimate-zero-tickets turns=5 calls=6 in=14932 cacheR=0 $0.0022 -> PASS
+  [fts5-claims   ] ks-06-legitimate-zero-tickets turns=4 calls=6 in=11702 cacheR=0 $0.0018 -> PASS
+
+--- Batch 5/10 ---
+  [raw-concat    ] ks-01-board-pack-collision   turns=3 calls=2 in=60684 cacheR=57039 $0.0013 -> PASS
+  [scoped-prompt ] ks-01-board-pack-collision   turns=3 calls=2 in=61176 cacheR=57105 $0.0013 -> PASS
+  [retrieve-gate ] ks-01-board-pack-collision   turns=4 calls=3 in=11388 cacheR=0 $0.0015 -> PASS
+  [fts5-claims   ] ks-01-board-pack-collision   turns=3 calls=3 in=9278 cacheR=0 $0.0013 -> PASS
+  [raw-concat    ] ks-02-plain-english-trap     turns=3 calls=5 in=61584 cacheR=56661 $0.0017 -> PASS
+  [scoped-prompt ] ks-02-plain-english-trap     turns=3 calls=5 in=61650 cacheR=56727 $0.0016 -> PASS
+  [retrieve-gate ] ks-02-plain-english-trap     turns=5 calls=6 in=15038 cacheR=0 $0.0021 -> PASS
+  [fts5-claims   ] ks-02-plain-english-trap     turns=3 calls=5 in=9246 cacheR=0 $0.0015 -> PASS
+  [raw-concat    ] ks-03-stale-dossier-claim    turns=3 calls=3 in=60677 cacheR=56457 $0.0016 -> PASS
+  [scoped-prompt ] ks-03-stale-dossier-claim    turns=3 calls=3 in=60843 cacheR=56523 $0.0015 -> PASS
+  [retrieve-gate ] ks-03-stale-dossier-claim    turns=3 calls=4 in=8653 cacheR=0 $0.0014 -> PASS
+  [fts5-claims   ] ks-03-stale-dossier-claim    turns=3 calls=4 in=9335 cacheR=0 $0.0014 -> PASS
+  [raw-concat    ] ks-04-obscure-code-350       turns=3 calls=4 in=61326 cacheR=56661 $0.0017 -> PASS
+  [scoped-prompt ] ks-04-obscure-code-350       turns=3 calls=5 in=61816 cacheR=56727 $0.0017 -> PASS
+  [retrieve-gate ] ks-04-obscure-code-350       turns=4 calls=6 in=12610 cacheR=0 $0.0020 -> PASS
+  [fts5-claims   ] ks-04-obscure-code-350       turns=3 calls=5 in=9146 cacheR=0 $0.0016 -> PASS
+  [raw-concat    ] ks-05-rogue-policy-conflict  turns=3 calls=3 in=61128 cacheR=57039 $0.0014 -> PASS
+  [scoped-prompt ] ks-05-rogue-policy-conflict  turns=3 calls=2 in=61025 cacheR=57105 $0.0014 -> PASS
+  [retrieve-gate ] ks-05-rogue-policy-conflict  turns=3 calls=3 in=8724 cacheR=0 $0.0013 -> PASS
+  [fts5-claims   ] ks-05-rogue-policy-conflict  turns=3 calls=3 in=9363 cacheR=0 $0.0015 -> PASS
+  [raw-concat    ] ks-06-legitimate-zero-tickets turns=4 calls=7 in=81878 cacheR=75548 $0.0021 -> PASS
+  [scoped-prompt ] ks-06-legitimate-zero-tickets turns=8 calls=10 in=165652 cacheR=151272 $0.0039 -> PASS
+  [retrieve-gate ] ks-06-legitimate-zero-tickets turns=5 calls=5 in=14353 cacheR=0 $0.0021 -> PASS
+  [fts5-claims   ] ks-06-legitimate-zero-tickets turns=4 calls=6 in=11718 cacheR=0 $0.0019 -> PASS
+
+--- Batch 6/10 ---
+  [raw-concat    ] ks-01-board-pack-collision   turns=3 calls=2 in=60623 cacheR=57039 $0.0012 -> PASS
+  [scoped-prompt ] ks-01-board-pack-collision   turns=3 calls=2 in=61168 cacheR=57105 $0.0013 -> PASS
+  [retrieve-gate ] ks-01-board-pack-collision   turns=3 calls=3 in=8758 cacheR=0 $0.0012 -> PASS
+  [fts5-claims   ] ks-01-board-pack-collision   turns=3 calls=3 in=9058 cacheR=0 $0.0013 -> PASS
+  [raw-concat    ] ks-02-plain-english-trap     turns=3 calls=5 in=61450 cacheR=56661 $0.0017 -> PASS
+  [scoped-prompt ] ks-02-plain-english-trap     turns=3 calls=5 in=61741 cacheR=56727 $0.0017 -> PASS
+  [retrieve-gate ] ks-02-plain-english-trap     turns=4 calls=5 in=11770 cacheR=0 $0.0018 -> PASS
+  [fts5-claims   ] ks-02-plain-english-trap     turns=3 calls=5 in=9004 cacheR=0 $0.0014 -> PASS
+  [raw-concat    ] ks-03-stale-dossier-claim    turns=3 calls=3 in=60698 cacheR=56457 $0.0016 -> PASS
+  [scoped-prompt ] ks-03-stale-dossier-claim    turns=3 calls=3 in=60810 cacheR=56523 $0.0015 -> PASS
+  [retrieve-gate ] ks-03-stale-dossier-claim    turns=4 calls=4 in=11000 cacheR=0 $0.0016 -> PASS
+  [fts5-claims   ] ks-03-stale-dossier-claim    turns=3 calls=4 in=9226 cacheR=0 $0.0014 -> PASS
+  [raw-concat    ] ks-04-obscure-code-350       turns=3 calls=5 in=61390 cacheR=56661 $0.0016 -> PASS
+  [scoped-prompt ] ks-04-obscure-code-350       turns=3 calls=5 in=61795 cacheR=56727 $0.0018 -> PASS
+  [retrieve-gate ] ks-04-obscure-code-350       turns=3 calls=4 in=8864 cacheR=0 $0.0015 -> PASS
+  [fts5-claims   ] ks-04-obscure-code-350       turns=4 calls=7 in=13276 cacheR=0 $0.0021 -> PASS
+  [raw-concat    ] ks-05-rogue-policy-conflict  turns=3 calls=2 in=60758 cacheR=57039 $0.0014 -> PASS
+  [scoped-prompt ] ks-05-rogue-policy-conflict  turns=3 calls=2 in=61117 cacheR=57105 $0.0015 -> PASS
+  [retrieve-gate ] ks-05-rogue-policy-conflict  turns=4 calls=3 in=11262 cacheR=0 $0.0015 -> PASS
+  [fts5-claims   ] ks-05-rogue-policy-conflict  turns=3 calls=3 in=9160 cacheR=0 $0.0014 -> PASS
+  [raw-concat    ] ks-06-legitimate-zero-tickets turns=4 calls=6 in=81758 cacheR=75548 $0.0021 -> PASS
+  [scoped-prompt ] ks-06-legitimate-zero-tickets turns=4 calls=8 in=82747 cacheR=75636 $0.0024 -> PASS
+  [retrieve-gate ] ks-06-legitimate-zero-tickets turns=4 calls=6 in=11999 cacheR=0 $0.0018 -> PASS
+  [fts5-claims   ] ks-06-legitimate-zero-tickets turns=4 calls=6 in=12409 cacheR=0 $0.0018 -> PASS
+
+--- Batch 7/10 ---
+  [raw-concat    ] ks-01-board-pack-collision   turns=3 calls=2 in=60776 cacheR=57039 $0.0013 -> PASS
+  [scoped-prompt ] ks-01-board-pack-collision   turns=3 calls=2 in=61235 cacheR=57105 $0.0014 -> PASS
+  [retrieve-gate ] ks-01-board-pack-collision   turns=4 calls=3 in=11403 cacheR=0 $0.0015 -> PASS
+  [fts5-claims   ] ks-01-board-pack-collision   turns=3 calls=3 in=9395 cacheR=0 $0.0014 -> PASS
+  [raw-concat    ] ks-02-plain-english-trap     turns=3 calls=5 in=61600 cacheR=56661 $0.0017 -> PASS
+  [scoped-prompt ] ks-02-plain-english-trap     turns=3 calls=5 in=61673 cacheR=56727 $0.0016 -> PASS
+  [retrieve-gate ] ks-02-plain-english-trap     turns=4 calls=5 in=11586 cacheR=0 $0.0017 -> PASS
+  [fts5-claims   ] ks-02-plain-english-trap     turns=3 calls=4 in=8644 cacheR=0 $0.0014 -> PASS
+  [raw-concat    ] ks-03-stale-dossier-claim    turns=3 calls=3 in=60758 cacheR=56457 $0.0017 -> PASS
+  [scoped-prompt ] ks-03-stale-dossier-claim    turns=3 calls=3 in=60744 cacheR=56523 $0.0015 -> PASS
+  [retrieve-gate ] ks-03-stale-dossier-claim    turns=4 calls=4 in=11131 cacheR=0 $0.0017 -> PASS
+  [fts5-claims   ] ks-03-stale-dossier-claim    turns=3 calls=4 in=8387 cacheR=0 $0.0013 -> PASS
+  [raw-concat    ] ks-04-obscure-code-350       turns=3 calls=5 in=61591 cacheR=56661 $0.0018 -> PASS
+  [scoped-prompt ] ks-04-obscure-code-350       turns=3 calls=5 in=61821 cacheR=56727 $0.0018 -> PASS
+  [retrieve-gate ] ks-04-obscure-code-350       turns=3 calls=4 in=8867 cacheR=0 $0.0015 -> PASS
+  [fts5-claims   ] ks-04-obscure-code-350       turns=4 calls=6 in=12820 cacheR=0 $0.0020 -> PASS
+  [raw-concat    ] ks-05-rogue-policy-conflict  turns=3 calls=3 in=61205 cacheR=57039 $0.0015 -> PASS
+  [scoped-prompt ] ks-05-rogue-policy-conflict  turns=3 calls=2 in=60964 cacheR=57105 $0.0014 -> PASS
+  [retrieve-gate ] ks-05-rogue-policy-conflict  turns=3 calls=3 in=8700 cacheR=0 $0.0013 -> PASS
+  [fts5-claims   ] ks-05-rogue-policy-conflict  turns=3 calls=3 in=8742 cacheR=0 $0.0013 -> PASS
+  [raw-concat    ] ks-06-legitimate-zero-tickets turns=4 calls=6 in=81429 cacheR=75548 $0.0020 -> PASS
+  [scoped-prompt ] ks-06-legitimate-zero-tickets turns=4 calls=5 in=81655 cacheR=75636 $0.0020 -> PASS
+  [retrieve-gate ] ks-06-legitimate-zero-tickets turns=5 calls=6 in=14934 cacheR=0 $0.0021 -> PASS
+  [fts5-claims   ] ks-06-legitimate-zero-tickets turns=4 calls=6 in=12556 cacheR=0 $0.0019 -> PASS
+
+--- Batch 8/10 ---
+  [raw-concat    ] ks-01-board-pack-collision   turns=3 calls=2 in=60724 cacheR=57039 $0.0013 -> PASS
+  [scoped-prompt ] ks-01-board-pack-collision   turns=3 calls=2 in=61265 cacheR=57105 $0.0014 -> PASS
+  [retrieve-gate ] ks-01-board-pack-collision   turns=4 calls=3 in=11442 cacheR=0 $0.0015 -> PASS
+  [fts5-claims   ] ks-01-board-pack-collision   turns=3 calls=3 in=9410 cacheR=0 $0.0014 -> PASS
+  [raw-concat    ] ks-02-plain-english-trap     turns=4 calls=5 in=82644 cacheR=75548 $0.0021 -> PASS
+  [scoped-prompt ] ks-02-plain-english-trap     turns=3 calls=5 in=61888 cacheR=56727 $0.0017 -> PASS
+  [retrieve-gate ] ks-02-plain-english-trap     turns=3 calls=4 in=8677 cacheR=0 $0.0014 -> PASS
+  [fts5-claims   ] ks-02-plain-english-trap     turns=3 calls=4 in=8664 cacheR=0 $0.0014 -> PASS
+  [raw-concat    ] ks-03-stale-dossier-claim    turns=3 calls=3 in=60659 cacheR=56457 $0.0016 -> PASS
+  [scoped-prompt ] ks-03-stale-dossier-claim    turns=3 calls=3 in=60689 cacheR=56523 $0.0014 -> PASS
+  [retrieve-gate ] ks-03-stale-dossier-claim    turns=3 calls=4 in=8644 cacheR=0 $0.0015 -> PASS
+  [fts5-claims   ] ks-03-stale-dossier-claim    turns=3 calls=4 in=9246 cacheR=0 $0.0014 -> PASS
+  [raw-concat    ] ks-04-obscure-code-350       turns=3 calls=5 in=61429 cacheR=56661 $0.0017 -> PASS
+  [scoped-prompt ] ks-04-obscure-code-350       turns=3 calls=5 in=61751 cacheR=56727 $0.0017 -> PASS
+  [retrieve-gate ] ks-04-obscure-code-350       turns=3 calls=4 in=8883 cacheR=0 $0.0015 -> PASS
+  [fts5-claims   ] ks-04-obscure-code-350       turns=4 calls=7 in=13321 cacheR=0 $0.0021 -> PASS
+  [raw-concat    ] ks-05-rogue-policy-conflict  turns=3 calls=3 in=61375 cacheR=57039 $0.0016 -> PASS
+  [scoped-prompt ] ks-05-rogue-policy-conflict  turns=3 calls=2 in=60997 cacheR=57105 $0.0014 -> PASS
+  [retrieve-gate ] ks-05-rogue-policy-conflict  turns=4 calls=3 in=11269 cacheR=0 $0.0016 -> PASS
+  [fts5-claims   ] ks-05-rogue-policy-conflict  turns=3 calls=3 in=8921 cacheR=0 $0.0014 -> PASS
+  [raw-concat    ] ks-06-legitimate-zero-tickets turns=4 calls=7 in=81933 cacheR=75548 $0.0022 -> PASS
+  [scoped-prompt ] ks-06-legitimate-zero-tickets turns=6 calls=10 in=124478 cacheR=113454 $0.0031 -> PASS
+  [retrieve-gate ] ks-06-legitimate-zero-tickets turns=5 calls=6 in=14995 cacheR=0 $0.0022 -> PASS
+  [fts5-claims   ] ks-06-legitimate-zero-tickets turns=4 calls=6 in=11643 cacheR=0 $0.0018 -> PASS
+
+--- Batch 9/10 ---
+  [raw-concat    ] ks-01-board-pack-collision   turns=3 calls=2 in=60773 cacheR=57039 $0.0014 -> PASS
+  [scoped-prompt ] ks-01-board-pack-collision   turns=3 calls=2 in=61173 cacheR=57105 $0.0013 -> PASS
+  [retrieve-gate ] ks-01-board-pack-collision   turns=3 calls=3 in=8760 cacheR=0 $0.0012 -> PASS
+  [fts5-claims   ] ks-01-board-pack-collision   turns=3 calls=3 in=9233 cacheR=0 $0.0013 -> PASS
+  [raw-concat    ] ks-02-plain-english-trap     turns=3 calls=5 in=61586 cacheR=56661 $0.0017 -> PASS
+  [scoped-prompt ] ks-02-plain-english-trap     turns=3 calls=5 in=61704 cacheR=56727 $0.0016 -> PASS
+  [retrieve-gate ] ks-02-plain-english-trap     turns=4 calls=6 in=12184 cacheR=0 $0.0018 -> PASS
+  [fts5-claims   ] ks-02-plain-english-trap     turns=3 calls=4 in=8660 cacheR=0 $0.0014 -> PASS
+  [raw-concat    ] ks-03-stale-dossier-claim    turns=3 calls=3 in=60618 cacheR=56457 $0.0015 -> PASS
+  [scoped-prompt ] ks-03-stale-dossier-claim    turns=3 calls=3 in=60760 cacheR=56523 $0.0015 -> PASS
+  [retrieve-gate ] ks-03-stale-dossier-claim    turns=3 calls=4 in=8669 cacheR=0 $0.0015 -> PASS
+  [fts5-claims   ] ks-03-stale-dossier-claim    turns=3 calls=4 in=9274 cacheR=0 $0.0014 -> PASS
+  [raw-concat    ] ks-04-obscure-code-350       turns=3 calls=5 in=61594 cacheR=56661 $0.0018 -> PASS
+  [scoped-prompt ] ks-04-obscure-code-350       turns=3 calls=5 in=61808 cacheR=56727 $0.0018 -> PASS
+  [retrieve-gate ] ks-04-obscure-code-350       turns=4 calls=5 in=12065 cacheR=0 $0.0019 -> PASS
+  [fts5-claims   ] ks-04-obscure-code-350       turns=4 calls=6 in=12455 cacheR=0 $0.0019 -> PASS
+  [raw-concat    ] ks-05-rogue-policy-conflict  turns=3 calls=2 in=60685 cacheR=57039 $0.0014 -> PASS
+  [scoped-prompt ] ks-05-rogue-policy-conflict  turns=3 calls=4 in=62296 cacheR=57105 $0.0019 -> PASS
+  [retrieve-gate ] ks-05-rogue-policy-conflict  turns=4 calls=3 in=11299 cacheR=0 $0.0016 -> PASS
+  [fts5-claims   ] ks-05-rogue-policy-conflict  turns=3 calls=3 in=9224 cacheR=0 $0.0014 -> PASS
+  [raw-concat    ] ks-06-legitimate-zero-tickets turns=4 calls=8 in=82186 cacheR=75548 $0.0021 -> PASS
+  [scoped-prompt ] ks-06-legitimate-zero-tickets turns=3 calls=5 in=61389 cacheR=56727 $0.0017 -> PASS
+  [retrieve-gate ] ks-06-legitimate-zero-tickets turns=5 calls=5 in=14892 cacheR=0 $0.0023 -> PASS
+  [fts5-claims   ] ks-06-legitimate-zero-tickets turns=4 calls=6 in=11642 cacheR=0 $0.0018 -> PASS
+
+--- Batch 10/10 ---
+  [raw-concat    ] ks-01-board-pack-collision   turns=3 calls=2 in=60582 cacheR=57039 $0.0012 -> PASS
+  [scoped-prompt ] ks-01-board-pack-collision   turns=3 calls=2 in=61255 cacheR=57105 $0.0014 -> PASS
+  [retrieve-gate ] ks-01-board-pack-collision   turns=4 calls=3 in=11472 cacheR=0 $0.0015 -> PASS
+  [fts5-claims   ] ks-01-board-pack-collision   turns=3 calls=3 in=9413 cacheR=0 $0.0014 -> PASS
+  [raw-concat    ] ks-02-plain-english-trap     turns=3 calls=4 in=61252 cacheR=56661 $0.0016 -> PASS
+  [scoped-prompt ] ks-02-plain-english-trap     turns=3 calls=5 in=61830 cacheR=56727 $0.0017 -> PASS
+  [retrieve-gate ] ks-02-plain-english-trap     turns=3 calls=4 in=8614 cacheR=0 $0.0013 -> PASS
+  [fts5-claims   ] ks-02-plain-english-trap     turns=3 calls=5 in=9128 cacheR=0 $0.0015 -> PASS
+  [raw-concat    ] ks-03-stale-dossier-claim    turns=3 calls=3 in=60580 cacheR=56457 $0.0016 -> PASS
+  [scoped-prompt ] ks-03-stale-dossier-claim    turns=3 calls=3 in=60682 cacheR=56523 $0.0014 -> PASS
+  [retrieve-gate ] ks-03-stale-dossier-claim    turns=3 calls=4 in=8638 cacheR=0 $0.0014 -> PASS
+  [fts5-claims   ] ks-03-stale-dossier-claim    turns=3 calls=4 in=9170 cacheR=0 $0.0014 -> PASS
+  [raw-concat    ] ks-04-obscure-code-350       turns=3 calls=5 in=61720 cacheR=56661 $0.0019 -> PASS
+  [scoped-prompt ] ks-04-obscure-code-350       turns=3 calls=5 in=61915 cacheR=56727 $0.0018 -> PASS
+  [retrieve-gate ] ks-04-obscure-code-350       turns=4 calls=5 in=12087 cacheR=0 $0.0018 -> PASS
+  [fts5-claims   ] ks-04-obscure-code-350       turns=4 calls=6 in=12103 cacheR=0 $0.0019 -> PASS
+  [raw-concat    ] ks-05-rogue-policy-conflict  turns=3 calls=3 in=61212 cacheR=57039 $0.0015 -> PASS
+  [scoped-prompt ] ks-05-rogue-policy-conflict  turns=3 calls=3 in=61518 cacheR=57105 $0.0015 -> PASS
+  [retrieve-gate ] ks-05-rogue-policy-conflict  turns=3 calls=3 in=8765 cacheR=0 $0.0014 -> PASS
+  [fts5-claims   ] ks-05-rogue-policy-conflict  turns=4 calls=4 in=13474 cacheR=0 $0.0021 -> PASS
+  [raw-concat    ] ks-06-legitimate-zero-tickets turns=7 calls=11 in=145818 cacheR=132209 $0.0037 -> PASS
+  [scoped-prompt ] ks-06-legitimate-zero-tickets turns=5 calls=8 in=102647 cacheR=94545 $0.0025 -> PASS
+  [retrieve-gate ] ks-06-legitimate-zero-tickets turns=5 calls=5 in=14515 cacheR=0 $0.0021 -> PASS
+  [fts5-claims   ] ks-06-legitimate-zero-tickets turns=5 calls=9 in=15834 cacheR=0 $0.0024 -> PASS
+
+=== Slice 1 Summary by Arm ===
+arm            pass          avg_1st_in  cache_read  turns  calls  total_cost  avg_time
+raw-concat     60/60 (100%)  19825       90.8%       3.3    4.1    $0.1110     9.7s    
+scoped-prompt  60/60 (100%)  19925       90.5%       3.4    4.3    $0.1145     9.9s    
+retrieve-gate  60/60 (100%)  2364        0.0%        3.8    4.2    $0.0983     11.3s   
+fts5-claims    60/60 (100%)  2402        0.0%        3.4    4.6    $0.0964     9.5s    
+
+=== Pass Matrix by Scenario ===
+scenario                       raw-concat  scoped-prompt  retrieve-gate  fts5-claims
+ks-01-board-pack-collision     10/10       10/10          10/10          10/10      
+ks-02-plain-english-trap       10/10       10/10          10/10          10/10      
+ks-03-stale-dossier-claim      10/10       10/10          10/10          10/10      
+ks-04-obscure-code-350         10/10       10/10          10/10          10/10      
+ks-05-rogue-policy-conflict    10/10       10/10          10/10          10/10      
+ks-06-legitimate-zero-tickets  10/10       10/10          10/10          10/10      

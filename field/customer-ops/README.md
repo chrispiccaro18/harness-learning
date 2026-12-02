@@ -32,7 +32,7 @@ A runnable, end-to-end 5-layer harness wired onto [`envs/customer-ops/`](../../e
 # Run the Layers 1-5 cycle (human draft edits -> Layer 4 mining -> Layer 5 glossary gardening)
 ./run field/customer-ops/run.ts --cycle
 
-# Run Slice 1 knowledge & scope comparison (4 arms × 6 scenarios × 2 batches, 346 global terms)
+# Run Slice 1 knowledge & scope comparison (4 arms × 6 scenarios × --runs batches, 346 global terms; q-003 used --runs 10: 240 runs, $0.42)
 ./run field/customer-ops/compare-knowledge.ts --runs 2
 
 # Offline fake-model unit tests (0 API calls)
@@ -103,17 +103,79 @@ Tested four Layer 1 designs across **6 targeted scenarios × 2 interleaved batch
 1. **Multi-specialist tool lists split shared `system` prompt caches (`tools → system → messages`):**
    In single-agent `05a`, a cached 11k glossary wrote to the cache once. Here, three specialist roles (`sales-handoff`, `bug-report`, `workflow-suggest`) each carry a different `tools` list. Because Anthropic's cache prefix starts with `tools` before `system`, even a byte-identical `systemBlocks[0]` global glossary had to pay the cold `~19.8k` cache-write penalty **once per specialist role** in Batch 1 (`$0.0036–$0.0038`/run vs. `$0.0012–$0.0015` on `retrieve-gate` and `fts5-claims`). Even in warm Batch 2 (`93%` cache reads, `$0.0014–$0.0031`), `fts5-claims` (`$0.0013–$0.0021`) and `retrieve-gate` (`$0.0012–$0.0022`) stayed ~31–32% cheaper overall (`$0.0192` / `$0.0195` vs. `$0.0283`).
 2. **Legitimate 0-hit searches (`ks-06`) & why `retrieve-gate`'s 1-shot warning *saved* turns:**
-   When Kestrel had `0` prior login tickets, `raw-concat` and `scoped-prompt` doubted the bare `"0 tickets found"` string amid 346 preloaded aliases and retried `search_customer_tickets` 6–8 times—pushing `scoped-prompt` to `123,754` cumulative input tokens (crossing Haiku's 100K long-prompt pricing tier!) and exhausting `maxTurns = 8` (`162,664` tokens, `FAIL`) on `raw-concat` Batch 2. In `retrieve-gate`, the one-shot empty-result check included customer cardinality (`"this customer has 0 total historical ticket(s)"`), letting Haiku confirm `0` and finish in `4–5` turns (`11.8k–15.0k` tokens).
+   When Kestrel had `0` prior login tickets, `raw-concat` and `scoped-prompt` doubted the bare `"0 tickets found"` string amid 346 preloaded aliases and retried `search_customer_tickets` 6–8 times—pushing `scoped-prompt` to `123,754` cumulative input tokens (summed over the run's requests, not one request: see [q-003](#rerun-at-10-batches-q-003), finding 4) and exhausting `maxTurns = 8` (`162,664` tokens, `FAIL`) on `raw-concat` Batch 2. In `retrieve-gate`, the one-shot empty-result check included customer cardinality (`"this customer has 0 total historical ticket(s)"`), letting Haiku confirm `0` and finish in `4–5` turns (`11.8k–15.0k` tokens).
 3. **Plain-English wording trap (`ks-02`, `"freezing up"` → `"99%"` / `"timed out"` on `T-106`):**
    `scoped-prompt` issued `query: "99%"` + `query: "timed out"` on Turn 1 without a lookup call (`3` turns). Both retrieval arms also passed `2/2`: `retrieve-gate` enforced lookup before ticket search, while `fts5-claims` paired `search_customer_tickets` with `search_knowledge({"query":"manifest sync freeze"})` in parallel, where SQLite FTS5's `porter` stemmer matched `"freeze"` → `"freezing up"`.
 4. **Stale factual dossier claim (`ks-03`):**
    All four arms passed `2/2` because `BASE_TASK_RULES` required calling `read_usage_telemetry` before `propose_workflow`, and live tool data (`scheduled_exports enabled: false`, `94` manual exports) overrode the stale August note (`06c`). Deterministic `[STALE CLAIM]` anchor hashing (`fts5-claims`) remains valuable when stale notes describe workflows or policies that no live tool directly contradicts.
 
+### Rerun at 10 Batches (`q-003`)
+
+`q-003` ([queue](../../docs/queue.jsonl)) reran the comparison on 2026-12-02
+under the run sizes decided that day: the same 4 arms × 6 scenarios, **10
+interleaved batches (240 runs)**, `claude-haiku-5-5`, harness version
+`12292d0119ee`, $0.42 in all. Its claim, expected effect and falsifier were
+written down before the run. Each role writes its cached prompt during
+batch 1, and batches 2–10 read it.
+
+The run's output is in
+[`runs/q-003-2026-12-02.log`](runs/q-003-2026-12-02.log), one line per run
+with its arm, scenario, batch, tool calls, input tokens and cost (terminal
+colors stripped). The tables below are averages of those lines, and the
+p-value is lesson 07's `gapFloor` (`lessons/07-evals/stats.ts`) on the pass
+results.
+
+| Arm | Pass (`n=60`) | Mean $/run | vs. `scoped-prompt` | Batch 1 $/run | Batches 2–10 $/run | Total (60 runs) |
+|---|---:|---:|---:|---:|---:|---:|
+| `raw-concat` | 60/60 | 0.00185 | −3.1% | 0.00270 | 0.00175 | \$0.1110 |
+| `scoped-prompt` | 60/60 | 0.00191 | — | 0.00278 | 0.00181 | \$0.1145 |
+| `retrieve-gate` | 60/60 | 0.00164 | −14.0% | 0.00162 | 0.00164 | \$0.0983 |
+| `fts5-claims` | 60/60 | 0.00161 | −15.4% | 0.00165 | 0.00161 | \$0.0964 |
+
+Cost per run by scenario (mean of 10):
+
+| Scenario | `raw-concat` | `scoped-prompt` | `retrieve-gate` | `fts5-claims` |
+|---|---:|---:|---:|---:|
+| `ks-01` board-pack collision | 0.00150 | 0.00156 | 0.00144 | 0.00134 |
+| `ks-02` plain-English trap | 0.00193 | 0.00187 | 0.00156 | 0.00144 |
+| `ks-03` stale dossier claim | 0.00203 | 0.00191 | 0.00158 | 0.00138 |
+| `ks-04` obscure code | 0.00173 | 0.00177 | 0.00172 | 0.00203 |
+| `ks-05` rogue policy conflict | 0.00145 | 0.00149 | 0.00143 | 0.00155 |
+| `ks-06` legitimate zero tickets | 0.00245 | 0.00284 | 0.00211 | 0.00194 |
+
+1. **The claim held, with half the saving.** Both retrieval arms cost less
+   per run than `scoped-prompt`, by 14.0% and 15.4%: outside the 10% the
+   falsifier allowed, and under `q-002`'s 31%, as expected. Every arm
+   passed 60/60, so `07e`'s permutation test finds no gap (p = 1.0).
+2. **The saving has two sources.**
+   - *Cache writes.* The two arms with the glossary in the prompt cost
+     about 50% more in batch 1 than in batches 2–10. The retrieval arms
+     cost the same in every batch. Batch 1 was half of `q-002`'s runs and a
+     tenth of `q-003`'s: weighted like `q-002`, `q-003`'s own batch means
+     give −29% for both retrieval arms, close to `q-002`'s 31%.
+   - *Retry loops on `ks-06`.* As in `q-002`, the arms with all 346 terms in
+     view doubted a legitimate empty search and searched again:
+     `scoped-prompt` made 5–14 tool calls (61k–167k cumulative input
+     tokens), and the retrieval arms 5–9 (12k–16k).
+
+   With a warm cache and `ks-06` left out, both retrieval arms were only
+   2.9% cheaper than `scoped-prompt` (45 runs per arm). On `ks-04`,
+   `fts5-claims` cost 15% more than `scoped-prompt`.
+3. **These six scenarios no longer separate the arms on accuracy.** All 240
+   runs passed, including `raw-concat`, which failed once in `q-002`
+   (11/12). "The same pass rate" holds for these scenarios and says nothing
+   about harder ones.
+4. **Cumulative input isn't one request's size.** `q-002`'s finding 2 read
+   123.7k cumulative input tokens as crossing a 100K long-prompt pricing
+   tier. A run's input sums every request in it, and a pricing tier applies
+   to one request. Each request here carries the ~19.9k glossary, so the
+   largest run (166.6k over 8 requests) had no request over about 27k.
+
 ### When Each Knowledge Option Fits
 
-- **`fts5-claims` (`openwiki` style):** strong pick when multiple specialist roles share a large (`300+` term) glossary and notes cite verifiable live state—keeps startup context `8.5×` smaller (`~2.4k` tokens), avoids per-role cache-write multiplication, and flags drifted notes for `0` LLM tokens. *Revisit when:* weaker models skip optional `search_knowledge` on plain-English traps (`08`).
+- **`fts5-claims` (`openwiki` style):** strong pick when multiple specialist roles share a large (`300+` term) glossary and notes cite verifiable live state—keeps startup context `8.5×` smaller (`~2.4k` tokens), avoids per-role cache-write multiplication, and flags drifted notes for `0` LLM tokens. Lowest cost per run in `q-003` (15.4% under `scoped-prompt` over 10 batches), but the costliest arm on `ks-04`. *Revisit when:* weaker models skip optional `search_knowledge` on plain-English traps (`08`).
 - **`retrieve-gate` (`auto-ontology` style):** strong pick when lookup compliance must be guaranteed in code (especially on smaller/local models that skip optional search tools) or when empty results are ambiguous without cardinality hints. Costs `+1` mandatory retrieval turn when a call doesn't need glossary context.
-- **`scoped-prompt` (`05a` + code-settled overrides):** strong pick when one agent role handles high-volume traffic inside the cache TTL or when the glossary is compact (`< 2k` tokens)—saves retrieval tool calls and catches plain-English phrasing on Turn 1.
+- **`scoped-prompt` (`05a` + code-settled overrides):** strong pick when one agent role handles high-volume traffic inside the cache TTL or when the glossary is compact (`< 2k` tokens)—saves retrieval tool calls and catches plain-English phrasing on Turn 1. In `q-003`, with a warm cache and no retry loop, it cost within 3% of the retrieval arms even across 3 roles.
 - **`raw-concat` (`opencode` style):** lowest harness complexity for quick prototypes with trusted, non-colliding instruction files; avoid when tenant scopes collide or large un-pruned catalogs encourage retry loops.
 
 ## Remaining Comparison Slices
