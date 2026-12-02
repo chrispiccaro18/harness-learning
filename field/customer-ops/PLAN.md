@@ -36,3 +36,22 @@ Templates this harness is the second build of (see
 agents) and the orchestrator. Lesson items it also takes on: routing way-out
 reports to a person ([lab](../../docs/lab.md#schemas-and-answers)), and a shared
 glossary ([lab](../../docs/lab.md#vocabulary)).
+
+## Open
+
+- **The `cannot_answer` text has no run behind it** (found 2026-12-02). The
+  task agents use the kit's `CANNOT_ANSWER_TOOL`. `agents.ts` cites `07g`
+  and `09a` for it, and the README `07g`. Neither run tested this text: 07g
+  measured its own copy (`lessons/07-evals/variants.ts`), and 09a measured
+  lesson 09's (`lessons/09-composition/orchestrator.ts`). The kit's text
+  already differed from 09a's when it moved into the kit (`b87ebc8`), and
+  `94bb891` rewrote it for customer-ops ("ONLY when the customer's core
+  question cannot be answered at all…", "Never call cannot_answer alongside
+  other tools…"). That version's line (`db96cc829640`) doesn't mention the
+  rewrite, and the log never edits an earlier line, so it's recorded here.
+  Two ways to close it, which can be combined:
+  - put 09a's text back in the kit behind a factory, and pass customer-ops'
+    text from `agents.ts`. That makes a new version with its own line
+    ([decided 2026-12-02](../../docs/ecosystem.md#changes-made-in-the-field));
+  - measure customer-ops' text against 09a's on the dev cases, in one sweep,
+    so the text it uses has a run behind it.

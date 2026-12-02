@@ -273,6 +273,23 @@ for it: rerun both in one sweep.
   Gating every edit with a test was the alternative: it would charge lesson
   agents for customer-ops' bookkeeping, and the stamp already keeps data
   apart without the log.
+- **Where each kind of gate goes** (decided 2026-12-02). Block the measured
+  run where results carry a version stamp, and block the edit where they
+  don't. Field harnesses stamp every trace, so their edits stay free and
+  their measured runs are gated, as above. Lesson runs carry no stamp, so
+  the only way to keep text tied to a lesson's runs is to check the text.
+  The walls plan (PR #37, W7) does that for the kit: model-visible text that
+  moved into the kit from a lesson has to match the lesson's copy, unless
+  it names the run that measured the new text. That check can give way to
+  a measured-run gate once lesson results carry a stamp.
+  - The case that raised it: the kit's `cannot_answer` is the kit's only
+    model-visible text, and only customer-ops uses it. Its text already
+    differed from lesson 09's copy when it moved into the kit (`b87ebc8`),
+    and `94bb891` rewrote it for customer-ops. 07g and 09a each measured
+    their own copy, so their results stand. Customer-ops cites them for text
+    neither run tested, and its version line for `94bb891`
+    (`db96cc829640`) doesn't mention the rewrite. The open item is in
+    [its plan](../field/customer-ops/PLAN.md#open).
 
 **Not built yet:** the reviewer writing its own line when it installs a
 patch, and moving installed patches out of `state/` (which git ignores) into
@@ -566,6 +583,12 @@ before Stage 0 was done. The stages below are updated for that.
   makes a new version, stamped on every trace, and writes down its claim.
   The keeper moves a claim into the queue when it goes against a guide or
   recurs in a second harness. First step built for customer-ops. See
+  [Changes made in the field](#changes-made-in-the-field).
+- [x] **Edit gates and measured-run gates** (2026-12-02): block the measured
+  run where results carry a version stamp (field harnesses), and block the
+  edit where they don't (lesson runs). For the kit, the edit gate checks
+  that text moved in from a lesson still matches the lesson's copy (W7 in
+  the walls plan, PR #37). See
   [Changes made in the field](#changes-made-in-the-field).
 
 ### Investigations an agent can run

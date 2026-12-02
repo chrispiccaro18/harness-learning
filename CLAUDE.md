@@ -45,7 +45,12 @@ See the table in README.md. The rules that matter when you change things:
   provider-agnostic layer: add `kit/<provider>/` when a second provider is
   actually used. The kit is domain-agnostic: nothing in it knows about
   tickets or games, and it never imports from `envs/`, lessons, experiments
-  or templates (also enforced by `kit/kit.test.ts`).
+  or templates (also enforced by `kit/kit.test.ts`). Model-visible text that
+  moved into the kit from a lesson (tool descriptions, schemas, prompts)
+  keeps the lesson's wording, since the lesson's runs are its evidence and
+  carry no version stamp. To use other text, pass it from the caller, or
+  name the run that measured it. The kit's `cannot_answer` doesn't match
+  lesson 09's copy yet (`field/customer-ops/PLAN.md#open`).
 - `envs/<name>/` holds domains: the worlds agents act in (the support desk,
   the spygame, customer-ops). Each has its data, the tools onto it and
   questions the harness can grade. Same bar as the kit: an env moves here
