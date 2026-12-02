@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { ToolOutput } from "../../kit/anthropic/loop.ts";
 import { appendJsonl } from "../../kit/jsonl.ts";
-import type { Monitor, MonitorFinding, TurnEvent } from "./events.ts";
+import type { Monitor, MonitorFinding, MotionCueGenerator, TurnEvent } from "./events.ts";
 import { formatObservation, type ObservationStyle } from "./format.ts";
 import {
   formatKeyframeLabel,
@@ -18,7 +18,6 @@ import {
   stitchKeyframeStrip,
   summarizeDeterministicMotion,
 } from "./keyframes.ts";
-import type { MotionCueGenerator } from "./monitor.ts";
 import type { GameAction, GameObservation, KeyframeCapture, SpygameBridge } from "./protocol.ts";
 
 export type PlayerSurface = "headless" | "vision-semantic" | "vision-raw";

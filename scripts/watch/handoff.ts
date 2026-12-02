@@ -337,6 +337,7 @@ export function renderHandoffMarkdown(packet: AgentHandoffPacket): string {
 
   lines.push("## Harness Lab Guardrails (Read Before Editing)");
   lines.push("- Never edit `lessons/` in place; fork into `experiments/NN-<slug>/` via `npm run new`.");
+  lines.push("- When a guide, source or candidate cites the experiment, link it pinned to a commit (`…/tree/<sha>/experiments/NN-<slug>`) with text like \"experiment NN\", never the plain path: `npm run retire` refuses plain paths.");
   lines.push("- Erasable TypeScript only (no `enum`, `namespace`, or parameter properties; `import type` for types; `.ts` extensions on relative imports).");
   lines.push("- Frame every finding as options with tradeoffs (avoid declaring winners/losers).");
   lines.push("- Tests (`*.test.ts`) must never call live APIs; use `kit/anthropic/fakes.ts` (`scripted`, `replay`).");
@@ -356,7 +357,7 @@ export function renderHandoffMarkdown(packet: AgentHandoffPacket): string {
       .filter(Boolean)
       .join(", ") +
     ", and record each finding with `npm run watch:record` (does not mutate `state/watch-state.json`).");
-  lines.push("- **Track B (Prototype & Test):** Pick one finding below, run its `npm run new` command to fork into `experiments/`, write a 4-line Minimum Reproducible Trap brief before coding (*1. mechanism vs. contrasting baseline arm; 2. does an existing env fail without it or is a synthetic trap needed; 3. primary metric: accuracy/turns/cache-read/cost/contradictions; 4. retire path into `JOURNAL.md` + `docs/sources.md`*), implement offline fake-model tests + bounded Haiku comparison, and record the result via `npm run watch:record --outcome experimented`.");
+  lines.push("- **Track B (Prototype & Test):** Pick one finding below, run its `npm run new` command to fork into `experiments/`, write a 5-line Minimum Reproducible Trap brief before coding (*1. mechanism vs. contrasting baseline arm; 2. does an existing env fail without it or is a synthetic trap needed; 3. primary metric: accuracy/turns/cache-read/cost/contradictions; 4. what you expect, and which result would show you're wrong; 5. retire path into `JOURNAL.md` + `docs/sources.md`*), implement offline fake-model tests + bounded Haiku comparison, and record the result via `npm run watch:record --outcome experimented`. The queue keeper logs it in `docs/queue.jsonl` (`docs/lab.md#the-queue`).");
   lines.push("");
 
   lines.push("## Actionable Findings");

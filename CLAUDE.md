@@ -1,8 +1,11 @@
 # Harness Lab: notes for agents working here
 
-This is a learning repo. The user is learning to build LLM harnesses by running,
-reading and breaking small examples. Optimize for "runnable, small, and easy to
-play with", not for production polish.
+This is a lab that agents run. The user is catching up on where harness
+engineering is, in human time, by reading what agents find and checking it.
+Optimize for "runnable, small, and easy to check": small scripts that are the
+evidence, and findings a person can verify fast (every number names its run,
+model, date and sample size). Not production polish. How the lab connects to
+the harnesses it informs is in `docs/ecosystem.md` (draft).
 
 The goal is a map of tradeoffs. Try several ways of doing one job, measure
 each, and write down when each one is the right pick, so a real harness can
@@ -25,8 +28,16 @@ See the table in README.md. The rules that matter when you change things:
   small scripts named `a-*.ts`, `b-*.ts`, and so on, each runnable on its own.
   Lessons never import from other lessons or experiments, but they may import
   from `kit/` and `envs/` once code has graduated there.
-- `experiments/` belongs to the user and is disposable. Don't tidy it, and
-  don't delete anything there unless asked.
+- `experiments/` is where agents test hypotheses: watch picks and queue items
+  (`docs/lab.md#the-queue`). Fork with `npm run new`, and write the brief
+  before coding. Every folder stays disposable. A guide, source or template
+  candidate cites one through a link pinned to a commit
+  (`…/tree/<sha>/experiments/NN-name`), with link text such as "experiment
+  02" rather than the path, so the link still works once the folder is
+  retired. Only the logs listed in `scripts/retire-guard.ts` name the plain
+  path.
+  `npm run retire` refuses while any other file does, and prints a pinned
+  link to use instead.
 - `kit/` only takes code that has already been written once and is needed
   again. Don't pre-build abstractions there. Files at the top of `kit/` are
   provider-neutral and never import an SDK (`kit/kit.test.ts` enforces
@@ -34,13 +45,30 @@ See the table in README.md. The rules that matter when you change things:
   provider-agnostic layer: add `kit/<provider>/` when a second provider is
   actually used. The kit is domain-agnostic: nothing in it knows about
   tickets or games, and it never imports from `envs/`, lessons, experiments
-  or templates (also enforced by `kit/kit.test.ts`).
-- `envs/<name>/` holds domains: the worlds agents act in (the support desk;
-  later the spygame and customer-ops). Each has its data, the tools onto it
-  and questions the harness can grade. Same bar as the kit: an env moves here
-  when a second lesson, experiment or capstone needs it. Envs import the
-  kit, never each other. Keep the data free of SDK imports, with the tool
-  definitions in their own file.
+  or templates (also enforced by `kit/kit.test.ts`). Model-visible text that
+  moved into the kit from a lesson (tool descriptions, schemas, prompts)
+  keeps the lesson's wording, since the lesson's runs are its evidence and
+  carry no version stamp. To use other text, pass it from the caller, or
+  name the run that measured it. The kit's `cannot_answer` doesn't match
+  lesson 09's copy yet (`field/customer-ops/PLAN.md#open`).
+- `envs/<name>/` holds domains: the worlds agents act in (the support desk,
+  the spygame, customer-ops). Each has its data, the tools onto it and
+  questions the harness can grade. Same bar as the kit: an env moves here
+  when a second lesson, experiment or field harness needs it. Envs import the
+  kit, never each other, and never a field harness. Keep the data free of
+  SDK imports, with the tool definitions in their own file.
+- `field/<name>/` holds a harness that does real work in a domain: its code,
+  its `PLAN.md`, and its tests. The domain it acts in stays in
+  `envs/<name>/`. Field harnesses import envs and the kit. Before a field
+  harness runs on a model that the runs behind its decisions didn't use,
+  run the model check (`docs/ecosystem.md#how-many-runs-on-which-models`).
+  A fix to a field harness makes a new version: add a line to its
+  `versions.jsonl` with the parent, origin, what changed and why, the eval
+  it was checked against, and its claim (or "domain only"). Don't compare
+  runs across versions unless they ran in one sweep. Customer-ops' measured
+  runs (`run.ts --eval`, `compare-knowledge.ts`) refuse an unlogged version
+  and print the line to fill in. If you changed the kit or a domain for
+  something else, its origin is `upstream`. Never edit an earlier line.
 - `templates/` holds whole harness shapes to fork. A shape is promoted from
   `templates/CANDIDATES.md` only once it has been built twice and has
   fake-model tests.
@@ -50,7 +78,17 @@ See the table in README.md. The rules that matter when you change things:
 - `docs/guides/` turns lesson findings into decisions, one file per decision,
   each linking to the runs behind it. When a lesson's results change a
   recommendation, update the guide and say what changed. A guide never
-  claims more than its evidence shows.
+  claims more than its evidence shows. Run sizes (decided 2026-12-02,
+  `docs/ecosystem.md#how-many-runs-on-which-models`): a mechanism needs one
+  deterministic run, a cost a range over 3 or more runs, and a behavior 5
+  runs per arm to screen and 10 per arm in a fresh sweep before a guide's
+  advice changes. Under 5 per arm, write "seen in k of n".
+- `docs/lab.md` maps what the lab has run and what's open, by category. Any
+  agent can add an open item there. `docs/queue.jsonl` (the hypotheses being
+  run now) and `docs/changes.md` (the weekly log) have one writer, the queue
+  keeper. Every other agent reads them and proposes through the places
+  `docs/lab.md` lists. The four threads and the ground rules are in
+  `docs/ecosystem.md`.
 - `docs/sources.md` holds outside ideas as claims to test: who claims it,
   what kind of evidence they have, and what our runs found. When a lesson's
   question comes from a source, cite the source in the lesson README and add

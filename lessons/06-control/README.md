@@ -512,7 +512,7 @@ prose and its gate.
   `both` tripped no gate in any of its runs, and told Acme in 4 of 5, as
   `spec` did. A gate costs nothing when it doesn't fire. It's the guarantee
   for when the prose doesn't hold: a longer session, a weaker model, or a
-  user who asks for the opposite. That's the handoff the syllabus's thread 3
+  user who asks for the opposite. That's the handoff thread 3 (`docs/ecosystem.md`)
   describes. Hand the rules over as code, for the guarantee, and as words,
   so the agent can plan, from one list so the two can't drift.
 
@@ -900,7 +900,7 @@ it. The other zeros are 0 of 5.
   then it can be promoted to `templates/`.
 - **Not graduated: `journal.ts`.** The journal and `recover()` are the
   missing half of the resumable environment agent (candidate 2 in
-  `templates/CANDIDATES.md`, first built in `experiments/01-resume`). The
+  `templates/CANDIDATES.md`, first built in [experiment 01 (resume)](https://github.com/chrispiccaro18/harness-learning/tree/f4d30bf3abb48a13d82dbd0c04da651c1ef8f76e/experiments/01-resume)). The
   spygame player is that candidate's second build, so they graduate with it.
 - **Graduated: the fake shell.** Lesson 04's `shell.ts` moved to
   `kit/shell.ts`, since `e` is its second user. It's provider-neutral: no

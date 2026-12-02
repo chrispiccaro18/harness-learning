@@ -1,10 +1,10 @@
 // Runnable CLI for the Phase 3 Customer-Ops 5-Layer Harness.
 //
 // Examples:
-//   ./run capstones/customer-ops/run.ts --thread TH-02
-//   ./run capstones/customer-ops/run.ts --eval dev
-//   ./run capstones/customer-ops/run.ts --cycle
-//   ./run capstones/customer-ops/run.ts --thread TH-04 --interactive
+//   ./run field/customer-ops/run.ts --thread TH-02
+//   ./run field/customer-ops/run.ts --eval dev
+//   ./run field/customer-ops/run.ts --cycle
+//   ./run field/customer-ops/run.ts --thread TH-04 --interactive
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -29,6 +29,7 @@ import {
 } from "./human.ts";
 import { KNOWLEDGE_MODES, type KnowledgeMode } from "./knowledge.ts";
 import { runCustomerOpsThread } from "./orchestrator.ts";
+import { harnessStamp, requireRecorded } from "./version.ts";
 import {
   evaluateAndGateProposal,
   loadActivePatches,
@@ -71,6 +72,18 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     });
     const human: HumanReviewer = values.interactive ? interactiveCliHuman() : autoApproveHuman;
     const model = realModel(client);
+
+    // Every trace carries this stamp. An unrecorded version means the harness
+    // changed without a line in versions.jsonl: its data is still kept apart
+    // by its id, but nobody has said what changed or why. --eval refuses to
+    // measure it (requireRecorded); other runs only say so.
+    const stamp = harnessStamp(world, activePatches);
+    console.log(dim(`harness version ${stamp.id} (${stamp.origin})`));
+    if (stamp.origin === "unrecorded" && !values.eval) {
+      console.log(
+        `Version ${stamp.id} isn't in field/customer-ops/versions.jsonl. --eval won't run until it has a line.`,
+      );
+    }
 
     if (values.cycle) {
       console.log(cyan(`=== Phase 3 End-to-End Cycle (${MODEL}) ===`));
@@ -139,6 +152,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       if (split !== "dev" && split !== "held-out") {
         throw new Error(`--eval must be "dev" or "held-out", got "${values.eval}"`);
       }
+      requireRecorded(stamp, "run.ts --eval");
       const allCases = readJsonl<OpsEvalCase>(EVAL_FILE).filter((c) => c.split === split);
       const cases = values.limit ? allCases.slice(0, Number(values.limit)) : allCases;
 

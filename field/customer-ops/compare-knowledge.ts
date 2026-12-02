@@ -20,8 +20,8 @@
 //                      sidecars stamping drifted/unanchored dossier facts (`06c`).
 //
 // Run:
-//   ./run capstones/customer-ops/compare-knowledge.ts --runs 2
-//   ./run capstones/customer-ops/compare-knowledge.ts --runs 1 --arm retrieve-gate
+//   ./run field/customer-ops/compare-knowledge.ts --runs 2
+//   ./run field/customer-ops/compare-knowledge.ts --runs 1 --arm retrieve-gate
 import type Anthropic from "@anthropic-ai/sdk";
 import { parseArgs } from "node:util";
 import {
@@ -76,6 +76,7 @@ import {
   resolveLiveAnchorValue,
   searchEphemeralFts5,
 } from "./knowledge.ts";
+import { type HarnessStamp, harnessStamp, requireRecorded } from "./version.ts";
 
 export { auditAccountClaims, type ClaimAnchor, type ClaimAuditItem, resolveLiveAnchorValue, searchEphemeralFts5 };
 
@@ -414,6 +415,8 @@ export async function runKnowledgeArmScenario(opts: {
   anchors: readonly ClaimAnchor[];
   model: Model;
   record?: boolean;
+  /** The harness version these arms run on, for the trace. */
+  harness?: HarnessStamp;
 }): Promise<ArmRunOutcome> {
   const { arm, scenario, world, anchors, model, record = true } = opts;
   const { role, thread } = scenario;
@@ -672,6 +675,7 @@ export async function runKnowledgeArmScenario(opts: {
       arm,
       scenarioId: scenario.id,
       glossarySize: world.globalGlossary.terms.length,
+      ...(opts.harness ? { harness: opts.harness } : {}),
     },
     record,
   });
@@ -695,6 +699,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         scenario: { type: "string" },
       },
     });
+
+    // A measured comparison: refuse to run on a harness version nobody logged.
+    // The version is the harness as shipped. This script's larger glossary is
+    // the experiment's setup, recorded in each trace as glossarySize.
+    const harness = harnessStamp(createCustomerOpsWorld(), []);
+    requireRecorded(harness, "compare-knowledge.ts");
+    console.log(dim(`harness version ${harness.id} (${harness.origin})`));
 
     const runs = Number(values.runs);
     const arms: readonly KnowledgeArm[] = values.arm
@@ -725,6 +736,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
             world,
             anchors,
             model: realModel(client),
+            harness,
           });
           outcomes.push(out);
           const tag = out.pass ? "PASS" : `FAIL (${out.reason})`;

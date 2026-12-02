@@ -46,7 +46,7 @@ For each deep repo analysis, write `notes/<repo>-harness.md`:
   - Tag evidence kind (`measured`, `described`, `secondhand`, `argued`) and *in-house* (Anthropic) vs. outside; note disagreeing sources when known.
   - Preserve existing `###` headings so `#anchor` links in `Claims at a glance` never break.
   - Place new rows/bullets cleanly to minimize merge conflicts with active branches.
-  - If a source introduces a concrete experiment for an upcoming lesson, add a `*(from sources)*` bullet in `docs/syllabus.md`.
+  - If a source introduces a concrete experiment for an upcoming lesson, add it as an open item marked `*(from sources)*` under its category in `docs/lab.md`, or in the harness's plan (`field/<name>/PLAN.md`) when it's tied to one field harness.
 
 ### 5. Spot-Check & Verify
 1. Spot-check at least one key `path:line` quote per subagent report directly against `/tmp/review-<name>` with `read_file`.

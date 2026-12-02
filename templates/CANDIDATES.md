@@ -3,15 +3,15 @@
 A **template** is a whole harness shape you can fork and build on. It's one
 of four layers, and each layer is reused in a different way:
 
-| | `kit/` | `envs/` | `templates/` | `capstones/` |
+| | `kit/` | `envs/` | `templates/` | `field/` |
 |---|---|---|---|---|
 | holds | mechanisms: the loop, traces, fakes, `measure` | one world: its data, tools and graded questions | a harness shape, wired from kit pieces | a shape plus a world: the thing you actually run |
 | domain | agnostic | specific | agnostic, with marked gaps for a domain | specific |
 | reused by | `import` | `import` | forking: `npm run new -- x --from <template>` | not reused: it's the end product |
 | a change to the original | reaches every user | reaches every user of that world | doesn't reach existing forks | n/a |
-| earns its place | code written once, needed again | a world needed by a second lesson, experiment or capstone | a shape built twice, with fake-model tests | it's the goal |
+| earns its place | code written once, needed again | a world needed by a second lesson, experiment or field harness | a shape built twice, with fake-model tests | it's the goal |
 
-Dependencies point one way: capstones and templates import envs and the kit,
+Dependencies point one way: field harnesses and templates import envs and the kit,
 envs import the kit, and the kit imports neither (`kit/kit.test.ts`
 enforces that last part).
 
@@ -41,8 +41,8 @@ you customize them.
 2. **Domain code lives in `envs/`, not in the fork.** A domain is reusable
    within itself. Phase 2 has a player agent and a verification agent on the
    same game, forked from different templates, and both import
-   `envs/spygame/`. The fork holds only the glue and that agent's own prompt
-   and policy.
+   `envs/spygame/`. The fork (in `field/spygame/`) holds only the glue and
+   that agent's own prompt and policy.
 3. **Don't define the domain interface ahead of time.** A template's gap for
    a domain will probably look like the `Model` seam in
    `kit/anthropic/fakes.ts`: something like `{ tools, execute, describe }`.
@@ -119,7 +119,7 @@ is hit.
 An agent that acts in an environment and can stop and pick up again exactly
 where it left off.
 
-- **Built so far:** `experiments/01-resume`. The second build should be the
+- **Built so far:** [experiment 01 (resume)](https://github.com/chrispiccaro18/harness-learning/tree/f4d30bf3abb48a13d82dbd0c04da651c1ef8f76e/experiments/01-resume). The second build should be the
   spygame player (Phase 2).
 - **Shape:**
   - **Entry points** (`start` / `resume`) build a session.
@@ -195,12 +195,12 @@ These need lessons that haven't happened yet.
     writes a whole turn of calls before it sees any result, so the calls
     after a denied one may depend on it. In 06a, 4 of 15 runs emailed a
     customer that a denied refund had gone out. With `skip`, none did, at no
-    extra cost. Note from `experiments/02-limit-repeated-actions-by/`: `skip`
+    extra cost. Note from [experiment 02](https://github.com/chrispiccaro18/harness-learning/tree/09a2869ce8646c434ccf86d03f0616ae7e2459dc/experiments/02-limit-repeated-actions-by): `skip`
     only covers the *current* turn's remaining calls—in 1 of 6 multi-turn
     runs Haiku still closed an un-emailed ticket on the *next* turn after its
     email hit a budget error, so cross-tool invariants (`reply before closing`)
     still require their own `before` precondition gate.
-  - **Side-effect budgets & loop-breaker scope (`experiments/02-limit-repeated-actions-by/`):**
+  - **Side-effect budgets & loop-breaker scope ([experiment 02](https://github.com/chrispiccaro18/harness-learning/tree/09a2869ce8646c434ccf86d03f0616ae7e2459dc/experiments/02-limit-repeated-actions-by)):**
     keep a consecutive identical-arg guard (`note@3`, `stop@20`, `repeatable`
     polls exempt) as the zero-config fallback, and add an opt-in completed
     side-effect budget (admission-reserved across parallel calls, released on
@@ -242,7 +242,7 @@ These need lessons that haven't happened yet.
     providers, and between-sessions eval gating for any mined tool/check
     proposal (`09e`). When workers invoke side-effecting tools (or smaller
     local models like `gemma4:e2b`, which leaked prose `ANSWER:` lines into
-    outbound email bodies in 5 of 6 runs in `experiments/02-limit-repeated-actions-by/`),
+    outbound email bodies in 5 of 6 runs in [experiment 02](https://github.com/chrispiccaro18/harness-learning/tree/09a2869ce8646c434ccf86d03f0616ae7e2459dc/experiments/02-limit-repeated-actions-by)),
     pass a run-scoped side-effect budget across worker retries and capture
     worker outputs via a dedicated `stopWhen` tool rather than prose markers.
   - **Second build:** Phase 3's customer-ops orchestrator. Promote it then.

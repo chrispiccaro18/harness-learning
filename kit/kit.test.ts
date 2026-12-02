@@ -51,7 +51,7 @@ test("nothing in the kit imports a domain, a lesson, an experiment or a template
   const files = readdirSync(KIT, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".ts"));
   for (const file of files) {
     const src = readFileSync(join(KIT, file), "utf8");
-    assert.doesNotMatch(src, /from "(\.\.\/)+(envs|lessons|experiments|templates|capstones)\//, `${file} imports from outside the kit`);
+    assert.doesNotMatch(src, /from "(\.\.\/)+(envs|lessons|experiments|templates|field)\//, `${file} imports from outside the kit`);
   }
 });
 

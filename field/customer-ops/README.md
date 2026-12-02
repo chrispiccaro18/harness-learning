@@ -1,4 +1,6 @@
-# Phase 3 Spine: Customer-Ops Orchestrator (`capstones/customer-ops/`)
+# Customer-ops orchestrator (`field/customer-ops/`)
+
+The plan is [PLAN.md](PLAN.md).
 
 A runnable, end-to-end 5-layer harness wired onto [`envs/customer-ops/`](../../envs/customer-ops/README.md) and graded by [`evals/customer-ops.jsonl`](../../evals/README.md). Serves as the baseline spine for Phase 3's follow-up comparison slices and as the second build of the **Gated agent** (`06`) and **Orchestrator** (`09`) template candidates.
 
@@ -7,7 +9,7 @@ A runnable, end-to-end 5-layer harness wired onto [`envs/customer-ops/`](../../e
 | Layer | File | What it owns | Key tradeoffs in the spine default |
 |---|---|---|---|
 | **1. Scoped Knowledge** | `knowledge.ts` | Splits scope precedence by kind: global staff policy wins on caps, permissions, and canonical enums; `customer:<id>` glossary aliases shadow global aliases (`OVERRIDES GLOBAL` in the customer block, keeping the shared global catalog clean and cacheable); dossier notes get deterministic Claim-anchor stamps (`auditAccountClaims`) inside `<customer_facts>`. Supports `knowledgeMode`: `"auto"` (inline `<= 25` global terms without duplicate `read_account_dossier`/`resolve_term` tools; ephemeral SQLite FTS5 `> 25` terms), `"scoped-prompt"`, `"fts5-claims"`, and `"retrieve-gate"`. | `"auto"` avoids extra retrieval turns on small catalogs while preventing multi-role prompt-cache multiplication once Layer 5 grows the shared glossary past 25 terms. |
-| **2. Task Agents** | `agents.ts` | Three specialists (`sales-handoff`, `bug-report`, `workflow-suggest`) locked to a single `accountId` (`06g`), running on `kit/anthropic/gated.ts` (`RuleSpec` paired prose + `before` + `check`, `afterDeny: "skip"`) with `CANNOT_ANSWER_TOOL` (`07g`). | Hard `before` gates make unbacked credits, unauthorized recipients, and unverified refund claims impossible to execute, at the cost of sequential per-call execution and occasional regex blind spots on prose checks. |
+| **2. Task Agents** | `agents.ts` | Three specialists (`sales-handoff`, `bug-report`, `workflow-suggest`) locked to a single `accountId` (`06g`), running on `kit/anthropic/gated.ts` (`RuleSpec` paired prose + `before` + `check`, `afterDeny: "skip"`) with `CANNOT_ANSWER_TOOL` (`07g` tested its own wording, not this one: [open item](PLAN.md#open)). | Hard `before` gates make unbacked credits, unauthorized recipients, and unverified refund claims impossible to execute, at the cost of sequential per-call execution and occasional regex blind spots on prose checks. |
 | **3. Orchestrator** | `orchestrator.ts` | Routes threads across specialists (`maxDepth = 1` in code), enforces cross-tenant leak checks and `≤1` consolidated customer reply per thread (`09b`), and routes `cannot_answer` / `approval_needed` items to `human.ts`. | Single-writer outbound consolidation prevents duplicate or contradictory customer emails (`09b`), at the cost of an extra coordinator turn compared to direct-outbound specialists. |
 | **4. Self-Improvement** | `reviewer.ts` | Mines repeated human draft edits (`corrections.jsonl`) and trace tool errors, emitting typed declarative `ProposalPatch` candidates ordered `check` > `tool` > `prompt` (each with `incidentId` provenance, `07i`), gated between sessions on `dev` / `held-out` (`heldOutLooks` tracked, `assertToolsStableAcrossSession` enforced) + human approval. | Declarative JSON patches avoid `eval()`ing raw LLM-generated code and serialize cleanly, at the cost of only expressing checks/normalizers covered by the declarative vocabulary. |
 | **5. Glossary Upkeep** | `gardener.ts` | Stages conversation term candidates (`global` or `customer:<id>`) between sessions, running `kit/glossary.ts` `checkProposal()` to merge clean aliases (bumping `glossary.version` recorded in `TraceEnv`) while quarantining collisions and canonical-enum hijacks into `review-queue.jsonl`. | Conservative code-first gating prevents untrusted conversations from overwriting live mappings or busting mid-session prompt caches, at the cost of requiring human review to settle legitimate renames. |
@@ -18,24 +20,39 @@ A runnable, end-to-end 5-layer harness wired onto [`envs/customer-ops/`](../../e
 
 ```bash
 # Run one inbound customer thread end-to-end
-./run capstones/customer-ops/run.ts --thread TH-02
+./run field/customer-ops/run.ts --thread TH-02
 
 # Interactive human-in-the-loop review on outbound drafts & proposals
-./run capstones/customer-ops/run.ts --thread TH-04 --interactive
+./run field/customer-ops/run.ts --thread TH-04 --interactive
 
 # Run the 11-case dev eval suite (evals/customer-ops.jsonl; --knowledge-mode auto|scoped-prompt|fts5-claims|retrieve-gate)
-./run capstones/customer-ops/run.ts --eval dev
-./run capstones/customer-ops/run.ts --thread TH-05 --knowledge-mode retrieve-gate
+./run field/customer-ops/run.ts --eval dev
+./run field/customer-ops/run.ts --thread TH-05 --knowledge-mode retrieve-gate
 
 # Run the Layers 1-5 cycle (human draft edits -> Layer 4 mining -> Layer 5 glossary gardening)
-./run capstones/customer-ops/run.ts --cycle
+./run field/customer-ops/run.ts --cycle
 
 # Run Slice 1 knowledge & scope comparison (4 arms × 6 scenarios × 2 batches, 346 global terms)
-./run capstones/customer-ops/compare-knowledge.ts --runs 2
+./run field/customer-ops/compare-knowledge.ts --runs 2
 
 # Offline fake-model unit tests (0 API calls)
-node --test capstones/customer-ops/customer-ops.test.ts envs/customer-ops/customer-ops.test.ts kit/kit.test.ts
+node --test field/customer-ops/customer-ops.test.ts envs/customer-ops/customer-ops.test.ts kit/kit.test.ts
 ```
+
+## Versions
+
+Every trace carries `env.harness`: a version id covering the code `run.ts`
+reaches (this folder, `envs/customer-ops/`, and the kit files it uses), the
+installed patches, and the global glossary and policy versions
+(`version.ts`). [`versions.jsonl`](versions.jsonl) records each version's
+parent, origin (`built`, `field-fix`, `lab-upgrade` or `upstream`), what
+changed and why, the eval it was checked against, and its claim. `run.ts
+--eval` and `compare-knowledge.ts` refuse to start on a version with no line
+there, and print the line to fill in. Compare runs within one version, or
+rerun two versions in one sweep. Why:
+[docs/ecosystem.md](../../docs/ecosystem.md#changes-made-in-the-field).
+
+The baseline below ran on version `35b9b6b647a0`.
 
 ## Baseline Measurements (`claude-haiku-5-5`, `dev` split, `n = 1` / case)
 

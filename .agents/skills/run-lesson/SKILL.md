@@ -8,15 +8,15 @@ description: >-
 
 # Running a Lesson End-to-End (`/teamwork`)
 
-Follow `AGENTS.md` (erasable TS, Node 26 `./run`, `npm run check`, offline-only `npm test`, neutral tradeoff framing) and `docs/syllabus.md`.
+Follow `AGENTS.md` (erasable TS, Node 26 `./run`, `npm run check`, offline-only `npm test`, neutral tradeoff framing) and `docs/lab.md`.
 
 ## Phases
 
 ### 1. Isolated Branch & Offline Foundations (`syllabus-NN`, `workspace: "share"`)
 1. Create a dedicated branch `lesson-NN` off `origin/master`.
-2. Inspect `docs/syllabus.md`, `kit/`, and prior lessons; build the offline scaffold, any graduated `kit/` code (respecting `kit/kit.test.ts` neutrality rules), and fake-model unit tests.
+2. Inspect `docs/lab.md`, `kit/`, and prior lessons; build the offline scaffold, any graduated `kit/` code (respecting `kit/kit.test.ts` neutrality rules), and fake-model unit tests.
 3. Verify `npm run check` (0 errors) and `npm test` (100% offline, all passing).
-4. If running parallel to source ingestion, leave `docs/sources.md` and `docs/syllabus.md` untouched until source PRs land.
+4. If running parallel to source ingestion, leave `docs/sources.md` and `docs/lab.md` untouched until source PRs land.
 
 ### 2. Bounded Live Runs
 1. Run each lesson script (`a-*.ts`, `b-*.ts`, …) with bounded trial counts so runs finish cleanly and record raw JSONL traces under `traces/raw/`.
@@ -30,7 +30,7 @@ Follow `AGENTS.md` (erasable TS, Node 26 `./run`, `npm run check`, offline-only 
 ### 4. Fresh-Context Skeptical Audit (`reviewer`, `workspace: "inherit"`, read-only)
 1. Spawn a fresh read-only `reviewer` worker to audit `origin/master..lesson-NN` **and the raw JSONL traces** in `syllabus-NN`'s worktree.
 2. Require the reviewer to try to disprove claims: check every reported pass rate, timing, and quote against raw traces, check grader logic for false passes/fails, check `n`-size caveats, neutral tradeoff phrasing, and `AGENTS.md` code conventions.
-3. Have `syllabus-NN` fix all blocking (and worthwhile non-blocking) findings, rebase onto `master` if needed, update tested rows in `docs/sources.md` (ending with `*Revisit when*`, preserving all `#anchor`s) and mark `### NN · ... (done)` in `docs/syllabus.md`.
+3. Have `syllabus-NN` fix all blocking (and worthwhile non-blocking) findings, rebase onto `master` if needed, update tested rows in `docs/sources.md` (ending with `*Revisit when*`, preserving all `#anchor`s) and set the lesson's status to `run` in `docs/lab.md`'s lesson index, moving its items from Open to Run in each category it touched.
 
 ### 5. Push & Open PR
 1. Re-verify `check-links.mjs` (0 errors), `npm run check`, and `npm test`.

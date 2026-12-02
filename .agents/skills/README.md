@@ -19,7 +19,7 @@ Same bar as `kit/`: a skill only earns its place once the workflow has been done
   1. **Lesson `README.md`**: record the run table, batch size (`--runs N`), cost, and what the transcripts showed; cite the source if the question came from one.
   2. **`docs/sources.md`**: move the claim's status (`held`, `partly`, `didn't hold`), link the lesson section, preserve the previous result beside the new one if a rerun reopened it, and end with **`*Revisit when*`** (the condition that would reopen the claim, e.g. a weaker/stronger model in 08 or a longer session in Phase 2).
   3. **`docs/guides/`**: create or update the decision file using the standard shape (*short answer, options table with when to use / avoid, what to do if cost doesn't matter, rules that hold either way, evidence links*). Guides cite our runs, never the outside source. When a rerun changes a recommendation, say what changed and why.
-  4. **`README.md` & `docs/syllabus.md`**: update lesson checkboxes and the "What it found" summary.
+  4. **`README.md` & `docs/lab.md`**: update the lesson checkboxes and the lesson index, and move what ran from Open to Run in each category it touched.
 
 ### 2. `new-lesson` — Building and checking a reference lesson (`lessons/NN-name/`)
 
