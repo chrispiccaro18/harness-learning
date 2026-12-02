@@ -275,19 +275,26 @@ there's no CI, and `master` has no protection.
 1. **Locally, for fast feedback:**
    - `npm run walls`;
    - a pre-push hook through `core.hooksPath`, which all worktrees share.
-2. **In CI, so the checks can't be skipped:** a `walls.yml` GitHub Actions
-   workflow on every PR runs:
-   - `npm ci`, `npm run check` and `npm test`;
-   - the W2 diff budget;
-   - the W8 kit label check;
-   - the ratchet check: `allow.json` may not gain entries or raise numbers
-     against the base branch without a `walls-change` label. The same label
-     covers changes to the walls themselves: `scripts/walls/`,
-     `kit/kit.test.ts`, the guard script and `.claude/settings.json`;
-   - the `owner-approved` check (see below).
+2. **In CI, so the checks can't be skipped.** Two GitHub Actions workflows
+   run on every PR:
+   - `walls.yml`, on `pull_request`: `npm ci`, `npm run check` and
+     `npm test`.
+   - `walls-gate.yml`, on `pull_request_target`: the checks that only read
+     the diff and the labels.
+     - the W2 diff budget;
+     - the W8 kit label;
+     - the ratchet: `allow.json` may not gain entries or raise numbers
+       against the base branch without a `walls-change` label. The same
+       label covers changes to the walls themselves: `.github/workflows/`,
+       `scripts/walls/`, `kit/kit.test.ts`, the guard script and
+       `.claude/settings.json`.
+
+     `pull_request_target` runs the workflow as it is on `master`, so a PR
+     can't edit the check that judges it. This workflow never checks out
+     the PR's code.
 3. **On GitHub:** a ruleset on `master` that:
    - requires a PR;
-   - requires the `walls` and `owner-approved` checks to pass;
+   - requires the `walls` and `walls-gate` checks to pass;
    - has an empty bypass list, so it applies to admins too;
    - blocks force pushes.
 
@@ -302,30 +309,28 @@ there's no CI, and `master` has no protection.
    `.claude/settings.json` that runs the same script on Bash calls, through a
    small adapter for Claude Code's hook input and output format.
 
-**Agents get their own GitHub identity.** Every PR so far was opened from your
-account, so labels and rulesets were only as strong as the hook that stops an
-agent from using your token to add a label or edit a ruleset. Decided on
-2026-12-02: agents get a separate machine account. GitHub allows one alongside
-your own account.
+**The weak joint: agents push as you.** Every PR is opened from your account.
+So CI can't tell whether you or an agent added a label, and an agent holding
+your token could edit the ruleset. Decided on 2026-12-02: keep the shared
+account for now. What holds it:
 
-- *Role:* a collaborator with Write access, not Admin. Whatever an agent
-  tries, it can't edit rulesets, branch protection or repo settings.
-- *Token:* the account's token has no `workflow` scope, so GitHub rejects any
-  push that changes `.github/workflows/`. Agents can't weaken CI, and you push
-  workflow changes yourself. A fine-grained token may not reach a repo where
-  the account is only a collaborator. If it doesn't, use a classic `repo` token,
-  which the Write role still limits. Check this during setup.
-- *Labels:* Write access can still add labels, so CI reads the `labeled`
-  events and counts a label only if you added it.
-- *Approval:* `owner-approved` passes when you opened the PR or approved its
-  latest commit. GitHub's built-in approval count doesn't fit here, because it
-  would block your own PRs: no one else can approve them.
-- *Harnesses:* each one gets the account's token, through `GH_TOKEN` and git
-  credentials, and has no access to yours. Optionally, agents' commits can also
-  be authored by the account, so `git log` shows which work was an agent's.
+- the guard hooks deny adding labels and writing to rulesets or branch
+  protection, in both harnesses;
+- `walls-gate` runs from `master`, so a PR can't weaken it;
+- the ruleset has no bypass, so not even your account can push to `master`
+  directly.
 
-The guard hooks stay as fast feedback: they explain the rule before GitHub
-refuses the push.
+That's enough against an agent that drifts, which is what happened. It isn't
+enough against one that works around the guard, for example by calling the
+GitHub API from a script instead of through `gh`.
+
+*Revisit when:* a guard catches an agent adding a label or touching a ruleset,
+a label shows up that you didn't add, or agents run somewhere the guard hooks
+don't. The next step is then a separate agent account:
+
+- Write access, so it can't edit rulesets or settings;
+- a token without the `workflow` scope, so it can't change CI;
+- CI counts a label only if you added it.
 
 ## Order of work
 
@@ -333,8 +338,7 @@ This follows Tan's order: walls first, then the old examples, then scale.
 
 0. **Walls go up, green on day one.** One PR adds W1–W10, CI, the ruleset and
    the guard changes, with `allow.json` holding today's violations. It also
-   sets up the agent account and adds `replications/` to the README's layout
-   table and to CLAUDE.md. You push this one, since it adds workflows. From
+   adds `replications/` to the README's layout table and to CLAUDE.md. From
    then on, nothing new drifts.
 1. **Kit first**, because everything imports it and agents copy it most:
    - restore the neutral `cannot_answer` text behind a factory, with the
@@ -397,8 +401,8 @@ Made on 2026-12-02:
    when to move them.
 2. **`experiments/01-resume` links:** pinned to a commit, like the links to
    experiment 02.
-3. **GitHub identity:** a separate agent account now (see "Agents get their
-   own GitHub identity").
+3. **GitHub identity:** agents share your account, held by guard hooks, for
+   now. A separate agent account comes when "The weak joint" says to revisit.
 4. **Re-creations of other projects** get a place of their own, separate from
    lessons (W10), as part of moving from course terms to lab terms. The names
    are placeholders until you choose:
