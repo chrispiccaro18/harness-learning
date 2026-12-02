@@ -88,7 +88,10 @@ on Haiku 5.5, plus local `gemma4:e2b`.
   - Fixes made in the field start two loops: a new version stamped on every
     trace, and a written-down claim the keeper can queue. Customer-ops now
     stamps its traces, and its
-    [`versions.jsonl`](../field/customer-ops/versions.jsonl) has five lines
+    [`versions.jsonl`](../field/customer-ops/versions.jsonl) has six lines
     written by hand. One says a lab-driven upgrade (from `q-002`) landed
     without its dev cases being rerun.
+  - Customer-ops' measured runs (`run.ts --eval`, `compare-knowledge.ts`)
+    refuse a version with no line in that log. Editing stays free. A kit or
+    domain change made for something else is logged as `upstream`.
 - **Needs you:** nothing waiting.

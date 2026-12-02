@@ -29,7 +29,7 @@ import {
 } from "./human.ts";
 import { KNOWLEDGE_MODES, type KnowledgeMode } from "./knowledge.ts";
 import { runCustomerOpsThread } from "./orchestrator.ts";
-import { harnessStamp } from "./version.ts";
+import { harnessStamp, requireRecorded } from "./version.ts";
 import {
   evaluateAndGateProposal,
   loadActivePatches,
@@ -74,13 +74,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const model = realModel(client);
 
     // Every trace carries this stamp. An unrecorded version means the harness
-    // changed without a line in versions.jsonl, so its data can't be told
-    // apart from the version before it.
+    // changed without a line in versions.jsonl: its data is still kept apart
+    // by its id, but nobody has said what changed or why. --eval refuses to
+    // measure it (requireRecorded); other runs only say so.
     const stamp = harnessStamp(world, activePatches);
     console.log(dim(`harness version ${stamp.id} (${stamp.origin})`));
-    if (stamp.origin === "unrecorded") {
+    if (stamp.origin === "unrecorded" && !values.eval) {
       console.log(
-        `Version ${stamp.id} isn't in field/customer-ops/versions.jsonl. Add a line for it (origin, parent, what changed and why) before comparing its runs with another version's.`,
+        `Version ${stamp.id} isn't in field/customer-ops/versions.jsonl. --eval won't run until it has a line.`,
       );
     }
 
@@ -151,6 +152,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       if (split !== "dev" && split !== "held-out") {
         throw new Error(`--eval must be "dev" or "held-out", got "${values.eval}"`);
       }
+      requireRecorded(stamp, "run.ts --eval");
       const allCases = readJsonl<OpsEvalCase>(EVAL_FILE).filter((c) => c.split === split);
       const cases = values.limit ? allCases.slice(0, Number(values.limit)) : allCases;
 

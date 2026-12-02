@@ -238,9 +238,10 @@ A fix starts two loops (decided 2026-12-02):
 
 1. **Fast and local: the fix is a new version.** The old version stops being
    used for that work but isn't deleted, so it can be rerun. Every trace
-   carries its version's stamp, and the version records how it came about
-   (`built`, `field-fix` or `lab-upgrade`). Data from a field-fix version is
-   its own group, never pooled with its parent's.
+   carries its version's stamp, and the version records how it came about:
+   `built`, `field-fix`, `lab-upgrade`, or `upstream` when the kit or the
+   domain changed under it for some other reason. Data from a field-fix
+   version is its own group, never pooled with its parent's.
 2. **Slow and general: the fix writes down its claim.** What the fix
    suggests about harnesses in general, or "domain only". The queue keeper
    reads the claims weekly and opens a queue item when a claim goes against
@@ -256,12 +257,22 @@ for it: rerun both in one sweep.
 - `field/customer-ops/version.ts` stamps every trace with a version id. The
   id covers the code `run.ts` reaches through imports (the harness, its
   domain and the kit files it uses), the installed patches, and the global
-  glossary and policy versions. `run.ts` prints the version, and says when
-  it has no line in the log.
+  glossary and policy versions. The model isn't in the id: each request
+  already records it, so runs split by version and model.
 - `field/customer-ops/versions.jsonl`, written by hand for now: one line per
   version, with its parent, origin, what changed and why, the eval it was
   checked against, and its claim. A test checks the format and that every
   parent comes before its child.
+- **The gate on measured runs** (decided 2026-12-02). `run.ts --eval` and
+  `compare-knowledge.ts` refuse to start on a version with no line in the
+  log, and print the line to fill in. There's no override. Other runs only
+  say the version is unlogged. Editing stays free, including kit edits made
+  for a lesson. Whoever measures next writes the line, as `upstream` if the
+  change came from elsewhere. That's the person about to produce numbers
+  someone will compare, so they're the one who can say what changed.
+  Gating every edit with a test was the alternative: it would charge lesson
+  agents for customer-ops' bookkeeping, and the stamp already keeps data
+  apart without the log.
 
 **Not built yet:** the reviewer writing its own line when it installs a
 patch, and moving installed patches out of `state/` (which git ignores) into

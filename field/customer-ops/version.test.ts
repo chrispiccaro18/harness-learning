@@ -12,8 +12,10 @@ import {
   ENTRY,
   harnessStamp,
   importGraph,
+  ORIGINS,
   readVersions,
   type VersionLine,
+  requireRecorded,
   versionId,
 } from "./version.ts";
 
@@ -96,6 +98,32 @@ describe("customer-ops harness version", () => {
     }
   });
 
+  it("refuses a measured run on an unrecorded version, and says what line to add", () => {
+    const world = { globalGlossary: { version: 1 }, policy: { version: 1 } };
+    const id = versionId({ code: "abc", patchIds: [], globalGlossary: 1, policy: 1 });
+    const recorded = [{ id, origin: "built" } as VersionLine];
+    assert.doesNotThrow(() =>
+      requireRecorded(harnessStamp(world, [], { code: "abc", versions: recorded }), "run.ts --eval", recorded),
+    );
+    const unrecorded = harnessStamp(world, [{ id: "p1" }], { code: "abc", versions: recorded });
+    assert.throws(
+      () => requireRecorded(unrecorded, "run.ts --eval", recorded),
+      (err: Error) =>
+        err.message.includes(`version ${unrecorded.id} has no line`) &&
+        err.message.includes(`"parent":"${id}"`) &&
+        err.message.includes("upstream"),
+    );
+  });
+
+  it("gates both measured entry points, with no way around it", () => {
+    const run = onDisk("field/customer-ops/run.ts");
+    const evalBranch = run.slice(run.indexOf("if (values.eval)"));
+    assert.match(evalBranch.slice(0, 600), /requireRecorded\(stamp, "run\.ts --eval"\)/);
+    const compare = onDisk("field/customer-ops/compare-knowledge.ts");
+    assert.match(compare, /requireRecorded\(harness, "compare-knowledge\.ts"\)/);
+    for (const src of [run, compare]) assert.doesNotMatch(src, /--unrecorded|allowUnrecorded/);
+  });
+
   it("stamps the origin from versions.jsonl, or unrecorded when nobody logged the version", () => {
     const world = { globalGlossary: { version: 1 }, policy: { version: 1 } };
     const id = versionId({ code: "abc", patchIds: [], globalGlossary: 1, policy: 1 });
@@ -112,7 +140,7 @@ describe("field/customer-ops/versions.jsonl", () => {
     assert.ok(lines.length > 0);
     for (const v of lines) {
       assert.match(v.ts, /^\d{4}-\d{2}-\d{2}$/, `bad ts in ${v.id}`);
-      assert.ok(["built", "field-fix", "lab-upgrade"].includes(v.origin), `bad origin in ${v.id}`);
+      assert.ok(ORIGINS.includes(v.origin), `bad origin in ${v.id}`);
       for (const key of ["id", "by", "use_case", "what", "why", "eval", "claim"] as const) {
         assert.equal(typeof v[key], "string", `${v.id}: ${key} must be a string`);
         assert.ok(v[key].length > 0, `${v.id}: ${key} is empty`);

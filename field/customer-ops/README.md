@@ -45,10 +45,11 @@ Every trace carries `env.harness`: a version id covering the code `run.ts`
 reaches (this folder, `envs/customer-ops/`, and the kit files it uses), the
 installed patches, and the global glossary and policy versions
 (`version.ts`). [`versions.jsonl`](versions.jsonl) records each version's
-parent, origin (`built`, `field-fix` or `lab-upgrade`), what changed and
-why, the eval it was checked against, and its claim. `run.ts` prints the
-version, and says when it has no line there. Compare runs within one
-version, or rerun two versions in one sweep. Why:
+parent, origin (`built`, `field-fix`, `lab-upgrade` or `upstream`), what
+changed and why, the eval it was checked against, and its claim. `run.ts
+--eval` and `compare-knowledge.ts` refuse to start on a version with no line
+there, and print the line to fill in. Compare runs within one version, or
+rerun two versions in one sweep. Why:
 [docs/ecosystem.md](../../docs/ecosystem.md#changes-made-in-the-field).
 
 The baseline below ran on version `35b9b6b647a0`.

@@ -5,7 +5,8 @@
 // fix is never pooled (docs/ecosystem.md#changes-made-in-the-field).
 // versions.jsonl, beside this file, records where each version came from. A
 // stamp whose id has no line there is "unrecorded": the harness changed and
-// nobody logged it.
+// nobody logged it. Measured runs refuse to start on an unrecorded version
+// (`requireRecorded`); other runs only say so.
 //
 // The id covers what decides the harness's behavior:
 //   - the code: every file `run.ts` reaches through relative imports (this
@@ -19,7 +20,17 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export type VersionOrigin = "built" | "field-fix" | "lab-upgrade";
+/**
+ * How a version came about:
+ * - built: written or restructured by hand
+ * - field-fix: a fix made while the harness was doing its work
+ * - lab-upgrade: a change a lab result called for
+ * - upstream: the kit or the domain changed under the harness, for some
+ *   other reason (a lesson, another harness)
+ */
+export type VersionOrigin = "built" | "field-fix" | "lab-upgrade" | "upstream";
+
+export const ORIGINS: readonly VersionOrigin[] = ["built", "field-fix", "lab-upgrade", "upstream"];
 
 /** One line of versions.jsonl. */
 export type VersionLine = {
@@ -130,4 +141,42 @@ export function harnessStamp(
   const id = versionId(parts);
   const line = (opts.versions ?? readVersions()).findLast((v) => v.id === id);
   return { id, ...parts, origin: line?.origin ?? "unrecorded" };
+}
+
+/**
+ * Refuse to start a measured run on a version with no line in versions.jsonl.
+ * Measured runs are the ones whose numbers get compared or quoted:
+ * `run.ts --eval` and `compare-knowledge.ts`. There's no override. Adding the
+ * line takes a minute, and the person about to measure is the one who knows
+ * what changed.
+ */
+export function requireRecorded(
+  stamp: HarnessStamp,
+  command: string,
+  versions: readonly VersionLine[] = readVersions(),
+): void {
+  if (stamp.origin !== "unrecorded") return;
+  const template = {
+    ts: new Date().toISOString().slice(0, 10),
+    id: stamp.id,
+    parent: versions.at(-1)?.id ?? null,
+    origin: ORIGINS.join(" | "),
+    by: "agent | person | reviewer",
+    use_case: "all",
+    what: "what changed",
+    why: "the incident, finding or result behind it",
+    eval: "what it was checked against, with the run count",
+    claim: "what it suggests about harnesses in general, or domain only",
+    lab: null,
+    commit: null,
+  };
+  throw new Error(
+    [
+      `${command} measures the harness, and version ${stamp.id} has no line in field/customer-ops/versions.jsonl.`,
+      "Add one before measuring, so these numbers can be told apart from other versions'.",
+      'If the kit or the domain changed for some other reason, the origin is "upstream".',
+      "",
+      JSON.stringify(template),
+    ].join("\n"),
+  );
 }
