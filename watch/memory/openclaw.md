@@ -12,6 +12,7 @@
 
 ## Evolution Log
 - **2026-11-30 (`198cb20d`)**: Initial first-hand deep read logged in `notes/openclaw-harness.md` and `docs/sources.md#openclawopenclaw`.
+- **2026-12-01 (`pr:#210125`, experimented)**: Haiku 5.5 (n=3/cell, 30 runs): unattended A->B->A + arg-jitter leaked 2 sends/run in 3/3 args-repeat runs vs 0/3 under effect-budget (cap=1, releasing failed calls), while 3-ticket fanout saw effect-budget block 2/3 legitimate sends (0/3 vs 3/3 for args-repeat and intent-budget); interactive chats sent 0/12 duplicates (experiments/02-limit-repeated-actions-by/README.md)
 
 ## Filter & Signal Lessons
 - 68k-file monorepo with heavy channel/extension/UI churn; `watch_paths` intentionally scopes tightly to the core harness subsystems listed above (excluding channel integrations, UI/TUI, tests, and docs).

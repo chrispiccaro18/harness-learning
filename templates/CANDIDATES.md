@@ -195,7 +195,23 @@ These need lessons that haven't happened yet.
     writes a whole turn of calls before it sees any result, so the calls
     after a denied one may depend on it. In 06a, 4 of 15 runs emailed a
     customer that a denied refund had gone out. With `skip`, none did, at no
-    extra cost.
+    extra cost. Note from `experiments/02-limit-repeated-actions-by/`: `skip`
+    only covers the *current* turn's remaining calls—in 1 of 6 multi-turn
+    runs Haiku still closed an un-emailed ticket on the *next* turn after its
+    email hit a budget error, so cross-tool invariants (`reply before closing`)
+    still require their own `before` precondition gate.
+  - **Side-effect budgets & loop-breaker scope (`experiments/02-limit-repeated-actions-by/`):**
+    keep a consecutive identical-arg guard (`note@3`, `stop@20`, `repeatable`
+    polls exempt) as the zero-config fallback, and add an opt-in completed
+    side-effect budget (admission-reserved across parallel calls, released on
+    error) keyed by `tool + intent` where a target ID exists (`06d`) or by
+    `tool` (`sideEffect: N`) on opaque single-shot workflows. Return budget
+    refusals as `is_error` + `afterDeny: "skip"` rather than `terminate: true`
+    (which left `T-0001` emailed-and-open with no summary in 3 of 3 runs),
+    enforce them at the inner target handler (covering `dispatch_tool` /
+    search shims), and scope budget state to the run handle so `check()`'s
+    synthetic `role: "user"` feedback doesn't wipe it (which leaked duplicates
+    in 2 of 3 `reset-on-user` runs vs. 0 of 3 `run-scoped`).
   - **Rules as one list, from 06f:** each rule carries its prose (for the
     system prompt) and its gate, with a test that keeps the two in step. Prose
     plus gates did best: no rule broken, no gate fired, and the work got done.
@@ -224,7 +240,11 @@ These need lessons that haven't happened yet.
     dates in `09a`), `cannot_answer` for machine-readable worker declines,
     `maxDepth` enforced in code, plain-text/structured boundaries across
     providers, and between-sessions eval gating for any mined tool/check
-    proposal (`09e`).
+    proposal (`09e`). When workers invoke side-effecting tools (or smaller
+    local models like `gemma4:e2b`, which leaked prose `ANSWER:` lines into
+    outbound email bodies in 5 of 6 runs in `experiments/02-limit-repeated-actions-by/`),
+    pass a run-scoped side-effect budget across worker retries and capture
+    worker outputs via a dedicated `stopWhen` tool rather than prose markers.
   - **Second build:** Phase 3's customer-ops orchestrator. Promote it then.
 
 ---
