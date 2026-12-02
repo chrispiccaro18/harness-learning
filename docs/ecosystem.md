@@ -575,7 +575,8 @@ before Stage 0 was done. The stages below are updated for that.
   arm in a fresh sweep before a guide changes. Under 5 is reported as "seen
   in k of n". See [How many runs](#how-many-runs-on-which-models).
   - The first rerun is the vocabulary guide, whose short answer changed on
-    2 runs per scenario (`q-002`). It's open as `q-003`.
+    2 runs per scenario (`q-002`). `q-003` reran it the same day at 10 per
+    cell: the short answer held, and the saving shrank from 31% to 14–15%.
 - [x] **The model check** (2026-12-02, from your idea): before a harness
   runs on a model the runs behind its decisions didn't use, rerun the
   deciding behavior cells on it at 5 per cell, with the original model as
