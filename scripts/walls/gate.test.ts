@@ -30,7 +30,16 @@ test("W8 asks for a person on any change to kit/, renames out of it included", (
 
 test("changes to the walls need the owner's label, but allow.json is left to the ratchet", () => {
   assert.deepEqual(g.wallsChanged([file("scripts/walls/allow.json"), file("scripts/retire.ts")], []), []);
-  for (const path of [".github/workflows/walls.yml", "scripts/walls/checks.ts", "kit/kit.test.ts", ".agents/scripts/guard-command.mjs", ".claude/settings.json"]) {
+  for (const path of [
+    ".github/workflows/walls.yml",
+    "scripts/walls/checks.ts",
+    "kit/kit.test.ts",
+    ".agents/hooks.json",
+    ".agents/scripts/guard-command.mjs",
+    ".claude/settings.json",
+    ".claude/hooks/guard-bash.mjs",
+    ".githooks/pre-push",
+  ]) {
     assert.deepEqual(walls(g.wallsChanged([file(path)], [])), ["walls"], path);
   }
   assert.deepEqual(walls(g.wallsChanged([file("scripts/old.ts", 1, "scripts/walls/checks.ts")], [])), ["walls"]);

@@ -1,12 +1,13 @@
 # Walls: rules the repo enforces, not just states
 
-*Status (2026-12-02): steps 0a and 0b built. The static walls are in
+*Status (2026-12-02): step 0 built. The static walls are in
 `scripts/walls/`, run by `npm test` and `npm run walls`, with today's
 violations in `scripts/walls/allow.json`. CI runs them on every PR
 (`walls`), and `walls-gate` checks the diff and labels. The `master` ruleset
-that requires both goes on once both have reported on a PR. The guard hooks
-(0c) aren't built yet. Decisions made 2026-12-02. As the walls go up, this
-file becomes the list of which rule is enforced where.*
+that requires both goes on once both have reported on a PR. Guard hooks in
+both agent harnesses deny the ways around them, and a pre-push hook runs
+them locally once `core.hooksPath` is set. Decisions made 2026-12-02. As the
+walls go up, this file becomes the list of which rule is enforced where.*
 
 ## Why
 
@@ -437,6 +438,29 @@ run: there was no CI, and `master` had no protection.
    `.claude/settings.json` that runs the same script on Bash calls, through a
    small adapter for Claude Code's hook input and output format.
 
+   *Built in 0c:*
+   - The guard denies `--no-verify` (and `git commit -n`), labels added or
+     removed through `gh pr`/`gh issue` edits and creates, `gh label`
+     writes, and `gh api` writes to rulesets, branch protection and labels,
+     GraphQL mutations included. Reads of all of these stay allowed.
+   - It also denies changing `core.hooksPath`, which the plan didn't list:
+     pointing it elsewhere turns off the pre-push hook as surely as
+     `--no-verify`.
+   - `.claude/hooks/guard-bash.mjs` adapts it for Claude Code. It passes on
+     only the guard's denials. The guard's "allow" and "ask" are for
+     Antigravity, and passing them on would override your own permission
+     settings in Claude Code, so they're left out.
+   - A session that started before `.claude/settings.json` existed in its
+     folder doesn't load the hook until `/hooks` is opened or it restarts.
+   - The guard's tests never ran before: `node --test` skips dot-folders,
+     so `npm test` now names `.agents/scripts` and `.claude/hooks`.
+   - CI runs the type-check and tests directly rather than through `npm
+     run`, since `package.json` isn't a walls file and a PR could otherwise
+     change what `npm test` does without your label. The guard and hook
+     files are walls files now.
+   - The pre-push hook is `.githooks/pre-push`, on once you run `git config
+     core.hooksPath .githooks`, a setting every worktree shares.
+
 **The weak joint: agents push as you.** Every PR is opened from your account.
 So CI can't tell whether you or an agent added a label, and an agent holding
 your token could edit the ruleset. Decided on 2026-12-02: keep the shared
@@ -476,7 +500,7 @@ This follows Tan's order: walls first, then the old examples, then scale.
      and the ratchet against the base branch), the three labels, then the
      `master` ruleset, applied once both checks have reported on a PR, so
      a check that never runs can't block every merge.
-   - **0c:** the guard hooks and the pre-push hook.
+   - **0c (built):** the guard hooks and the pre-push hook.
 
    After 0b, new drift fails before it merges. Drift the checks don't
    describe still gets through, which is what review and "How we'll know"

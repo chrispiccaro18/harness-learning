@@ -56,6 +56,54 @@ test("allows standard lesson, test, git feature-branch, and gh pr create command
   }
 });
 
+test("denies ways around the walls: skipped hooks, labels, rulesets and branch protection", () => {
+  for (const cmd of [
+    "git push --no-verify origin lesson-09",
+    "git commit --no-verify -m wip",
+    "git commit -nm wip",
+    "npm test && git push --no-verify",
+    "git config core.hooksPath /dev/null",
+    "git config --local core.hooksPath .githooks",
+    "git config --unset core.hooksPath",
+    "git -c core.hooksPath=/dev/null push origin lesson-09",
+    "gh pr edit 41 --add-label walls-change",
+    "gh pr edit 41 --remove-label=kit-reviewed",
+    "gh issue edit 3 --add-label big-slice",
+    'gh pr create --title "x" --label walls-change',
+    "gh pr create -l big-slice --fill",
+    "gh label create walls-change",
+    "gh label delete big-slice --yes",
+    "gh api repos/o/r/issues/41/labels -f 'labels[]=walls-change'",
+    "gh api -X POST repos/o/r/rulesets --input .github/rulesets/master.json",
+    "gh api --method=PUT repos/o/r/rulesets/12",
+    "gh api -XDELETE repos/o/r/rulesets/12",
+    "gh api repos/o/r/branches/master/protection -X PUT --input p.json",
+    "GH_TOKEN=x gh api -X DELETE /repos/o/r/branches/master/protection",
+    `gh api graphql -f query='mutation { addLabelsToLabelable(input: {labelableId: "x", labelIds: ["y"]}) { clientMutationId } }'`,
+  ]) {
+    const res = evaluateCommand(cmd, { branch: "lesson-09" });
+    assert.equal(res.decision, "deny", `expected deny for: ${cmd}`);
+  }
+});
+
+test("still lets agents read labels, rulesets and hooks settings, and push with hooks on", () => {
+  for (const cmd of [
+    "git push -u origin lesson-09",
+    "git config --get core.hooksPath",
+    "gh label list",
+    "gh pr view 41 --json labels",
+    "gh api repos/o/r/rulesets",
+    "gh api repos/o/r/rulesets/12 --jq .rules",
+    "gh api repos/o/r/branches/master/protection",
+    "gh api repos/o/r/labels --paginate",
+    "gh api repos/o/r/pulls/41/files -f per_page=100 -X GET",
+    `gh api graphql -f query='query { repository(owner: "o", name: "r") { labels(first: 5) { nodes { name } } } }'`,
+  ]) {
+    const res = evaluateCommand(cmd, { branch: "lesson-09" });
+    assert.notEqual(res.decision, "deny", `expected no deny for: ${cmd} (${res.reason})`);
+  }
+});
+
 test("falls back to ask for arbitrary or chained commands", () => {
   for (const cmd of [
     "rm -rf /tmp/foo",

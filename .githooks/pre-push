@@ -1,0 +1,6 @@
+#!/bin/sh
+# Runs the walls before each push (docs/walls.md), so a failure shows up here
+# rather than in CI a minute later. CI runs them either way. Turn it on once
+# per clone, for every worktree: git config core.hooksPath .githooks
+# A worktree whose branch predates this folder simply has no hook.
+exec node --test --test-reporter=dot scripts/walls/

@@ -93,8 +93,9 @@ on Haiku 5.5, plus local `gemma4:e2b`.
   - The [walls plan](walls.md) (PR #37, 2026-12-02): checks that would
     enforce the rules that drifted this week, where they run (CI from
     `master`, a ruleset with no bypass, guard hooks), and the order of work.
-    Steps 0a (#39, the static walls) and 0b (CI, labels and the ruleset)
-    were built the same day.
+    Step 0 was built the same day: the static walls (0a, #39), CI, labels
+    and the ruleset (0b, #41), and guard hooks in both agent harnesses
+    with a pre-push hook (0c).
 - **Seams:** five logged in [ecosystem.md](ecosystem.md#seam-log): evidence
   in a disposable folder, three formats for a thing to test, two layouts for
   a field harness, a harness that changes itself outside the loop, and
