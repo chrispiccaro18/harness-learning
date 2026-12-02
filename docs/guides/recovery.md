@@ -20,6 +20,21 @@ missed in 10 of 10 runs across both crash windows. A test also showed that
 replay's own safety came from the call-ID key: without it, the retry of an
 in-doubt call sent an email twice.
 
+*Updated after 10:* `06d` tested one synchronous worker crashing mid-turn on a
+desk that never changed. When runs span 100–200 turns, pause for human
+approval, or run across lease-claiming workers ([durability.md](durability.md),
+[lesson 10](../../lessons/10-durability/README.md)): full per-step snapshots
+grew O(N²) (`47.2×` `jsonl-replay` at 100 turns, `93.3×` at 200 turns) where a
+delta log + periodic snapshot stayed compact (`15.3×` smaller at 200 turns);
+`durability: "exit"` lost uncommitted turns on crash (`+23%` live tokens to
+redo turn 1); mid-node `interrupt()` duplicated pre-pause side effects (`2.0`
+vs. `1.0`) unless wrapped in deterministic `task()`s (whereas `tool-boundary`
+pauses never re-executed earlier code); multi-worker retries needed monotonic
+`lease_epoch` fencing (`AB002`), transactional `outbox` + webhook `claim_id`,
+and `arm-before-admit` wakeup alarms; and checkpoints resumed after underlying
+ticket state changed shipped stale facts (`0/2`) unless guarded by a SHA-256
+source fingerprint (`2/2`).
+
 ## How the next run picks up
 
 | | use it when | avoid it when | measured (crash at the 3rd of 6 emails, 5 runs each) |
@@ -74,6 +89,10 @@ Warn before a hard limit.
   five stops, four resumes, 69 runs. The crash tests in
   `lessons/06-control/stops.test.ts` cover both crash windows with a
   scripted model, with and without idempotency keys.
+- [10 · Durability & async runs](../../lessons/10-durability/README.md):
+  100–200 turn persistence benchmarks, `tool-boundary` vs. `interrupt()` +
+  `task()` pauses, `node:sqlite` lease fencing + transactional outbox +
+  SHA-256 drift invalidation, and mid-run steering across 42 live traces.
 
 **Revisit when:** effects go to systems without idempotency keys (Phase 3's
 CRM and billing), runs last long enough to crash more than once, and in the
