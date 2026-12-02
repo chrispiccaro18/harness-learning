@@ -425,7 +425,7 @@ on toy data, that isn't expected soon.
 
 | date | seam | what strained | what we did |
 |---|---|---|---|
-| 2026-12-01 | evidence in a disposable folder | Two guides, `sources.md` and `CANDIDATES.md` cite `experiments/02-…`, which `npm run retire` would delete. The watch also told agents to fork into `experiments/`, which `CLAUDE.md` said belonged to you | `experiments/` is now where agents test hypotheses (your call). `retire` refuses a folder that anything outside the logs cites (`scripts/retire-guard.ts`, with a test) |
+| 2026-12-01 | evidence in a disposable folder | Two guides, `sources.md` and `CANDIDATES.md` cite `experiments/02-…`, which `npm run retire` would delete. The watch also told agents to fork into `experiments/`, which `CLAUDE.md` said belonged to you | `experiments/` is now where agents test hypotheses (your call). `retire` refuses a folder that anything outside the logs cites (`scripts/retire-guard.ts`, with a test). On 2026-12-02 that changed: folders stay disposable, durable files cite them through links pinned to a commit, and `retire` refuses only plain paths and pins to a commit without the folder |
 | 2026-12-01 | three formats for a thing to test | the watch's brief, customer-ops' `ProposalPatch` and the queue's draft, with neither real run using the draft | a fixed envelope, plus a fixed brief for watch items and free-form detail for field items ([lab.md](lab.md#the-queue)). The watch brief now asks for the expected effect |
 | 2026-12-01 | two layouts for a field harness | spygame's Player and Monitor lived in `envs/spygame/`. Customer-ops split its domain (`envs/`) from its harness (`capstones/`). The code said "capstone", this spec "field harness" | one layout and one name: `field/<name>/` holds a harness's code, `PLAN.md` and tests, and `envs/<name>/` its domain. `capstones/` became `field/`, the plans moved out of `docs/field/`, and a test keeps `envs/spygame/` from importing its harness |
 | 2026-12-01 | a harness changed outside the loop | customer-ops' reviewer and gardener change the harness between sessions. The record of what they installed lives in `state/`, which git ignores, so the data the loop reads can't be tied to the harness that produced it | decided 2026-12-02: a fix makes a new version, stamped on every trace, and writes down its claim. Customer-ops has the stamp and a hand-written `versions.jsonl` ([Changes made in the field](#changes-made-in-the-field)) |
@@ -539,7 +539,16 @@ before Stage 0 was done. The stages below are updated for that.
   agent can read it ([lab.md](lab.md#the-queue)).
 - [x] **Who `experiments/` belongs to** (2026-12-01): the agents. You'll make
   your own directory or repo for your own experiments. `retire` refuses a
-  folder that a guide, source or candidate still cites.
+  folder that a guide, source or candidate still cites (changed 2026-12-02,
+  next item).
+- [x] **How durable files cite an experiment** (2026-12-02): through a link
+  pinned to a commit, not the plain path. A folder stays disposable even when
+  a guide cites it, and the link still resolves after `retire`. The other
+  option kept a cited folder in place: its evidence stays runnable in the
+  tree, but `experiments/` fills with folders that are durable in all but
+  name. `retire` now refuses plain paths, and pins to a commit that doesn't
+  hold the folder. The 14 citations to experiments 01 and 02 were pinned the
+  same day.
 - [x] **The queue's format by source** (2026-12-01): watch items keep a
   fixed brief, and field items can be free-form, since we own their data
   and can go back to it. Every item shares an envelope the keeper needs.

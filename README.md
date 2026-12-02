@@ -41,7 +41,7 @@ Harness *code* is cheap. Rewrite it and throw it away often. *Data* and
 | path | lifetime | rule |
 |---|---|---|
 | `lessons/` | reference | Read, run and fork these. Don't edit them in place. |
-| `experiments/` | **disposable** | Where agents test hypotheses. Start with `npm run new`, delete with `npm run retire`, which refuses while a guide or source still cites the folder. |
+| `experiments/` | **disposable** | Where agents test hypotheses. Start with `npm run new`, delete with `npm run retire`. A guide or source cites one through a link pinned to a commit, so it stays deletable; `retire` refuses while a file outside the logs names it by plain path. |
 | `kit/` | durable | Shared, domain-agnostic code (the loop, traces, fakes, measuring), but only code that was written once and then needed again. |
 | `envs/` | durable | Domains the agents act in: the support desk, the spygame (`envs/spygame/`), and customer-ops (`envs/customer-ops/`). Data, tools and graded questions, never the harness that acts in them. Same bar as the kit. |
 | `templates/` | durable | Whole harness shapes to fork, each with its tradeoffs written up. The first is [`tool-loop`](templates/tool-loop/README.md). Candidates are in `templates/CANDIDATES.md`. |

@@ -30,10 +30,14 @@ See the table in README.md. The rules that matter when you change things:
   from `kit/` and `envs/` once code has graduated there.
 - `experiments/` is where agents test hypotheses: watch picks and queue items
   (`docs/lab.md#the-queue`). Fork with `npm run new`, and write the brief
-  before coding. A folder is disposable until a guide, source or template
-  candidate cites it as evidence. `npm run retire` refuses while anything
-  outside the logs still cites it. Don't delete a cited folder: move what's
-  cited somewhere durable first.
+  before coding. Every folder stays disposable. A guide, source or template
+  candidate cites one through a link pinned to a commit
+  (`…/tree/<sha>/experiments/NN-name`), with link text such as "experiment
+  02" rather than the path, so the link still works once the folder is
+  retired. Only the logs listed in `scripts/retire-guard.ts` name the plain
+  path.
+  `npm run retire` refuses while any other file does, and prints a pinned
+  link to use instead.
 - `kit/` only takes code that has already been written once and is needed
   again. Don't pre-build abstractions there. Files at the top of `kit/` are
   provider-neutral and never import an SDK (`kit/kit.test.ts` enforces

@@ -19,8 +19,10 @@ became a lab that agents run.
 
 - **Lesson IDs are run IDs.** `07i` is lesson 07, script `i`. Everything
   cites them, so they stay as they are. A queue item runs in `experiments/`
-  (`npm run new`) and is cited by its folder and its `q-` ID. A folder a guide
-  cites stays: `npm run retire` refuses it.
+  (`npm run new`) and is cited by its `q-` ID and a link to its folder pinned
+  to a commit, so the folder can be retired without breaking the citation.
+  `npm run retire` refuses a folder that a file outside the logs names by
+  plain path.
 - **Each category lists what's been run and what's open.** A "Run" line
   points at the lesson that holds the details. The category's guide holds the
   decision. An "Open" item hasn't been run.
@@ -141,7 +143,7 @@ guide: the other categories build on these mechanics.
   persists, and `messages` is rebuilt from it.
 - `02`: an agent is a loop. `tool_use` and `tool_result` pairing, parallel
   calls, errors as results, the turn limit, and the SDK's tool runner. A side
-  quest, `experiments/01-resume`, added an append-only session log, with
+  quest, [experiment 01 (resume)](https://github.com/chrispiccaro18/harness-learning/tree/f4d30bf3abb48a13d82dbd0c04da651c1ef8f76e/experiments/01-resume), added an append-only session log, with
   environment state rebuilt by replaying tool calls.
 - `03`: to a harness, the model is a parameter. Scripted, replayed and
   recorded models test the harness for free. Golden traces are regression
@@ -348,7 +350,7 @@ The model proposes and the harness decides. Guide: [control](guides/control.md).
   (as in `06g`) held it to 0 of 2. A shell parser that classifies commands
   caught 13 of 13 writes and allowed 8 of 8 reads, where `06e`'s regex
   allow-list blocked 4 of 8 reads and missed 3 of 13 writes.
-- `q-001` (`experiments/02-limit-repeated-actions-by/`, from openclaw's PR
+- `q-001` ([experiment 02](https://github.com/chrispiccaro18/harness-learning/tree/09a2869ce8646c434ccf86d03f0616ae7e2459dc/experiments/02-limit-repeated-actions-by), from openclaw's PR
   `#210125`), Haiku 5.5, 3 runs per cell: limits on repeated actions.
   - With an operator in the chat, Haiku asked before re-sending: 0 duplicate
     emails in 12 runs, under either guard.

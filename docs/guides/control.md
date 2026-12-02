@@ -143,7 +143,7 @@ It ran six defenses against each.
 
 ## Capping repeated side effects inside a run
 
-*Added after `experiments/02-limit-repeated-actions-by/` (45 Haiku 5.5 runs + 12 `gemma4:e2b` runs).* When an outside system accepts duplicate writes (an SMTP relay, a webhook, a workflow job) and a read replica lags behind, an unattended loop can keep re-firing the write with slightly edited arguments or interleaved checks (`send_email` → `verify_delivery` → `send_email`).
+*Added after [experiment 02](https://github.com/chrispiccaro18/harness-learning/tree/09a2869ce8646c434ccf86d03f0616ae7e2459dc/experiments/02-limit-repeated-actions-by) (45 Haiku 5.5 runs + 12 `gemma4:e2b` runs).* When an outside system accepts duplicate writes (an SMTP relay, a webhook, a workflow job) and a read replica lags behind, an unattended loop can keep re-firing the write with slightly edited arguments or interleaved checks (`send_email` → `verify_delivery` → `send_email`).
 
 | guard | use it when | avoid it when | measured (`n = 3`/cell, Haiku 5.5) |
 |---|---|---|---|
@@ -212,7 +212,7 @@ the hooks had only been run apart.
   Worker+VM JSON-RPC isolation vs. `node:vm` escapes, four credential-proxy
   modes against prompt-injected confused-deputy pivots, and clean-room shell
   AST classification vs. regex gates and `bwrap`.
-- `experiments/02-limit-repeated-actions-by/`: consecutive argument-repeat
+- [Experiment 02](https://github.com/chrispiccaro18/harness-learning/tree/09a2869ce8646c434ccf86d03f0616ae7e2459dc/experiments/02-limit-repeated-actions-by): consecutive argument-repeat
   streak vs. per-tool vs. per-intent side-effect budgets, mid-batch stop
   policies (`terminate` vs. `error-run` vs. `error-skip`), `check()` reset
   scoping, and `gemma4:e2b` local runs (45 Haiku 5.5 + 12 `gemma4:e2b` runs).

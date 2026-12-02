@@ -69,7 +69,7 @@ Warn before a hard limit.
   ticket + kind) also covers a new session that plans the same work again
   with new call IDs (`dedupe`). Check that your email, payment and ticket
   APIs accept idempotency keys before you rely on either. When an outside
-  API cannot dedupe on its own (`experiments/02-limit-repeated-actions-by/`,
+  API cannot dedupe on its own ([experiment 02](https://github.com/chrispiccaro18/harness-learning/tree/09a2869ce8646c434ccf86d03f0616ae7e2459dc/experiments/02-limit-repeated-actions-by),
   45 Haiku runs), enforce a caller-side completed-effect budget (reserved at
   batch admission, released on error, kept across synthetic `check()` turns):
   key it by intent (`tool + ticket_id`, 3 of 3 on both unattended retries and

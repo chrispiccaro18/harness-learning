@@ -52,7 +52,7 @@ what (if anything) should become neutral. See `docs/dependency-layers.md`.
 
 ## Still waiting to graduate
 
-- **The session log** (`experiments/01-resume/session.ts`): `started`,
+- **The session log** ([`session.ts` in experiment 01](https://github.com/chrispiccaro18/harness-learning/blob/f4d30bf3abb48a13d82dbd0c04da651c1ef8f76e/experiments/01-resume/session.ts)): `started`,
   `resumed` and `stopped` events. Written once so far. Its second use will be
   the spygame player.
 

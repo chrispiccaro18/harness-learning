@@ -337,6 +337,7 @@ export function renderHandoffMarkdown(packet: AgentHandoffPacket): string {
 
   lines.push("## Harness Lab Guardrails (Read Before Editing)");
   lines.push("- Never edit `lessons/` in place; fork into `experiments/NN-<slug>/` via `npm run new`.");
+  lines.push("- When a guide, source or candidate cites the experiment, link it pinned to a commit (`…/tree/<sha>/experiments/NN-<slug>`) with text like \"experiment NN\", never the plain path: `npm run retire` refuses plain paths.");
   lines.push("- Erasable TypeScript only (no `enum`, `namespace`, or parameter properties; `import type` for types; `.ts` extensions on relative imports).");
   lines.push("- Frame every finding as options with tradeoffs (avoid declaring winners/losers).");
   lines.push("- Tests (`*.test.ts`) must never call live APIs; use `kit/anthropic/fakes.ts` (`scripted`, `replay`).");

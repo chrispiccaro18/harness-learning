@@ -119,7 +119,7 @@ is hit.
 An agent that acts in an environment and can stop and pick up again exactly
 where it left off.
 
-- **Built so far:** `experiments/01-resume`. The second build should be the
+- **Built so far:** [experiment 01 (resume)](https://github.com/chrispiccaro18/harness-learning/tree/f4d30bf3abb48a13d82dbd0c04da651c1ef8f76e/experiments/01-resume). The second build should be the
   spygame player (Phase 2).
 - **Shape:**
   - **Entry points** (`start` / `resume`) build a session.
@@ -195,12 +195,12 @@ These need lessons that haven't happened yet.
     writes a whole turn of calls before it sees any result, so the calls
     after a denied one may depend on it. In 06a, 4 of 15 runs emailed a
     customer that a denied refund had gone out. With `skip`, none did, at no
-    extra cost. Note from `experiments/02-limit-repeated-actions-by/`: `skip`
+    extra cost. Note from [experiment 02](https://github.com/chrispiccaro18/harness-learning/tree/09a2869ce8646c434ccf86d03f0616ae7e2459dc/experiments/02-limit-repeated-actions-by): `skip`
     only covers the *current* turn's remaining calls—in 1 of 6 multi-turn
     runs Haiku still closed an un-emailed ticket on the *next* turn after its
     email hit a budget error, so cross-tool invariants (`reply before closing`)
     still require their own `before` precondition gate.
-  - **Side-effect budgets & loop-breaker scope (`experiments/02-limit-repeated-actions-by/`):**
+  - **Side-effect budgets & loop-breaker scope ([experiment 02](https://github.com/chrispiccaro18/harness-learning/tree/09a2869ce8646c434ccf86d03f0616ae7e2459dc/experiments/02-limit-repeated-actions-by)):**
     keep a consecutive identical-arg guard (`note@3`, `stop@20`, `repeatable`
     polls exempt) as the zero-config fallback, and add an opt-in completed
     side-effect budget (admission-reserved across parallel calls, released on
@@ -242,7 +242,7 @@ These need lessons that haven't happened yet.
     providers, and between-sessions eval gating for any mined tool/check
     proposal (`09e`). When workers invoke side-effecting tools (or smaller
     local models like `gemma4:e2b`, which leaked prose `ANSWER:` lines into
-    outbound email bodies in 5 of 6 runs in `experiments/02-limit-repeated-actions-by/`),
+    outbound email bodies in 5 of 6 runs in [experiment 02](https://github.com/chrispiccaro18/harness-learning/tree/09a2869ce8646c434ccf86d03f0616ae7e2459dc/experiments/02-limit-repeated-actions-by)),
     pass a run-scoped side-effect budget across worker retries and capture
     worker outputs via a dedicated `stopWhen` tool rather than prose markers.
   - **Second build:** Phase 3's customer-ops orchestrator. Promote it then.
