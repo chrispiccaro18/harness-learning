@@ -50,7 +50,9 @@ See the table in README.md. The rules that matter when you change things:
   SDK imports, with the tool definitions in their own file.
 - `field/<name>/` holds a harness that does real work in a domain: its code,
   its `PLAN.md`, and its tests. The domain it acts in stays in
-  `envs/<name>/`. Field harnesses import envs and the kit.
+  `envs/<name>/`. Field harnesses import envs and the kit. Before a field
+  harness runs on a model that the runs behind its decisions didn't use,
+  run the model check (`docs/ecosystem.md#how-many-runs-on-which-models`).
 - `templates/` holds whole harness shapes to fork. A shape is promoted from
   `templates/CANDIDATES.md` only once it has been built twice and has
   fake-model tests.
@@ -60,7 +62,11 @@ See the table in README.md. The rules that matter when you change things:
 - `docs/guides/` turns lesson findings into decisions, one file per decision,
   each linking to the runs behind it. When a lesson's results change a
   recommendation, update the guide and say what changed. A guide never
-  claims more than its evidence shows.
+  claims more than its evidence shows. Run sizes (decided 2026-12-02,
+  `docs/ecosystem.md#how-many-runs-on-which-models`): a mechanism needs one
+  deterministic run, a cost a range over 3 or more runs, and a behavior 5
+  runs per arm to screen and 10 per arm in a fresh sweep before a guide's
+  advice changes. Under 5 per arm, write "seen in k of n".
 - `docs/lab.md` maps what the lab has run and what's open, by category. Any
   agent can add an open item there. `docs/queue.jsonl` (the hypotheses being
   run now) and `docs/changes.md` (the weekly log) have one writer, the queue

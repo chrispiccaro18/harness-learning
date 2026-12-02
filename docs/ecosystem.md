@@ -325,9 +325,9 @@ domain at one point in time. These are the things that move.
 Start both small: rules for tool count, context size and model ID, and three
 or four canaries (to-do).
 
-## How many runs, on which models (proposed)
+## How many runs, on which models
 
-Not decided yet: see [Decisions for you](#decisions-for-you). Lessons 10 and
+Decided 2026-12-02 ([Decisions for you](#decisions-for-you)). Lessons 10 and
 11 ran 2 runs per cell, and so did most of customer-ops' Slice 1. Whether
 that's enough depends on what kind of finding it is.
 
@@ -361,8 +361,9 @@ took from runs on another model, rerun those runs on the new model:
 - with the original model in the same sweep as the control
 - 5 runs per cell per model
 
-The guide records the result beside the old one: it holds, it's weaker, or
-it flips. A flip reopens the decision before the harness ships. The decision
+A result that looks different is confirmed at 10 per arm before the guide
+records it beside the old one: it holds, it's weaker, or it flips. A flip
+reopens the decision before the harness ships. The decision
 log's "inside what the run tested?" field is what triggers a check, and it
 enters the queue as a field item, under the queue's limits. Customer-ops'
 Slice 3 (local `gemma4:e2b` workers) would be the first. Canaries cover new
@@ -440,7 +441,7 @@ before Stage 0 was done. The stages below are updated for that.
   layer table already names each choice, its tradeoff and the runs behind
   it. Then one for spygame.
 - A strength convention in the guides, plus a check that every number in a
-  guide's evidence links a run. The run sizes above are the proposal.
+  guide's evidence links a run. The run sizes above are decided.
 - The fork record from `npm run new` gains kit file hashes.
 - Start the seam log and the weekly log (`docs/changes.md`). Both started.
 - The lab's map ([lab.md](lab.md)) replaces the syllabus, the field
@@ -520,18 +521,16 @@ before Stage 0 was done. The stages below are updated for that.
 - [x] **The queue's format by source** (2026-12-01): watch items keep a
   fixed brief, and field items can be free-form, since we own their data
   and can go back to it. Every item shares an envelope the keeper needs.
-- [ ] **Run sizes** (proposed): mechanisms need one deterministic run, costs
-  a range over 3 or more, and behavior 5 per arm to screen and 10 per arm
-  before a guide changes. See
-  [How many runs](#how-many-runs-on-which-models-proposed).
-  - If you accept them, the first rerun is the vocabulary guide. Its short
-    answer changed on 2026-12-01 on 2 runs per scenario (`q-002`). The
-    keeper would open it as `q-003`: Slice 1's deciding arms, `scoped-prompt`
-    against `retrieve-gate` and `fts5-claims`, at 10 per arm in a fresh
-    sweep.
-- [ ] **The model check** (proposed, from your idea): before a harness runs
-  on a model the runs behind its decisions didn't use, rerun the deciding
-  behavior cells on it, with the original model as the control.
+- [x] **Run sizes** (2026-12-02): mechanisms need one deterministic run,
+  costs a range over 3 or more, and behavior 5 per arm to screen and 10 per
+  arm in a fresh sweep before a guide changes. Under 5 is reported as "seen
+  in k of n". See [How many runs](#how-many-runs-on-which-models).
+  - The first rerun is the vocabulary guide, whose short answer changed on
+    2 runs per scenario (`q-002`). It's open as `q-003`.
+- [x] **The model check** (2026-12-02, from your idea): before a harness
+  runs on a model the runs behind its decisions didn't use, rerun the
+  deciding behavior cells on it at 5 per cell, with the original model as
+  the control. A different-looking result is confirmed at 10 per arm.
 - [ ] **Changes made in the field** (proposed, from your question): every
   change to a field harness, whoever makes it, goes in a committed change
   log and stamps a version on its traces, so the loop can tell data from

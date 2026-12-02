@@ -81,11 +81,9 @@ on Haiku 5.5, plus local `gemma4:e2b`.
 - **Seams:** four logged in [ecosystem.md](ecosystem.md#seam-log): evidence
   in a disposable folder, three formats for a thing to test, two layouts for
   a field harness, and a harness that changes itself outside the loop.
-- **Needs you:** three proposals in
-  [ecosystem.md](ecosystem.md#decisions-for-you).
-  - **Run sizes.** If you accept them, the vocabulary guide's short answer,
-    which changed on 2 runs per scenario (`q-002`), gets rerun first at 10
-    per arm as `q-003`.
-  - **The model check** before a harness uses a model its runs didn't.
-  - **Changes made in the field:** a change log per harness and its version
-    on every trace, so data from before and after a fix stays apart.
+- **Decided 2026-12-02:** run sizes, and the model check
+  ([ecosystem.md](ecosystem.md#decisions-for-you)). The keeper opened `q-003`
+  to rerun the vocabulary guide's comparison at 10 runs per cell (180 runs,
+  about $0.40, not run yet).
+- **Needs you:** how fixes made in the field are recorded and fed to the
+  lab ([ecosystem.md](ecosystem.md#changes-made-in-the-field-proposed)).
