@@ -7,8 +7,8 @@ becomes the list of which rule is enforced where.*
 
 Two kinds of drift showed up in the work merged on Nov 30 and Dec 1:
 
-- **Lessons stopped being small.** Lessons 10 and 11 are about 4,500 lines
-  each, against 436 for lesson 02. Most of the extra is re-creations of other
+- **Lessons stopped being small.** Lessons 10 and 11 have about 4,100 lines
+  of script each (4,057 and 4,121), against 436 for lesson 02. Most of the extra is re-creations of other
   projects rather than the lesson's concept, and the write-ups are hard to read
   without `notes/` open.
 - **The durable folders drifted from their rules.** Customer-ops text got into
@@ -29,8 +29,23 @@ from the ones that drifted is whether something checks them:
 | Kit is domain-agnostic in what it says | nothing | 1 tool description |
 | Kit only takes code written once and needed again | nothing | the scoped half of `kit/glossary.ts` |
 | Envs hold worlds, tools and graders | nothing | 3 files in `envs/spygame/` |
-| Experiments are disposable | nothing | 7+ durable links into `experiments/02-*` |
-| Sources are claims to test | nothing | 201 line-number references into outside code |
+| Experiments are disposable | nothing | 9 plain-path citations of `experiments/02-*`, beside 4 older ones of `01-resume` |
+| Sources are claims to test | nothing | 232 line-number references into outside code |
+
+*How these were counted:* at `fbdd3eb` (the last merge on Dec 1), against
+`3025f0c` (the last before Nov 30).
+- *Scripts:* each non-test `.ts` under `lessons/`, by `wc -l`
+  (`git ls-tree -r --name-only fbdd3eb lessons`, then
+  `git show fbdd3eb:<file> | wc -l`). Lesson sizes add up the same counts.
+- *Line references:* `grep -oE '[A-Za-z0-9_./-]+\.[A-Za-z]{1,5}:[0-9]+'` over
+  `docs/sources.md`: 0 at `3025f0c`, 232 at `fbdd3eb`. The first draft said
+  201; counting only code files (`.ts .tsx .js .mjs .py .go .rs .lua`) gives
+  202.
+- *PR sizes (W2):* lines added under `lessons/` and `capstones/`, tests
+  excluded: `git diff --numstat <merge>^1 <merge> -- lessons capstones
+  ':(exclude)*.test.ts'`.
+- *Experiment citations:* `git grep -c 'experiments/0[12]-' fbdd3eb`, outside
+  `experiments/`, `scripts/`, `run` and the logs.
 
 That's one period and one agent, so it's a lead, not a finding. But it matches
 what [Lauren Tan's talk](sources.md#lauren-tan-poteto-all-code-is-slop-except-mine)
@@ -59,7 +74,7 @@ approach extends to those, in a later plan.
 
 One principle sets where the walls go: **walls around what persists, none
 around what's disposable.** That's the README's persist-vs.-iterate table
-turned into checks. `experiments/` and `scratch/` stay wall-free, so trying
+turned into checks. `experiments/` stays wall-free, so trying
 things stays cheap. The one wall that touches experiments (W9) stops durable
 files from pointing into them, except through links pinned to a commit.
 
@@ -78,8 +93,8 @@ Static walls live in `scripts/walls/walls.test.ts` (kit walls extend
 **W1 · Script size, with a ratchet.** A lesson script (non-test `.ts` under
 `lessons/`) is at most 300 lines.
 
-- *Why 300:* lessons 01–07 have 65 scripts, with a median of 115 lines and a
-  90th percentile of 204. Only one (`07-evals/eval.ts`, 587) is over 300. Now
+- *Why 300:* lessons 01–07 have 65 scripts, with a median of 116 lines and a
+  90th percentile of 207 (nearest rank, at `fbdd3eb`). Only one (`07-evals/eval.ts`, 587) is over 300. Now
   16 are.
 - *Ratchet:* `scripts/walls/allow.json` lists today's violators with their
   current length. A listed file may shrink but not grow. A file that gets
@@ -89,7 +104,8 @@ Static walls live in `scripts/walls/walls.test.ts` (kit walls extend
 - *Message:*
   ```
   W1 lessons/10-durability/runtime.ts is 1,990 lines (cap 300).
-  Lessons are read and forked by a learner; the median lesson script is 115 lines.
+  Lessons are the lab's evidence, and a person checks them by reading them; the
+  median script in lessons 01-07 is 116 lines.
   Split by script (one helper per script, as lessons/06-control does), and lead
   each script with the hand-written mechanism. Re-creations of other projects go
   in replications/<name>/ (W10), and the README links them.
@@ -99,14 +115,15 @@ Static walls live in `scripts/walls/walls.test.ts` (kit walls extend
   stays partly a judgment call.
 
 **W2 · Slice budget per PR (CI only).** A PR adds at most 1,500 non-test lines
-across `lessons/`, `capstones/` and `replications/`, unless you add the
+across `lessons/`, `field/` and `replications/`, unless you add the
 `big-slice` label.
 
 - *Why 1,500:* every lesson PR before Nov 30 fit under it except lesson 04
   (1,595, a direct commit) and lesson 07's first PR (1,568). Lessons 09, 10
-  and 11 and the capstone added 2,261, 4,316, 4,410 and 3,337. Lesson 08
+  and 11 and customer-ops (then in `capstones/`) added 2,261, 4,316, 4,410
+  and 3,337. Lesson 08
   (1,137) fit.
-- *Message:* `W2 This PR adds 4,316 lines to lessons/ and capstones/ (budget
+- *Message:* `W2 This PR adds 4,316 lines to lessons/ and field/ (budget
   1,500). Land one slice per PR, measured before the next. If this really is one
   slice, ask the repo owner for the big-slice label.`
 - *Cost:* friction on legitimately large slices, such as big fixtures. The label
@@ -132,7 +149,7 @@ results" stays a review question.
 has no `file.ext:NN` references. In `docs/guides/`, any such reference must
 point to a file that exists in this repo.
 
-- *Today:* `docs/sources.md` went from 0 such references to 201. Most entries
+- *Today:* `docs/sources.md` went from 0 such references to 232. Most entries
   already link a `notes/` file. The fix is moving the references there, or
   into the replication's README if the source has one (W10). Each entry
   keeps only who claims what, on what evidence, and our status.
@@ -151,14 +168,16 @@ point to a file that exists in this repo.
 This is CLAUDE.md's "data free of SDK imports, with the tool definitions in
 their own file", made checkable.
 
-*Today:* `envs/spygame/play.ts`, `player.ts` and `monitor.ts` import `MODEL` or
-`client`. `envs/desk` and `envs/customer-ops` pass.
+*Today:* every env passes. `envs/spygame/play.ts`, `player.ts` and
+`monitor.ts` imported `MODEL` or `client`, and #33 moved them to
+`field/spygame/`. A test in `envs/spygame/spygame.test.ts` already checks
+that one env; W5 runs a check like it over every env.
 
 *Message:*
 ```
 W5 envs/spygame/player.ts imports MODEL from kit/anthropic/client.ts.
 envs/ holds a domain's data, the tools onto it, and graders. Code that calls a
-model (players, monitors, CLIs) goes in capstones/<name>/ and imports the env.
+model (players, monitors, CLIs) goes in field/<name>/ and imports the env.
 Type-only imports from the kit are fine.
 ```
 
@@ -240,7 +259,7 @@ measured the new text (`measured: <run id or q-NNN>`).
     one consumer each.
   - `glossary.ts`'s scoped functions (`lookupScoped`, `resolveScoped`,
     `detectScopeCollisions`, `checkProposal`) were first written in the kit.
-    Only customer-ops uses them: its env, its capstone and its tests.
+    Only customer-ops uses them: its env, its field harness and its tests.
   - `ollama/compat.ts` was also first written in the kit, but CLAUDE.md
     allows `kit/<provider>/` once a second provider is in use. The adapter's
     `model.ts` imports it, and lessons 08 and 09 both use the adapter, so it
@@ -285,7 +304,7 @@ next to the mechanism the lesson teaches, with nothing saying what's faithful.
 So re-creations get their own folder, `replications/<name>/` (a placeholder
 name, like the lab terms in decision 4):
 
-- *Imports:* nothing under `lessons/`, `kit/`, `envs/`, `capstones/` or
+- *Imports:* nothing under `lessons/`, `kit/`, `envs/`, `field/` or
   `templates/` imports from `replications/`. A lesson links to a replication
   from its README. A replication may import the kit and envs.
 - *README:* each replication's README has:
@@ -294,6 +313,12 @@ name, like the lab terms in decision 4):
   - **Differences:** what it simplifies, leaves out or guesses.
 - *Size:* W1's cap doesn't apply, since a faithful copy is as big as it needs
   to be. W2 still applies, so it's one replication per PR.
+  - This strains against the repo's purpose since #33: CLAUDE.md asks for
+    work that's "small, and easy to check", and a 2,000-line replication
+    still has to be checked. What makes it checkable is the README, not the
+    size: with the upstream commit and the Differences list, a person can
+    diff it against upstream and read only what differs. If that diff turns
+    out hard to read, the Differences list is the place to tighten.
 - *Persistence:* replications are durable, because sources entries link to
   them. W9 covers them.
 - *Today:* re-creations in `lessons/10-durability/runtime.ts` (the Durable
@@ -306,6 +331,12 @@ name, like the lab terms in decision 4):
   ```
 - *Cost:* "faithful" stays a judgment call. The wall makes sure the claim is
   written down, not that it's true.
+
+**Not a wall yet: the queue's limits.** `docs/queue.jsonl` has limits (3
+open, $10 each, dropped after 14 days; `docs/lab.md#the-queue`) held by
+prose and by the keeper, and `docs/ecosystem.md` lists a `node:test` check
+for them as a to-do. No item has broken a limit yet, so under "Fewer rules
+over time" the check waits for the first one. It's cheap to write then.
 
 Who may *create* an experiment is deliberately not walled: since 2026-12-01
 `experiments/` belongs to agents (#33). The harm came from durable files
@@ -391,27 +422,32 @@ This follows Tan's order: walls first, then the old examples, then scale.
      its line in `versions.jsonl`), and add W7's origin check;
    - move the scoped glossary functions to `envs/customer-ops/`, their only
      user.
-2. **Spygame split:**
-   - the bridge, protocol, format, events, fake and tool definitions stay in
-     `envs/spygame/`;
-   - the player, monitor, CLI and prompts move to `capstones/spygame/`;
-   - `tools.ts` splits into the SDK-typed definitions and the session
-     executor.
+2. **Spygame split:** mostly done in #33. The bridge, protocol, format,
+   events, fake and tool definitions stay in `envs/spygame/`, and the player,
+   monitor, CLI and prompts moved to `field/spygame/`. Left:
+   `envs/spygame/tools.ts` (694 lines) splits into the SDK-typed tool
+   definitions and the session executor (`createSpygameSession`).
 3. **Experiment links:** pin them to a commit. Done in #33, which pinned
    the 14 citations of experiments 01 and 02.
 4. **Lessons 10 and 11**, the newest and so the likeliest models for lesson 12:
+   - the lettered scripts and their run IDs stay (`10a`-`10d`, `11a`-`11c`),
+     since guides, sources and `docs/lab.md` cite them. Only helpers
+     (`runtime.ts`, `shell-ast.ts` and the like) split or move;
    - one helper per script;
    - each script leads with the hand-written mechanism, at most about 80 lines;
    - re-creations of other projects move to `replications/` (the Durable
      Object session, Noodle and Orca in `runtime.ts`, most of `shell-ast.ts`),
      each with its upstream commit, the claim it tests and its differences.
      If one can't name an upstream commit or a claim, it's cut instead, and
-     the lesson README records the commit where it last lived;
+     the lesson README and any `docs/lab.md` Run line that cites it record
+     the commit where it last lived;
    - internal IDs (`AB002`, `D036`, `SteerRace.tla`) are defined where they're
      used, or moved to `notes/`.
 
-   Then split lesson 09's 380–450-line scripts by part.
-5. **Sources:** move the 201 line references into the `notes/` files.
+   Then split lesson 09's 380–450-line scripts by part, the same way:
+   `09a`, `09b` and `09e` stay the entry scripts, and the parts become
+   helpers.
+5. **Sources:** move the 232 line references into the `notes/` files.
 
 Each step is its own PR and removes its entries from `allow.json`. Resume
 parallel agent work after step 4. The first lesson built after that tests
@@ -433,7 +469,8 @@ Treat the walls as a claim to test, like everything else here.
   rule needs an incident), so a later ablation can tell whether it still earns
   its place.
 - *Revisit when:* the agent harness changes how it runs checks, the repo grows
-  a second human contributor, or it stops being a learning repo.
+  a second human contributor, or the repo's purpose changes again (since
+  #33 it's a lab that agents run and a person checks).
 
 Once a wall exists, its CLAUDE.md rule shrinks to the why plus "(enforced by
 W5)". The how lives in the error message, which reaches the agent at the
@@ -517,7 +554,10 @@ Made on 2026-12-02:
 
    Only `replications/` is needed for the walls. Renaming `lessons/` touches
    paths across docs, guides, sources and CLAUDE.md, so it gets its own PR
-   after step 0, where W4 and W9 catch any link it breaks.
+   after step 0, where W4 and W9 catch any link it breaks. Run IDs (`07i`)
+   stay either way: `docs/lab.md` uses them as permanent citations, and a
+   folder rename doesn't change them. `field/` (#33) is already a lab term.
+   `replications/` is logged as a seam in `docs/ecosystem.md`.
 5. **Scoped glossary functions** (`lookupScoped`, `resolveScoped`,
    `detectScopeCollisions`, `checkProposal`) move to `envs/customer-ops/` in
    step 1.
