@@ -10,4 +10,5 @@ if [ ! -f "$ENV_FILE" ]; then
     ENV_FILE="$(dirname "$COMMON_GIT")/.env"
   fi
 fi
+[ -d /home/linuxbrew/.linuxbrew/bin ] && export PATH="/home/linuxbrew/.linuxbrew/bin:$PATH"
 exec node --env-file-if-exists="$ENV_FILE" "$@"

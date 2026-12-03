@@ -3,4 +3,5 @@
 # rather than in CI a minute later. CI runs them either way. Turn it on once
 # per clone, for every worktree: git config core.hooksPath .githooks
 # A worktree whose branch predates this folder simply has no hook.
+[ -d /home/linuxbrew/.linuxbrew/bin ] && export PATH="/home/linuxbrew/.linuxbrew/bin:$PATH"
 exec node --test --test-reporter=dot scripts/walls/
