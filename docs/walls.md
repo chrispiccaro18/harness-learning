@@ -3,7 +3,8 @@
 *Status (2026-12-02): steps 0 to 3 built: the walls, the kit (W7 on, and
 every kit module with a W8 header), the spygame split, and the experiment
 links (#33). Step 4, lessons 10 and 11, is under way: 4a moved lesson 10's
-three re-creations to `replications/`. The static walls are in
+three re-creations to `replications/`, and 4b split `10a` and `10b`'s
+mechanisms out of `runtime.ts`. The static walls are in
 `scripts/walls/`, run by `npm test` and `npm run walls`, with today's
 violations in `scripts/walls/allow.json`. CI runs them on every PR
 (`walls`), and `walls-gate` checks the diff and labels. The `master` ruleset
@@ -622,7 +623,14 @@ This follows Tan's order: walls first, then the old examples, then scale.
      of 10c's matrix, 10d's 4 loop rows and both transport rows (the live PID
      masked). The moved code matches master's apart from one comment's list
      number. `tsconfig.json` now type-checks `replications/`;
-   - *(4b)* lesson 10's `runtime.ts` split by mechanism, for `10a` and `10b`;
+   - *(4b, built)* lesson 10's `runtime.ts` split by mechanism, for `10a`
+     and `10b`, as lesson 06 does it: `checkpoints.ts` and `durable-run.ts`
+     for `10a`, `tool-boundary.ts` and `interrupt.ts` for `10b`, and
+     `usage.ts` for the helpers every script shares. Each is under 300
+     lines, and each script's header names its helpers. `runtime.ts` went
+     from 1,636 lines to 746. The moved code is byte-identical to master's,
+     and so is lesson 10's offline output for all four runs (5,626 bytes,
+     timings masked);
    - *(4c)* the same for `10c` and `10d`, with lesson 10's Graduate it and
      its internal IDs (`AB002`, `SteerRace.tla`) defined where they're used;
    - *(4d)* `shell-ast.ts` to `replications/psh/`. `psh` has a sources row

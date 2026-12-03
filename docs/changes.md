@@ -177,8 +177,11 @@ on Haiku 5.5, plus local `gemma4:e2b`.
     `noodle/` and `orca/`, moved out of lesson 10 with the probes behind
     `10c`'s rows 1a and 1b and `10d`'s transport table. Their rows are
     byte-identical to before.
+  - 4b: `10a` and `10b`'s mechanisms moved out of lesson 10's `runtime.ts`
+    into four helpers named for them, plus a shared `usage.ts`. The code
+    and the lesson's offline output are byte-identical to before.
 - **Needs you:**
-  - Walls step 4b, lesson 10's `runtime.ts` split for `10a` and `10b`, is
-    next.
+  - Walls step 4c, the same split for `10c` and `10d` with lesson 10's
+    Graduate it, is next.
   - Optional: the `walls-change` label's description still says it
     "grows allow.json", which no label does since decision 8.

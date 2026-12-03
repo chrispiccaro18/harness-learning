@@ -10,7 +10,12 @@ schema complexity against crash blast radius and human responsiveness.
 
 | file | shows |
 |---|---|
-| `runtime.ts` | Shared Lesson 10 durability primitives: `JsonlReplayStore`, `FullSnapshotStore`, `DeltaPeriodicStore`, `runDurableAgent` (`"sync"` / `"async"` / `"exit"`), `startToolBoundaryRun` / `resumeToolBoundaryRun`, `runInterruptibleNode` (`interrupt()` + `task()`), `SqlFencedQueue`, `TransactionalOutboxEngine`, `CodeOwnedRunStateMachine`, and `startSteerableRun`. |
+| `usage.ts` | Token, cost and latency totals per run, and the model wrapper that records each call to `traces/raw/`. Every script uses it. |
+| `checkpoints.ts` | `10a`'s checkpoint shapes: `JsonlReplayStore`, `FullSnapshotStore` and `DeltaPeriodicStore`. |
+| `durable-run.ts` | `10a`'s `runDurableAgent` with `"sync"` / `"async"` / `"exit"` durability, a crash on purpose, and cold resume. |
+| `tool-boundary.ts` | `10b`'s `startToolBoundaryRun` / `resumeToolBoundaryRun`: pause before a gated tool call, resume from disk. |
+| `interrupt.ts` | `10b`'s `runInterruptibleNode`: LangGraph-style `interrupt()` + `task()` memoization. |
+| `runtime.ts` | `10c` and `10d`'s primitives: `SqlFencedQueue`, `TransactionalOutboxEngine`, `CodeOwnedRunStateMachine`, `validateTranscript` and `startSteerableRun`. |
 | `a-persistence.ts` | 100–200 turn deterministic storage/latency/crash-window benchmark (`jsonl-replay` vs. O(N²) `full-snapshots` vs. `delta-periodic`, and `"sync"` / `"async"` / `"exit"`) + live `claude-haiku-5-5` mid-run crash and cold resume from disk. |
 | `b-pause-resume.ts` | Explicit `tool-boundary` pause hooks vs. LangGraph-style exception-driven mid-node `interrupt()` without and with `task(name, fn)` memoization (including non-deterministic pre-pause branching), tested offline and on live `claude-haiku-5-5` credit approvals. |
 | `c-leases-outbox.ts` | Durable coordination designs on `node:sqlite` `DatabaseSync` and `.run.json`: monotonically fenced `lease_epoch` SQL queues (`absurd` `AB002`), transactional `outbox` + webhook `claim_id` (`open-swe`), and SHA-256 source-fingerprint drift invalidation (`openwiki`). The fourth, `arm-before-admit` DO SQLite intents (`pi-durable-cloudflare`), is a re-creation and runs in [replications/pi-durable-cloudflare](../../replications/pi-durable-cloudflare/README.md). |

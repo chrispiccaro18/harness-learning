@@ -25,14 +25,8 @@ import { GET_TICKET, LIST_TICKETS, narrowExecute, SEARCH_TICKETS } from "../../e
 import { client, main } from "../../kit/anthropic/client.ts";
 import { type Model, realModel, reply } from "../../kit/anthropic/fakes.ts";
 import { cyan, dim, table } from "../../kit/term.ts";
-import {
-  sleep,
-  startSteerableRun,
-  type SteeringMode,
-  type UsageTotals,
-  validateTranscript,
-  wrapRecordedModel,
-} from "./runtime.ts";
+import { startSteerableRun, type SteeringMode, validateTranscript } from "./runtime.ts";
+import { sleep, type UsageTotals, wrapRecordedModel } from "./usage.ts";
 
 // ── Part 1: Deterministic async race & rapid follow-up probes (offline) ─────
 
