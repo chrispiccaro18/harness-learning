@@ -9,12 +9,9 @@
     "lessons/10-durability/b-pause-resume.ts": 576,
     "lessons/10-durability/c-leases-outbox.ts": 638,
     "lessons/10-durability/d-steering.ts": 321,
-    "lessons/11-code-mode/a-scale-delivery.ts": 598,
+    "lessons/11-code-mode/a-scale-delivery.ts": 592,
     "lessons/11-code-mode/b-vm-isolation.ts": 514,
-    "lessons/11-code-mode/c-secret-isolation.ts": 447,
-    "lessons/11-code-mode/catalog.ts": 756,
-    "lessons/11-code-mode/secret-proxy.ts": 403,
-    "lessons/11-code-mode/vm-sandbox.ts": 449
+    "lessons/11-code-mode/c-secret-isolation.ts": 444
   },
   "W3": [
     "lessons/01-raw-calls/README.md: no Graduate it section",
@@ -24,8 +21,7 @@
     "lessons/07-evals/README.md: doesn't link docs/sources.md",
     "lessons/08-providers/README.md: no Graduate it section",
     "lessons/08-providers/README.md: doesn't link docs/sources.md",
-    "lessons/09-composition/README.md: no Graduate it section",
-    "lessons/11-code-mode/README.md: no Graduate it section"
+    "lessons/09-composition/README.md: no Graduate it section"
   ],
   "W4": {
     "docs/sources.md": 232

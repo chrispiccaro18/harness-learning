@@ -1,12 +1,11 @@
 // 11b: Isolated JS execution — host escapes, fuel/timeouts, warm snapshots,
 // and live model recovery inside `execute_code`.
 //
-// Part 1 (deterministic probes, 0 API calls):
+// Part 1 (deterministic probes, 0 API calls; both sandboxes are in vm-sandbox.ts):
 //   - Naive `node:vm` exposing host functions (`tools.fn.constructor.constructor("return process")().env`)
-//     vs. Hardened Worker + VM JSON-RPC isolate (`env: {}`, VM-realm Proxy,
-//     `codeGeneration: { strings: false, wasm: false }`, `worker.terminate()` wall
-//     timeout against `while (true) {}` and catastrophic ReDoS, call-count fuel
-//     cap, and output byte cap).
+//     vs. Hardened Worker + VM JSON-RPC isolate (`env: {}`, VM-realm Proxy, `codeGeneration:
+//     { strings: false, wasm: false }`, `worker.terminate()` wall timeout against `while (true) {}`
+//     and catastrophic ReDoS, call-count fuel cap, and output byte cap).
 //   - Startup vs. isolation benchmark (15 iterations each):
 //       1) cold-worker         fresh Worker + VM context per call
 //       2) warm-shared-context reused Worker + shared VM context (global & prototype bleed!)
@@ -34,7 +33,8 @@ import { newTraceFile } from "../../kit/anthropic/trace.ts";
 import { cost } from "../../kit/anthropic/usage.ts";
 import { cyan, dim, table } from "../../kit/term.ts";
 import { EXECUTE_CODE_SCHEMA, SEARCH_TOOLS_SCHEMA } from "./a-scale-delivery.ts";
-import { createCatalog, createOpsWorld, lastAnswerLine, type OpsWorld, searchCatalog } from "./catalog.ts";
+import { createCatalog, searchCatalog } from "./catalog.ts";
+import { createOpsWorld, lastAnswerLine, type OpsWorld } from "./ops-world.ts";
 import { createHardenedSandbox, runColdIsolatedCode, runNaiveVm } from "./vm-sandbox.ts";
 
 export type EscapeProbeRow = {

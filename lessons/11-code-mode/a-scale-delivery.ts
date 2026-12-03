@@ -15,6 +15,9 @@
 //                          `[search_tools, execute_code]` with compact TS
 //                          signatures and isolated Worker+VM JS execution
 //
+// The catalog is in catalog.ts (decoys in decoy-tools.ts), the world and its two
+// graded tasks in ops-world.ts, and the bash-files arm's files in ops-files.ts.
+//
 //   ./run lessons/11-code-mode/a-scale-delivery.ts --runs 2
 //   ./run lessons/11-code-mode/a-scale-delivery.ts --arms upfront-120,code-mode --runs 1
 import { randomUUID } from "node:crypto";
@@ -30,18 +33,9 @@ import { newTraceFile, readTrace } from "../../kit/anthropic/trace.ts";
 import { cost } from "../../kit/anthropic/usage.ts";
 import { createShell } from "../../kit/shell.ts";
 import { cyan, dim, table } from "../../kit/term.ts";
-import {
-  buildOpsHandbook,
-  type CatalogEntry,
-  createCatalog,
-  createOpsFiles,
-  createOpsWorld,
-  NAMESPACES,
-  type OpsWorld,
-  SCALE_TASKS,
-  type ScaleTask,
-  searchCatalog,
-} from "./catalog.ts";
+import { type CatalogEntry, createCatalog, NAMESPACES, searchCatalog } from "./catalog.ts";
+import { buildOpsHandbook, createOpsFiles } from "./ops-files.ts";
+import { createOpsWorld, type OpsWorld, SCALE_TASKS, type ScaleTask } from "./ops-world.ts";
 import { createHardenedSandbox } from "./vm-sandbox.ts";
 
 export type DeliveryArm =

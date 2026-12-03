@@ -191,8 +191,12 @@ on Haiku 5.5, plus local `gemma4:e2b`.
     with its probe, tests and README, and `docs/sources.md` got a `psh`
     entry. 11c's results are byte-identical, with psh's two rows now from
     the probe.
+  - 4e: lesson 11's three oversized helpers split into nine files named for
+    their mechanisms, and lesson 11 got its Graduate it: nothing graduated,
+    the hardened sandbox is the likeliest, and `bwrap.ts` and the ops world
+    are near-repeats of lesson 06's sandbox check and customer-ops' world.
+    Behavior is byte-identical.
 - **Needs you:**
-  - Walls step 4e, lesson 11's helpers and scripts split with its Graduate
-    it, is next.
+  - Walls step 4f, lesson 09's 380–450-line scripts split by part, is next.
   - Optional: the `walls-change` label's description still says it
     "grows allow.json", which no label does since decision 8.

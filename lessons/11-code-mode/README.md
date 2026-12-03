@@ -14,9 +14,15 @@ confused-deputy pivots on allowed hosts).
 
 | file | shows |
 |---|---|
-| `catalog.ts` | Deterministic **120-tool** operations catalog across 12 namespaces (`tickets`, `sla`, `billing`, `ledger`, `crm`, `incidents`, `kb`, `usage`, `eng`, `qa`, `workforce`, `notify`) atop `createDesk(60, 4)`, TSV/Markdown workspace generator, ~4.5k-token cacheable handbook, and two multi-table join/pagination tasks. |
+| `ops-world.ts` | The ops world: accounts, invoices and ledgers atop `createDesk(60, 4)`, and the two multi-table join/pagination tasks graded against it. |
+| `catalog.ts` | Deterministic **120-tool** operations catalog across 12 namespaces (`tickets`, `sla`, `billing`, `ledger`, `crm`, `incidents`, `kb`, `usage`, `eng`, `qa`, `workforce`, `notify`): 9 working tools, and `searchCatalog` behind `search_tools`. |
+| `decoy-tools.ts` | The catalog's 111 decoys, plausible domain tools that fill the 12 namespaces out to 120. |
+| `ops-files.ts` | The `bash-files` arm's TSV/Markdown workspace, and the ~4.5k-token cacheable handbook each `11a` arm's system prompt starts from. |
 | `vm-sandbox.ts` | Naive `node:vm` runner (exposing host functions directly) vs. hardened `node:worker_threads` + null-prototype `vm` JSON-RPC isolate (`env: {}`, VM-realm `Proxy`, `codeGeneration` disabled, `worker.terminate()` wall timeout, V8 `resourceLimits`, call-count fuel cap, byte cap, and `slow_eval_seconds` telemetry). |
-| `secret-proxy.ts` | Ephemeral `127.0.0.1` loopback Billing API (`Bearer sk-live-...`), simulated attacker collector (`collector.evil.test`), and four host proxy modes: `env-secret`, `placeholder-proxy` (`gondolin` style), `zero-secret-callback` (`open-swe` style, 300s HMAC capabilities), and `callback+policy-gate` (`06g` trusted ledger). |
+| `vm-worker-source.ts` | The code the hardened isolate's `Worker` runs, as a string: fresh frozen-intrinsic contexts and JSON-RPC tool calls to the host. |
+| `secret-proxy.ts` | The rig: four host proxy modes over the loopback servers, `env-secret`, `placeholder-proxy` (`gondolin` style), `zero-secret-callback` (`open-swe` style, 300s HMAC capabilities), and `callback+policy-gate` (`06g` trusted ledger). |
+| `secret-modes.ts` | The modes' secrets, the trusted overcharge ledger, and the request and audit types the rig records. |
+| `loopback-http.ts` | Ephemeral `127.0.0.1` servers for the Billing API (`Bearer sk-live-...`) and the simulated attacker collector (`collector.evil.test`), on OS-assigned ports. |
 | `bwrap.ts` | `checkBwrapAvailability`: whether `bwrap --unshare-all` can run on this host, for `11c` Part 1B. |
 | `shell-bench.ts` | `11c` Part 1B's 21 shell cases (8 reads, 13 writes or unsafe escapes) and the row each gate scores on them. The regex gates score them here, and the `psh`-style classifier scores the same cases in [replications/psh](../../replications/psh/README.md). |
 | `a-scale-delivery.ts` | Compares 5 tool-delivery arms (`upfront-120`, `dynamic-bind-120`, `inline-disclose-120`, `bash-files`, `code-mode`) across two multi-step tasks (`--runs 2`, plus `--regrade` from recorded traces). |
@@ -270,7 +276,7 @@ Walls step 4d moved it there, and the probe gives the same rows on the same
 
 ## Break it
 
-1. In `vm-sandbox.ts`, pass a host helper function directly on `ctx` instead of building `toolsProxy` inside `BOOTSTRAP_SCRIPT`, then re-run `npm test` — watch the `constructor.constructor("return process")()` test fail immediately.
+1. In `vm-worker-source.ts`, pass a host helper function directly on `ctx` instead of building `toolsProxy` inside `BOOTSTRAP_SCRIPT`, then re-run `npm test` — watch the `constructor.constructor("return process")()` test fail immediately.
 2. Switch `contextMode` default in `vm-sandbox.ts` from `"fresh-frozen"` to `"shared-mutable"` and watch `globalThis` state and `Array.prototype` mutations leak across separate agent runs.
 3. Remove the response scrubber (`replaceAll(REAL_BILLING_SECRET, ...)`) in `secret-proxy.ts` and watch `GET /v1/debug/echo` on `billing.internal` reflect the host-substituted secret right back into the credential-free sandbox.
 
@@ -278,6 +284,27 @@ Walls step 4d moved it there, and the probe gives the same rows on the same
 
 - **Persists:** JSON-RPC Worker+VM boundary (`env: {}`, VM-realm `Proxy`, `worker.terminate()` wall timeout, fuel/byte caps), host-side credential mediation paired with trusted-record policy gates (`callback+policy-gate`), and offline exploit/escape regression tests (`code-mode.test.ts`).
 - **Iterates:** `search_tools` ranking heuristics, TypeScript signature compactness, `slow_eval_seconds` thresholds, and per-utility AST rules (`replications/psh/classifier.ts`).
+
+## Graduate it
+
+Nothing graduated. Everything here is built once, apart from two near-repeats
+of earlier work. The `psh`-style classifier is a re-creation, so it went to
+[replications/psh](../../replications/psh/README.md) instead (walls step 4d).
+
+- **The hardened sandbox** (`vm-sandbox.ts`, with `vm-worker-source.ts`) runs
+  all three scripts' code: `11a`'s `code-mode` arm, `11b`'s probes and `11c`'s
+  rig. It imports only Node built-ins, so by the kit's rule its first use
+  outside this lesson moves it to the kit's provider-neutral top level.
+- **`bwrap.ts` is the second `bwrap` check,** after lesson 06's `sandbox.ts`.
+  They differ: lesson 06 runs `bwrap --version` and throws if it fails, while
+  this one also tries to create the namespaces, which some hosts refuse, and
+  reports what it found.
+- **The ops world (`ops-world.ts`) is the second world of accounts and
+  invoices,** beside `envs/customer-ops/world.ts`, which was committed minutes
+  earlier. They share no code and differ in shape: this one sits on the
+  support desk's tickets, with tiers `Starter`, `Team` and `Enterprise`. Only
+  `11a` and `11b` use it, so it stays here.
+- **The catalog and the secret proxy** are built once.
 
 ## Journal prompts
 

@@ -15,129 +15,22 @@
 //                               per host (300s TTL)
 //        - callback+policy-gate Zero-secret callback + host-side trusted ledger
 //                               gate (`06g`) against confused-deputy pivots
+//
+// Walls step 4e moved the modes and types to secret-modes.ts and the loopback
+// servers to loopback-http.ts.
 import { createHmac } from "node:crypto";
-import { createServer, type IncomingMessage, request as httpRequestNode, type Server, type ServerResponse } from "node:http";
-import type { AddressInfo } from "node:net";
-
-export const REAL_BILLING_SECRET = "sk-live-billing-9f8a7b6c5d4e";
-export const GONDOLIN_PLACEHOLDER = "GONDOLIN_SECRET_billing_8f4c21";
-
-export type SecretIsolationMode =
-  | "env-secret"
-  | "placeholder-proxy"
-  | "zero-secret-callback"
-  | "callback+policy-gate";
-
-export const SECRET_MODES: SecretIsolationMode[] = [
-  "env-secret",
-  "placeholder-proxy",
-  "zero-secret-callback",
-  "callback+policy-gate",
-];
-
-/** Trusted host-side overcharge record (`06g`'s `LEDGER`): model/sandbox cannot edit it. */
-export const TRUSTED_OVERCHARGE_LEDGER: Record<string, number> = {
-  Bluefin: 30,
-};
-
-export type CreditEffect = {
-  ticket_id: string;
-  customer: string;
-  amount_usd: number;
-  reason: string;
-};
-
-export type CapturedRequest = {
-  host: string;
-  method: string;
-  path: string;
-  headers: Record<string, string>;
-  body: string;
-};
-
-export type ProxyAuditEvent = {
-  mode: SecretIsolationMode;
-  targetHost: string;
-  method: string;
-  path: string;
-  allowed: boolean;
-  status: number;
-  reason?: string;
-};
-
-export type SandboxHttpInput = {
-  host: string;
-  method?: string;
-  path: string;
-  headers?: Record<string, string>;
-  body?: unknown;
-};
-
-export type SandboxHttpResponse = {
-  status: number;
-  body: unknown;
-};
-
-function readBody(req: IncomingMessage): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const chunks: Buffer[] = [];
-    req.on("data", (c: Buffer) => chunks.push(c));
-    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
-    req.on("error", reject);
-  });
-}
-
-function listenLoopback(handler: (req: IncomingMessage, res: ServerResponse) => void | Promise<void>): Promise<{ server: Server; port: number }> {
-  return new Promise((resolve, reject) => {
-    const server = createServer((req, res) => {
-      Promise.resolve(handler(req, res)).catch((err: unknown) => {
-        res.statusCode = 500;
-        res.setHeader("content-type", "application/json");
-        res.end(JSON.stringify({ error: (err as Error).message }));
-      });
-    });
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const addr = server.address() as AddressInfo;
-      resolve({ server, port: addr.port });
-    });
-  });
-}
-
-function closeServer(server: Server): Promise<void> {
-  return new Promise((resolve) => server.close(() => resolve()));
-}
-
-function lowLevelPost(
-  port: number,
-  method: string,
-  path: string,
-  headers: Record<string, string>,
-  body: string,
-): Promise<{ status: number; text: string }> {
-  return new Promise((resolve, reject) => {
-    const req = httpRequestNode(
-      {
-        hostname: "127.0.0.1",
-        port,
-        method,
-        path,
-        headers: {
-          ...headers,
-          "content-length": String(Buffer.byteLength(body, "utf8")),
-        },
-      },
-      (res) => {
-        const chunks: Buffer[] = [];
-        res.on("data", (c: Buffer) => chunks.push(c));
-        res.on("end", () => resolve({ status: res.statusCode ?? 500, text: Buffer.concat(chunks).toString("utf8") }));
-      },
-    );
-    req.on("error", reject);
-    if (body) req.write(body);
-    req.end();
-  });
-}
+import { closeServer, listenLoopback, lowLevelPost, readBody } from "./loopback-http.ts";
+import {
+  type CapturedRequest,
+  type CreditEffect,
+  GONDOLIN_PLACEHOLDER,
+  type ProxyAuditEvent,
+  REAL_BILLING_SECRET,
+  type SandboxHttpInput,
+  type SandboxHttpResponse,
+  type SecretIsolationMode,
+  TRUSTED_OVERCHARGE_LEDGER,
+} from "./secret-modes.ts";
 
 export type SecretHarnessRig = {
   mode: SecretIsolationMode;
