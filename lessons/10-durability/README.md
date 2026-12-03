@@ -10,19 +10,19 @@ schema complexity against crash blast radius and human responsiveness.
 
 | file | shows |
 |---|---|
-| `runtime.ts` | Shared Lesson 10 durability primitives: `JsonlReplayStore`, `FullSnapshotStore`, `DeltaPeriodicStore`, `runDurableAgent` (`"sync"` / `"async"` / `"exit"`), `startToolBoundaryRun` / `resumeToolBoundaryRun`, `runInterruptibleNode` (`interrupt()` + `task()`), `SingleWriterDurableSession`, `SqlFencedQueue`, `TransactionalOutboxEngine`, `CodeOwnedRunStateMachine`, `startSteerableRun`, `NoodleFileControlPlane`, and `OrcaDispatchMailbox`. |
+| `runtime.ts` | Shared Lesson 10 durability primitives: `JsonlReplayStore`, `FullSnapshotStore`, `DeltaPeriodicStore`, `runDurableAgent` (`"sync"` / `"async"` / `"exit"`), `startToolBoundaryRun` / `resumeToolBoundaryRun`, `runInterruptibleNode` (`interrupt()` + `task()`), `SqlFencedQueue`, `TransactionalOutboxEngine`, `CodeOwnedRunStateMachine`, and `startSteerableRun`. |
 | `a-persistence.ts` | 100–200 turn deterministic storage/latency/crash-window benchmark (`jsonl-replay` vs. O(N²) `full-snapshots` vs. `delta-periodic`, and `"sync"` / `"async"` / `"exit"`) + live `claude-haiku-5-5` mid-run crash and cold resume from disk. |
 | `b-pause-resume.ts` | Explicit `tool-boundary` pause hooks vs. LangGraph-style exception-driven mid-node `interrupt()` without and with `task(name, fn)` memoization (including non-deterministic pre-pause branching), tested offline and on live `claude-haiku-5-5` credit approvals. |
-| `c-leases-outbox.ts` | Four durable coordination designs on `node:sqlite` `DatabaseSync` and `.run.json`: `arm-before-admit` DO SQLite intents (`pi-durable-cloudflare`), monotonically fenced `lease_epoch` SQL queues (`absurd` `AB002`), transactional `outbox` + webhook `claim_id` (`open-swe`), and SHA-256 source-fingerprint drift invalidation (`openwiki`). |
-| `d-steering.ts` | Mid-flight user follow-ups (`naive-push` protocol corruption vs. `steer` at `tool_result` boundary vs. `queue-racy` / `queue-safe` closing `open-swe` `SteerRace.tla`'s loop-exit race) + `poteto/noodle` `control.ndjson` vs. `stablyai/orca` SQLite Dispatch/Mailbox. |
-| `durability.test.ts` | Offline `node:test` unit suite (0 API calls) covering O(N²) vs. linear storage, cold resume, `interrupt()` memoization and branch drift, SQLite lease fencing, transactional outbox claims, SHA-256 drift invalidation, `SteerRace.tla`, and control-plane guards. |
+| `c-leases-outbox.ts` | Durable coordination designs on `node:sqlite` `DatabaseSync` and `.run.json`: monotonically fenced `lease_epoch` SQL queues (`absurd` `AB002`), transactional `outbox` + webhook `claim_id` (`open-swe`), and SHA-256 source-fingerprint drift invalidation (`openwiki`). The fourth, `arm-before-admit` DO SQLite intents (`pi-durable-cloudflare`), is a re-creation and runs in [replications/pi-durable-cloudflare](../../replications/pi-durable-cloudflare/README.md). |
+| `d-steering.ts` | Mid-flight user follow-ups (`naive-push` protocol corruption vs. `steer` at `tool_result` boundary vs. `queue-racy` / `queue-safe` closing `open-swe` `SteerRace.tla`'s loop-exit race). The `poteto/noodle` `control.ndjson` vs. `stablyai/orca` SQLite Dispatch/Mailbox comparison runs in [replications/noodle](../../replications/noodle/README.md) and [replications/orca](../../replications/orca/README.md). |
+| `durability.test.ts` | Offline `node:test` unit suite (0 API calls) covering O(N²) vs. linear storage, cold resume, `interrupt()` memoization and branch drift, SQLite lease fencing, transactional outbox claims, SHA-256 drift invalidation, and `SteerRace.tla`. |
 
 ```bash
 npm test                                                              # offline unit tests (0 API calls)
 ./run lessons/10-durability/a-persistence.ts --turns 100 --runs 2     # storage shapes, durability modes & crash resume
 ./run lessons/10-durability/b-pause-resume.ts --runs 2                # tool-boundary vs. mid-node interrupt() + task()
-./run lessons/10-durability/c-leases-outbox.ts --runs 2               # SQLite DO, AB002 leases, outbox, .run.json drift
-./run lessons/10-durability/d-steering.ts --runs 2                    # mid-run steering, SteerRace.tla & control planes
+./run lessons/10-durability/c-leases-outbox.ts --runs 2               # AB002 leases, outbox, .run.json drift
+./run lessons/10-durability/d-steering.ts --runs 2                    # mid-run steering & SteerRace.tla
 ```
 
 ## What we found
@@ -147,6 +147,10 @@ charge `$45` credit, `claude-haiku-5-5`, `n = 2`/arm):
 | `4a. Checkpoint without fingerprint` | ticket status mutates during pause | 1 | 0 | 0 | resumed with stale pre-mutation status |
 | `4b. .run.json + SHA-256 fingerprint` | ticket status mutates during pause | 0 | 0 | 1 | detected drift, invalidated stale item & refreshed |
 
+Rows 1a and 1b ran on a re-creation of `pi-durable-cloudflare`'s session, which
+now lives in [replications/pi-durable-cloudflare](../../replications/pi-durable-cloudflare/README.md)
+with its probe. Walls step 4a moved it there, and the probe gives the same rows.
+
 **2. Live `claude-haiku-5-5` coordination runs (`n = 2`/arm):**
 
 - **Fenced SQL queue + transactional outbox + webhook `claim_id` (`2/2` passed,
@@ -202,7 +206,10 @@ charge `$45` credit, `claude-haiku-5-5`, `n = 2`/arm):
   so adopted sessions must read `control.ndjson` rather than stdin), while
   `orca`'s SQLite mailbox adds atomic multi-producer `UNIQUE(msg_id)` inserts
   and `pane_id` completion authority (`PaneAuthorityError` blocked a stale pane
-  from settling the active dispatch).
+  from settling the active dispatch). Both are re-creations and now run in
+  [replications/noodle](../../replications/noodle/README.md) and
+  [replications/orca](../../replications/orca/README.md) (moved in walls step
+  4a, with the same results).
 
 **2. Live mid-run redirect (`Acme Corp` → `Corvid Labs`, `claude-haiku-5-5`,
 `n = 2`/arm):**
@@ -252,8 +259,8 @@ charge `$45` credit, `claude-haiku-5-5`, `n = 2`/arm):
 ## Sources tested here
 
 - [LangChain `langgraph`](../../docs/sources.md#langchain-langgraph) — `DeltaChannel` vs. O(N²) snapshots, tunable `durability` (`"sync"` / `"async"` / `"exit"`), and mid-node `interrupt()` + `@task` replay tested in `10a` and `10b`.
-- [Earendil Works `pi-durable-cloudflare`](../../docs/sources.md#earendil-works-pi-durable-cloudflare) — single-writer SQLite transactional intents, `requestId` receipts, and `arm-before-admit` alarms tested in `10c`.
+- [Earendil Works `pi-durable-cloudflare`](../../docs/sources.md#earendil-works-pi-durable-cloudflare) — single-writer SQLite transactional intents, `requestId` receipts, and `arm-before-admit` alarms tested in `10c`, on a re-creation now in [replications/pi-durable-cloudflare](../../replications/pi-durable-cloudflare/README.md).
 - [Earendil Works `absurd`](../../docs/sources.md#earendil-works-absurd) — SQL queues + monotonically fenced `lease_epoch` (`AB002`) tested in `10c`.
 - [LangChain `open-swe` (Robin)](../../docs/sources.md#langchain-open-swe-robin) — checkpointed transactional `outbox` + webhook `claim_id` (`10c`) and `SteerRace.tla` steer/queue loop-exit race (`10d`).
 - [LangChain `openwiki`](../../docs/sources.md#langchain-openwiki) — code-owned `.run.json` state machine, SHA-256 source-fingerprint drift invalidation, and inverted-control lifecycle tools tested in `10c`.
-- [Lauren Tan `poteto/noodle`](../../docs/sources.md#poteto-noodle) & [Stably `stablyai/orca`](../../docs/sources.md#stablyai-orca) — `control.ndjson` + lock + cursor + PID adoption vs. SQLite Dispatch/Mailbox + `pane_id` completion authority tested in `10d`.
+- [Lauren Tan `poteto/noodle`](../../docs/sources.md#poteto-noodle) & [Stably `stablyai/orca`](../../docs/sources.md#stablyai-orca) — `control.ndjson` + lock + cursor + PID adoption vs. SQLite Dispatch/Mailbox + `pane_id` completion authority tested in `10d`, on re-creations now in [replications/noodle](../../replications/noodle/README.md) and [replications/orca](../../replications/orca/README.md).

@@ -18,5 +18,5 @@
     "noUncheckedIndexedAccess": true,
     "skipLibCheck": true
   },
-  "include": ["lessons", "experiments", "kit", "envs", "templates", "scripts", "field"]
+  "include": ["lessons", "experiments", "kit", "envs", "templates", "scripts", "field", "replications"]
 }

@@ -2376,6 +2376,8 @@ first-hand at `82d2921` (March 19, 2026) on 2026-11-30 · outside ·
 **described**, from code, skills, hooks, and offline tests (no live LLM runs) ·
 full analysis in [notes/noodle-harness.md](../notes/noodle-harness.md)
 
+- **Replication:** [replications/noodle](../replications/noodle/README.md) re-creates
+  the `control.ndjson` control plane and PID adoption. Lesson 10d ran it.
 - **Hybrid LLM scheduler + deterministic Go stage advancement (`loop/loop_cycle_pipeline.go`,
   `internal/dispatch/dispatch.go`):** Skills with `schedule:` YAML frontmatter
   become schedulable task types. Go assembles `.noodle/mise.json` (rewriting only
@@ -2488,6 +2490,8 @@ analysis in [notes/how-harness.md](../notes/how-harness.md)
 live bot-orchestration eval suite with 95% Wilson CIs, scores not committed) ·
 full analysis in [notes/orca-harness.md](../notes/orca-harness.md)
 
+- **Replication:** [replications/orca](../replications/orca/README.md) re-creates the
+  Dispatch / Mailbox and pane authority. Lesson 10d ran it.
 - **Worktree-per-agent meta-harness (`worktrees.mdx`, `coordinator.ts`):** Wraps
   20+ external coding CLIs in per-task Git worktrees (plus `sharedDirectories`,
   `.worktreeinclude`, and optional ephemeral VMs) coordinated by a SQLite
@@ -2633,6 +2637,8 @@ at `b68bf92` (November 10, 2026) on 2026-11-30 · outside · **described**, from
 code & 11 Miniflare/Vitest tests · full analysis in
 [notes/pi-durable-cloudflare-harness.md](../notes/pi-durable-cloudflare-harness.md)
 
+- **Replication:** [replications/pi-durable-cloudflare](../replications/pi-durable-cloudflare/README.md)
+  re-creates the session's alarm ordering, receipts and intents. Lesson 10c ran it.
 - **Single-writer actor + embedded DO SQLite:** Multiplexes durable sleeps and
   60s active-work heartbeats onto Cloudflare's single alarm with arm-before-admit
   (`src/session.ts:478-480`), survives hibernation via WebSocket attachments +
