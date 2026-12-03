@@ -74,3 +74,21 @@
 ### Related Repos & Tools Referenced in Code
 - **[`earendil-works/pi`](https://github.com/earendil-works/pi) (`@earendil-works/pi-tui`)** (`package.json:2464`) — UI package still consumed after internalizing `@openclaw/agent-core` and `@openclaw/ai`.
 - **Agent Client Protocol (`@agentclientprotocol/sdk` v2.1.0)** (`src/acp/`) — external coding-agent integration.
+
+## Moved from docs/sources.md (walls step 5)
+
+- Arguments-only repeat guard compares only against the immediately preceding
+  call (`tool-repeat-guard.ts:84`), missing `A → B → A → B` oscillations and
+  minor argument edits. Open [PR `#210125`](https://github.com/openclaw/openclaw/pull/210125)
+  (`25575e7d1ef`, read 2026-12-01) adds an opt-in per-tool completed
+  side-effect budget (`sideEffect: true | number`, default `1`, shared across
+  `agent-loop.ts` and `tool-search-runtime.ts`, reserving slots at admission
+  and releasing failed calls; `tool-repeat-guard.ts:65-274`). Note an internal
+  tension at `25575e7d1ef`: `createSideEffectBudgetStopResult` prompts the
+  model to *"Report the completed result to the user"*, while
+  `agent-loop.ts:760-771` sets `terminate: true` and halts the turn before the
+  model sees that result; in [experiment 02](https://github.com/chrispiccaro18/harness-learning/tree/09a2869ce8646c434ccf86d03f0616ae7e2459dc/experiments/02-limit-repeated-actions-by) (`n = 3`/arm),
+  `terminate: true` left `T-0001` emailed-and-open with zero summary (`3/3`)
+  vs. `is_error` + `afterDeny: "skip"` (`3/3` summaries), and resetting on
+  every `role: "user"` message wiped the budget on `check()` feedback (`2/3`
+  duplicates vs. `0/3` `run-scoped`).
