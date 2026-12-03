@@ -10,15 +10,7 @@
     "lessons/11-code-mode/b-vm-isolation.ts": 514,
     "lessons/11-code-mode/c-secret-isolation.ts": 444
   },
-  "W3": [
-    "lessons/01-raw-calls/README.md: no Graduate it section",
-    "lessons/03-fake-model/README.md: doesn't name guess.ts",
-    "lessons/04-tool-design/README.md: doesn't link docs/sources.md",
-    "lessons/05-context/README.md: doesn't link docs/sources.md",
-    "lessons/07-evals/README.md: doesn't link docs/sources.md",
-    "lessons/08-providers/README.md: no Graduate it section",
-    "lessons/08-providers/README.md: doesn't link docs/sources.md"
-  ],
+  "W3": [],
   "W4": {},
   "W5": [],
   "W6": [

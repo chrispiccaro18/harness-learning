@@ -76,9 +76,16 @@ The whole lesson costs well under a cent on Haiku 5.5.
 | the `messages` array | **derived**: `/load` rebuilds it from the last trace record |
 | `pendingSystem`, the cost counter | **ephemeral**: gone when the process exits |
 
-The helpers these scripts import (tracing, the usage/cost line, printing)
-started out as a `shared.ts` in this folder. They were copied into lessons 02
-and 03, then graduated into `kit/` (see `kit/README.md`).
+## Graduate it
+
+Graduated, all of it. The helpers these scripts import (tracing, the usage
+and cost line, printing) started out as a `shared.ts` in this folder. They
+were copied into lessons 02 and 03, then graduated into `kit/anthropic/`:
+the client and `main` to `client.ts`, the usage line and costs to
+`usage.ts`, tracing to `trace.ts` and printing to `blocks.ts` (see
+`kit/README.md`). Customer-ops and the spygame use them now. The four
+scripts are the lesson's own experiments, with nothing left in them to
+graduate.
 
 ## Journal prompts
 

@@ -7,8 +7,11 @@ re-creations and lesson 11's psh classifier moved to `replications/`, both
 lessons' helpers and lesson 09's long scripts split by mechanism, and each
 of the three lessons got its Graduate it. In step 5, `docs/sources.md`'s
 line references moved to `notes/`, and the entries that held them were
-trimmed to who claims what, on what evidence, and our status. No step
-covers what's left in `allow.json`; that's the next review.
+trimmed to who claims what, on what evidence, and our status. Step 6
+takes on three of the four `allow.json` leftovers that no step covered:
+6a the lesson README gaps (built), 6b lesson 07's `eval.ts`, and 6c
+`kit/shell.ts`'s `/desk`. Lessons 10 and 11's lettered scripts stay on
+the ratchet.
 The static walls are in `scripts/walls/`, run by `npm test` and `npm run
 walls`, with today's
 violations in `scripts/walls/allow.json`. CI runs them on every PR
@@ -165,11 +168,10 @@ across `lessons/`, `field/` and `replications/`, unless you add the
 - names every non-test script in its folder, so there is no hidden machinery;
 - links `docs/sources.md` if any sources row points at the lesson.
 
-*Today:* lessons 01–07 all have the first four sections, and six of seven have
-Graduate it. None of 08–11 has Graduate it. The lesson 04, 05, 07 and 08
-READMEs don't link `docs/sources.md`, though sources rows point at all four;
-the gaps in 04, 05 and 07 predate the Gemini work. Lesson 03's README never
-names `guess.ts`. Ten violations in all, found by 0a's first run.
+*Today:* none. 0a's first run found ten: lessons 01 and 08–11 had no
+Graduate it, the lesson 04, 05, 07 and 08 READMEs didn't link
+`docs/sources.md` though sources rows point at all four, and lesson 03's
+README never named `guess.ts`. Step 4 cleared 09–11, and 6a the rest.
 
 *Cost:* checks the presence of sections, not their quality. "Concept before
 results" stays a review question.
@@ -700,6 +702,19 @@ This follows Tan's order: walls first, then the old examples, then scale.
      in notes, and the post's is its own example.
    - **How to add an entry:** a new bullet in the file's guidance says code
      walkthroughs go in `notes/`.
+6. **The leftovers** (decided 2026-12-03, after step 5): the `allow.json`
+   entries no step covered. Lessons 10 and 11's seven lettered scripts stay
+   on the ratchet, as decision 9 says. The rest, one PR each:
+   - *(6a, built)* the lesson README gaps, W3's last seven entries.
+     Lesson 03's table names `game.ts` and `guess.ts`. Lessons 01 and 08
+     got Graduate it: lesson 01's `shared.ts` graduated into
+     `kit/anthropic/` long ago, and lesson 08's Ollama adapter was written
+     in `kit/ollama/` from the start. Lessons 04, 05, 07 and 08 end with
+     "Sources tested here", listing each sources row that points at them,
+     with the run and what it found;
+   - *(6b)* lesson 07's `eval.ts` (587 lines) split by mechanism;
+   - *(6c)* `kit/shell.ts` takes its root from the caller, so the kit's
+     text no longer says `desk` (W6). It needs the `kit` label.
 
 Each step is its own PR and removes its entries from `allow.json`. Resume
 parallel agent work after step 4. The first lesson built after that tests
