@@ -49,8 +49,14 @@ prompt practical ([vocabulary](vocabulary.md)). Use both markers, and the
 
 ## Evidence
 
-- [05b · Caching](../../lessons/05-context/README.md#b--caching): six variants
-  on an 11k-token prefix, five questions each, with per-request detail.
+- [05b · Caching](../../lessons/05-context/README.md#b--caching) `[strength: mechanism + cost · 6 variants × 5 questions · 1 session · claude-haiku-5-5]`:
+  six variants on an 11k-token prefix, five questions each, with per-request
+  detail.
+- [08a · Mid-conversation `role: "system"`](../../lessons/08-providers/README.md#mid-conversation-role-system-485-token-primed-prefix) `[strength: mechanism · deterministic renderer probe · 1 session · gemma4:e2b, qwen3:4b]`:
+  Ollama KV-cache retention in place vs. rewritten as `role: "user"`.
+- [09c · Is a fork free?](../../lessons/09-composition/README.md#c--is-a-fork-free-n--1-batch-of-3-parallel-workers) `[strength: mechanism + cost: preliminary · n=1 batch of 3 parallel workers · 1 session · claude-haiku-5-5]`:
+  cached-prefix forks vs. fresh subagents (96.8% cache reads, output-token share
+  of the bill).
 
 **Revisit when:** conversations get long (lesson 05's window-filling script),
 or a second cloud provider with different caching semantics enters the picture.

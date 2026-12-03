@@ -35,17 +35,17 @@ model's renderer decides where they land (~485-token primed prefix, `08a`):
 Ollama honors `thinking: { type: "disabled" }` (`08d`, `gemma4:e2b`, 4 cases ×
 2 runs):
 
-| setting | use it when | avoid it when | measured (`gemma4:e2b`) |
+| setting | use it when | avoid it when | measured (`gemma4:e2b`, `n = 2`/case) |
 |---|---|---|---|
-| **Thinking on** (Ollama default) | Multi-field filtering or counting where schema/enum discipline matters, and CPU latency (~45–60s/run) is acceptable. | Tight latency budgets or very small `max_tokens` (at `max_tokens: 256`, `qwen3:4b` spent the whole budget thinking and returned empty text). | `narrow`: **4/8** (50%), 47.2s/run, 16 thinking turns. |
-| **Thinking off** (`thinking: { type: "disabled" }`) | Fast local lookups where latency dominates and tool inputs are forgiving or validated in code. | Structured filtering without `strict` decoding: `gemma4:e2b` sent `kind: "Bug", status: "Open"` (wrong case on 1 of 2 `most-open-bugs` runs) and omitted `kind: "question"` (0/2 on `dunmore-questions`). | `no-thinking`: **3/8** (38%), **11.0s/run** (4.3× faster, 0 thinking turns); unexpectedly passed `status-12` 2/2 in 3.1s avg where thinking-on arms got 0/2. |
+| **Thinking on** (Ollama default) | Multi-field filtering or counting where schema/enum discipline matters, and CPU latency (~45–60s/run) is acceptable. | Tight latency budgets or very small `max_tokens` (at `max_tokens: 256`, `qwen3:4b` spent the whole budget thinking and returned empty text). | `narrow`: **seen in 4 of 8** (50%), 47.2s/run, 16 thinking turns. |
+| **Thinking off** (`thinking: { type: "disabled" }`) | Fast local lookups where latency dominates and tool inputs are forgiving or validated in code. | Structured filtering without `strict` decoding: `gemma4:e2b` sent `kind: "Bug", status: "Open"` (wrong case on 1 of 2 `most-open-bugs` runs) and omitted `kind: "question"` (seen in 0 of 2 on `dunmore-questions`). | `no-thinking`: **seen in 3 of 8** (38%), **11.0s/run** (4.3× faster, 0 thinking turns); unexpectedly passed `status-12` (seen in 2 of 2 in 3.1s avg where thinking-on arms got 0 of 2). |
 
 ## If cost doesn't matter
 
 Use a frontier model for the main loop and keep local models for offline
 smoke checks, privacy-sensitive tasks, or narrow task-tool workers where
-deterministic code does the heavy lifting (`08c`: `task` tools matched Haiku's
-3/3 on `gemma4:e2b`).
+deterministic code does the heavy lifting (`08c`: `task` tools matched Haiku,
+seen in 3 of 3 on `gemma4:e2b`).
 
 ## Rules either way
 
@@ -73,13 +73,17 @@ deterministic code does the heavy lifting (`08c`: `task` tools matched Haiku's
 
 ## Evidence
 
-- [08 · Providers](../../lessons/08-providers/README.md): `a` (live probes on
-  `qwen3:4b` and `gemma4:e2b`), `b` (wire compatibility trace), `c` (errors and
-  tool design at 3 runs/arm, plus 1 run of 6 inbox messages for schemas on
-  `gemma4:e2b`), and `d` (4-case × 2-run × 5-arm ablation sweep on
-  `gemma4:e2b`).
-- [`kit/ollama/`](../../kit/ollama/model.ts): the `Model` adapter,
-  `compat.ts`, and offline fake-`fetch` tests (`ollama.test.ts`).
+- [08 · Providers](../../lessons/08-providers/README.md) `[strength: mechanism + cost + behavior: preliminary · deterministic probes + n=1–3/arm · 1 session · qwen3:4b, gemma4:e2b]`:
+  `a` (live probes on `qwen3:4b` and `gemma4:e2b`), `b` (wire compatibility
+  trace), `c` (errors and tool design seen in 3 of 3 vs. 0 of 3, plus 1 run of 6
+  inbox messages for schemas on `gemma4:e2b`), and `d` (4-case × 2-run × 5-arm
+  ablation sweep on `gemma4:e2b`).
+- [`kit/ollama/`](../../kit/ollama/model.ts) `[strength: mechanism · deterministic fake-fetch tests · model-independent]`:
+  the `Model` adapter, `compat.ts`, and offline fake-`fetch` tests
+  (`ollama.test.ts`).
+- [09d · Mixing models](../../lessons/09-composition/README.md#d--mixing-models-claude-lead--local-ollama-worker-n--2arm) `[strength: cost: preliminary + behavior: preliminary · n=2/arm · 1 session · claude-haiku-5-5, gemma4:e2b]`:
+  Claude Haiku 5.5 lead + local `gemma4:e2b` workers (seen in 2 of 2, 3.3× API
+  cost reduction).
 
 **Revisit when:** sample sizes grow beyond 2–3 runs/arm (current numbers catch
 large directional shifts like 0/3 vs. 3/3 and 0/8 vs. 4/8, not small gaps), a

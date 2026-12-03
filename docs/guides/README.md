@@ -49,9 +49,9 @@ recommendation links to the run that backs it.
   results as one line per item with a count first. ([tool design](tool-design.md))
 - **The tool list keeps growing** → up to 40 distinct tools, send them all
   with the prompt cached: nothing broke, and a run cost 1.16–1.34× three
-  tools. Past 100+ tools or when tasks loop and join across pages, expose
+  tools (`07h`, `n = 5`/case). Past 100+ tools or when tasks loop and join across pages, expose
   `[search_tools, execute_code]` (**code mode**) over a zero-env Worker+VM
-  isolate (`2.0×` cheaper & `1.6×` faster than 120 upfront schemas), or
+  isolate (`2.0×` cheaper & `1.6×` faster than 120 upfront schemas across 4 runs: 2 tasks × 2 runs on Haiku 5.5, seen in 4 of 4, `11a`), or
   disclose schemas inline behind a fixed tool list rather than mutating
   `request.tools` and busting the cache. ([tool design](tool-design.md),
   [code mode](code-mode.md))
@@ -59,7 +59,7 @@ recommendation links to the run that backs it.
   sandbox (`placeholder-proxy` or `zero-secret-callback` with response
   scrubbing) **and** gate state-changing routes against trusted host records
   (`callback+policy-gate`), because credential-free proxies alone still pass
-  confused-deputy calls to allowed hosts (`6/6` un-gated vs. `0/2` gated).
+  confused-deputy calls to allowed hosts (seen in 6 of 6 un-gated runs, 2 of 2 per arm, vs. seen in 0 of 2 gated, `11c`).
   ([code mode](code-mode.md), [control](control.md))
 - **The question might not have an answer** → give the model the words to
   decline: a line in the system prompt, or a `cannot_answer` tool when a
@@ -118,14 +118,54 @@ recommendation links to the run that backs it.
   question. When a job has one right answer, let the tool do it.
   ([tool design](tool-design.md))
 
+## Evidence strength
+
+Every bullet in a guide's `## Evidence` section carries a `[strength: …]` tag
+from the run-size rules in
+[ecosystem.md](../ecosystem.md#how-many-runs-on-which-models) (decided
+2026-12-02), naming what kind of finding it is, how many runs and sessions back
+it, and on which models:
+
+- **`mechanism`** (`deterministic`): code, wire protocol, or math where the
+  model's choices aren't in it (`n = 1` probe or fake-model test; carries
+  across models unless a provider's wire format differs).
+- **`cost`** (`n >= 3` runs, or `cost: preliminary` under 3): tokens, cache
+  reads, dollars, or wall time on a named model and session count.
+- **`behavior`** — tiered by runs per arm against a control in the same sweep:
+  - `behavior: preliminary` (`n < 5`/arm, written *"seen in k of n"*):
+    directional lead only; cannot separate arms from chance.
+  - `behavior: screened` (`5 <= n < 10`/arm): detects ~80-point gaps.
+  - `behavior: confirmed` (`n >= 10`/arm in a fresh sweep): detects ~50-point
+    gaps; required before changing an existing guide recommendation.
+
+### Strength audit & priority reruns (`n < 5` behavior / `n < 3` cost)
+
+| guide | strongest backing | thin claims (`preliminary`) | priority rerun candidate |
+|---|---|---|---|
+| [tool-design](tool-design.md) | `behavior: confirmed` (`07e` `n = 10`, `07h` `780` runs) | `04b`–`c` (`n = 3–4`), `08c` (`n = 3`), `11a` (`n = 2`/task), `11b` JSON-as-text (`n = 2`) | `11a` `code-mode` on `gemma4:e2b` (`n = 5`); `11b` JSON-as-text (`n = 5`) |
+| [code-mode](code-mode.md) | `mechanism` (`11b` Worker+VM, `11c` proxy/AST) + `cost` (`11a` `n = 4` pooled) | `11a` pass rate (`n = 2`/task), `11b` JSON-as-text (`n = 2`), `11c` confused deputy (`n = 2`/cell) | `11c` confused-deputy live inbox (`n = 5`/arm on Haiku 5.5) |
+| [schemas](schemas.md) | `behavior: confirmed` (`07g` `675` runs, `n = 5–20`/cell) + `mechanism` (`04e`) | `05c` (`n = 3`/question), `08c` enum leak (`n = 1` run of 6 items) | `08c` local-model enum validation (`n = 5`) |
+| [vocabulary](vocabulary.md) | `cost` & `behavior: confirmed` (`q-003` `n = 10`/scenario, `60`/arm, 2 sweeps) | `04b` (`n = 4`), `05a` (`n = 3`/question, 2-batch cost crossover) | Customer-ops Slice 3 (`retrieve-gate` vs. `fts5-claims` on `gemma4:e2b`, `n = 5`) |
+| [caching](caching.md) | `mechanism` (`05b` prefix rules, `08a` Ollama KV renderer, `09c` billing math) | `09c` fork output-length ratio (`n = 1` batch of 3 workers) | Shared `tools` prefix across customer-ops roles (`n = 5`) |
+| [long-sessions](long-sessions.md) | `mechanism` (100K pricing tier, cache miss on clear/compact) | `05d` 4 compaction arms (`n = 2` 10-question sessions/arm) | `05d` compaction accuracy & cost at `n = 5` sessions |
+| [memory](memory.md) | `behavior: screened` (`06c` `n = 5`) + `mechanism` (`05f` thread TTL) | `05e` cross-session memory (`n = 3` 3-session chains/arm) | `05e` memory strategies across longer/noisier chains (`n = 5`) |
+| [control](control.md) | `behavior: screened`–`confirmed` (`06a`–`g` `n = 5–35`) + `mechanism` (`11b`–`c`) | `q-001` repeat budgets (`n = 3`/cell Haiku, `n = 6` pooled `gemma4:e2b`), `11c` confused deputy (`n = 2`/cell) | `q-001` `unattended-sync` + `afterDeny: skip` next-turn close (`n = 5`–`10`) |
+| [recovery](recovery.md) | `behavior: screened`–`confirmed` (`06d` `n = 5`/window, `10–15` pooled) + `mechanism` (`10`) | `06d` `task_budget` (`n = 2`), `q-001` (`n = 3`/cell), `10c` SHA-256 live (`n = 2`) | `06d` `task_budget` (`n >= 3` for cost) |
+| [evals](evals.md) | `behavior: screened`–`confirmed` (`07a`–`i`, `340`–`2,912` runs, `n = 5–20`) | `08d` `gemma4:e2b` ablation (`n = 2`/case, `8` pooled) | `08d` local ablation at `n = 5`/case |
+| [providers](providers.md) | `mechanism` (`08a`–`b` wire & renderer probes, `kit/ollama/`) | `08c` (`n = 3`), `08d` (`n = 2`/case), `09d` mixed models (`n = 2`) | `09d` / Customer-ops Slice 3 mixed-model check (`n = 5`) |
+| [composition](composition.md) | `mechanism` (`maxDepth` code cap, unsigned thinking strip) | `09a`, `09b`, `09d` (`n = 2`/arm), `09c`, `09e` (`n = 1` batch/sweep) | `09a` handoff loss & `09b` readers-writer at `n = 5`/arm |
+| [durability](durability.md) | `mechanism` (`10a`–`d` O(N²) growth, `interrupt()` replay, `AB002` epochs, outbox, `SteerRace`) | `10a`–`d` live Haiku crash/drift/steering cells (`n = 2`/arm) | `10c` SHA-256 drift & `10d` `steer` vs. `queue-safe` at `n = 5`/arm |
+
 ## How to read them
 
-- **Measured on Haiku 5.5 (lessons 01–07, 09–11) and local Ollama models `qwen3:4b`
-  and `gemma4:e2b` (lessons 08, 09d) in November–December 2026,** with small batches: 2–5 runs
-  per cell, and only one or two sessions per strategy for long sessions.
-  Directions are reliable, and exact numbers aren't.
+- **Measured on Haiku 5.5 (lessons 01–07, 09–11, customer-ops) and local Ollama
+  models `qwen3:4b` and `gemma4:e2b` (lessons 08, 09d) in November–December
+  2026.** Check each guide's `[strength: …]` tags before relying on a number:
+  mechanisms and `n >= 5` sweeps carry weight; `preliminary` (`n < 5`) cells are
+  leads written as *"seen in k of n"*.
 - **Each guide has the same shape:** the short answer, the options with when
   to use and avoid each, what to do if cost doesn't matter, rules that hold
-  either way, and the evidence.
+  either way, and `## Evidence` with `[strength: …]` tags and `**Revisit when:**`
+  ([guides.test.ts](guides.test.ts) checks links and tags).
 - **When a rerun disagrees, update the guide.** A guide is only as good as
   its evidence. Change the recommendation, and say what changed and why.

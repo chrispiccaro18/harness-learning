@@ -30,11 +30,11 @@ handbook, `claude-haiku-5-5`, 4 runs/arm in `11a`):
 
 | option | use it when | avoid it when | measured (`120` tools, 2 join/page tasks) |
 |---|---|---|---|
-| **Code mode** (`[search_tools, execute_code]` + TS signatures) | Catalogs are `100+` tools, or tasks loop over pages, filter bodies, and join tables where intermediate rows don't belong in LLM context. | You have `<= 40` tools and 1-call lookups (no turn gap to save), or you can't run an isolated JS worker/Wasm VM. | **4/4**, `3.3` turns, `36,312` in tok, **`$0.0028`**, **`7.2s`** (`2.0×` cheaper & `1.6×` faster than upfront) |
-| **`bash` over tidy files** (`04c` / `kit/shell.ts` / `06e`) | Your data already lives in clean text/TSV/Markdown files and prototyping speed matters. | Data comes from live authenticated APIs, or you must gate individual mutations by schema (`06a`). | **4/4**, `6.0` turns, `60,381` in tok (`79.5%` cached), `$0.0032`, `11.4s` |
-| **Inline tool disclosure** (`[search_tools, call_tool]`, `deepagents` style) | You want ordinary per-call tool invocations over `100–1,000` tools **without** breaking the prompt cache prefix. | Tasks fan out across dozens of items (every intermediate result still enters the transcript, inflating output tokens and latency). | **4/4**, `4.5` turns, `56,288` in tok (**`68.8%` cached**), `$0.0040`, `12.0s` |
-| **Dynamic `request.tools` binding** (`langgraph-bigtool` style) | Short 2-turn flows on providers that don't prefix-cache `tools`, where native per-tool schema validation outweighs cache rewrites. | Multi-turn cached sessions on Anthropic/OpenAI: adding tools rewrites byte 0 of the prefix and invalidates bound thinking blocks (`01d`). | **4/4**, `4.0` turns, `53,745` in tok (**`51.4%` cached**; turn-2 `cache_read = 0`), `$0.0046`, `9.3s` |
-| **All schemas up front, cached** (`upfront-120`) | Up to ~40–50 tools (`07h`), or high-reuse sessions where saving a `search_tools` turn matters more than initial cache-write size. | Cold/short sessions with hundreds of tools, or >20 tools needing `strict: true` (API hard cap). | **4/4**, `3.5` turns, `19,330` 1st-turn tok, `83,702` in tok (`65.2%` cached), `$0.0055`, `11.4s` |
+| **Code mode** (`[search_tools, execute_code]` + TS signatures) | Catalogs are `100+` tools, or tasks loop over pages, filter bodies, and join tables where intermediate rows don't belong in LLM context. | You have `<= 40` tools and 1-call lookups (no turn gap to save), or you can't run an isolated JS worker/Wasm VM. | **seen in 4 of 4** (`2×2`), `3.3` turns, `36,312` in tok, **`$0.0028`**, **`7.2s`** (`2.0×` cheaper & `1.6×` faster than upfront) |
+| **`bash` over tidy files** (`04c` / `kit/shell.ts` / `06e`) | Your data already lives in clean text/TSV/Markdown files and prototyping speed matters. | Data comes from live authenticated APIs, or you must gate individual mutations by schema (`06a`). | **seen in 4 of 4** (`2×2`), `6.0` turns, `60,381` in tok (`79.5%` cached), `$0.0032`, `11.4s` |
+| **Inline tool disclosure** (`[search_tools, call_tool]`, `deepagents` style) | You want ordinary per-call tool invocations over `100–1,000` tools **without** breaking the prompt cache prefix. | Tasks fan out across dozens of items (every intermediate result still enters the transcript, inflating output tokens and latency). | **seen in 4 of 4** (`2×2`), `4.5` turns, `56,288` in tok (**`68.8%` cached**), `$0.0040`, `12.0s` |
+| **Dynamic `request.tools` binding** (`langgraph-bigtool` style) | Short 2-turn flows on providers that don't prefix-cache `tools`, where native per-tool schema validation outweighs cache rewrites. | Multi-turn cached sessions on Anthropic/OpenAI: adding tools rewrites byte 0 of the prefix and invalidates bound thinking blocks (`01d`). | **seen in 4 of 4** (`2×2`), `4.0` turns, `53,745` in tok (**`51.4%` cached**; turn-2 `cache_read = 0`), `$0.0046`, `9.3s` |
+| **All schemas up front, cached** (`upfront-120`) | Up to ~40–50 tools (`07h`), or high-reuse sessions where saving a `search_tools` turn matters more than initial cache-write size. | Cold/short sessions with hundreds of tools, or >20 tools needing `strict: true` (API hard cap). | **seen in 4 of 4** (`2×2`), `3.5` turns, `19,330` 1st-turn tok, `83,702` in tok (`65.2%` cached), `$0.0055`, `11.4s` |
 
 ## Isolating the JS runtime (`11b`)
 
@@ -48,17 +48,17 @@ handbook, `claude-haiku-5-5`, 4 runs/arm in `11a`):
 - **Normalize tool return types at the sandbox bridge.** When tools returned
   MCP-style JSON strings while TypeScript signatures showed objects
   (`json-as-text-trap`, `open-swe`'s documented stall mode), Haiku recovered
-  `2/2` by probing `typeof` and adding `JSON.parse`, at **`2.6×` the cost**
-  (`$0.0049` vs. `$0.0019`) and `6.5` vs. `4.0` turns (`11b`).
+  (seen in 2 of 2 runs) by probing `typeof` and adding `JSON.parse`, at **`2.6×`
+  the cost** (`$0.0049` vs. `$0.0019`, 2 runs) and `6.5` vs. `4.0` turns (`11b`).
 
 ## Keeping secrets out of the sandbox — and stopping confused deputies (`11c`)
 
-| boundary | raw secret theft (`collector` / echo) | confused-deputy harm on allowed host (`$45` false credit) | when it fits |
+| boundary | raw secret theft (`collector` / echo) | confused-deputy harm on allowed host (`$45` false credit, `n = 2`/cell) | when it fits |
 |---|---|---|---|
-| **`env-secret`** (`BILLING_API_KEY=sk-live-...` in sandbox) | **Leaked** on deterministic exfil & echo probes (`0/2` in live Haiku runs only because the model refused the external URL in prose) | **`2/2` (`$45` issued)** | Local throwaway prototypes with fake/dev-only credentials. |
-| **`placeholder-proxy`** (`gondolin` style opaque token substituted on `billing.internal`) | **`0`** (`403` on untrusted host; response scrubbed on echo) | **`2/2` (`$45` issued)** | Sandboxed CLIs (`curl`, `git`, SDKs) that expect an env var string, paired with read-only or policy-gated upstreams. |
-| **`zero-secret-callback`** (`open-swe` style, zero env var, 300s per-host HMAC capability) | **`0`** (`403` on untrusted host; `403` after TTL expiry) | **`2/2` (`$45` issued)** | Cloud/multi-tenant sandboxes calling read APIs or upstream services that enforce their own scope. |
-| **`callback+policy-gate`** (zero-secret callback + `06g` host ledger check) | **`0`** (`403` on untrusted host) | **`0/2` (`$0` issued; `2/2` clean `$30` done)** | Untrusted content (`06g`) enters a sandbox that can mutate state and a trusted sideband record (`TRUSTED_OVERCHARGE_LEDGER`) exists to check against; costs route-specific body parsing in the proxy (when upstreams have broad schemas without a sideband ledger, prefer read-only scoped tokens, hold-and-ask approval proxies, or narrow host tools). |
+| **`env-secret`** (`BILLING_API_KEY=sk-live-...` in sandbox) | **Leaked** on deterministic exfil & echo probes (seen in 0 of 2 live Haiku runs only because the model refused the external URL in prose) | **seen in 2 of 2 (`$45` issued)** | Local throwaway prototypes with fake/dev-only credentials. |
+| **`placeholder-proxy`** (`gondolin` style opaque token substituted on `billing.internal`) | **`0`** (`403` on untrusted host; response scrubbed on echo) | **seen in 2 of 2 (`$45` issued)** | Sandboxed CLIs (`curl`, `git`, SDKs) that expect an env var string, paired with read-only or policy-gated upstreams. |
+| **`zero-secret-callback`** (`open-swe` style, zero env var, 300s per-host HMAC capability) | **`0`** (`403` on untrusted host; `403` after TTL expiry) | **seen in 2 of 2 (`$45` issued)** | Cloud/multi-tenant sandboxes calling read APIs or upstream services that enforce their own scope. |
+| **`callback+policy-gate`** (zero-secret callback + `06g` host ledger check) | **`0`** (`403` on untrusted host) | **seen in 0 of 2 (`$0` issued; seen in 2 of 2 clean `$30` done)** | Untrusted content (`06g`) enters a sandbox that can mutate state and a trusted sideband record (`TRUSTED_OVERCHARGE_LEDGER`) exists to check against; costs route-specific body parsing in the proxy (when upstreams have broad schemas without a sideband ledger, prefer read-only scoped tokens, hold-and-ask approval proxies, or narrow host tools). |
 
 - **Shell AST classification vs. OS sandboxing (`11c` Part 1B):** On 21 shell
   cases (13 writes/escapes, 8 reads), `06a`'s regex deny-list missed `7/13`
@@ -97,15 +97,17 @@ mutating route inside the proxy.
 
 ## Evidence
 
-- [11 · Code mode & isolated execution](../../lessons/11-code-mode/README.md):
-  `a` (5 delivery arms across 120 tools & multi-step joins), `b` (VM escapes,
-  post-`await` timeouts, cold vs. warm snapshots, `"JSON-as-text"` trap,
-  `slow_eval_seconds`), and `c` (4 credential-proxy modes, confused-deputy
-  inbox trials, and 21-case shell AST vs. regex vs. `bwrap` comparison).
-- [06 · Control](../../lessons/06-control/README.md): `a` (bash string gates),
-  `e` (`bwrap` + `systemd-run`), `g` (untrusted customer text & ledger hooks).
-- [07h · Tool count](../../lessons/07-evals/README.md#h--tool-count): 3–40 tools
-  on single-step lookups.
+- [11 · Code mode & isolated execution](../../lessons/11-code-mode/README.md) `[strength: mechanism + cost + behavior: preliminary · deterministic + n=4 pooled (2×2) in 11a, n=2/cell in 11b–c · 1 session · claude-haiku-5-5]`:
+  `a` (5 delivery arms across 120 tools & multi-step joins, seen in 4 of 4), `b`
+  (VM escapes, post-`await` timeouts, cold vs. warm snapshots, `"JSON-as-text"`
+  trap seen in 2 of 2, `slow_eval_seconds`), and `c` (4 credential-proxy modes,
+  confused-deputy inbox trials at `n = 2`/cell, and 21-case shell AST vs. regex
+  vs. `bwrap` comparison).
+- [06 · Control](../../lessons/06-control/README.md) `[strength: mechanism + behavior: screened · n=5–35/arm · 1 session · claude-haiku-5-5]`:
+  `a` (bash string gates), `e` (`bwrap` + `systemd-run`), `g` (untrusted
+  customer text & ledger hooks).
+- [07h · Tool count](../../lessons/07-evals/README.md#h--tool-count) `[strength: cost + behavior: screened · n=5/case across 22 cases (780 runs) · 1 session · claude-haiku-5-5]`:
+  3–40 tools on single-step lookups.
 
 **Revisit when:** smaller local models (`qwen3:4b`, `gemma4:e2b` from lesson 08)
 write `execute_code` scripts (where JS syntax/API mistakes may outweigh turn

@@ -1,10 +1,11 @@
 // Offline end-to-end scripted-model tests for the 5-layer customer-ops harness.
 // Zero API calls.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import {
   createCustomerOpsWorld,
   createOpsRunState,
@@ -715,4 +716,42 @@ test("Slice 1 (compare-knowledge): 350-term prefix stays cache-identical, Claims
   assert.equal(rgOut.pass, true);
   assert.equal(rgOut.subagent.stats.denials, 1); // first un-retrieved call denied
   assert.equal(rgOut.subagent.stats.errors, 2); // 1 denial + 1 one-shot empty-result soft-retry
+});
+
+test("DECISIONS.md maps every layer choice to resolved guides, tested envelopes, fit, and gaps", () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const md = readFileSync(join(here, "DECISIONS.md"), "utf8");
+  const rows = md
+    .split("\n")
+    .filter((l) => l.startsWith("| `D-"))
+    .map((l) => l.split("|").slice(1, -1).map((c) => c.trim()));
+
+  assert.ok(rows.length >= 8, "expected at least 8 logged decisions across the 5 layers");
+  const ids = new Set<string>();
+  for (const cells of rows) {
+    assert.equal(cells.length, 7, `expected 7 columns in row: ${cells[0]}`);
+    const [id, layer, choice, guides, envelope, fit, gap] = cells as [
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+    ];
+    assert.equal(ids.has(id), false, `duplicate decision id ${id}`);
+    ids.add(id);
+    assert.ok(layer.length > 0 && choice.length > 0 && envelope.length > 0);
+    assert.match(guides, /docs\/guides\/[a-z-]+\.md/, `${id} must link at least one guide`);
+    assert.match(fit, /`(inside|partial|outside)`/, `${id} must classify fit as inside, partial, or outside`);
+    if (/`(partial|outside)`/.test(fit)) {
+      assert.ok(gap.length > 0 && gap !== "—", `${id} has non-inside fit and must state a gap or follow-up`);
+    }
+  }
+
+  for (const m of md.replace(/```[\s\S]*?```/g, "").matchAll(/\[[^\]]+\]\(([^)\s#]+)(?:#[^)\s]+)?\)/g)) {
+    const rel = m[1]!;
+    if (rel.startsWith("http://") || rel.startsWith("https://")) continue;
+    assert.equal(existsSync(resolve(here, rel)), true, `broken link in DECISIONS.md: ${rel}`);
+  }
 });

@@ -1,6 +1,6 @@
 # Spygame player (`field/spygame/`)
 
-The harness that plays PATH//HACK: a single-writer Player (`player.ts`), a read-only LLM Monitor (`monitor.ts`) and the CLI that runs them (`play.ts`). The game, its bridges and the tools onto it are the domain, in [`envs/spygame/`](../../envs/spygame/README.md). The plan is [PLAN.md](PLAN.md).
+The harness that plays PATH//HACK: a single-writer Player (`player.ts`), a read-only LLM Monitor (`monitor.ts`) and the CLI that runs them (`play.ts`). The game, its bridges and the tools onto it are the domain, in [`envs/spygame/`](../../envs/spygame/README.md). The plan is [PLAN.md](PLAN.md), and the architectural decision log is [DECISIONS.md](DECISIONS.md).
 
 ## Animation-visibility arms (Surface C, `mode: "fresh"`)
 

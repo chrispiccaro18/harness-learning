@@ -67,9 +67,9 @@ connections between the parts.
 | part | in the repo today | missing |
 |---|---|---|
 | Observatory | `watch/`: watchlist, per-repo memory, `patterns.md`, the `decisions.jsonl` ledger, handoff packets, and `npm run watch:meta`'s cross-repo picks (at most 3, each with a brief written before coding). `docs/sources.md`: outside claims with their kind of evidence and a *revisit when* | findings from the field harnesses as an input; drift checks for new models, APIs and prices |
-| Lab | lessons 01–11, `evals/`, `envs/desk/`, 13 guides in `docs/guides/`, [lab.md](lab.md) (what's been run and what's open, by category), the queue ([queue.jsonl](queue.jsonl), two items logged after the fact), and `experiments/`, where agents run queue items | a strength convention a reader (or later the Builder) can check; a way to re-run a guide's evidence on a new model |
-| Builder | `templates/tool-loop/`, the candidates in `templates/CANDIDATES.md`, `npm run new -- x --from <template>` writing the template and commit into the fork's README. Customer-ops is the second build of the gated-agent and orchestrator candidates. It moved `gated.ts` (from lesson 06), `subagent.ts` (from lesson 09) and the unscoped half of `glossary.ts` (from lesson 05) into the kit. The scoped half (`lookupScoped`, `resolveScoped`, `detectScopeCollisions`, `checkProposal`) was first written in the kit, with customer-ops as its only user, so it moved to `envs/customer-ops/`, with `describeTerm`, whose prompt wording lesson 05 never measured (decided 2026-12-02 in PR #37, done in step 1b of the walls plan) | everything that chooses. Today you and an agent read the guides and choose |
-| Field | `field/spygame/`: a Player, and an LLM Monitor that tags findings `game_bug`, `ux_mismatch`, `perception_error`, `harness_error` or `observation`. `field/customer-ops/`: five layers running end to end, an eval with 5 held-out cases, a reviewer that turns repeated human corrections into proposed checks, and the first of five comparison slices | a record of which decisions a harness used; a path from its harness findings back to the lab |
+| Lab | lessons 01–11, `evals/`, `envs/desk/`, 13 guides in `docs/guides/` with `[strength: …]` tags checked by `docs/guides/guides.test.ts`, [lab.md](lab.md) (what's been run and what's open, by category), the queue ([queue.jsonl](queue.jsonl)), and `experiments/`, where agents run queue items | a way to re-run a guide's evidence on a new model (canaries) |
+| Builder | `templates/tool-loop/`, the candidates in `templates/CANDIDATES.md`, `npm run new -- x --from <template>` writing the template, commit, and transitive `kit/` file SHA-256 hashes into the fork's README (`scripts/new.ts`). Customer-ops is the second build of the gated-agent and orchestrator candidates. It moved `gated.ts` (from lesson 06), `subagent.ts` (from lesson 09) and the unscoped half of `glossary.ts` (from lesson 05) into the kit. The scoped half (`lookupScoped`, `resolveScoped`, `detectScopeCollisions`, `checkProposal`) was first written in the kit, with customer-ops as its only user, so it moved to `envs/customer-ops/`, with `describeTerm`, whose prompt wording lesson 05 never measured (decided 2026-12-02 in PR #37, done in step 1b of the walls plan) | everything that chooses. Today you and an agent read the guides and choose |
+| Field | `field/spygame/`: a Player, an LLM Monitor that tags findings `game_bug`, `ux_mismatch`, `perception_error`, `harness_error` or `observation`, and [`DECISIONS.md`](../field/spygame/DECISIONS.md). `field/customer-ops/`: five layers running end to end, [`DECISIONS.md`](../field/customer-ops/DECISIONS.md), `versions.jsonl`, an eval with 5 held-out cases, a reviewer that turns repeated human corrections into proposed checks, and the first of five comparison slices | `spygame` version stamps; counters derived from traces across both harnesses; automated path from field findings back to the lab |
 
 ## Threads
 
@@ -475,13 +475,16 @@ There are no dates. Each stage says what moves it on.
 Customer-ops got ahead of this order: it was built by hand on 2026-12-01,
 before Stage 0 was done. The stages below are updated for that.
 
-**Stage 0: tighten what exists.**
-- A decision log for customer-ops, written after the fact. Its README's
-  layer table already names each choice, its tradeoff and the runs behind
-  it. Then one for spygame.
-- A strength convention in the guides, plus a check that every number in a
-  guide's evidence links a run. The run sizes above are decided.
-- The fork record from `npm run new` gains kit file hashes.
+**Stage 0: tighten what exists (done 2026-12-03).**
+- Decision logs for customer-ops ([`field/customer-ops/DECISIONS.md`](../field/customer-ops/DECISIONS.md))
+  and spygame ([`field/spygame/DECISIONS.md`](../field/spygame/DECISIONS.md)),
+  with structural checks and a field comparison for Stage 2.
+- A strength convention (`[strength: …]`) across all 13 guides
+  ([`docs/guides/README.md`](guides/README.md#evidence-strength)), plus a check
+  (`docs/guides/guides.test.ts`) that every evidence bullet links a resolved run
+  and tags its kind, run basis, and model.
+- The fork record from `npm run new` records transitive `kit/` file SHA-256
+  hashes (`scripts/new.ts`).
 - Start the seam log and the weekly log (`docs/changes.md`). Both started.
 - The lab's map ([lab.md](lab.md)) replaces the syllabus, the field
   harnesses' plans move to `field/`, and the queue
@@ -489,13 +492,15 @@ before Stage 0 was done. The stages below are updated for that.
 - The queue keeper's first runs happen by hand. The first, on 2026-12-01,
   logged `q-001` and `q-002` after the fact and wrote the weekly entry.
   Write its skill after a few more.
-- *Moves on when* customer-ops' decision log exists and two guides use the
+- *Moved on 2026-12-03:* both decision logs exist and all 13 guides use the
   strength convention.
 
-**Stage 1: the second harness, by hand.**
-- Customer-ops is built from the gated-agent and orchestrator candidates.
-  Its decision log and counters aren't yet.
-- Spygame, built further: its decision log.
+**Stage 1: the second harness, by hand (active).**
+- Customer-ops is built from the gated-agent and orchestrator candidates, with
+  [`DECISIONS.md`](../field/customer-ops/DECISIONS.md) and `versions.jsonl`.
+  Its trace-derived counters aren't built yet.
+- Spygame has [`DECISIONS.md`](../field/spygame/DECISIONS.md); its version
+  stamps and counters come next.
 - Versions for each harness ([Changes made in the field](#changes-made-in-the-field)).
   Customer-ops stamps its traces and has a hand-written `versions.jsonl`.
   Next: its reviewer writes its own line when it installs a patch, and then
@@ -595,20 +600,21 @@ before Stage 0 was done. The stages below are updated for that.
 
 ### Investigations an agent can run
 
-- [ ] **Customer-ops' decision log.** Start from its README's layer table.
-  For each choice, name the guide or run behind it, and whether customer-ops'
-  situation is inside what that run tested (model, tool count, session
-  length). Note which fields it needed.
-- [ ] **Spygame's decision log.** The same, from what the player already
-  chose (surface, visibility arm, Monitor cadence, caching, model). Compare
-  the fields with customer-ops'.
-- [ ] **Evidence strength audit.** List each guide's recommendations with
-  their runs, sessions and models, and tag each finding as mechanism, cost
-  or behavior. Flag the behavior findings resting on fewer than 5 runs per
-  arm. Lessons 10 and 11 and Slice 1 add several at 2. The rerun list that
-  comes out is the first use of the run sizes, if you accept them. Also:
-  the guides' index quotes code mode's "2.0× cheaper" without its 2 runs per
-  cell.
+- [x] **Customer-ops' decision log** (2026-12-03):
+  [`field/customer-ops/DECISIONS.md`](../field/customer-ops/DECISIONS.md) maps
+  `D-01`–`D-09` across all five layers, naming the guide/runs, tested envelope,
+  fit (`inside` / `partial` / `outside`), and follow-up gaps (`D-06`
+  `cannot_answer` wording and `D-01` `gemma4:e2b` model check).
+- [x] **Spygame's decision log** (2026-12-03):
+  [`field/spygame/DECISIONS.md`](../field/spygame/DECISIONS.md) maps `S-01`–`S-08`
+  and compares fields against customer-ops', showing that `modality` (pixel PNGs +
+  animation) and `world_lifetime` (stateful external LÖVE process) belong in
+  Stage 2's `tested_envelope`.
+- [x] **Evidence strength audit** (2026-12-03): all 13 guides now carry
+  `[strength: …]` tags checked by `docs/guides/guides.test.ts`, under-5 behavior
+  cells are phrased as *"seen in k of n"*, `docs/guides/README.md` qualifies code
+  mode's `n = 4` (`2×2`) and `11c`'s `n = 2`/cell figures, and the cross-guide
+  rerun table is in [`docs/guides/README.md`](guides/README.md#evidence-strength).
 - [ ] **The spygame Monitor's findings by category so far.** Is the
   `harness_error` and `perception_error` stream big enough to feed the lab?
 - [ ] **Counters a trace can't give.** Human corrections and gate decisions

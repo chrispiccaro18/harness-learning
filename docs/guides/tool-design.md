@@ -149,21 +149,28 @@ trap, the limit, and what to use instead, and leave the rest out.
 
 ## Evidence
 
-- [04 · Tool design](../../lessons/04-tool-design/README.md): b (errors),
-  c (one tool vs. many), d (result formats), e (strict order).
-- [06e · A real bash, in a sandbox](../../lessons/06-control/README.md#e--a-real-bash-in-a-sandbox):
+- [04 · Tool design](../../lessons/04-tool-design/README.md) `[strength: mechanism + cost + behavior: preliminary · n=3–4/arm · 1 session · claude-haiku-5-5]`:
+  b (errors, seen in 4 of 4 vs. 0 of 4), c (one tool vs. many, seen in 3 of 3),
+  d (result formats & token cost), e (strict schema property order).
+- [06e · A real bash, in a sandbox](../../lessons/06-control/README.md#e--a-real-bash-in-a-sandbox) `[strength: cost + behavior: screened · n=5/arm · 1 session · claude-haiku-5-5]`:
   the fake shell against real bash, on 04's questions.
-- [07 · Traces & evals, stage 2](../../lessons/07-evals/README.md#stage-2-did-the-change-help):
-  fuzzy against literal search, and five ways to fix the counting tool,
-  each arm against a control in the same sweep, with a permutation test for
-  the gap. The failures that led there were read by hand in 07d.
-- [07h · Tool count](../../lessons/07-evals/README.md#h--tool-count): 3,
-  5, 15 and 40 tools, and the 40 up front, deferred two ways, or masked
-  (780 runs).
-- [11a–b · Tool delivery at scale & code mode](../../lessons/11-code-mode/README.md#a--tool-delivery-at-scale-120-tools--multi-step-joins):
+- [07 · Traces & evals, stage 2](../../lessons/07-evals/README.md#stage-2-did-the-change-help) `[strength: cost + behavior: confirmed · n=5–20/arm · 2 sessions · claude-haiku-5-5]`:
+  fuzzy against literal search (`n = 10`), and five ways to fix the counting
+  tool (`n = 5`, rerun `n = 5`), each arm against a control in the same sweep,
+  with a permutation test for the gap. The failures that led there were read by
+  hand in 07d.
+- [07h · Tool count](../../lessons/07-evals/README.md#h--tool-count) `[strength: mechanism + cost + behavior: screened · n=5/case across 22 cases (780 runs) · 1 session · claude-haiku-5-5]`:
+  3, 5, 15 and 40 tools, and the 40 up front, deferred two ways, or masked, plus
+  the 20-tool `strict` API cap.
+- [08c–d · Local model guardrails & ablations](../../lessons/08-providers/README.md#c--do-guardrails-let-a-cheaper-model-do-the-job) `[strength: behavior: preliminary · n=2–3/arm · 1 session · gemma4:e2b]`:
+  forgiving vs. helpful errors (seen in 3 of 3 vs. 0 of 3), task vs. narrow vs.
+  bash (seen in 3 of 3 vs. 1 of 3 vs. 0 of 3), and description ablation (seen
+  in 4 of 8 vs. 0 of 8).
+- [11a–b · Tool delivery at scale & code mode](../../lessons/11-code-mode/README.md#a--tool-delivery-at-scale-120-tools--multi-step-joins) `[strength: mechanism + cost + behavior: preliminary · n=4 pooled (2 tasks × 2 runs) in 11a, n=2 in 11b · 1 session · claude-haiku-5-5]`:
   120 tools across 12 namespaces on multi-page join tasks across five arms
   (`upfront-120`, `dynamic-bind-120`, `inline-disclose-120`, `bash-files`,
-  `code-mode`), plus `"JSON-as-text"` bridge normalization (`11b`).
+  `code-mode`, seen in 4 of 4 each), plus `"JSON-as-text"` bridge normalization
+  (seen in 2 of 2, `11b`).
 
 **Revisit when:** running a tool twice safely (lesson 06d), and in the
 spygame, where a fake shell may be the right tool. *Updated after 06a:* tools

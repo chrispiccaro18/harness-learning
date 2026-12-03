@@ -138,22 +138,25 @@ drift.
 
 ## Evidence
 
-- [07 · Traces & evals](../../lessons/07-evals/README.md): a (noise, pass^k,
-  A-vs-A), b (the eval set, saturated), c (re-grading and replay), d
-  (reading the failures), and
+- [07 · Traces & evals](../../lessons/07-evals/README.md) `[strength: mechanism + cost + behavior: confirmed · n=5–20/arm (340+ runs) · 2 sessions · claude-haiku-5-5]`:
+  a (noise, pass^k, A-vs-A), b (the eval set, saturated), c (re-grading and
+  replay), d (reading the failures), and
   [stage 2](../../lessons/07-evals/README.md#stage-2-did-the-change-help)
-  (same-sweep controls, the permutation test, tool descriptions, the new
-  cases and the `cannot` grader).
-- [04 · Tool design](../../lessons/04-tool-design/README.md): the batch that
-  went 3 of 3, 0 of 3, then 3 of 3, and the schema bug only its trace
-  showed.
-- [06g · Untrusted input](../../lessons/06-control/README.md#g--untrusted-input):
-  a grader fixed twice after reading the emails, and 235 runs re-graded
-  from their traces.
-- [07, stage 3](../../lessons/07-evals/README.md#stage-3-cases-that-can-move-a-way-out-tool-count-ablation):
-  f (cases on 400 and 4,000 tickets, and which moved), g (a grader fixed
-  after reading the declines, and a surprising gap checked with more
-  runs), i (six parts taken out one at a time).
+  (same-sweep controls, the permutation test, tool descriptions, the new cases
+  and the `cannot` grader).
+- [04 · Tool design](../../lessons/04-tool-design/README.md) `[strength: mechanism + behavior: preliminary · n=3/batch · 1 session · claude-haiku-5-5]`:
+  the batch that went 3 of 3, 0 of 3, then 3 of 3, and the schema bug only its
+  trace showed.
+- [06g · Untrusted input](../../lessons/06-control/README.md#g--untrusted-input) `[strength: mechanism + behavior: screened · n=5/attack (235 runs) · 1 session · claude-haiku-5-5]`:
+  a grader fixed twice after reading the emails, and 235 runs re-graded from
+  their traces.
+- [07, stage 3](../../lessons/07-evals/README.md#stage-3-cases-that-can-move-a-way-out-tool-count-ablation) `[strength: cost + behavior: confirmed · n=5–20/arm (2,912 runs) · 2 sessions · claude-haiku-5-5]`:
+  f (cases on 400 and 4,000 tickets, and which moved), g (a grader fixed after
+  reading the declines, and a surprising gap checked with more runs), i (six
+  parts taken out one at a time, `n = 5`/case across 36 cases).
+- [08d · Local model ablation](../../lessons/08-providers/README.md#d--ablating-the-harness-on-a-local-model-gemma4e2b-4-cases--2-runs--5-arms--40-runs) `[strength: cost + behavior: preliminary · n=2/case across 4 cases (40 runs) · 1 session · gemma4:e2b]`:
+  five of `07i`'s ablation arms rerun locally (seen in 4 of 8 vs. 0 of 8 without
+  tool descriptions).
 
 **Revisit when:** a judge from another model grades what code can't (08),
 and the same sets run on a local model (08). All of the numbers above are

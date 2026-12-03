@@ -62,18 +62,19 @@ cost about the same.
 
 ## Evidence
 
-- [05a · Glossary](../../lessons/05-context/README.md#a--glossary): four
-  placements × five questions × 3 runs, and the 300-entry filler runs.
-- [04b · Errors](../../lessons/04-tool-design/README.md#b--errors): "ticket 12"
-  vs. `T-0012`, and forgiving vs. helpful errors.
-- [05c · Structured outputs](../../lessons/05-context/README.md#c--structured-outputs):
+- [05a · Glossary](../../lessons/05-context/README.md#a--glossary) `[strength: cost: preliminary + behavior: preliminary · n=3/question across 5 questions (2 filler batches) · 1 session · claude-haiku-5-5]`:
+  four placements × five questions × 3 runs, and the 300-entry filler runs.
+- [04b · Errors](../../lessons/04-tool-design/README.md#b--errors) `[strength: behavior: preliminary · n=4/arm · 1 session · claude-haiku-5-5]`:
+  "ticket 12" vs. `T-0012`, and forgiving vs. helpful errors (seen in 4 of 4 vs.
+  0 of 4).
+- [05c · Structured outputs](../../lessons/05-context/README.md#c--structured-outputs) `[strength: behavior: preliminary · n=3/question across 5 questions · 1 session · claude-haiku-5-5]`:
   what the answer says when the model doesn't know a word.
-- [Phase 3 · Slice 1 Knowledge Comparison](../../field/customer-ops/README.md#slice-1-comparison-knowledge-scopes-346-term-glossary--stale-claims-compare-knowledgets):
+- [Phase 3 · Slice 1 Knowledge Comparison](../../field/customer-ops/README.md#slice-1-comparison-knowledge-scopes-346-term-glossary--stale-claims-compare-knowledgets) `[strength: mechanism + behavior: preliminary · n=2/scenario (48 runs) · 1 session · claude-haiku-5-5]`:
   4 arms (`raw-concat`, `scoped-prompt`, `retrieve-gate`, `fts5-claims`) × 6
-  scenarios × 2 batches (`48` runs) at 346 terms across 3 specialist roles.
-- [Slice 1 rerun, `q-003`](../../field/customer-ops/README.md#rerun-at-10-batches-q-003):
-  the same comparison at 10 batches (`240` runs, `claude-haiku-5-5`,
-  harness `12292d0119ee`, 2026-12-02).
+  scenarios × 2 batches at 346 terms across 3 specialist roles (`tools → system`
+  cache split + `ks-06` retry loop).
+- [Slice 1 rerun, `q-003`](../../field/customer-ops/README.md#rerun-at-10-batches-q-003) `[strength: cost + behavior: confirmed · n=10/scenario (60/arm, 240 runs) · 2 sessions with q-002 · claude-haiku-5-5]`:
+  the same comparison at 10 batches (`12292d0119ee`, 2026-12-02).
 
 **Revisit when:** running `fts5-claims` vs. `retrieve-gate` on a small local
 model (`gemma4:e2b`, lesson 08) where optional `search_knowledge` compliance may
