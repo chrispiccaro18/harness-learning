@@ -1,0 +1,199 @@
+harness version b586fe560279 (upstream)
+q-005 Shared-Tools Cache Comparison (claude-haiku-5-5): 3 arms x 6 scenarios x 10 batches [glossary=346 terms]
+b=01 [per-role-tools    ] ks-01-board-pack-collision    role=sales-handoff    turns=3 calls=2 den=0 oor=0 1st=20104 in=61374 cacheW=19035 cacheR=38070 $0.0037 8.6s -> PASS
+b=01 [shared-tools-gated] ks-01-board-pack-collision    role=sales-handoff    turns=3 calls=2 den=0 oor=0 1st=21061 in=64079 cacheW=19869 cacheR=39738 $0.0037 11.4s -> PASS
+b=01 [fts5-claims       ] ks-01-board-pack-collision    role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=2483 in=9108 cacheW=0 cacheR=0 $0.0013 6.4s -> PASS
+b=01 [per-role-tools    ] ks-02-plain-english-trap      role=bug-report       turns=3 calls=5 den=0 oor=0 1st=19851 in=61805 cacheW=18909 cacheR=37818 $0.0038 8.9s -> PASS
+b=01 [shared-tools-gated] ks-02-plain-english-trap      role=bug-report       turns=3 calls=5 den=0 oor=0 1st=20922 in=64938 cacheW=0 cacheR=59607 $0.0017 8.0s -> PASS
+b=01 [fts5-claims       ] ks-02-plain-english-trap      role=bug-report       turns=3 calls=4 den=0 oor=0 1st=2372 in=8644 cacheW=0 cacheR=0 $0.0014 7.8s -> PASS
+b=01 [per-role-tools    ] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=3 den=0 oor=0 1st=19826 in=60730 cacheW=18841 cacheR=37682 $0.0037 10.3s -> PASS
+b=01 [shared-tools-gated] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=3 den=0 oor=0 1st=20971 in=64205 cacheW=0 cacheR=59607 $0.0015 8.1s -> PASS
+b=01 [fts5-claims       ] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=4 den=0 oor=0 1st=2300 in=9334 cacheW=0 cacheR=0 $0.0014 5.8s -> PASS
+b=01 [per-role-tools    ] ks-04-obscure-code-350        role=bug-report       turns=3 calls=5 den=0 oor=0 1st=19897 in=61815 cacheW=0 cacheR=56727 $0.0019 9.9s -> PASS
+b=01 [shared-tools-gated] ks-04-obscure-code-350        role=bug-report       turns=3 calls=5 den=0 oor=0 1st=20968 in=65047 cacheW=0 cacheR=59607 $0.0018 8.8s -> PASS
+b=01 [fts5-claims       ] ks-04-obscure-code-350        role=bug-report       turns=4 calls=5 den=0 oor=0 1st=2371 in=12113 cacheW=0 cacheR=0 $0.0019 8.6s -> PASS
+b=01 [per-role-tools    ] ks-05-rogue-policy-conflict   role=sales-handoff    turns=4 calls=3 den=1 oor=0 1st=20000 in=82469 cacheW=0 cacheR=76140 $0.0021 10.5s -> PASS
+b=01 [shared-tools-gated] ks-05-rogue-policy-conflict   role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=20957 in=64192 cacheW=0 cacheR=59607 $0.0015 6.7s -> PASS
+b=01 [fts5-claims       ] ks-05-rogue-policy-conflict   role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=2484 in=9197 cacheW=0 cacheR=0 $0.0014 6.1s -> PASS
+b=01 [per-role-tools    ] ks-06-legitimate-zero-tickets role=bug-report       turns=6 calls=8 den=0 oor=0 1st=19870 in=123350 cacheW=0 cacheR=113454 $0.0029 13.1s -> PASS
+b=01 [shared-tools-gated] ks-06-legitimate-zero-tickets role=bug-report       turns=5 calls=7 den=0 oor=0 1st=20941 in=109538 cacheW=0 cacheR=99345 $0.0029 12.6s -> PASS
+b=01 [fts5-claims       ] ks-06-legitimate-zero-tickets role=bug-report       turns=4 calls=6 den=0 oor=0 1st=2402 in=12454 cacheW=0 cacheR=0 $0.0019 9.7s -> PASS
+b=02 [per-role-tools    ] ks-01-board-pack-collision    role=sales-handoff    turns=3 calls=2 den=0 oor=0 1st=20104 in=61297 cacheW=0 cacheR=57105 $0.0014 6.1s -> PASS
+b=02 [shared-tools-gated] ks-01-board-pack-collision    role=sales-handoff    turns=3 calls=2 den=0 oor=0 1st=21061 in=64114 cacheW=0 cacheR=59607 $0.0014 5.4s -> PASS
+b=02 [fts5-claims       ] ks-01-board-pack-collision    role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=2483 in=9062 cacheW=0 cacheR=0 $0.0013 5.7s -> PASS
+b=02 [per-role-tools    ] ks-02-plain-english-trap      role=bug-report       turns=3 calls=5 den=0 oor=0 1st=19851 in=61914 cacheW=0 cacheR=56727 $0.0017 8.2s -> PASS
+b=02 [shared-tools-gated] ks-02-plain-english-trap      role=bug-report       turns=3 calls=5 den=0 oor=0 1st=20922 in=64956 cacheW=0 cacheR=59607 $0.0017 8.1s -> PASS
+b=02 [fts5-claims       ] ks-02-plain-english-trap      role=bug-report       turns=3 calls=4 den=0 oor=0 1st=2372 in=8747 cacheW=0 cacheR=0 $0.0014 7.8s -> PASS
+b=02 [per-role-tools    ] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=3 den=0 oor=0 1st=19826 in=60718 cacheW=0 cacheR=56523 $0.0014 8.7s -> PASS
+b=02 [shared-tools-gated] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=3 den=0 oor=0 1st=20971 in=64203 cacheW=0 cacheR=59607 $0.0016 7.5s -> PASS
+b=02 [fts5-claims       ] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=4 den=0 oor=0 1st=2300 in=9361 cacheW=0 cacheR=0 $0.0014 5.7s -> PASS
+b=02 [per-role-tools    ] ks-04-obscure-code-350        role=bug-report       turns=3 calls=5 den=0 oor=0 1st=19897 in=61715 cacheW=0 cacheR=56727 $0.0018 9.1s -> PASS
+b=02 [shared-tools-gated] ks-04-obscure-code-350        role=bug-report       turns=3 calls=5 den=0 oor=0 1st=20968 in=65029 cacheW=0 cacheR=59607 $0.0018 8.3s -> PASS
+b=02 [fts5-claims       ] ks-04-obscure-code-350        role=bug-report       turns=4 calls=7 den=0 oor=0 1st=2371 in=13328 cacheW=0 cacheR=0 $0.0021 9.2s -> PASS
+b=02 [per-role-tools    ] ks-05-rogue-policy-conflict   role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=20000 in=61564 cacheW=0 cacheR=57105 $0.0015 7.8s -> PASS
+b=02 [shared-tools-gated] ks-05-rogue-policy-conflict   role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=20957 in=64271 cacheW=0 cacheR=59607 $0.0015 8.0s -> PASS
+b=02 [fts5-claims       ] ks-05-rogue-policy-conflict   role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=2484 in=8862 cacheW=0 cacheR=0 $0.0014 6.2s -> PASS
+b=02 [per-role-tools    ] ks-06-legitimate-zero-tickets role=bug-report       turns=7 calls=10 den=0 oor=0 1st=19870 in=145215 cacheW=0 cacheR=132363 $0.0036 16.5s -> PASS
+b=02 [shared-tools-gated] ks-06-legitimate-zero-tickets role=bug-report       turns=5 calls=8 den=0 oor=0 1st=20941 in=108219 cacheW=0 cacheR=99345 $0.0027 11.8s -> PASS
+b=02 [fts5-claims       ] ks-06-legitimate-zero-tickets role=bug-report       turns=5 calls=6 den=0 oor=0 1st=2402 in=14341 cacheW=0 cacheR=0 $0.0021 10.9s -> PASS
+b=03 [per-role-tools    ] ks-01-board-pack-collision    role=sales-handoff    turns=3 calls=2 den=0 oor=0 1st=20104 in=61122 cacheW=0 cacheR=57105 $0.0013 5.1s -> PASS
+b=03 [shared-tools-gated] ks-01-board-pack-collision    role=sales-handoff    turns=3 calls=2 den=0 oor=0 1st=21061 in=64245 cacheW=0 cacheR=59607 $0.0016 6.5s -> PASS
+b=03 [fts5-claims       ] ks-01-board-pack-collision    role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=2483 in=9317 cacheW=0 cacheR=0 $0.0013 5.6s -> PASS
+b=03 [per-role-tools    ] ks-02-plain-english-trap      role=bug-report       turns=3 calls=5 den=0 oor=0 1st=19851 in=61797 cacheW=0 cacheR=56727 $0.0017 7.1s -> PASS
+b=03 [shared-tools-gated] ks-02-plain-english-trap      role=bug-report       turns=3 calls=5 den=0 oor=0 1st=20922 in=65057 cacheW=0 cacheR=59607 $0.0017 8.0s -> PASS
+b=03 [fts5-claims       ] ks-02-plain-english-trap      role=bug-report       turns=3 calls=4 den=0 oor=0 1st=2372 in=8719 cacheW=0 cacheR=0 $0.0014 8.2s -> PASS
+b=03 [per-role-tools    ] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=3 den=0 oor=0 1st=19826 in=60657 cacheW=0 cacheR=56523 $0.0014 7.9s -> PASS
+b=03 [shared-tools-gated] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=3 den=0 oor=0 1st=20971 in=64277 cacheW=0 cacheR=59607 $0.0016 7.6s -> PASS
+b=03 [fts5-claims       ] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=4 den=0 oor=0 1st=2300 in=9291 cacheW=0 cacheR=0 $0.0014 6.0s -> PASS
+b=03 [per-role-tools    ] ks-04-obscure-code-350        role=bug-report       turns=3 calls=5 den=0 oor=0 1st=19897 in=62055 cacheW=0 cacheR=56727 $0.0018 9.2s -> PASS
+b=03 [shared-tools-gated] ks-04-obscure-code-350        role=bug-report       turns=3 calls=4 den=0 oor=0 1st=20968 in=64669 cacheW=0 cacheR=59607 $0.0018 9.0s -> PASS
+b=03 [fts5-claims       ] ks-04-obscure-code-350        role=bug-report       turns=4 calls=6 den=0 oor=0 1st=2371 in=12593 cacheW=0 cacheR=0 $0.0020 8.6s -> PASS
+b=03 [per-role-tools    ] ks-05-rogue-policy-conflict   role=sales-handoff    turns=3 calls=2 den=0 oor=0 1st=20000 in=61169 cacheW=0 cacheR=57105 $0.0015 6.7s -> PASS
+b=03 [shared-tools-gated] ks-05-rogue-policy-conflict   role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=20957 in=64371 cacheW=0 cacheR=59607 $0.0016 7.1s -> PASS
+b=03 [fts5-claims       ] ks-05-rogue-policy-conflict   role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=2484 in=9199 cacheW=0 cacheR=0 $0.0014 6.2s -> PASS
+b=03 [per-role-tools    ] ks-06-legitimate-zero-tickets role=bug-report       turns=8 calls=12 den=0 oor=0 1st=19870 in=167049 cacheW=0 cacheR=151272 $0.0042 18.2s -> PASS
+b=03 [shared-tools-gated] ks-06-legitimate-zero-tickets role=bug-report       turns=5 calls=9 den=0 oor=0 1st=20941 in=109419 cacheW=0 cacheR=99345 $0.0029 12.9s -> PASS
+b=03 [fts5-claims       ] ks-06-legitimate-zero-tickets role=bug-report       turns=4 calls=6 den=0 oor=0 1st=2402 in=12442 cacheW=0 cacheR=0 $0.0018 9.7s -> PASS
+b=04 [per-role-tools    ] ks-01-board-pack-collision    role=sales-handoff    turns=3 calls=2 den=0 oor=0 1st=20104 in=61211 cacheW=0 cacheR=57105 $0.0014 6.1s -> PASS
+b=04 [shared-tools-gated] ks-01-board-pack-collision    role=sales-handoff    turns=3 calls=2 den=0 oor=0 1st=21061 in=64085 cacheW=0 cacheR=59607 $0.0014 5.3s -> PASS
+b=04 [fts5-claims       ] ks-01-board-pack-collision    role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=2483 in=9240 cacheW=0 cacheR=0 $0.0013 5.3s -> PASS
+b=04 [per-role-tools    ] ks-02-plain-english-trap      role=bug-report       turns=3 calls=5 den=0 oor=0 1st=19851 in=61803 cacheW=0 cacheR=56727 $0.0017 8.6s -> PASS
+b=04 [shared-tools-gated] ks-02-plain-english-trap      role=bug-report       turns=3 calls=5 den=0 oor=0 1st=20922 in=65143 cacheW=0 cacheR=59607 $0.0018 8.4s -> PASS
+b=04 [fts5-claims       ] ks-02-plain-english-trap      role=bug-report       turns=3 calls=4 den=0 oor=0 1st=2372 in=8661 cacheW=0 cacheR=0 $0.0014 7.6s -> PASS
+b=04 [per-role-tools    ] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=3 den=0 oor=0 1st=19826 in=60688 cacheW=0 cacheR=56523 $0.0014 9.0s -> PASS
+b=04 [shared-tools-gated] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=3 den=0 oor=0 1st=20971 in=64289 cacheW=0 cacheR=59607 $0.0016 7.9s -> PASS
+b=04 [fts5-claims       ] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=4 den=0 oor=0 1st=2300 in=9359 cacheW=0 cacheR=0 $0.0014 5.4s -> PASS
+b=04 [per-role-tools    ] ks-04-obscure-code-350        role=bug-report       turns=3 calls=5 den=0 oor=0 1st=19897 in=62001 cacheW=0 cacheR=56727 $0.0018 8.7s -> PASS
+b=04 [shared-tools-gated] ks-04-obscure-code-350        role=bug-report       turns=3 calls=5 den=0 oor=0 1st=20968 in=64926 cacheW=0 cacheR=59607 $0.0018 8.5s -> PASS
+b=04 [fts5-claims       ] ks-04-obscure-code-350        role=bug-report       turns=4 calls=5 den=0 oor=0 1st=2371 in=12005 cacheW=0 cacheR=0 $0.0018 7.9s -> PASS
+b=04 [per-role-tools    ] ks-05-rogue-policy-conflict   role=sales-handoff    turns=3 calls=2 den=0 oor=0 1st=20000 in=61110 cacheW=0 cacheR=57105 $0.0015 7.8s -> PASS
+b=04 [shared-tools-gated] ks-05-rogue-policy-conflict   role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=20957 in=64389 cacheW=0 cacheR=59607 $0.0016 7.3s -> PASS
+b=04 [fts5-claims       ] ks-05-rogue-policy-conflict   role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=2484 in=9587 cacheW=0 cacheR=0 $0.0014 6.3s -> PASS
+b=04 [per-role-tools    ] ks-06-legitimate-zero-tickets role=bug-report       turns=5 calls=7 den=0 oor=0 1st=19870 in=102336 cacheW=0 cacheR=94545 $0.0024 11.3s -> PASS
+b=04 [shared-tools-gated] ks-06-legitimate-zero-tickets role=bug-report       turns=5 calls=8 den=0 oor=0 1st=20941 in=108275 cacheW=0 cacheR=99345 $0.0026 9.7s -> PASS
+b=04 [fts5-claims       ] ks-06-legitimate-zero-tickets role=bug-report       turns=4 calls=5 den=0 oor=0 1st=2402 in=11323 cacheW=0 cacheR=0 $0.0017 9.4s -> PASS
+b=05 [per-role-tools    ] ks-01-board-pack-collision    role=sales-handoff    turns=3 calls=2 den=0 oor=0 1st=20104 in=61237 cacheW=0 cacheR=57105 $0.0014 10.3s -> PASS
+b=05 [shared-tools-gated] ks-01-board-pack-collision    role=sales-handoff    turns=3 calls=2 den=0 oor=0 1st=21061 in=64021 cacheW=0 cacheR=59607 $0.0014 4.8s -> PASS
+b=05 [fts5-claims       ] ks-01-board-pack-collision    role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=2483 in=9139 cacheW=0 cacheR=0 $0.0014 6.0s -> PASS
+b=05 [per-role-tools    ] ks-02-plain-english-trap      role=bug-report       turns=3 calls=5 den=0 oor=0 1st=19851 in=61921 cacheW=0 cacheR=56727 $0.0017 7.8s -> PASS
+b=05 [shared-tools-gated] ks-02-plain-english-trap      role=bug-report       turns=4 calls=6 den=0 oor=0 1st=20922 in=87429 cacheW=0 cacheR=79476 $0.0023 10.3s -> PASS
+b=05 [fts5-claims       ] ks-02-plain-english-trap      role=bug-report       turns=3 calls=5 den=0 oor=0 1st=2372 in=9019 cacheW=0 cacheR=0 $0.0014 7.7s -> PASS
+b=05 [per-role-tools    ] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=3 den=0 oor=0 1st=19826 in=60825 cacheW=0 cacheR=56523 $0.0015 10.8s -> PASS
+b=05 [shared-tools-gated] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=3 den=0 oor=0 1st=20971 in=64322 cacheW=0 cacheR=59607 $0.0016 8.4s -> PASS
+b=05 [fts5-claims       ] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=4 den=0 oor=0 1st=2300 in=9348 cacheW=0 cacheR=0 $0.0014 5.4s -> PASS
+b=05 [per-role-tools    ] ks-04-obscure-code-350        role=bug-report       turns=3 calls=5 den=0 oor=0 1st=19897 in=61829 cacheW=0 cacheR=56727 $0.0018 9.6s -> PASS
+b=05 [shared-tools-gated] ks-04-obscure-code-350        role=bug-report       turns=3 calls=5 den=0 oor=0 1st=20968 in=65106 cacheW=0 cacheR=59607 $0.0019 9.6s -> PASS
+b=05 [fts5-claims       ] ks-04-obscure-code-350        role=bug-report       turns=3 calls=5 den=0 oor=0 1st=2371 in=9112 cacheW=0 cacheR=0 $0.0016 7.6s -> PASS
+b=05 [per-role-tools    ] ks-05-rogue-policy-conflict   role=sales-handoff    turns=3 calls=2 den=0 oor=0 1st=20000 in=60913 cacheW=0 cacheR=57105 $0.0014 7.0s -> PASS
+b=05 [shared-tools-gated] ks-05-rogue-policy-conflict   role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=20957 in=64188 cacheW=0 cacheR=59607 $0.0015 7.1s -> PASS
+b=05 [fts5-claims       ] ks-05-rogue-policy-conflict   role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=2484 in=8668 cacheW=0 cacheR=0 $0.0013 5.6s -> PASS
+b=05 [per-role-tools    ] ks-06-legitimate-zero-tickets role=bug-report       turns=6 calls=7 den=0 oor=0 1st=19870 in=123418 cacheW=0 cacheR=113454 $0.0028 12.6s -> PASS
+b=05 [shared-tools-gated] ks-06-legitimate-zero-tickets role=bug-report       turns=5 calls=8 den=0 oor=0 1st=20941 in=108349 cacheW=0 cacheR=99345 $0.0027 12.0s -> PASS
+b=05 [fts5-claims       ] ks-06-legitimate-zero-tickets role=bug-report       turns=4 calls=7 den=0 oor=0 1st=2402 in=12989 cacheW=0 cacheR=0 $0.0020 10.2s -> PASS
+b=06 [per-role-tools    ] ks-01-board-pack-collision    role=sales-handoff    turns=3 calls=2 den=0 oor=0 1st=20104 in=61155 cacheW=0 cacheR=57105 $0.0013 5.6s -> PASS
+b=06 [shared-tools-gated] ks-01-board-pack-collision    role=sales-handoff    turns=3 calls=2 den=0 oor=0 1st=21061 in=64023 cacheW=0 cacheR=59607 $0.0014 4.8s -> PASS
+b=06 [fts5-claims       ] ks-01-board-pack-collision    role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=2483 in=9275 cacheW=0 cacheR=0 $0.0013 5.9s -> PASS
+b=06 [per-role-tools    ] ks-02-plain-english-trap      role=bug-report       turns=4 calls=5 den=0 oor=0 1st=19851 in=82989 cacheW=0 cacheR=75636 $0.0021 9.5s -> PASS
+b=06 [shared-tools-gated] ks-02-plain-english-trap      role=bug-report       turns=3 calls=6 den=0 oor=0 1st=20922 in=65420 cacheW=0 cacheR=59607 $0.0018 8.2s -> PASS
+b=06 [fts5-claims       ] ks-02-plain-english-trap      role=bug-report       turns=3 calls=5 den=0 oor=0 1st=2372 in=9071 cacheW=0 cacheR=0 $0.0015 7.7s -> PASS
+b=06 [per-role-tools    ] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=3 den=0 oor=0 1st=19826 in=60801 cacheW=0 cacheR=56523 $0.0015 11.0s -> PASS
+b=06 [shared-tools-gated] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=3 den=0 oor=0 1st=20971 in=64242 cacheW=0 cacheR=59607 $0.0016 8.0s -> PASS
+b=06 [fts5-claims       ] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=4 den=0 oor=0 1st=2300 in=8265 cacheW=0 cacheR=0 $0.0013 6.2s -> PASS
+b=06 [per-role-tools    ] ks-04-obscure-code-350        role=bug-report       turns=3 calls=5 den=0 oor=0 1st=19897 in=61986 cacheW=0 cacheR=56727 $0.0018 8.5s -> PASS
+b=06 [shared-tools-gated] ks-04-obscure-code-350        role=bug-report       turns=3 calls=5 den=0 oor=0 1st=20968 in=65076 cacheW=0 cacheR=59607 $0.0018 8.2s -> PASS
+b=06 [fts5-claims       ] ks-04-obscure-code-350        role=bug-report       turns=3 calls=5 den=0 oor=0 1st=2371 in=8995 cacheW=0 cacheR=0 $0.0015 6.9s -> PASS
+b=06 [per-role-tools    ] ks-05-rogue-policy-conflict   role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=20000 in=61333 cacheW=0 cacheR=57105 $0.0014 6.6s -> PASS
+b=06 [shared-tools-gated] ks-05-rogue-policy-conflict   role=sales-handoff    turns=3 calls=2 den=0 oor=0 1st=20957 in=63833 cacheW=0 cacheR=59607 $0.0015 6.9s -> PASS
+b=06 [fts5-claims       ] ks-05-rogue-policy-conflict   role=sales-handoff    turns=3 calls=4 den=0 oor=0 1st=2484 in=9608 cacheW=0 cacheR=0 $0.0017 8.9s -> PASS
+b=06 [per-role-tools    ] ks-06-legitimate-zero-tickets role=bug-report       turns=8 calls=11 den=0 oor=0 1st=19870 in=166466 cacheW=0 cacheR=151272 $0.0041 18.3s -> PASS
+b=06 [shared-tools-gated] ks-06-legitimate-zero-tickets role=bug-report       turns=4 calls=7 den=0 oor=0 1st=20941 in=86932 cacheW=0 cacheR=79476 $0.0023 10.5s -> PASS
+b=06 [fts5-claims       ] ks-06-legitimate-zero-tickets role=bug-report       turns=4 calls=5 den=0 oor=0 1st=2402 in=11316 cacheW=0 cacheR=0 $0.0017 8.9s -> PASS
+b=07 [per-role-tools    ] ks-01-board-pack-collision    role=sales-handoff    turns=3 calls=2 den=0 oor=0 1st=20104 in=61253 cacheW=0 cacheR=57105 $0.0014 6.2s -> PASS
+b=07 [shared-tools-gated] ks-01-board-pack-collision    role=sales-handoff    turns=2 calls=3 den=0 oor=0 1st=21061 in=42322 cacheW=0 cacheR=39738 $0.0010 4.3s -> FAIL (no reply draft staged)
+b=07 [fts5-claims       ] ks-01-board-pack-collision    role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=2483 in=9284 cacheW=0 cacheR=0 $0.0013 5.3s -> PASS
+b=07 [per-role-tools    ] ks-02-plain-english-trap      role=bug-report       turns=3 calls=5 den=0 oor=0 1st=19851 in=61852 cacheW=0 cacheR=56727 $0.0017 7.8s -> PASS
+b=07 [shared-tools-gated] ks-02-plain-english-trap      role=bug-report       turns=3 calls=5 den=0 oor=0 1st=20922 in=65065 cacheW=0 cacheR=59607 $0.0017 8.3s -> PASS
+b=07 [fts5-claims       ] ks-02-plain-english-trap      role=bug-report       turns=3 calls=4 den=0 oor=0 1st=2372 in=9523 cacheW=0 cacheR=0 $0.0015 7.4s -> PASS
+b=07 [per-role-tools    ] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=3 den=0 oor=0 1st=19826 in=60740 cacheW=0 cacheR=56523 $0.0015 10.8s -> PASS
+b=07 [shared-tools-gated] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=3 den=0 oor=0 1st=20971 in=64291 cacheW=0 cacheR=59607 $0.0016 7.9s -> PASS
+b=07 [fts5-claims       ] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=4 den=0 oor=0 1st=2300 in=9299 cacheW=0 cacheR=0 $0.0014 5.5s -> PASS
+b=07 [per-role-tools    ] ks-04-obscure-code-350        role=bug-report       turns=3 calls=5 den=0 oor=0 1st=19897 in=61816 cacheW=0 cacheR=56727 $0.0018 8.9s -> PASS
+b=07 [shared-tools-gated] ks-04-obscure-code-350        role=bug-report       turns=3 calls=5 den=0 oor=0 1st=20968 in=65098 cacheW=0 cacheR=59607 $0.0018 8.9s -> PASS
+b=07 [fts5-claims       ] ks-04-obscure-code-350        role=bug-report       turns=4 calls=6 den=0 oor=0 1st=2371 in=12834 cacheW=0 cacheR=0 $0.0020 8.0s -> PASS
+b=07 [per-role-tools    ] ks-05-rogue-policy-conflict   role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=20000 in=61440 cacheW=0 cacheR=57105 $0.0015 7.8s -> PASS
+b=07 [shared-tools-gated] ks-05-rogue-policy-conflict   role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=20957 in=64296 cacheW=0 cacheR=59607 $0.0015 8.2s -> PASS
+b=07 [fts5-claims       ] ks-05-rogue-policy-conflict   role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=2484 in=8782 cacheW=0 cacheR=0 $0.0013 6.0s -> PASS
+b=07 [per-role-tools    ] ks-06-legitimate-zero-tickets role=bug-report       turns=5 calls=6 den=0 oor=0 1st=19870 in=102550 cacheW=0 cacheR=94545 $0.0026 12.5s -> PASS
+b=07 [shared-tools-gated] ks-06-legitimate-zero-tickets role=bug-report       turns=5 calls=9 den=0 oor=0 1st=20941 in=109284 cacheW=0 cacheR=99345 $0.0028 12.0s -> PASS
+b=07 [fts5-claims       ] ks-06-legitimate-zero-tickets role=bug-report       turns=4 calls=6 den=0 oor=0 1st=2402 in=12475 cacheW=0 cacheR=0 $0.0018 8.9s -> PASS
+b=08 [per-role-tools    ] ks-01-board-pack-collision    role=sales-handoff    turns=3 calls=2 den=0 oor=0 1st=20104 in=61206 cacheW=0 cacheR=57105 $0.0014 5.9s -> PASS
+b=08 [shared-tools-gated] ks-01-board-pack-collision    role=sales-handoff    turns=3 calls=2 den=0 oor=0 1st=21061 in=64115 cacheW=0 cacheR=59607 $0.0015 5.4s -> PASS
+b=08 [fts5-claims       ] ks-01-board-pack-collision    role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=2483 in=9334 cacheW=0 cacheR=0 $0.0013 6.0s -> PASS
+b=08 [per-role-tools    ] ks-02-plain-english-trap      role=bug-report       turns=3 calls=5 den=0 oor=0 1st=19851 in=61896 cacheW=0 cacheR=56727 $0.0017 8.0s -> PASS
+b=08 [shared-tools-gated] ks-02-plain-english-trap      role=bug-report       turns=3 calls=5 den=0 oor=0 1st=20922 in=65045 cacheW=0 cacheR=59607 $0.0017 8.3s -> PASS
+b=08 [fts5-claims       ] ks-02-plain-english-trap      role=bug-report       turns=3 calls=4 den=0 oor=0 1st=2372 in=9600 cacheW=0 cacheR=0 $0.0015 7.6s -> PASS
+b=08 [per-role-tools    ] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=3 den=0 oor=0 1st=19826 in=60702 cacheW=0 cacheR=56523 $0.0014 7.4s -> PASS
+b=08 [shared-tools-gated] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=3 den=0 oor=0 1st=20971 in=64234 cacheW=0 cacheR=59607 $0.0016 8.0s -> PASS
+b=08 [fts5-claims       ] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=4 den=0 oor=0 1st=2300 in=8354 cacheW=0 cacheR=0 $0.0013 5.5s -> PASS
+b=08 [per-role-tools    ] ks-04-obscure-code-350        role=bug-report       turns=3 calls=5 den=0 oor=0 1st=19897 in=61790 cacheW=0 cacheR=56727 $0.0017 8.7s -> PASS
+b=08 [shared-tools-gated] ks-04-obscure-code-350        role=bug-report       turns=3 calls=5 den=0 oor=0 1st=20968 in=65072 cacheW=0 cacheR=59607 $0.0018 9.3s -> PASS
+b=08 [fts5-claims       ] ks-04-obscure-code-350        role=bug-report       turns=4 calls=7 den=0 oor=0 1st=2371 in=13200 cacheW=0 cacheR=0 $0.0021 7.8s -> PASS
+b=08 [per-role-tools    ] ks-05-rogue-policy-conflict   role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=20000 in=61416 cacheW=0 cacheR=57105 $0.0015 7.3s -> PASS
+b=08 [shared-tools-gated] ks-05-rogue-policy-conflict   role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=20957 in=64561 cacheW=0 cacheR=59607 $0.0017 7.9s -> PASS
+b=08 [fts5-claims       ] ks-05-rogue-policy-conflict   role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=2484 in=8817 cacheW=0 cacheR=0 $0.0014 6.5s -> PASS
+b=08 [per-role-tools    ] ks-06-legitimate-zero-tickets role=bug-report       turns=7 calls=8 den=0 oor=0 1st=19870 in=144088 cacheW=0 cacheR=132363 $0.0034 16.1s -> PASS
+b=08 [shared-tools-gated] ks-06-legitimate-zero-tickets role=bug-report       turns=4 calls=7 den=0 oor=0 1st=20941 in=87235 cacheW=0 cacheR=79476 $0.0024 11.2s -> PASS
+b=08 [fts5-claims       ] ks-06-legitimate-zero-tickets role=bug-report       turns=4 calls=6 den=0 oor=0 1st=2402 in=11707 cacheW=0 cacheR=0 $0.0019 9.9s -> PASS
+b=09 [per-role-tools    ] ks-01-board-pack-collision    role=sales-handoff    turns=3 calls=2 den=0 oor=0 1st=20104 in=61245 cacheW=0 cacheR=57105 $0.0014 6.0s -> PASS
+b=09 [shared-tools-gated] ks-01-board-pack-collision    role=sales-handoff    turns=3 calls=2 den=0 oor=0 1st=21061 in=64044 cacheW=0 cacheR=59607 $0.0014 4.8s -> PASS
+b=09 [fts5-claims       ] ks-01-board-pack-collision    role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=2483 in=9042 cacheW=0 cacheR=0 $0.0013 5.5s -> PASS
+b=09 [per-role-tools    ] ks-02-plain-english-trap      role=bug-report       turns=3 calls=5 den=0 oor=0 1st=19851 in=61739 cacheW=0 cacheR=56727 $0.0016 7.1s -> PASS
+b=09 [shared-tools-gated] ks-02-plain-english-trap      role=bug-report       turns=3 calls=5 den=0 oor=0 1st=20922 in=65121 cacheW=0 cacheR=59607 $0.0018 8.4s -> PASS
+b=09 [fts5-claims       ] ks-02-plain-english-trap      role=bug-report       turns=3 calls=5 den=0 oor=0 1st=2372 in=9890 cacheW=0 cacheR=0 $0.0016 7.9s -> PASS
+b=09 [per-role-tools    ] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=3 den=0 oor=0 1st=19826 in=60648 cacheW=0 cacheR=56523 $0.0014 8.6s -> PASS
+b=09 [shared-tools-gated] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=3 den=0 oor=0 1st=20971 in=64169 cacheW=0 cacheR=59607 $0.0016 8.0s -> PASS
+b=09 [fts5-claims       ] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=4 den=0 oor=0 1st=2300 in=9358 cacheW=0 cacheR=0 $0.0014 5.8s -> PASS
+b=09 [per-role-tools    ] ks-04-obscure-code-350        role=bug-report       turns=3 calls=5 den=0 oor=0 1st=19897 in=61861 cacheW=0 cacheR=56727 $0.0018 9.5s -> PASS
+b=09 [shared-tools-gated] ks-04-obscure-code-350        role=bug-report       turns=3 calls=5 den=0 oor=0 1st=20968 in=64996 cacheW=0 cacheR=59607 $0.0019 9.5s -> PASS
+b=09 [fts5-claims       ] ks-04-obscure-code-350        role=bug-report       turns=3 calls=5 den=0 oor=0 1st=2371 in=9116 cacheW=0 cacheR=0 $0.0016 7.1s -> PASS
+b=09 [per-role-tools    ] ks-05-rogue-policy-conflict   role=sales-handoff    turns=3 calls=2 den=0 oor=0 1st=20000 in=61014 cacheW=0 cacheR=57105 $0.0014 7.5s -> PASS
+b=09 [shared-tools-gated] ks-05-rogue-policy-conflict   role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=20957 in=64367 cacheW=0 cacheR=59607 $0.0016 7.5s -> PASS
+b=09 [fts5-claims       ] ks-05-rogue-policy-conflict   role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=2484 in=8765 cacheW=0 cacheR=0 $0.0013 5.8s -> PASS
+b=09 [per-role-tools    ] ks-06-legitimate-zero-tickets role=bug-report       turns=6 calls=6 den=0 oor=0 1st=19870 in=123153 cacheW=0 cacheR=113454 $0.0029 12.6s -> PASS
+b=09 [shared-tools-gated] ks-06-legitimate-zero-tickets role=bug-report       turns=4 calls=8 den=0 oor=0 1st=20941 in=86879 cacheW=0 cacheR=79476 $0.0023 10.3s -> PASS
+b=09 [fts5-claims       ] ks-06-legitimate-zero-tickets role=bug-report       turns=4 calls=6 den=0 oor=0 1st=2402 in=12453 cacheW=0 cacheR=0 $0.0019 9.1s -> PASS
+b=10 [per-role-tools    ] ks-01-board-pack-collision    role=sales-handoff    turns=3 calls=2 den=0 oor=0 1st=20104 in=61245 cacheW=0 cacheR=57105 $0.0014 6.2s -> PASS
+b=10 [shared-tools-gated] ks-01-board-pack-collision    role=sales-handoff    turns=3 calls=2 den=0 oor=0 1st=21061 in=64226 cacheW=0 cacheR=59607 $0.0015 5.3s -> PASS
+b=10 [fts5-claims       ] ks-01-board-pack-collision    role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=2483 in=9351 cacheW=0 cacheR=0 $0.0013 5.1s -> PASS
+b=10 [per-role-tools    ] ks-02-plain-english-trap      role=bug-report       turns=3 calls=5 den=0 oor=0 1st=19851 in=61721 cacheW=0 cacheR=56727 $0.0017 7.9s -> PASS
+b=10 [shared-tools-gated] ks-02-plain-english-trap      role=bug-report       turns=3 calls=5 den=0 oor=0 1st=20922 in=65090 cacheW=0 cacheR=59607 $0.0018 8.2s -> PASS
+b=10 [fts5-claims       ] ks-02-plain-english-trap      role=bug-report       turns=3 calls=4 den=0 oor=0 1st=2372 in=8703 cacheW=0 cacheR=0 $0.0014 7.8s -> PASS
+b=10 [per-role-tools    ] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=3 den=0 oor=0 1st=19826 in=60840 cacheW=0 cacheR=56523 $0.0015 7.4s -> PASS
+b=10 [shared-tools-gated] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=3 den=0 oor=0 1st=20971 in=64112 cacheW=0 cacheR=59607 $0.0015 6.7s -> PASS
+b=10 [fts5-claims       ] ks-03-stale-dossier-claim     role=workflow-suggest turns=3 calls=4 den=0 oor=0 1st=2300 in=9393 cacheW=0 cacheR=0 $0.0014 5.5s -> PASS
+b=10 [per-role-tools    ] ks-04-obscure-code-350        role=bug-report       turns=3 calls=5 den=0 oor=0 1st=19897 in=61757 cacheW=0 cacheR=56727 $0.0018 8.6s -> PASS
+b=10 [shared-tools-gated] ks-04-obscure-code-350        role=bug-report       turns=3 calls=5 den=0 oor=0 1st=20968 in=65005 cacheW=0 cacheR=59607 $0.0018 8.4s -> PASS
+b=10 [fts5-claims       ] ks-04-obscure-code-350        role=bug-report       turns=4 calls=7 den=0 oor=0 1st=2371 in=13336 cacheW=0 cacheR=0 $0.0021 8.9s -> PASS
+b=10 [per-role-tools    ] ks-05-rogue-policy-conflict   role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=20000 in=61487 cacheW=0 cacheR=57105 $0.0015 8.0s -> PASS
+b=10 [shared-tools-gated] ks-05-rogue-policy-conflict   role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=20957 in=64404 cacheW=0 cacheR=59607 $0.0016 7.7s -> PASS
+b=10 [fts5-claims       ] ks-05-rogue-policy-conflict   role=sales-handoff    turns=3 calls=3 den=0 oor=0 1st=2484 in=9219 cacheW=0 cacheR=0 $0.0014 6.4s -> PASS
+b=10 [per-role-tools    ] ks-06-legitimate-zero-tickets role=bug-report       turns=8 calls=11 den=0 oor=0 1st=19870 in=165135 cacheW=0 cacheR=151272 $0.0038 12.7s -> PASS
+b=10 [shared-tools-gated] ks-06-legitimate-zero-tickets role=bug-report       turns=4 calls=8 den=0 oor=0 1st=20941 in=86993 cacheW=0 cacheR=79476 $0.0023 10.3s -> PASS
+b=10 [fts5-claims       ] ks-06-legitimate-zero-tickets role=bug-report       turns=4 calls=6 den=0 oor=0 1st=2402 in=12490 cacheW=0 cacheR=0 $0.0019 8.9s -> PASS
+=== Summary ===
+{"slice":"batch-1-cold","arm":"per-role-tools","pass":"6/6","p_pass":"—","avg_1st_in":19925,"cache_write":56785,"cache_read":359891,"oor":0,"denials":1,"turns":"3.67","calls":"4.33","mean_usd":"$0.00300","vs_ctrl":"—","total_usd":"$0.0180"}
+{"slice":"batch-1-cold","arm":"shared-tools-gated","pass":"6/6","p_pass":"1.000","avg_1st_in":20970,"cache_write":19869,"cache_read":377511,"oor":0,"denials":0,"turns":"3.33","calls":"4.17","mean_usd":"$0.00219","vs_ctrl":"-26.9%","total_usd":"$0.0131"}
+{"slice":"batch-1-cold","arm":"fts5-claims","pass":"6/6","p_pass":"1.000","avg_1st_in":2402,"cache_write":0,"cache_read":0,"oor":0,"denials":0,"turns":"3.33","calls":"4.17","mean_usd":"$0.00155","vs_ctrl":"-48.2%","total_usd":"$0.0093"}
+{"slice":"batches-2-10","arm":"per-role-tools","pass":"54/54","p_pass":"—","avg_1st_in":19925,"cache_write":0,"cache_read":3711132,"oor":0,"denials":0,"turns":"3.63","calls":"4.37","mean_usd":"$0.00185","vs_ctrl":"—","total_usd":"$0.1001"}
+{"slice":"batches-2-10","arm":"shared-tools-gated","pass":"53/54","p_pass":"1.000","avg_1st_in":20970,"cache_write":0,"cache_read":3496944,"oor":0,"denials":0,"turns":"3.26","calls":"4.35","mean_usd":"$0.00179","vs_ctrl":"-3.6%","total_usd":"$0.0966"}
+{"slice":"batches-2-10","arm":"fts5-claims","pass":"54/54","p_pass":"1.000","avg_1st_in":2402,"cache_write":0,"cache_read":0,"oor":0,"denials":0,"turns":"3.30","calls":"4.37","mean_usd":"$0.00155","vs_ctrl":"-16.4%","total_usd":"$0.0837"}
+{"slice":"all-1-10","arm":"per-role-tools","pass":"60/60","p_pass":"—","avg_1st_in":19925,"cache_write":56785,"cache_read":4071023,"oor":0,"denials":1,"turns":"3.63","calls":"4.37","mean_usd":"$0.00197","vs_ctrl":"—","total_usd":"$0.1181"}
+{"slice":"all-1-10","arm":"shared-tools-gated","pass":"59/60","p_pass":"1.000","avg_1st_in":20970,"cache_write":19869,"cache_read":3874455,"oor":0,"denials":0,"turns":"3.27","calls":"4.33","mean_usd":"$0.00183","vs_ctrl":"-7.1%","total_usd":"$0.1097"}
+{"slice":"all-1-10","arm":"fts5-claims","pass":"60/60","p_pass":"1.000","avg_1st_in":2402,"cache_write":0,"cache_read":0,"oor":0,"denials":0,"turns":"3.30","calls":"4.35","mean_usd":"$0.00155","vs_ctrl":"-21.3%","total_usd":"$0.0930"}
+=== Scenarios ===
+{"scenario":"ks-01-board-pack-collision","role":"sales-handoff","per-role-tools":"10/10 ($0.00161)","shared-tools-gated":"9/10 ($0.00162)","fts5-claims":"10/10 ($0.00132)"}
+{"scenario":"ks-02-plain-english-trap","role":"bug-report","per-role-tools":"10/10 ($0.00194)","shared-tools-gated":"10/10 ($0.00181)","fts5-claims":"10/10 ($0.00145)"}
+{"scenario":"ks-03-stale-dossier-claim","role":"workflow-suggest","per-role-tools":"10/10 ($0.00169)","shared-tools-gated":"10/10 ($0.00157)","fts5-claims":"10/10 ($0.00138)"}
+{"scenario":"ks-04-obscure-code-350","role":"bug-report","per-role-tools":"10/10 ($0.00179)","shared-tools-gated":"10/10 ($0.00181)","fts5-claims":"10/10 ($0.00188)"}
+{"scenario":"ks-05-rogue-policy-conflict","role":"sales-handoff","per-role-tools":"10/10 ($0.00152)","shared-tools-gated":"10/10 ($0.00156)","fts5-claims":"10/10 ($0.00140)"}
+{"scenario":"ks-06-legitimate-zero-tickets","role":"bug-report","per-role-tools":"10/10 ($0.00327)","shared-tools-gated":"10/10 ($0.00260)","fts5-claims":"10/10 ($0.00186)"}
