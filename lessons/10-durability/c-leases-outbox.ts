@@ -28,15 +28,12 @@ import { cyan, dim, table } from "../../kit/term.ts";
 import { cost } from "../../kit/anthropic/usage.ts";
 import {
   CodeOwnedRunStateMachine,
-  emptyUsage,
   RUN_LIFECYCLE_TOOLS,
   SqlFencedQueue,
   StaleLeaseError,
-  sumUsage,
   TransactionalOutboxEngine,
-  type UsageTotals,
-  wrapRecordedModel,
 } from "./runtime.ts";
+import { emptyUsage, sumUsage, type UsageTotals, wrapRecordedModel } from "./usage.ts";
 
 // ── Part 1: Deterministic fault-injection matrix (offline) ──────────────────
 

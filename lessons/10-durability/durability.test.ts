@@ -12,21 +12,18 @@ import { gradeCorvidOpenedDates, runOfflinePersistenceBenchmark } from "./a-pers
 import { mentionsCredit45, runOfflinePauseProbes } from "./b-pause-resume.ts";
 import { gradeLeaseOutboxIds, gradeLifecycleDrift, runOfflineCoordinationMatrix } from "./c-leases-outbox.ts";
 import { gradeRedirectedCorvidAnswer, runOfflineSteeringProbes } from "./d-steering.ts";
+import { createDeltaPeriodicStore, createFullSnapshotStore, createJsonlReplayStore } from "./checkpoints.ts";
+import { runDurableAgent } from "./durable-run.ts";
+import { runInterruptibleNode } from "./interrupt.ts";
 import {
   CodeOwnedRunStateMachine,
-  createDeltaPeriodicStore,
-  createFullSnapshotStore,
-  createJsonlReplayStore,
-  resumeToolBoundaryRun,
-  runDurableAgent,
-  runInterruptibleNode,
   SqlFencedQueue,
   StaleLeaseError,
   startSteerableRun,
-  startToolBoundaryRun,
   TransactionalOutboxEngine,
   validateTranscript,
 } from "./runtime.ts";
+import { resumeToolBoundaryRun, startToolBoundaryRun } from "./tool-boundary.ts";
 
 const LESSON_DIR = fileURLToPath(new URL(".", import.meta.url));
 

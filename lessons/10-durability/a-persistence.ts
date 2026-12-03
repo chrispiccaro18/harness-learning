@@ -9,6 +9,8 @@
 //      turn 1 and cold resume from disk (`--runs 2`), comparing `jsonl-replay`
 //      (`sync`), `delta-periodic` (`sync`), and `durability: "exit"`.
 //
+// The shapes are in checkpoints.ts, and the run that uses them is durable-run.ts.
+//
 //   ./run lessons/10-durability/a-persistence.ts --offline-only
 //   ./run lessons/10-durability/a-persistence.ts --turns 100 --runs 2
 import { mkdtempSync, rmSync } from "node:fs";
@@ -28,11 +30,9 @@ import {
   createJsonlReplayStore,
   type DurabilityMode,
   type PersistenceShape,
-  runDurableAgent,
-  sleep,
-  sumUsage,
-  wrapRecordedModel,
-} from "./runtime.ts";
+} from "./checkpoints.ts";
+import { runDurableAgent } from "./durable-run.ts";
+import { sleep, sumUsage, wrapRecordedModel } from "./usage.ts";
 
 // ── Part 1: Deterministic 100-turn storage, crash-window & resume benchmark ─
 

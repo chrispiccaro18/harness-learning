@@ -11,6 +11,8 @@
 //      (`0` duplicate side effects when deterministic, PLUS a probe showing what
 //      breaks when a non-deterministic branch before `interrupt()` shifts call order).
 //
+// The mechanisms are in tool-boundary.ts (1) and interrupt.ts (2 and 3).
+//
 //   ./run lessons/10-durability/b-pause-resume.ts --offline-only
 //   ./run lessons/10-durability/b-pause-resume.ts --runs 2
 import { mkdtempSync, rmSync } from "node:fs";
@@ -23,14 +25,9 @@ import { GET_TICKET, LIST_TICKETS, narrowExecute, SEARCH_TICKETS } from "../../e
 import { client, main } from "../../kit/anthropic/client.ts";
 import { type Model, realModel, reply, scripted } from "../../kit/anthropic/fakes.ts";
 import { cyan, dim, table } from "../../kit/term.ts";
-import {
-  resumeToolBoundaryRun,
-  runInterruptibleNode,
-  startToolBoundaryRun,
-  sumUsage,
-  type UsageTotals,
-  wrapRecordedModel,
-} from "./runtime.ts";
+import { runInterruptibleNode } from "./interrupt.ts";
+import { resumeToolBoundaryRun, startToolBoundaryRun } from "./tool-boundary.ts";
+import { sumUsage, type UsageTotals, wrapRecordedModel } from "./usage.ts";
 
 // ── Shared gated tool for approval pause/resume ─────────────────────────────
 
