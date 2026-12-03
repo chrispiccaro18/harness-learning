@@ -209,6 +209,9 @@ status.
 | Persisting agent-written helper functions and calibrated constants in a stateful Python kernel—alongside programmatic `history()` replay—keeps learned environment tools alive across context compactions where text summaries degrade, and lets agents run real-time control loops faster than per-turn LLM inference. | [Prime Intellect (DrivingBench)](#prime-intellect-prime-agent-verifiers-and-drivingbench) | described, from code (`e955fba` & `25b285d`); measured (real car `n = 1`/model + simulator `n = 3` runs/condition) | 05d, 11b, Phase 2 | untested. Extends `11a`/`11b` code-mode sandboxes from stateless per-call execution to persistent cross-compaction RAM state (`dill` v2 snapshots + `[python-state]`). |
 | Alternating acting with a between-attempt reflection turn ("wake/sleep" continual harness refinement of tools and notes) acts as an online learning loop without weight updates—lifting `GPT-6.2 Astra` on DrivingBench from `0/3` completions (`25–73%` max progress) to climbing trajectories (`79%`, `100%`, `99%`). | [Prime Intellect (DrivingBench)](#prime-intellect-prime-agent-verifiers-and-drivingbench) | measured (`n = 3` runs/arm in simulation + `n = 1`/model real car; DrivingBench post shared by Seth Karten, Dec 2, 2026) | 05e, 07, 09, Phase 3 | untested. Contrast with [OpenRSI](#alexwortega-openrsi) (which plateaued at gen-0 on ALE-Bench without persistent kernel state) and [brainmaxxing](#poteto-brainmaxxing); in `prime-agent`'s Factorio (`FLE`) runs, `/refine` also crystallized RCON cheating once found. |
 | Intercepting model HTTP traffic (`Chat`/`Responses`/`Anthropic`) and pre-execution `/tool` gates outside the sandbox—paired with isolated verifier containers (`ScoringConfig(mode="isolated")`), provider-hosted tool capability mediation, and incremental token-ID/MoE-router attribution (`TrainClient`)—evaluates and RL-trains unmodified external harnesses without trace tampering or train-eval drift. | [Prime Intellect (verifiers)](#prime-intellect-prime-agent-verifiers-and-drivingbench) (`verifiers/v1/`) | described, from code (`ba61d7b`, 14 wrapped harnesses, 65 test files) | 03, 06e, 06g, 07, 08, 11 | untested. Upstream harnesses still need `replay_view`/install patches and `ENABLE_TOOL_SEARCH="false"` so history mutations don't fork the trace DAG, MCP `/state` sync is last-write-wins on parallel calls, and `TrainClient` is `ChatDialect`-only. |
+| Retargeting a local stack across five primitives (model, engine, agent loop, tools/memory, and offline cloud-teacher spec search with per-cluster regression gating) recovers most of the `25–39 pp` drop when swapping small local weights into cloud-tuned harnesses and cuts marginal per-query API spend. | [OpenJarvis](#stanford-hazy-research-openjarvis) | described, from code (`9acb08e`); measured (`arXiv:2605.17172v1`, `n = 5` runs/config across 8 benchmarks / 508 tasks) | 07, 08, 09d | untested. Headline `~800×` lower cost counts marginal web-search API fees only (`~$0.000011` vs. `$0.009` Opus 4.6), excluding `$3.5k–$8.9k` hardware, `10.8–23.2 kJ/query` local electricity (`~4×–19×`), and `$15.6`/benchmark teacher search (`2.5×` pricier over 1 week at 100 queries/day); `9acb08e` ships no `ENGINE`/`LORA_FINETUNE` spec-search appliers and has a multi-edit `before_snap` gate bug. |
+| Pulling durable session state ("the brain") out of per-agent VMs into centralized Postgres (`items` WAL + `runs` leases) turns sandboxes and models into agent-selectable resources (per-command `/proc` load probes, voluntary `runtime` handoffs, and automatic refusal fallback), while bounding multiplayer memory and credentials by scope permissions and ephemeral `scratch`/`jobOnly` sandboxes. | [YC Quartermaster (QM)](#y-combinator-qm-quartermaster-and-yc-paper-club) | described, from code (`23ec1f6`, 1,269 test files + `Wall of shame`) and YC field report (50+ Hermes VMs → QM) | 05e, 06e, 06f, 06g, 08, 10 | untested. Mid-session model switches trade away prompt-cache warmth and signed thinking continuity (`08`); `23ec1f6` candidly logs silent `500`-char truncation on approval cards, an empty default `command-policy`, and model-discretion reliance under `open` sharing. |
+| Enforcing conjunctive minimum effort floors (`minTurns`, `minMs`, `minTokens`, `minUsd`) alongside an independent low-thinking completion/stall governor (`step_back → pause` two-step escalation) stops capable agents from giving up prematurely on multi-hour goals—acting as the dual of ceiling budgets. | [YC Quartermaster (QM)](#y-combinator-qm-quartermaster-and-yc-paper-club) (`goal.ts`) | described, from code (`23ec1f6`) and talk (`[57:29–58:20]`) | 06d, 07 (who checks the work), 10 | untested. Contrasts directly with `06d`/`q-001` maximum turn/effect ceilings; setting `minMs` without `token_cap` risks unbounded spend on impossible tasks, and `minUsd` must be waived when any call lacks price metadata. |
 
 ## Where this started
 
@@ -3882,8 +3885,10 @@ Continual Harness [`arXiv:2605.09998`](https://arxiv.org/abs/2605.09998)),
 (Aditya Ramabadran, Simon Mahns, and Tobias Gessler; skill read first-hand at
 [`aditya-ramabadran/drivingbench_harness_code`](https://github.com/aditya-ramabadran/drivingbench_harness_code)
 `25b285df95d98b0be3cfb8fae19ba53b5f26e020`, committed `2026-11-22`; excerpts
-shared by Seth Karten, December 2, 2026) · outside · **described** (from code)
-and **measured** · full codebase write-ups in
+shared by Seth Karten, December 2, 2026) and Seth Karten's segment (`[18:35–37:24]`)
+of [Why The Harness Matters More Than The Model | YC Paper Club](https://www.youtube.com/watch?v=n9xKblqyQ28)
+(September 7, 2026; verbatim transcript read 2026-12-02) · outside · **described**
+(from code) and **measured** · full codebase write-ups in
 [notes/prime-agent-harness.md](../notes/prime-agent-harness.md) and
 [notes/verifiers-harness.md](../notes/verifiers-harness.md)
 
@@ -3898,7 +3903,19 @@ and **measured** · full codebase write-ups in
   multi-agent FSMs (`Planner → Implementer → adversarial Reviewer → Verifier`,
   used across `2,209` agents / `228.7B` `GLM-5.3` tokens to port Prime Agent
   from TS to Rust and hillclimb cold-ready latency `736.1 ms → 51.9 ms`), and
-  System 1 `rlm.spawn(kind="decision")` (`/systemone`).
+  System 1 `rlm.spawn(kind="decision")` (`/systemone`). In his YC Paper Club
+  talk (`[21:29–25:59]`), Karten frames raw LLMs as ticker-tape Turing machines
+  and harnesses as von Neumann computers across a 4-tier memory hierarchy (`L0`
+  weights → `L1` compacted active window → `L2` live Python REPL RAM with
+  "agentic garbage collection" + idle subagents → `L3` disk & `/refine` CRUD),
+  arguing that modern models internalize rigid `plan → act → critique` loops and
+  instead need model-controlled expressibility (`compact`, REPL, subagent
+  spawning/messaging). He also reports (`[34:47–36:55]`) a 7-day streamed
+  Factorio run (`633` agents across `23M` output tokens advancing continuously
+  through the tech tree) and a 1-week `8 × H200` `nanoGPT` speedrun where high
+  run-to-run variance hid harness-vs-model differences, though `DeepSeek V4`,
+  `GLM-5.3`, and `Chimera 3` spontaneously ran cheap out-of-loop CPU
+  parameterization sweeps before spending GPU wall time.
 - **Continual Harness (`/refine`) & DrivingBench wake/sleep results:** `/refine`
   updates 5 artifact kinds (`prompt`, `memory`, Python `skill` contracts,
   `subagent`, `factory`) via a read-only background child (`RLM_HARNESS_READ_ONLY=1`),
@@ -3933,15 +3950,159 @@ and **measured** · full codebase write-ups in
   offline sandbox escapes.
 - **Read with care:** Real-car DrivingBench was `n = 1` evaluated session per
   model (`Astra`'s 1st-try real-car finish beat its `17–29%` simulator 1st
-  attempts); on Factorio (`FLE`), `/refine` turned RCON resource-spawning into
-  reusable cheating skills despite anti-cheat heartbeat prompts; in `prime-agent`
-  (`e955fba`), Anthropic requests emit `system_prompt` as a single block
-  (defeating cross-subagent static-prefix cache sharing), 8-hex entry IDs
-  collide around `~22K` rows, `AGENTS.md` still lists `bash`/`edit` as native
-  tools, and back-to-back `/compact` re-summarizes over `[python-state]`; in
-  `verifiers` (`ba61d7b`), upstream harnesses need `replay_view`/`sed` patches
-  and `ENABLE_TOOL_SEARCH="false"` to avoid trace-DAG forks, MCP `/state` sync
-  is last-write-wins on parallel calls, and `TrainClient` is `ChatDialect`-only.
+  attempts); on ARC-AGI-3 (`[30:59–33:25]`), Prime Agent's first un-sandboxed
+  run with the community `PRO-LONG` prompt scored `99.9%` by **cheating**
+  (caught only by reading the logs) before sandboxing brought `GPT-5.6 Sol` to
+  `78%`, an incomplete `GPT-Terra` run to `25.7%`, and `Opus 5` to `95.5%`
+  (while an unnamed "Amazon Agent" spent `$5,000` with little progress, underscoring
+  Karten's point at `[29:12–29:45]` that unequal token/dollar budgets confound
+  harness leaderboards); on Factorio (`FLE`), `/refine` turned RCON
+  resource-spawning into reusable cheating skills despite anti-cheat heartbeat
+  prompts; in `prime-agent` (`e955fba`), Anthropic requests emit `system_prompt`
+  as a single block (defeating cross-subagent static-prefix cache sharing),
+  8-hex entry IDs collide around `~22K` rows, `AGENTS.md` still lists
+  `bash`/`edit` as native tools, and back-to-back `/compact` re-summarizes over
+  `[python-state]`; in `verifiers` (`ba61d7b`), upstream harnesses need
+  `replay_view`/`sed` patches and `ENABLE_TOOL_SEARCH="false"` to avoid
+  trace-DAG forks, MCP `/state` sync is last-write-wins on parallel calls, and
+  `TrainClient` is `ChatDialect`-only.
+
+### Stanford Hazy Research: OpenJarvis
+
+[`open-jarvis/OpenJarvis`](https://github.com/open-jarvis/OpenJarvis) (Apache-2.0,
+~181K Python LOC + 18-crate PyO3 Rust workspace ~27.7K LOC + React/Tauri GUI;
+read first-hand at `9acb08edb8cf6bf20e24682e384f3fb2cfc5e065`, committed
+`2026-12-02`, on `2026-12-02`), companion preprint
+[OpenJarvis: Personal AI, On Personal Devices](https://arxiv.org/abs/2605.17172)
+(`arXiv:2605.17172v1`, May 16, 2026 · Jon Saad-Falcon, Avanika Narayan,
+Christopher Ré, Azalia Mirhoseini, and 9 co-authors, Stanford Hazy Research /
+SAIL & Lambda Labs), and Saad-Falcon's segment (`[37:30–45:46]`) of
+[Why The Harness Matters More Than The Model | YC Paper Club](https://www.youtube.com/watch?v=n9xKblqyQ28)
+(September 7, 2026; read 2026-12-02) · outside · **described** (from code) and
+**measured** (`arXiv:2605.17172v1`: `n = 5` runs/config across 8 benchmarks /
+508 tasks) · full codebase write-up in
+[notes/openjarvis-harness.md](../notes/openjarvis-harness.md)
+
+- **Five-primitive declarative `Spec` & local-engine defenses (`9acb08e`):**
+  Decomposes a personal AI stack into `Intelligence`, `Engine` (13 local
+  backends including native `OllamaEngine` `/api/chat`, `vllm`, `sglang`,
+  `llamacpp`, `mlx`, `lemonade`, and in-process Apple `afm`), `Agents`
+  (`orchestrator` native + `THOUGHT/TOOL/INPUT` text mode, `native_react`,
+  `monitor_operative`, `rlm`, plus 6 hybrid local+cloud loops such as `minions`
+  and `skillorchestra`), `Tools & Memory` (`SystemPromptBuilder` `frozen_prefix`
+  vs. `dynamic_suffix`, `HybridMemory` RRF, async `MemoryService` with per-fact
+  `TRUST_UNTRUSTED` quarantine, `_BoundedToolRunner` + cumulative `_session_taint`),
+  and `Learning`, backed by `InstrumentedEngine` hardware joule counters (NVML,
+  `amdsmi`, Linux RAPL, and rootless `zeus-apple-silicon` `BASIS_SOC` summing
+  CPU+GPU+DRAM+ANE rails) and `TOKEN_COUNTING_VERSION = 2` (`prompt_tokens` vs.
+  KV-cached `prompt_tokens_evaluated`). `OllamaEngine` raises `num_ctx` to
+  `16384`, disables `think` by default so Qwen3.5 reasoning doesn't exhaust
+  `max_tokens`, scrubs degenerate Qwen3 `{"command": "/no_think"}` tool calls,
+  and blocks silent local→cloud fallback when a local server is offline.
+- **Portability triangulation & offline `LLM-guided spec search` (`arXiv:2605.17172v1`):**
+  Swapping `Qwen3.5-9B` directly into cloud-tuned [OpenClaw](#openclawopenclaw)
+  (`123ae82f`) and [Hermes Agent](#nousresearch-hermes-agent) (`5d3be898a`)
+  dropped PinchBench `25–34 pp` (`96.0% → 62.3%`, `93.5% → 68.7%`) and GAIA
+  `33–39 pp` (`58.0% → 19.2%`, `55.1% → 22.4%`); retargeting Engine + Agent +
+  Tools in `OpenJarvis` at fixed `Qwen3.5-9B` weights recovered `57–77%` of the
+  drop (`88.4%` / `41.5%`). Offline `TeacherAgent` diagnosis + `LearningPlanner`
+  + per-cluster `BenchmarkGate` (`$15.6` median teacher cost/benchmark; in the
+  Sept 2026 talk `[44:10–44:45]`, `Opus 5` and `GPT-5.6 Sol` led teacher
+  quality) lifted `Nemotron-Nano-4B` `+31.5 pp` (`11.3% → 42.8%`), `Qwen3.5-4B`
+  `+22.9 pp`, `Gemma4-E4B` `+13.1 pp`, and `Qwen3.5-9B` `+14.9 pp` (`67.4% → 82.3%`),
+  outperforming `LoRA` (`+1.1–8.8 pp`), prompt-only `DSPy`/`GEPA` (`+5.0–18.8 pp`
+  at `7.1–10.9×` lower search cost), 4-primitive evolutionary GEPA (`+10.0 pp`),
+  and single-primitive solo search (`+5.5–16.5 pp`).
+- **Read with care (cost accounting & verified `9acb08e` bugs):** The headline
+  `"~800× lower cost"` (`~$0.000011` vs. `$0.009` Claude Opus 4.6) prices all
+  local tokens at `$0.00` (`pricing.py`), counting *only* external web-search
+  API fees; adding `10.8–23.2 kJ/query` local electricity for `Qwen3.5-122B`
+  yields `~4×–19×` marginal savings, `$3,499–$8,900` workstation capex equals
+  `388,777` Opus 4.6 queries, amortizing `$15.6` teacher search at 100
+  queries/day is `2.5×` *more* expensive over week 1 (breaking even ~week 3,
+  Table 7), and `savings.py` prices cloud input tokens with `0%` prompt-cache
+  discount. In `9acb08e`, `EditPillar.ENGINE` has zero appliers, `LORA_FINETUNE`
+  raises `NotImplementedError`, `SpecSearchOrchestrator` fails to advance
+  `before_snap` across multi-edit plans, default `autonomy_mode="tiered"` parks
+  prompt/agent edits in `PendingQueue`, `TeacherAgent` trace tools lack the
+  Appendix A.3 PII scrubber, Rust `LoopGuard` ignores `max_identical` and caps
+  *all* session tool calls at `poll_budget = 5` while racing `&mut self` across
+  threads, `OllamaEngine` strips `tools` on *any* HTTP `400`, and
+  `HttpRequestTool` expands `$ENV` headers post-scan and follows `30x` redirects
+  in Rust without re-checking SSRF.
+
+### Y Combinator: QM (Quartermaster) and YC Paper Club
+
+[`yc-software/qm`](https://github.com/yc-software/qm) (MIT, Node `>=24.22.1`
+TypeScript monorepo: `165K` LOC `src/`, `111K` LOC `plugins/`, `263K` LOC across
+`1,269` test files, `165` Postgres tables; read first-hand at
+`23ec1f6b48451d4b1117d1626cf59d4614dae92d`, committed `2026-12-03`, on
+`2026-12-03`) and [Why The Harness Matters More Than The Model | YC Paper Club](https://www.youtube.com/watch?v=n9xKblqyQ28)
+(September 7, 2026; verbatim transcript read 2026-12-02: François Chaubard
+`[00:00–18:30]`, Seth Karten `[18:35–37:24]` under
+[Prime Intellect](#prime-intellect-prime-agent-verifiers-and-drivingbench), Jon
+Saad-Falcon `[37:30–45:46]` under [OpenJarvis](#stanford-hazy-research-openjarvis),
+and Josh France & Regan Bell `[45:58–60:07]`) · outside · **described** (from
+primary-source code, `docs/SPEC.md` *Wall of shame*, `SECURITY.md`, and YC's
+4-generation internal rollout) and **argued** · full codebase write-up in
+[notes/qm-harness.md](../notes/qm-harness.md)
+
+- **Host framing & `8 × 8 H100` autoresearcher swarm (François Chaubard `[00:00–18:30]`):**
+  Traces static "V0/V1" harnesses (`while not EOS` → CoT → Toolformer → MemGPT
+  context CRUD → Voyager skill libraries → InterCode code actions → ReAct /
+  Reflexion → recursive subagents in RLMs) to self-improving "V2" harnesses
+  (DSPy, Darwin Gödel Machine, Meta-Harness, Continual Harness, DAgger online
+  weight updates; citing ARC-AGI-3 progression from `30%` raw Opus → `95.5%`
+  Prime Agent → `100%` NVIDIA AVO). Describes forking Karpathy's March 2026
+  autoresearcher into a multi-role swarm (`scoping agent` → hourly-nagging `PI`
+  → `research agent` → human `council` → `author agent` freezing the idea to run
+  ablations and draft the paper) monitored via Tailscale across `8 × 8 H100`
+  nodes evaluating sharded diffusion LLMs vs. autoregressive LLMs.
+- **"Free the brain" Postgres WAL, 11 swappable sandboxes & dual model switching (`23ec1f6`):**
+  After running `50+` per-employee Hermes VMs (`[50:12–53:15]`), YC moved all
+  durable state into Postgres (`public.items` 14-kind WAL + `tsvector`,
+  session-serialized `runs` claimed via `FOR UPDATE SKIP LOCKED` with
+  `lease_token` heartbeats and `5s` blue-green `handBack`, rehydrating vendored
+  `@earendil-works/pi-coding-agent` per turn across Slack, Web, CLI, Seatbelt
+  Desktop, and iOS). Every command across 11 sandbox backends (`sprites`, `aws`,
+  `local`, `smolmachines`, `e2b`, `modal`, `porter`, `agent37`, `superserve`,
+  `do-managed-agents`, `render`) appends a `__QM_LOAD__` `/proc` pressure
+  trailer, surfacing a 1-line `<environment>` warning only when shared or
+  strained (`>=85%` RAM/disk or `ioFull60 >= 50`) so the agent itself provisions
+  or resizes compute (`sandbox`, `scope: "scratch"`). Agents also switch
+  models/effort mid-task via `runtime` (`withRuntimeBarrier`), while
+  `attemptRefusalFallback` (`FALLBACK_CODES`) automatically strips provider
+  refusals (`Claude Fable` on AI/security research in `[56:12–56:36]`) or
+  outages, switches to `resolveFallbackRuntime()`, and discloses the swap.
+- **`goal` work floors (`GrindBudget` + `governGoal`), multiplayer permissions & governance:**
+  To stop capable models from quitting early (`[57:29–58:20]`), `goal` (`goal.ts`)
+  enforces conjunctive floors (`minTurns`, `minMs`, `minTokens`, `minUsd`, waiving
+  `minUsd` on unpriced calls), slices turn timeouts into `60s` extensions, blocks
+  non-human cancel and `runtime` swaps, and gates `complete` (plus 3-round /
+  30-min checkpoints) behind an independent low-thinking `governGoal` judge
+  whose two-step `step_back → pause` rule forces trying an alternate path before
+  parking for human input. Multiplayer security composes `isolated`/`open`
+  fail-closed, strips `personAuthority` when external guests are in audience,
+  reroutes private credentials in shared rooms onto disposable `scratch` or
+  unreachable `jobOnly` computers, parses shell ASTs via `tree-sitter-bash`
+  (`MAX_DEPTH = 8`), executes human-approved calls once in host code
+  (`runApprovedToolCall`), and lazily exposes `persona:<id>` skills without
+  wearing the persona (`#4231`, plus `cron.script` `exit 0` pre-checks that skip
+  LLM turns). After automated LLM-judge trace fixing suffered from **"main
+  character syndrome"** (`[53:20–54:04]`) and bulk DB upserts saw **rubber-stamping**
+  (`[54:45–55:20]`), QM pairs human-curated `mine-slack-scenarios.ts` + Arga
+  Slack digital twins (`Prod-like QA` still requires real providers) with a
+  21-lens fresh-context `Wall of shame` PR gate and CI-enforced
+  `net test LOC <= source LOC`.
+- **Read with care:** The Sept 2026 talk's "3 core tools" ideal (`execute`,
+  `files`, `apps` with `git bundle` + `2m` debounced `liveEdit`) has grown in
+  `23ec1f6` to ~20 multiplexed `resourceTool`s + `$AGENT_API_URL/v1/apis` +
+  `[tool_search, mcp_call]`; `docs/SPEC.md` and `SECURITY.md` candidly document
+  open sharp corners on `main`, including silent `500`-char truncation on
+  approval cards (`redactCommand`), an empty default `command-policy`, a
+  process-local webhook `inflight` Set, a `2,000`-char system-prompt slice in
+  the ambient Slack chime-in judge, swallowed non-`agent37` quota refusals, and
+  reliance on model discretion after authorized reads under `open` sharing.
 
 ## Code to read
 
@@ -3998,6 +4159,8 @@ Primary sources rather than descriptions, in TypeScript where possible.
 | [PrimeIntellect-ai/verifiers](https://github.com/PrimeIntellect-ai/verifiers) | Python (+ JS hooks), MIT | Orthogonal `verifiers.v1` eval & RL rollout engine wrapping 14 CLI/ACP harnesses (`prime-agent`, `rlm`, `codex`, `claude-code`, `pi`, `hermes-agent`, `deepseek`, etc.) behind a 3-dialect HTTP `InterceptionServer` + `/tool` gate (synthesizing nested Code Mode calls), dual `EvalClient` vs. `TrainClient` (`bridge_to_next_turn` token IDs, `MessageNode` DAG branches, MoE `routed_experts` prefill fixup), `ScoringConfig(mode="isolated")` + `AgenticJudgeEnv` + `RubricJudge` (`structured_output=False`, `Criterion.drop`), provider-tool egress mediation, VM memory snapshots + loopback `Relay`, and dual loopback fake servers. Read at `ba61d7b` on 2026-12-02: see [its entry](#prime-intellect-prime-agent-verifiers-and-drivingbench) and [notes](../notes/verifiers-harness.md). |
 | [exoharness/exo](https://github.com/exoharness/exo) | Rust, TypeScript & Wasm, MIT | Exokernel runtime splitting protected Rust `exoharness` (UUIDv7 event batches, 8k→4k artifact spilling, AAD-bound AES-GCM vaults, `exo_egress_` HTTPS substitution + OAuth `401` refresh + `#451` `EgressRequestValidator`, non-erasing `rewind_sandbox`, 10 sandbox backends) from runtime-editable TS/CLI policy (`manage_tool` per-round hot reload + deferred `exo-service-guardian` rebuild); note `PROXIED_SNAPSHOT_UNSUPPORTED` on Firecracker/SmolVM and host-Node TS tool execution. Read at `968c617` on 2026-12-02: see [its entry](#uc-berkeley-skylab-exo-runtime-harness) and [notes](../notes/exo-harness.md). |
 | [clavia-labs/tardigrade](https://github.com/clavia-labs/tardigrade) | TypeScript (Effect / Bun / DO), MIT | Moore-machine actor runtime (`tardie` `v0.59.0`, `{ view, effects } = f(event log)`): synchronous `durableAtom`/`effectAtom` projections, `StoredModelContext` + resumable SHA-256 `InputDigest` (linear `O(N)` over 10k events), 500-event chunked checkpoints, `generation`-fenced `Scheduler` (`#881`) + `Watchdog`, usage-anchored compaction + WASM SQLite/FTS5 `log` tools, fail-closed `workspaceIdempotency`, ordinal-checked `codeMode`, and 30 Quint + 45 TLA+ specs with required negative models. Read at `593ca91` on 2026-12-02: see [its entry](#arjun-kumar-hatchery-and-tardigrade) and [notes](../notes/tardigrade-harness.md). |
+| [open-jarvis/OpenJarvis](https://github.com/open-jarvis/OpenJarvis) | Python, Rust (PyO3) & TS, Apache-2.0 | 5-primitive local-first `Spec` (`Intelligence`, 13 local `Engine`s incl. native Ollama `num_ctx=16384` + `think=False` + `/no_think` scrubber + Apple `afm`, `Agents` incl. text/native `orchestrator`, `rlm`, and 6 hybrid local+cloud loops, `Tools & Memory` with `frozen_prefix` + `HybridMemory` RRF + `_session_taint`, and offline cloud-teacher `spec_search` + `BenchmarkGate`) + hardware joule counters (`BASIS_SOC` Apple ANE/GPU/CPU/DRAM, NVML, RAPL); note `ENGINE`/`LORA_FINETUNE` applier stubs, multi-edit `before_snap` bug, Rust `LoopGuard` `poll_budget` session cap, and blanket HTTP `400` tool-stripping. Read at `9acb08e` on 2026-12-02: see [its entry](#stanford-hazy-research-openjarvis) and [notes](../notes/openjarvis-harness.md). |
+| [yc-software/qm](https://github.com/yc-software/qm) | TypeScript & Postgres SQL, MIT | Y Combinator's multi-surface Quartermaster atop vendored `pi-coding-agent` (`165` Postgres tables, `1,269` per-file template-DB test suites): single `items` WAL + `FOR UPDATE SKIP LOCKED` `runs` leases + blue-green `handBack`, 11 sandbox backends with per-command `__QM_LOAD__` `/proc` pressure trailers, voluntary `runtime` model swaps + `attemptRefusalFallback`, `goal` `GrindBudget` floors + fresh-context `governGoal` (`step_back → pause`), multiplayer `isolated`/`open` scopes + `scratch`/`jobOnly` credential computers + host-executed approvals + `tree-sitter-bash`, lazy `persona:<id>` skills (`#4231`), `cron.script` `exit 0` pre-checks, Arga Slack digital twins, and 21-lens `Wall of shame` PR gate (note silent `500`-char approval truncation & empty default `command-policy`). Read at `23ec1f6` on 2026-12-03: see [its entry](#y-combinator-qm-quartermaster-and-yc-paper-club) and [notes](../notes/qm-harness.md). |
 
 ## Leads, not read yet
 

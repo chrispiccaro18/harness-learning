@@ -18,6 +18,9 @@ Follow the evidence rules in `docs/sources.md` (*How to read it, and how to add 
 2. Check whether `docs/sources.md` already has an entry or `#anchor` for any target source (so existing anchors are never broken).
 3. For Git repositories, shallow-clone each repo once into `/tmp/review-<name>` (`git clone --depth 1 ...`) and record its exact `HEAD` commit SHA and commit date.
    - *Why in the parent:* Built-in `research` subagents run in a read-only, no-network sandbox. Cloning into `/tmp/` first lets them read real source files and tests without network errors.
+4. For talks, podcasts, or multi-speaker videos (e.g. YouTube):
+   - Extract the full verbatim `[MM:SS]` caption track into `/tmp/posts/<slug>-transcript.txt` first (for YouTube, `yt-dlp --write-auto-sub` or POSTing to `youtubei/v1/player` with the `ANDROID` Innertube client avoids `0`-byte responses from cookie-bound web `captionTracks` URLs; sample slide keyframes only when chart/table numbers aren't read aloud).
+   - Split multi-speaker sessions by each segment's **strongest primary artifact** rather than logging the video as one uniform secondhand entry: clone and read open-source repos/papers uncovered in the transcript (`notes/<repo>-harness.md`), append net-new oral details as a timestamped delta when an entry already exists, and cross-check live talk claims against current `HEAD` code.
 
 ### 2. Read First-Hand (Parallel Readers for Multi-Repo Batches)
 - **1 repo or post:** Read the source directly (code, tests, and docs—not just `README.md`).
