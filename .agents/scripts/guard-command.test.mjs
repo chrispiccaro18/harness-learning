@@ -79,6 +79,8 @@ test("denies ways around the walls: skipped hooks, labels, rulesets and branch p
     "gh api -XDELETE repos/o/r/rulesets/12",
     "gh api repos/o/r/branches/master/protection -X PUT --input p.json",
     "GH_TOKEN=x gh api -X DELETE /repos/o/r/branches/master/protection",
+    "gh api -X PUT repos/o/r/actions/permissions -F enabled=false",
+    "gh api repos/o/r/actions/policies --input policy.json",
     `gh api graphql -f query='mutation { addLabelsToLabelable(input: {labelableId: "x", labelIds: ["y"]}) { clientMutationId } }'`,
   ]) {
     const res = evaluateCommand(cmd, { branch: "lesson-09" });
@@ -96,6 +98,7 @@ test("still lets agents read labels, rulesets and hooks settings, and push with 
     "gh api repos/o/r/rulesets/12 --jq .rules",
     "gh api repos/o/r/branches/master/protection",
     "gh api repos/o/r/labels --paginate",
+    "gh api repos/o/r/actions/permissions",
     "gh api repos/o/r/pulls/41/files -f per_page=100 -X GET",
     `gh api graphql -f query='query { repository(owner: "o", name: "r") { labels(first: 5) { nodes { name } } } }'`,
   ]) {

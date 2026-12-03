@@ -154,10 +154,10 @@ function checkWallBypass(cmd) {
       }
       if (sub === "api") {
         const { endpoint, method } = ghApiCall(rest);
-        const guarded = /\/rulesets\b|\/branches\/[^/]+\/protection\b|\/labels\b/.test(`/${endpoint}`);
+        const guarded = /\/rulesets\b|\/branches\/[^/]+\/protection\b|\/labels\b|\/actions\/(policies|permissions)\b/.test(`/${endpoint}`);
         const mutation = endpoint === "graphql" && /mutation/i.test(raw) && /label|ruleset|branchprotection/i.test(raw);
         if ((guarded && method !== "GET" && method !== "HEAD") || mutation) {
-          return "Writing rulesets, branch protection or labels through `gh api` is blocked: those settings are the repo owner's. Reading them is fine.";
+          return "Writing rulesets, branch protection, labels or Actions policies through `gh api` is blocked: those settings are the repo owner's. Reading them is fine.";
         }
       }
     }
