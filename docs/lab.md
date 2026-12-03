@@ -205,6 +205,12 @@ What the model can see and do. Guides: [tool design](guides/tool-design.md),
   fields, and modular vs. monolithic skills.
 - **Code mode on a smaller model.** `11a` ran only on Haiku 5.5. Does a
   local model write working glue code, or skip `search_tools`?
+- *(from sources)* **Stateful kernel vs. stateless per-call code mode.**
+  `11a`/`11b` reset warm isolates on every call; `prime-agent` + DrivingBench
+  persist agent-written helpers and fitted constants in a stateful Python
+  kernel across compactions (`dill` snapshots + `[python-state]`) alongside
+  `history()` replay. When tasks calibrate environment helpers across turns,
+  does cross-compaction RAM state beat prose summaries + stateless isolates?
 - *(from customer-ops)* **Saying how many there are.** Does adding the
   total count to an empty result cut retries outside customer-ops, for
   example on the desk's empty searches?
@@ -309,6 +315,13 @@ Guides: [long sessions](guides/long-sessions.md), [memory](guides/memory.md).
     `ToolMessage` canonical reordering (`open-swe`)
   - an adaptive `tokenEstimationMultiplier` with per-call `cache_control`
     gating (`deepagentsjs`)
+  - query-time SQL + FTS5 over a lossless event log vs. post-task wiki
+    "dreaming" across model tiers (`Hatchery` / `tardigrade`, testing whether
+    sleep-time consolidation helps Haiku/`gemma4` while adding nothing on
+    stronger models)
+  - between-attempt wake/sleep tool + note refinement (`prime-agent` `/refine`
+    and DrivingBench) and aggressive rule/ledger decay against "Trash Mountain"
+    / over-fencing (`Yegge`)
 - Context management over a whole game, and tiered memory:
   [spygame](../field/spygame/PLAN.md), steps 4 and 5.
 
@@ -380,6 +393,9 @@ The model proposes and the harness decides. Guide: [control](guides/control.md).
   - For reversible workspace edits, add a third cadence from
     `pi-review-loop`: checkpointed, incremental review of each edit's diff,
     instead of per-call prompts or one big diff at the end.
+  - Add human interrupt rate and outbound message-flooding/pacing metrics
+    (`Yegge`), plus progressive per-intent autonomy tiers (`shadow → assist →
+    contain → transact`) with Temporal/Saga write-intent eligibility re-checks.
 - *(from sources, not run yet)* **Permissions that widen by phase.** Explore
   with read-only tools, plan, then act with writes. opencode and Gemini CLI
   ship a plan mode, and pi argues against one. Does a read-only first phase
@@ -445,6 +461,12 @@ A run with side effects stops partway, or outlives one request. Guides:
   That's a field question for customer-ops' asynchronous runs.
 - **Postgres.** `10c` ran `absurd`'s lease fencing on `node:sqlite`, not on
   Postgres with real concurrent workers.
+- *(from sources)* **Open-world state snapshots, OOB probes, and protected
+  mechanism layers.** Test pre-mutation external state snapshots + out-of-band
+  ground-truth state probes when third-party services lack rollback or
+  deduplication (`Casado`), and separating an uneditable mechanism/vault/history
+  substrate from a runtime-editable policy layer with non-erasing sandbox
+  rewinds (`Exo`).
 - Whole-game crash recovery: [spygame](../field/spygame/PLAN.md).
 
 ### Evals
@@ -520,6 +542,10 @@ Whether a change helped. Guide: [evals](guides/evals.md).
     tasks
   - `langmem`'s three tiers of procedural prompt optimization, gated by a
     held-out set
+  - `verifiers.v1`'s isolated verifier sandboxes (`ScoringConfig(mode="isolated")`),
+    provider-hosted tool egress mediation, and anti-reward-hacking checks on
+    online `/refine` loops (where `prime-agent` turned Factorio RCON exploits
+    into reusable skills)
 - *(to add to sources)* Automated search over harness designs (ADAS, the
   Darwin Gödel Machine, GEPA). Run an optimizer against a guide's pick on
   one decision. See [ecosystem.md](ecosystem.md#other-ways-to-run-the-loop).

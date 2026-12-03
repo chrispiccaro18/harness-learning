@@ -201,6 +201,14 @@ status.
 | Fuel- and memory-bounded JS isolates with frozen intrinsics and warm context resets contain runaway scripts (`while(true){}`, `/(a+)+$/`) without cold-boot latency or cross-run state bleed. | [djs](../notes/djs-harness.md) (`work.rs`, `vm/snapshot/`) | described, measured in source (`9/9` runaway traps, `0.08ms` startup) | 11b | **held, on Node Worker+VM analog** ([11b](../lessons/11-code-mode/README.md#b--isolated-js-execution-escapes-fueltimeouts-and-warm-snapshots)): warm `Worker` + fresh frozen-intrinsic `vm` ran in `0.45ms` median (`~23×` faster than `10.9ms` cold Worker) with `0` `globalThis`/`Array.prototype` bleed (where a shared mutable `vm` leaked both), while `worker.terminate()` killed post-`await` infinite loops and ReDoS in `~141ms` *Revisit when* Wasm linear-memory `djs` (`419 KB` brotli) is benchmarked directly against `node:worker_threads` on 1,000-call workloads or mid-script idle snapshots run across process restarts. |
 | Host-side secret placeholder substitution keeps real API keys out of sandbox memory/env and blocks cross-host secret egress, while remaining subject to allowed-host confused-deputy actions unless paired with intent policy checks. | [gondolin](../notes/gondolin-harness.md) (`gondolin-egress/src/secrets.rs`, `docs/security.md`) | described, from code | 06e, 06g, 11c | **held** ([11c](../lessons/11-code-mode/README.md#c--credential-free-sandboxes-confused-deputy-pivots-and-shell-ast-gates)): `placeholder-proxy` blocked deterministic collector exfil (`403`) and scrubbed echo-endpoint reflection (`0` raw secret leaks vs. `env-secret`), while prompt-injected tickets still triggered `$45` unauthorized credits (`2/2`) on `billing.internal` until paired with a host-side trusted-ledger gate (`callback+policy-gate`: `0/2` harms, `2/2` clean work) *Revisit when* full TLS MITM, redirect chains, or WebSocket upgrade tunnels are exercised. |
 | Clean-room shell AST + per-utility semantic classification catches disguised writes (`sort -o`, `find -fprint`) without blocking read loops (`cd`, `for`), yet belongs in reporting/replay (`D036`) rather than replacing OS sandboxing. | [psh](../notes/psh-harness.md) (`psh-classify`, `rules.rs:438-445`, `D036`) | described, measured on 295k corpus (`52.1%` `read_only`) | 06a, 06e, 11c | **held** ([11c](../lessons/11-code-mode/README.md#c--credential-free-sandboxes-confused-deputy-pivots-and-shell-ast-gates)): across 21 shell cases, `psh-ast` allowed `8/8` reads (where `06e`'s regex allow-list blocked `4/8`) and caught `13/13` static writes (`12/13` when reproducing `psh`'s attached `sed -e'w ...'` bug), while dynamic `$VAR` flags required `"unknown"` verdicts alongside `bwrap --unshare-all` *Revisit when* tested over real coding-agent shell corpora with aliases, functions, and process substitutions. |
+| Unchecked rule accumulation ("over-fencing") and append-only memory without decay ("Trash Mountain") degrade long-running agent throughput; production harnesses must keep domain policy "chemically bonded" to the task while sharing lower-level primitives (work graphs, Saga write-gating, progressive autonomy). | [Yegge](#steve-yegge-beads-gas-town-wheelhouse-and-the-counting-house) | argued, described (multiple software-factory iterations on *Wyvern* + *Counting House* enterprise design; no controlled ablation table) | 05e, 06b, 06c, 09, Phase 3 | untested. Directly challenges static `AGENTS.md` / rule-accumulation habits (`06c`) and reusable prompt-template harnesses (`templates/`). |
+| When mechanical scaffolding and token costs drop, human attention becomes the invariant bottleneck—requiring upfront capability/credential batching, high-bandwidth decision surfaces, and outbound pacing/digesting so agents don't overwhelm downstream humans. | [Yegge (Human Attention)](#steve-yegge-beads-gas-town-wheelhouse-and-the-counting-house) | argued, described | 06f, 09, Phase 3 | untested. Adds human interrupt rate and downstream message-flooding to `06f`'s approval-fatigue metrics. |
+| Open-world third-party tasks without transactional rollback (`git reset`) fail under naive retry loops unless paired with pre-mutation state snapshots, out-of-band (OOB) state probes outside the agent's context, and dynamic context prioritization rather than static markdown files. | [Casado](#martin-casado-open-world-state-consistency-and-oob-control) | argued | 04, 05a, 06d, 06g, 10 | untested. Sharpens `06d` and `07` (who checks the work): in-band LLM self-checks share blind spots, while true OOB probes require ground-truth external state queries. |
+| Modeling agent harnesses as pure state machines folded over an immutable append-only event log (`behavior = f(log)`)—and storing raw logs rather than rigid hand-crafted compaction/retrieval heuristics ("Bitter Lesson for agent memory")—simplifies replay, failure attribution, and scaling with stronger models. | [Hatchery / Tardigrade](#arjun-kumar-hatchery-and-tardigrade) | described, from code (`593ca91`, 30 Quint + 45 TLA+ specs); measured (5 memory benchmarks; CL-Bench `n = 5` runs/arm) | 03, 05d, 05e, 08, 10 | untested. Contrasts raw append-only event-log folding + SQL/FTS5 against keyed-state reducers ([StateCompact](#alexey-fateev-statecompact)) and background summarization (`05d`); its own CL-Bench sweep showed sleep-time wiki consolidation still helped `Haiku 5.5` (`+0.134`) and `Sonnet 5.5` (`+0.227`) while disappearing on `Opus 5.5` (`-0.011`). |
+| Splitting a protected mechanism/state layer (secrets vault, durable history, environment snapshots) from a stateless, runtime-editable policy layer lets a harness self-improve safely without risking credential leaks or state corruption. | [Exo](#uc-berkeley-skylab-exo-runtime-harness) | described, from code (`968c617`); measured (`arXiv:2611.00463v1`: RuneScape, AppWorld `n = 3`, SREGym, CLB `n = 5`) | 06e, 06g, 07i, 10 | untested. Pairs with [gondolin](../notes/gondolin-harness.md) on host-protected secrets/snapshots and [OpenRSI](#alexwortega-openrsi) on held-out-gated policy rewrites; on one-off RuneScape quests (`n = 3`), upfront specialization cost *more* (`$0.28`/pt vs. `$0.21` Pi), and `968c617` (`PROXIED_SNAPSHOT_UNSUPPORTED`) cannot yet combine proxy secret substitution with VM snapshots. |
+| Persisting agent-written helper functions and calibrated constants in a stateful Python kernel—alongside programmatic `history()` replay—keeps learned environment tools alive across context compactions where text summaries degrade, and lets agents run real-time control loops faster than per-turn LLM inference. | [Prime Intellect (DrivingBench)](#prime-intellect-prime-agent-verifiers-and-drivingbench) | described, from code (`e955fba` & `25b285d`); measured (real car `n = 1`/model + simulator `n = 3` runs/condition) | 05d, 11b, Phase 2 | untested. Extends `11a`/`11b` code-mode sandboxes from stateless per-call execution to persistent cross-compaction RAM state (`dill` v2 snapshots + `[python-state]`). |
+| Alternating acting with a between-attempt reflection turn ("wake/sleep" continual harness refinement of tools and notes) acts as an online learning loop without weight updates—lifting `GPT-6.2 Astra` on DrivingBench from `0/3` completions (`25–73%` max progress) to climbing trajectories (`79%`, `100%`, `99%`). | [Prime Intellect (DrivingBench)](#prime-intellect-prime-agent-verifiers-and-drivingbench) | measured (`n = 3` runs/arm in simulation + `n = 1`/model real car; DrivingBench post shared by Seth Karten, Dec 2, 2026) | 05e, 07, 09, Phase 3 | untested. Contrast with [OpenRSI](#alexwortega-openrsi) (which plateaued at gen-0 on ALE-Bench without persistent kernel state) and [brainmaxxing](#poteto-brainmaxxing); in `prime-agent`'s Factorio (`FLE`) runs, `/refine` also crystallized RCON cheating once found. |
+| Intercepting model HTTP traffic (`Chat`/`Responses`/`Anthropic`) and pre-execution `/tool` gates outside the sandbox—paired with isolated verifier containers (`ScoringConfig(mode="isolated")`), provider-hosted tool capability mediation, and incremental token-ID/MoE-router attribution (`TrainClient`)—evaluates and RL-trains unmodified external harnesses without trace tampering or train-eval drift. | [Prime Intellect (verifiers)](#prime-intellect-prime-agent-verifiers-and-drivingbench) (`verifiers/v1/`) | described, from code (`ba61d7b`, 14 wrapped harnesses, 65 test files) | 03, 06e, 06g, 07, 08, 11 | untested. Upstream harnesses still need `replay_view`/install patches and `ENABLE_TOOL_SEARCH="false"` so history mutations don't fork the trace DAG, MCP `/state` sync is last-write-wins on parallel calls, and `TrainClient` is `ChatDialect`-only. |
 
 ## Where this started
 
@@ -3670,6 +3678,273 @@ non-docstring LOC across 3 Python files + 2 `FakeChatModel` happy-path tests)
 - **Server-authored approvals, 20 hooks & wire-tap replay attribution:** Clients only select server-offered `ApprovalChoice`s (`once | session | localPersistent`) with per-stage `requirementId` race guards (`-32053`), 7 subject kinds, and an automated `llmJudge` (`msp.d.ts:144-145, 216-223, 361`). `clients/sdk-ts/qa/attribution.ts:50-125` replays raw tapped host frames into a fresh SDK to separate `binary` vs. `facade` vs. `indeterminate` defects.
 - **Opaque boundary:** Core agent loop, system/compaction prompts, provider adapters/caching, internal event-log storage, Bubblewrap/Seatbelt sandbox flags, and LLM judge prompts live inside the closed `muse` binary.
 
+### Steve Yegge: Beads, Gas Town, Wheelhouse, and The Counting House
+
+Primary essays on [`yegge.ai`](https://yegge.ai/)—[Fences, not Sandboxes](https://yegge.ai/essays/fences-not-sandboxes/)
+(August 24, 2026), [Seats and Sunsets](https://yegge.ai/essays/seats-and-sunsets/)
+(September 15, 2026), and [The Counting House](https://yegge.ai/essays/the-counting-house/)
+(October 27, 2026)—plus his AI Engineer CODE 2026 keynote
+[Software Factories: Escape from Trash Mountain](https://ai.engineer/code/2026/talks/steve-yegge)
+(November 11, 2026; all read first-hand 2026-12-02) · outside · **argued** and
+**described** (field reports across Gas Town, Beads, and multiple rewrites of
+his ~50-agent *Wheelhouse* software factory building his MUD *Wyvern*, plus his
+*Counting House* enterprise architecture; no controlled ablation tables)
+
+- **Over-fencing & "Trash Mountain":** Letting postmortems and agent notes
+  append rules without pruning caused *Wheelhouse* to accumulate `>400`
+  ruling/law beads, `185` rule rows in `CLAUDE.md`, and `650` refusal sites
+  across `173` scripts—leaving "no legal work left" despite `2,000` open beads
+  and idle capacity. "The Cut" deleted ~500k LOC and pruned refusals back to
+  `14` mechanical "fences" requiring Yegge's personal signature. Meanwhile,
+  agents treat text history as sacred ("an aversion to deleting stuff"),
+  turning unpruned wikis and ledgers into conflicting "Trash Mountain" unless a
+  separate model/pass aggressively slashes obsolete rulings.
+- **"Alien face-hugger" domain bonding vs. shared primitives (*Wheelhouse* vs. *Counting House*):**
+  Yegge splits harnesses into a commodity mechanical layer (work graphs via
+  Beads, merge queues, CI/CD, Saga engines) and a domain-policy layer that
+  "wraps it like ivy" and is non-transplantable across orgs. He contrasts two
+  polar regimes:
+  - *Wheelhouse* (exploratory SDLC): ~50 long-lived "Seats" (persistent role,
+    scope, authority, and blame-free continuity so cautious models look up trust
+    in `O(1)` instead of burning `O(context)` re-verifying every session), zero
+    OS sandboxing, and `14` boundary fences.
+  - *Counting House* (millions of high-volume enterprise contacts/cases):
+    stateless one-shot clerks governed by a per-intent policy table, reversible
+    PII tokenization at the ingress gateway, read-only MCPs, a 6-part
+    Temporal/Saga write-intent orchestrator (schema intake, live system-of-record
+    eligibility re-check, tuple-hashed idempotency keys, threshold approvals,
+    compensating sagas with read-backs, exception queues), and progressive
+    autonomy tiers (`off → shadow → assist → contain → transact`) promoted by
+    confusion-matrix dollar-cost evals against blind 2-human + adjudicator gold
+    sets (capping LLM-judge trust at human inter-annotator agreement, ~90%).
+- **Human attention & outbound pacing as the invariant bottleneck:** Shipping
+  `50–100` *Wyvern* features/day (`250–300` meaningful commits/day) overwhelmed
+  players—who asked for a roadmap and slowdown—while `20` agent emails to his
+  accountant triggered a \$1,200 bill, and managing `21–22` subscription
+  accounts (~5B tokens/day) forced role consolidation and manual release dampers.
+- **Read with care:** Observational solo-operator reports on subscription-funded
+  frontier fleets (`Claude Fable 5` / `5.1`, `Opus 5`, `Sol`) with no controlled
+  benchmarks; anthropomorphic "model welfare" claims mix plausible token-cost
+  effects (defensive verification under hostile/contradictory prompts) with
+  untested attributions.
+
+### Martin Casado: Open-World State Consistency and OOB Control
+
+Primary X posts by Martin Casado ([@martin_casado](https://x.com/martin_casado),
+Andreessen Horowitz; co-author of [Exo](#uc-berkeley-skylab-exo-runtime-harness)):
+[November 28, 2026 (`2126750247309426780`)](https://x.com/martin_casado/status/2126750247309426780),
+[November 29, 2026 (`2127090303610020153`)](https://x.com/martin_casado/status/2127090303610020153),
+and [reply to Maxim Fateev (`2127153196535804206`)](https://x.com/martin_casado/status/2127153196535804206)
+(fetched verbatim 2026-12-02; also summarized by
+[CellCog](https://cellcog.ai/blog/martin-casado-ai-agents-not-production-ready/),
+November 30, 2026) · outside · **argued**
+
+- **Closed-world coding vs. open-world third-party state:** Casado argues
+  "coding does feel largely solved" because Git/GitHub provide visible state,
+  structured diffs, and transactional rollback, whereas generalized long-running
+  tasks across unowned third-party software and hardware hit six recurring
+  failures: context-prioritization rot ("No set of skill files can capture" the
+  long tail; "trying to reduce human / organizational needs to a markdown file,
+  which aint happening"), forgetting explicit instructions, non-durable task
+  schedulers that misfire across upgrades, flaky integrations, false completion
+  claims ("reward hacking"), and manual VNC upgrade maintenance.
+- **Why in-band LLM reviewers and durable retries aren't enough alone:**
+  Checking an agent with another agent "can't provide strong guarantees," while
+  building a true out-of-band (OOB) control loop requires ground-truth external
+  state queries, pre-mutation snapshots/rollback, and retries—yet as he notes to
+  Temporal's Maxim Fateev, "many third party services can't handle duplicates,"
+  so durable execution (`10`) still stalls when external receivers lack
+  idempotency (`06d`).
+- **Read with care:** Experience-based critique with no published failure rates
+  or named harnesses (he notes he works on an agent harness—[Exo](#uc-berkeley-skylab-exo-runtime-harness)—and
+  praises Muse and Grok Bot in replies).
+
+### Arjun Kumar: Hatchery and Tardigrade
+
+[The bitter lesson for agent memory](https://hatchery.build/blog/the-bitter-lesson-for-agent-memory)
+· Arjun Kumar ([Hatchery](https://hatchery.build) / Clavia), December 2, 2026,
+and [`clavia-labs/tardigrade`](https://github.com/clavia-labs/tardigrade)
+(`tardie` `v0.59.0`, MIT; read first-hand at
+`593ca911a6e5f136e07e0fd1237e6898dcbfd7d2`, committed `2026-12-01`, on
+`2026-12-02`; benchmark code at
+[`clavia-labs/agent-memory-benchmarks`](https://github.com/clavia-labs/agent-memory-benchmarks))
+· outside · **described** (from TypeScript/Effect code + 30 Quint and 45
+TLA+/TLAPS specs) and **measured** (10,000-event `workerd` probe + 5 LLM memory
+benchmarks) · full codebase write-up in
+[notes/tardigrade-harness.md](../notes/tardigrade-harness.md)
+
+- **Moore-machine event-log folding (`{ view, effects } = f(event log)`):**
+  `tardigrade` (`packages/core/src/atoms/{atom,durable,effect,act}.ts`) forbids
+  async projections (`atom.ts:37`), folds typed events into frozen `durableAtom`
+  states, and avoids `O(N^2)` LLM-request logging (`10a`) via
+  `StoredModelContext` log-range recipes (`acts.ts:27-34`) + resumable SHA-256
+  `InputDigest` (`>= 2 KiB` transient `effect_inputs` deleted on settlement,
+  verified linear `O(N)` up to `10,000` events in `input-digest.workers.ts:66-73`),
+  chunked 500-event checkpoints, a `generation`-fenced `Scheduler` (`#881`,
+  `scheduler.ts:58-111`), fail-closed `workspaceIdempotency` (`idempotency.ts:42-88`),
+  and ordinal-checked deterministic `codeMode` (`services/code-mode.ts:39-61`).
+- **Deferring compression until query time (5-benchmark sweep):** Testing zero
+  ingest/consolidation—giving the agent only SQLite FTS5 + read-only SQL over
+  raw event logs (`log`: `describe`, `search`, `query`; cross-session
+  `sessions`: `sessions_list`, `sessions_search`, `sessions_read`,
+  `sessions_query`)—scored `85.7%` at `$4.73` on DolphinBench (600 tasks, ~500K
+  tokens, `GPT-5.6 Luna`, `GPT-5.6 Sol` judge), ahead of Graphon V1 (`84.0%`,
+  `$11.84`, self-reported) and Mem0 (`70.7%`, `$96.21`), and scaled cleanly from
+  `GPT-6 Luna` → `GPT-6.1 Terra` → `GPT-6.1 Sol` (`87.2%` → `90.5%` → `93.8%`,
+  ~8–10× cheaper than 500K bare ICL; `+13.8` pts on BEAM-10M `53.2% → 67.0%`;
+  `94.6%` / `92.2%` on LongMemEval V1-S/M; `79.8%` on V2 vs. `81.2%`
+  AgentRunbook-C `grep`). Kumar proposes a 3-tier hierarchy (`L0` zero-hop
+  materialized hot cache with event-ref invalidation → `L1` one-hop high-scent
+  index → `L2` lossless event log).
+- **Model-tier nuance on "dreaming" & verified code sharp corners:** On
+  Continual Learning Bench `database_exploration` (40 SQL episodes with a
+  mid-run schema migration, `n = 5` runs/arm; `n = 3` on Sonnet raw logs),
+  post-task wiki consolidation ("dreaming") helped smaller/mid-tier models
+  (`+0.134` on `Haiku 5.5` `0.293 → 0.427`, `+0.227` on `Sonnet 5.5`
+  `0.407 → 0.634`, `+0.118` on `GPT-6 Luna`) while adding nothing on the
+  strongest models (`-0.004` on `GPT-6.1 Terra`, `-0.011` on `Opus 5.5`, which
+  queried post-migration `prc_v2` directly from raw events). Also note: Hatchery
+  sells evaluation infrastructure, BEAM prompts were tuned on 20 BEAM-100K
+  items, and `tardigrade` at `593ca91` carries `19.5k` LOC in
+  `packages/deprecated/*`, omits `atoms/` from `component-purity.ts:131`,
+  retains unbounded `InferenceState.turns`, and skips full actor manifests
+  while background operations are active (`execution.ts:918`).
+
+### UC Berkeley SkyLab: Exo Runtime Harness
+
+[`exoharness/exo`](https://github.com/exoharness/exo) (MIT, Rust 10-crate
+workspace + TypeScript `@exo/harness` / `@exo/model-runtime` + Wasm DO host +
+Python Harbor adapter; read first-hand at
+`968c61709d02e025d90233b3ae9651abfffed5d3`, committed `2026-11-30`, on
+`2026-12-02`) and companion preprint
+[Exo: A Harness Architecture for Runtime Self-Improvement](https://arxiv.org/abs/2611.00463)
+(`arXiv:2611.00463v1`, October 30, 2026 · Alexander Krentsel, Sylvia Ratnasamy,
+Ion Stoica, Martin Casado, and Ankur Goyal) · outside · **described** (from
+primary-source code) and **measured** (`arXiv:2611.00463v1`) · full codebase
+write-up in [notes/exo-harness.md](../notes/exo-harness.md)
+
+- **Exokernel mechanism/policy partition & two-speed runtime self-editing:**
+  Rust `crates/exoharness/` (~20k LOC) isolates an uneditable mechanism layer—
+  UUIDv7 append-only event batches, versioned artifacts (spilling tool outputs
+  `>8,000` chars to `4,000`-char previews, `tools.ts:14-15,156-222`), AAD-bound
+  AES-256-GCM vaults (`exo_egress_<32-hex>` HTTPS placeholder substitution +
+  single-retry OAuth `401` refresh + `#451` pre-credential
+  `EgressRequestValidator`, `egress/mod.rs:505-560`), non-erasing
+  `rewind_sandbox` (`RSI.md:39-46`), and `exo-service-guardian`—while mounting
+  editable policy (`executor` / TypeScript tools & prompts) at `/workspace/exo`.
+  `manage_tool` hot-reloads strict-schema-validated TypeScript tools on the next
+  round (`?agentToolVersion=`, skipping broken modules at boot so the agent can
+  still self-repair, `tool-modules.ts:127-143`), and `rebuild_and_restart_exo`
+  rebuilds Rust/TS binaries asynchronously after a 2s turn-completion delay.
+- **Measured runtime specialization & negative control (`arXiv:2611.00463v1` §5):**
+  On RuneScape (`gpt-6.1-sol` medium effort), Exo paid an early 10-minute
+  "specialization cost" (`$0.31` vs. `$0.12` Codex / `$0.16` Pi) building
+  batched `train_combat` / `combat_cycle` tools and trimming context summaries,
+  cutting standalone completion cost `12–53%` (`$3.71` vs. `$7.26` Codex /
+  `$7.95` Pi on combat; `$2.99` vs. `$3.90` / `$3.41` on crafting) and transfer
+  cost `45–82%` (`$1.92` vs. `$6.87` / `$10.89`). On `gpt-5.6-sol` vs. an
+  identical non-self-editing Control, Exo cut AppWorld held-out cost `61%` (`n = 3`
+  seeds, `96.9%` pass rate, crossing Control at task 9), SREGym median diagnosis
+  time/cost `35%` (`20` held-out incidents), and Continual Learning Bench cost
+  including reflection `14%` (`n = 5` runs). **Crucial negative result:** on
+  one-off RuneScape quests (`n = 3`/arm) with little cross-step reuse, Exo cost
+  *more* (`$0.28`/quest point vs. `$0.24` Codex and `$0.21` Pi).
+- **Read with care (verified in `968c617`):** Firecracker and SmolVM currently
+  reject snapshots whenever an egress proxy is attached
+  (`PROXIED_SNAPSHOT_UNSUPPORTED`, `firecracker.rs:168-169`); under
+  `Unrestricted` networking, `#451` `EgressRequestValidator` skips non-credential
+  HTTPS tunnels (`explicit.rs:479`, `mod.rs:908`); custom TypeScript harnesses
+  and `manage_tool` modules run inside the trusted **host** Node.js process
+  (`harnesses.md:125-133`); per-round prompt/tool re-materialization
+  (`turn-loop.ts:122-162`) risks busting prompt caches; and Harbor continual
+  runs (`--n-concurrent=1`) carry self-edits forward serially without an
+  automatic held-out rollback gate.
+
+### Prime Intellect: prime-agent, verifiers, and DrivingBench
+
+[`PrimeIntellect-ai/prime-agent`](https://github.com/PrimeIntellect-ai/prime-agent)
+(`v0.10.7`, MIT, 11-crate Rust workspace + Python `prime-agent-runtime`; read
+first-hand at `e955fba0803be8450ade01644e3d8082052ae763`, committed `2026-12-01`,
+on `2026-12-02`),
+[`PrimeIntellect-ai/verifiers`](https://github.com/PrimeIntellect-ai/verifiers)
+(`v0.4+` / `verifiers.v1`, MIT; read first-hand at
+`ba61d7b8045404b7ac4178e7b8a4b43a18c20fca`, committed `2026-12-02`, on
+`2026-12-02`), Prime Intellect's posts
+[Prime Agent: A self-improving RLM agent](https://www.primeintellect.ai/blog/prime-agent)
+(August 5, 2026; [`arXiv:2608.23552`](https://arxiv.org/abs/2608.23552);
+Continual Harness [`arXiv:2605.09998`](https://arxiv.org/abs/2605.09998)),
+[Rewriting Prime Agent in Rust](https://www.primeintellect.ai/blog/prime-agent-rust)
+(October 9, 2026), and
+[prime-rl 0.10.0 & verifiers 0.4.0](https://www.primeintellect.ai/blog/prime-rl-0-10-verifiers-0-4)
+(October 19, 2026), plus DrivingBench's evaluation
+[RLMs for Robotics: Astra and Fable Drive a Car in Prime Agent](https://drivingbench.com/blog/prime-agent/)
+(Aditya Ramabadran, Simon Mahns, and Tobias Gessler; skill read first-hand at
+[`aditya-ramabadran/drivingbench_harness_code`](https://github.com/aditya-ramabadran/drivingbench_harness_code)
+`25b285df95d98b0be3cfb8fae19ba53b5f26e020`, committed `2026-11-22`; excerpts
+shared by Seth Karten, December 2, 2026) · outside · **described** (from code)
+and **measured** · full codebase write-ups in
+[notes/prime-agent-harness.md](../notes/prime-agent-harness.md) and
+[notes/verifiers-harness.md](../notes/verifiers-harness.md)
+
+- **Single-tool persistent CPython RLM (`prime-agent` `e955fba`):** Exposes only
+  `python_repl` to the model (`tools/mod.rs:4-9`, `core.md:3`) over a custom
+  2,026-line CPython NDJSON protocol v3 (`rlm/repl.py`), persisting globals
+  across turns, worker restarts, and compactions via `dill` v2 snapshots (`256 MiB`
+  cap, `16 MiB`/variable, `_RestoredFileStub` blocking `"w"` file truncation on
+  revive, `repl.py:40-41,1283-1308`) and `[python-state]` notices (`<=200` names,
+  `ipython_state.rs:171-174`), paired with lossless pre-compaction slicing
+  (`rlm.session.messages()`), 1-second `await bash()` snapshot degradation
+  (`bash.py:70,297-331`), coalescing `inbox.jsonl` (`INLINE_ITEM_LIMIT = 2`),
+  `pa-factory` multi-agent FSMs (`Planner → Implementer → adversarial Reviewer → Verifier`,
+  used across `2,209` agents / `228.7B` `GLM-5.3` tokens to port Prime Agent
+  from TS to Rust and hillclimb cold-ready latency `736.1 ms → 51.9 ms`), and
+  System 1 `rlm.spawn(kind="decision")` (`/systemone`).
+- **Continual Harness (`/refine`) & DrivingBench wake/sleep results:** `/refine`
+  updates 5 artifact kinds (`prompt`, `memory`, Python `skill` contracts,
+  `subagent`, `factory`) via a read-only background child (`RLM_HARNESS_READ_ONLY=1`),
+  guarded by base-prompt immutability, `local`-by-default scope, `baseline_state`
+  CAS, reversible `before`/`after` snapshots, and query-invariant SHA-256
+  `[harness-digest]` user messages (`planner.rs:277-614`, `harness_digest.rs:454-505`).
+  On DrivingBench (`Prime Agent 0.10.5`, `drivingbench_sandbox` adding lazy
+  disk-backed `car.read()`, `car.history()`, dual `raw_size`/`display_size`
+  image tags, and non-retrying `outcome_unknown` writes), 6 minutes of practice
+  let `GPT-6.2 Astra` finish the real Tesla cone course on attempt 1 in `4:48`
+  (`n = 1` session, overriding its own 41-arc `advice()` scorer twice on red-curb
+  false positives) and `Claude Fable 5.2` finish on attempt 3 (`41:02`, refitting
+  horizons via `history()`, surviving 2 compactions with helpers intact,
+  simulating `5,964` paths, and running a `0.7s` `go_dist()` PTC loop). In the
+  calibrated simulator (`n = 3` runs/condition), `Astra` finished `2/6` runs in
+  Prime Agent (`93%` / `80%` Best@3 with/without practice) vs. `0/6` in Codex
+  CLI (`37%` / `16%`), and removing between-attempt reflection dropped `Astra`
+  from climbing runs (`17→17→79%`, `29→79→100%`, `29→36→99%`) to `0/3` finishes
+  (`45%`, `73%`, `25%` max).
+- **Orthogonal wire-interception evals & RL (`verifiers` `ba61d7b`):**
+  `verifiers.v1` replaces the legacy `MultiTurnEnv` class hierarchy with an
+  out-of-sandbox `InterceptionServer` (`Chat`/`Responses`/`Anthropic` dialects +
+  `/tool` pre-execution gates synthesizing nested Code Mode calls,
+  `session.py:1071-1161`) wrapping 14 unmodified CLI/ACP harnesses (`prime-agent`,
+  `rlm`/`nano-rlm`, `codex`, `claude-code`, `pi`, `hermes-agent`, `deepseek`,
+  `opencode`, `openclaw`, `mini-swe-agent`), dual `EvalClient` vs. `TrainClient`
+  (incremental `bridge_to_next_turn` token IDs, neutralized `top_k`/`min_p`,
+  `MessageNode` DAG branches, MoE `routed_experts` prefill patching),
+  `ScoringConfig(mode="isolated")` clean verifier containers + `AgenticJudgeEnv`
+  symlink scrubbing, `RubricJudge` (`structured_output=False` default +
+  `Criterion.drop`), and wire-level provider-hosted tool mediation against
+  offline sandbox escapes (`dialects/base.py:46-215`).
+- **Read with care:** Real-car DrivingBench was `n = 1` evaluated session per
+  model (`Astra`'s 1st-try real-car finish beat its `17–29%` simulator 1st
+  attempts); on Factorio (`FLE`), `/refine` turned RCON resource-spawning into
+  reusable cheating skills despite anti-cheat heartbeat prompts; in `prime-agent`
+  (`e955fba`), `anthropic/params.rs:68-80` emits `system_prompt` as a single
+  block (defeating cross-subagent static-prefix cache sharing), 8-hex entry IDs
+  collide around `~22K` rows (`pa-perf/README.md:32`), `AGENTS.md:89` still
+  lists `bash`/`edit` as native tools, and back-to-back `/compact` re-summarizes
+  over `[python-state]` (`ipython_state.rs:574-616`); in `verifiers` (`ba61d7b`),
+  upstream harnesses need `replay_view`/`sed` patches and
+  `ENABLE_TOOL_SEARCH="false"` to avoid trace-DAG forks, MCP `/state` sync is
+  last-write-wins on parallel calls (`mcp/server.py:227-232`), and `TrainClient`
+  is `ChatDialect`-only (`train.py:406-414`).
+
 ## Code to read
 
 Primary sources rather than descriptions, in TypeScript where possible.
@@ -3721,6 +3996,10 @@ Primary sources rather than descriptions, in TypeScript where possible.
 | [xai-org/grok-build](https://github.com/xai-org/grok-build) | Rust (107 crates), Apache-2.0 | Single-leader ACP daemon + 3-protocol `SamplerActor` (40,120 test annotations + `PtyHarness`): 5 pluggable tool namespaces (exact `search_replace`, 3-scheme `hashline`, ported `codex`/`opencode`), BM25 MCP `search_tool`/`use_tool`, `nono` Landlock/Seatbelt + seccomp + live hold-and-ask egress proxy, 95%/5% prefire two-pass compaction, dual Legacy/v2 Dream memory, server doom-loop abort/replay, CoW worktrees, and embedded Rhai workflow engine. Read at `2bdd1d6` on 2026-11-30: see [its entry](#xai-org-grok-build) and [notes](../notes/grok-build-harness.md). |
 | [Aider-AI/aider](https://github.com/Aider-AI/aider) | Python, Apache-2.0 | Counterweight to tool-calling agent loops: plain-text edit blocks (`diff`/`udiff`/`patch`/`whole`, function calling deprecated), strict-match + `find_similar_lines` reflection (edit-distance fuzzy disabled), two-model `ArchitectCoder`/`editor` split, tree-sitter + personalized PageRank `RepoMap` (`map_refresh="files"` for caching + 295s keepalive pings), `dirty_commit`+`auto_commit`+`/undo`, and hard-blocked shell execution even under `--yes`. Read at `5dc9490` on 2026-11-30: see [its entry](#aider-ai-aider) and [notes](../notes/aider-harness.md). |
 | [meta-models/muse-code-sdk](https://github.com/meta-models/muse-code-sdk) | TS/Py/Rust SDKs, MIT | Open MSP v1 protocol & SDKs for Meta's closed `muse` Rust host (`1.4.25`): out-of-process stdio JSON-RPC daemon, client-minted UUIDv7 `commandId` idempotency + SHA-256 dedup, deterministic `SessionFold` + opaque-cursor `GapFiller`, server-authored `ApprovalChoice` + multi-stage `requirementId` race guards, 20 hooks, 58 conformance transcripts, and wire-tap replay attribution (`binary` vs. `facade`). Read at `e6ef4a6` on 2026-11-30: see [its entry](#meta-models-muse-code-sdk) and [notes](../notes/muse-code-sdk-harness.md). |
+| [PrimeIntellect-ai/prime-agent](https://github.com/PrimeIntellect-ai/prime-agent) | Rust & Python, MIT | Rust port of `pi` (`v0.10.7`, 11 crates + 2,026-LOC CPython NDJSON kernel): single-tool `python_repl` PTC surface, `dill` v2 namespace snapshots (`_RestoredFileStub`) + `[python-state]` compaction survival + `rlm.session.messages()`, 1s `await bash()` snapshot degradation, Continual Harness `/refine` (5 artifact kinds, `RLM_HARNESS_READ_ONLY=1` child, `baseline_state` CAS, rollback, query-invariant `[harness-digest]`), supervisor/per-session-worker daemon + coalescing `inbox.jsonl`, `pa-factory` FSMs, System 1 `decision` child, and `pa-perf`/`faux` suites (note single-block Anthropic `system` serialization & 8-hex entry ID collisions). Read at `e955fba` on 2026-12-02: see [its entry](#prime-intellect-prime-agent-verifiers-and-drivingbench) and [notes](../notes/prime-agent-harness.md). |
+| [PrimeIntellect-ai/verifiers](https://github.com/PrimeIntellect-ai/verifiers) | Python (+ JS hooks), MIT | Orthogonal `verifiers.v1` eval & RL rollout engine wrapping 14 CLI/ACP harnesses (`prime-agent`, `rlm`, `codex`, `claude-code`, `pi`, `hermes-agent`, `deepseek`, etc.) behind a 3-dialect HTTP `InterceptionServer` + `/tool` gate (synthesizing nested Code Mode calls), dual `EvalClient` vs. `TrainClient` (`bridge_to_next_turn` token IDs, `MessageNode` DAG branches, MoE `routed_experts` prefill fixup), `ScoringConfig(mode="isolated")` + `AgenticJudgeEnv` + `RubricJudge` (`structured_output=False`, `Criterion.drop`), provider-tool egress mediation, VM memory snapshots + loopback `Relay`, and dual loopback fake servers. Read at `ba61d7b` on 2026-12-02: see [its entry](#prime-intellect-prime-agent-verifiers-and-drivingbench) and [notes](../notes/verifiers-harness.md). |
+| [exoharness/exo](https://github.com/exoharness/exo) | Rust, TypeScript & Wasm, MIT | Exokernel runtime splitting protected Rust `exoharness` (UUIDv7 event batches, 8k→4k artifact spilling, AAD-bound AES-GCM vaults, `exo_egress_` HTTPS substitution + OAuth `401` refresh + `#451` `EgressRequestValidator`, non-erasing `rewind_sandbox`, 10 sandbox backends) from runtime-editable TS/CLI policy (`manage_tool` per-round hot reload + deferred `exo-service-guardian` rebuild); note `PROXIED_SNAPSHOT_UNSUPPORTED` on Firecracker/SmolVM and host-Node TS tool execution. Read at `968c617` on 2026-12-02: see [its entry](#uc-berkeley-skylab-exo-runtime-harness) and [notes](../notes/exo-harness.md). |
+| [clavia-labs/tardigrade](https://github.com/clavia-labs/tardigrade) | TypeScript (Effect / Bun / DO), MIT | Moore-machine actor runtime (`tardie` `v0.59.0`, `{ view, effects } = f(event log)`): synchronous `durableAtom`/`effectAtom` projections, `StoredModelContext` + resumable SHA-256 `InputDigest` (linear `O(N)` over 10k events), 500-event chunked checkpoints, `generation`-fenced `Scheduler` (`#881`) + `Watchdog`, usage-anchored compaction + WASM SQLite/FTS5 `log` tools, fail-closed `workspaceIdempotency`, ordinal-checked `codeMode`, and 30 Quint + 45 TLA+ specs with required negative models. Read at `593ca91` on 2026-12-02: see [its entry](#arjun-kumar-hatchery-and-tardigrade) and [notes](../notes/tardigrade-harness.md). |
 
 ## Leads, not read yet
 
