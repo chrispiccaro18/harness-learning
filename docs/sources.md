@@ -3774,15 +3774,13 @@ benchmarks) · full codebase write-up in
 [notes/tardigrade-harness.md](../notes/tardigrade-harness.md)
 
 - **Moore-machine event-log folding (`{ view, effects } = f(event log)`):**
-  `tardigrade` (`packages/core/src/atoms/{atom,durable,effect,act}.ts`) forbids
-  async projections (`atom.ts:37`), folds typed events into frozen `durableAtom`
-  states, and avoids `O(N^2)` LLM-request logging (`10a`) via
-  `StoredModelContext` log-range recipes (`acts.ts:27-34`) + resumable SHA-256
+  `tardigrade` forbids async projections in `runtimeAtom`, folds typed events
+  into frozen `durableAtom` states, and avoids `O(N^2)` LLM-request logging
+  (`10a`) via `StoredModelContext` log-range recipes + resumable SHA-256
   `InputDigest` (`>= 2 KiB` transient `effect_inputs` deleted on settlement,
-  verified linear `O(N)` up to `10,000` events in `input-digest.workers.ts:66-73`),
-  chunked 500-event checkpoints, a `generation`-fenced `Scheduler` (`#881`,
-  `scheduler.ts:58-111`), fail-closed `workspaceIdempotency` (`idempotency.ts:42-88`),
-  and ordinal-checked deterministic `codeMode` (`services/code-mode.ts:39-61`).
+  verified linear `O(N)` up to `10,000` events in `workerd`), chunked 500-event
+  checkpoints, a `generation`-fenced `Scheduler` (`#881`), fail-closed
+  `workspaceIdempotency`, and ordinal-checked deterministic `codeMode`.
 - **Deferring compression until query time (5-benchmark sweep):** Testing zero
   ingest/consolidation—giving the agent only SQLite FTS5 + read-only SQL over
   raw event logs (`log`: `describe`, `search`, `query`; cross-session
@@ -3806,9 +3804,9 @@ benchmarks) · full codebase write-up in
   queried post-migration `prc_v2` directly from raw events). Also note: Hatchery
   sells evaluation infrastructure, BEAM prompts were tuned on 20 BEAM-100K
   items, and `tardigrade` at `593ca91` carries `19.5k` LOC in
-  `packages/deprecated/*`, omits `atoms/` from `component-purity.ts:131`,
-  retains unbounded `InferenceState.turns`, and skips full actor manifests
-  while background operations are active (`execution.ts:918`).
+  `packages/deprecated/*`, omits `atoms/` from its static component-purity
+  linter, retains unbounded `InferenceState.turns`, and skips full actor
+  manifests while background operations are active.
 
 ### UC Berkeley SkyLab: Exo Runtime Harness
 
@@ -3826,16 +3824,15 @@ write-up in [notes/exo-harness.md](../notes/exo-harness.md)
 - **Exokernel mechanism/policy partition & two-speed runtime self-editing:**
   Rust `crates/exoharness/` (~20k LOC) isolates an uneditable mechanism layer—
   UUIDv7 append-only event batches, versioned artifacts (spilling tool outputs
-  `>8,000` chars to `4,000`-char previews, `tools.ts:14-15,156-222`), AAD-bound
-  AES-256-GCM vaults (`exo_egress_<32-hex>` HTTPS placeholder substitution +
-  single-retry OAuth `401` refresh + `#451` pre-credential
-  `EgressRequestValidator`, `egress/mod.rs:505-560`), non-erasing
-  `rewind_sandbox` (`RSI.md:39-46`), and `exo-service-guardian`—while mounting
-  editable policy (`executor` / TypeScript tools & prompts) at `/workspace/exo`.
-  `manage_tool` hot-reloads strict-schema-validated TypeScript tools on the next
-  round (`?agentToolVersion=`, skipping broken modules at boot so the agent can
-  still self-repair, `tool-modules.ts:127-143`), and `rebuild_and_restart_exo`
-  rebuilds Rust/TS binaries asynchronously after a 2s turn-completion delay.
+  `>8,000` chars to `4,000`-char previews), AAD-bound AES-256-GCM vaults
+  (`exo_egress_<32-hex>` HTTPS placeholder substitution + single-retry OAuth
+  `401` refresh + `#451` pre-credential `EgressRequestValidator`), non-erasing
+  `rewind_sandbox`, and `exo-service-guardian`—while mounting editable policy
+  (`executor` / TypeScript tools & prompts) at `/workspace/exo`. `manage_tool`
+  hot-reloads strict-schema-validated TypeScript tools on the next round
+  (`?agentToolVersion=`, skipping broken modules at boot so the agent can still
+  self-repair), and `rebuild_and_restart_exo` rebuilds Rust/TS binaries
+  asynchronously after a 2s turn-completion delay.
 - **Measured runtime specialization & negative control (`arXiv:2611.00463v1` §5):**
   On RuneScape (`gpt-6.1-sol` medium effort), Exo paid an early 10-minute
   "specialization cost" (`$0.31` vs. `$0.12` Codex / `$0.16` Pi) building
@@ -3851,14 +3848,12 @@ write-up in [notes/exo-harness.md](../notes/exo-harness.md)
   *more* (`$0.28`/quest point vs. `$0.24` Codex and `$0.21` Pi).
 - **Read with care (verified in `968c617`):** Firecracker and SmolVM currently
   reject snapshots whenever an egress proxy is attached
-  (`PROXIED_SNAPSHOT_UNSUPPORTED`, `firecracker.rs:168-169`); under
-  `Unrestricted` networking, `#451` `EgressRequestValidator` skips non-credential
-  HTTPS tunnels (`explicit.rs:479`, `mod.rs:908`); custom TypeScript harnesses
-  and `manage_tool` modules run inside the trusted **host** Node.js process
-  (`harnesses.md:125-133`); per-round prompt/tool re-materialization
-  (`turn-loop.ts:122-162`) risks busting prompt caches; and Harbor continual
-  runs (`--n-concurrent=1`) carry self-edits forward serially without an
-  automatic held-out rollback gate.
+  (`PROXIED_SNAPSHOT_UNSUPPORTED`); under `Unrestricted` networking, `#451`
+  `EgressRequestValidator` skips non-credential HTTPS tunnels; custom TypeScript
+  harnesses and `manage_tool` modules run inside the trusted **host** Node.js
+  process; per-round prompt/tool re-materialization risks busting prompt caches;
+  and Harbor continual runs (`--n-concurrent=1`) carry self-edits forward
+  serially without an automatic held-out rollback gate.
 
 ### Prime Intellect: prime-agent, verifiers, and DrivingBench
 
@@ -3887,15 +3882,14 @@ and **measured** · full codebase write-ups in
 [notes/verifiers-harness.md](../notes/verifiers-harness.md)
 
 - **Single-tool persistent CPython RLM (`prime-agent` `e955fba`):** Exposes only
-  `python_repl` to the model (`tools/mod.rs:4-9`, `core.md:3`) over a custom
-  2,026-line CPython NDJSON protocol v3 (`rlm/repl.py`), persisting globals
-  across turns, worker restarts, and compactions via `dill` v2 snapshots (`256 MiB`
-  cap, `16 MiB`/variable, `_RestoredFileStub` blocking `"w"` file truncation on
-  revive, `repl.py:40-41,1283-1308`) and `[python-state]` notices (`<=200` names,
-  `ipython_state.rs:171-174`), paired with lossless pre-compaction slicing
-  (`rlm.session.messages()`), 1-second `await bash()` snapshot degradation
-  (`bash.py:70,297-331`), coalescing `inbox.jsonl` (`INLINE_ITEM_LIMIT = 2`),
-  `pa-factory` multi-agent FSMs (`Planner → Implementer → adversarial Reviewer → Verifier`,
+  `python_repl` to the model over a custom 2,026-line CPython NDJSON protocol v3
+  (`rlm/repl.py`), persisting globals across turns, worker restarts, and
+  compactions via `dill` v2 snapshots (`256 MiB` cap, `16 MiB`/variable,
+  `_RestoredFileStub` blocking `"w"` file truncation on revive) and
+  `[python-state]` notices (`<=200` names), paired with lossless pre-compaction
+  slicing (`rlm.session.messages()`), 1-second `await bash()` snapshot
+  degradation, coalescing `inbox.jsonl` (`INLINE_ITEM_LIMIT = 2`), `pa-factory`
+  multi-agent FSMs (`Planner → Implementer → adversarial Reviewer → Verifier`,
   used across `2,209` agents / `228.7B` `GLM-5.3` tokens to port Prime Agent
   from TS to Rust and hillclimb cold-ready latency `736.1 ms → 51.9 ms`), and
   System 1 `rlm.spawn(kind="decision")` (`/systemone`).
@@ -3904,46 +3898,44 @@ and **measured** · full codebase write-ups in
   `subagent`, `factory`) via a read-only background child (`RLM_HARNESS_READ_ONLY=1`),
   guarded by base-prompt immutability, `local`-by-default scope, `baseline_state`
   CAS, reversible `before`/`after` snapshots, and query-invariant SHA-256
-  `[harness-digest]` user messages (`planner.rs:277-614`, `harness_digest.rs:454-505`).
-  On DrivingBench (`Prime Agent 0.10.5`, `drivingbench_sandbox` adding lazy
-  disk-backed `car.read()`, `car.history()`, dual `raw_size`/`display_size`
-  image tags, and non-retrying `outcome_unknown` writes), 6 minutes of practice
-  let `GPT-6.2 Astra` finish the real Tesla cone course on attempt 1 in `4:48`
-  (`n = 1` session, overriding its own 41-arc `advice()` scorer twice on red-curb
-  false positives) and `Claude Fable 5.2` finish on attempt 3 (`41:02`, refitting
-  horizons via `history()`, surviving 2 compactions with helpers intact,
-  simulating `5,964` paths, and running a `0.7s` `go_dist()` PTC loop). In the
-  calibrated simulator (`n = 3` runs/condition), `Astra` finished `2/6` runs in
-  Prime Agent (`93%` / `80%` Best@3 with/without practice) vs. `0/6` in Codex
-  CLI (`37%` / `16%`), and removing between-attempt reflection dropped `Astra`
-  from climbing runs (`17→17→79%`, `29→79→100%`, `29→36→99%`) to `0/3` finishes
-  (`45%`, `73%`, `25%` max).
+  `[harness-digest]` user messages. On DrivingBench (`Prime Agent 0.10.5`,
+  `drivingbench_sandbox` adding lazy disk-backed `car.read()`, `car.history()`,
+  dual `raw_size`/`display_size` image tags, and non-retrying `outcome_unknown`
+  writes), 6 minutes of practice let `GPT-6.2 Astra` finish the real Tesla cone
+  course on attempt 1 in `4:48` (`n = 1` session, overriding its own 41-arc
+  `advice()` scorer twice on red-curb false positives) and `Claude Fable 5.2`
+  finish on attempt 3 (`41:02`, refitting horizons via `history()`, surviving 2
+  compactions with helpers intact, simulating `5,964` paths, and running a
+  `0.7s` `go_dist()` PTC loop). In the calibrated simulator (`n = 3`
+  runs/condition), `Astra` finished `2/6` runs in Prime Agent (`93%` / `80%`
+  Best@3 with/without practice) vs. `0/6` in Codex CLI (`37%` / `16%`), and
+  removing between-attempt reflection dropped `Astra` from climbing runs
+  (`17→17→79%`, `29→79→100%`, `29→36→99%`) to `0/3` finishes (`45%`, `73%`,
+  `25%` max).
 - **Orthogonal wire-interception evals & RL (`verifiers` `ba61d7b`):**
   `verifiers.v1` replaces the legacy `MultiTurnEnv` class hierarchy with an
   out-of-sandbox `InterceptionServer` (`Chat`/`Responses`/`Anthropic` dialects +
-  `/tool` pre-execution gates synthesizing nested Code Mode calls,
-  `session.py:1071-1161`) wrapping 14 unmodified CLI/ACP harnesses (`prime-agent`,
-  `rlm`/`nano-rlm`, `codex`, `claude-code`, `pi`, `hermes-agent`, `deepseek`,
-  `opencode`, `openclaw`, `mini-swe-agent`), dual `EvalClient` vs. `TrainClient`
-  (incremental `bridge_to_next_turn` token IDs, neutralized `top_k`/`min_p`,
-  `MessageNode` DAG branches, MoE `routed_experts` prefill patching),
+  `/tool` pre-execution gates synthesizing nested Code Mode calls) wrapping 14
+  unmodified CLI/ACP harnesses (`prime-agent`, `rlm`/`nano-rlm`, `codex`,
+  `claude-code`, `pi`, `hermes-agent`, `deepseek`, `opencode`, `openclaw`,
+  `mini-swe-agent`), dual `EvalClient` vs. `TrainClient` (incremental
+  `bridge_to_next_turn` token IDs, neutralized `top_k`/`min_p`, `MessageNode`
+  DAG branches, MoE `routed_experts` prefill patching),
   `ScoringConfig(mode="isolated")` clean verifier containers + `AgenticJudgeEnv`
   symlink scrubbing, `RubricJudge` (`structured_output=False` default +
   `Criterion.drop`), and wire-level provider-hosted tool mediation against
-  offline sandbox escapes (`dialects/base.py:46-215`).
+  offline sandbox escapes.
 - **Read with care:** Real-car DrivingBench was `n = 1` evaluated session per
   model (`Astra`'s 1st-try real-car finish beat its `17–29%` simulator 1st
   attempts); on Factorio (`FLE`), `/refine` turned RCON resource-spawning into
   reusable cheating skills despite anti-cheat heartbeat prompts; in `prime-agent`
-  (`e955fba`), `anthropic/params.rs:68-80` emits `system_prompt` as a single
-  block (defeating cross-subagent static-prefix cache sharing), 8-hex entry IDs
-  collide around `~22K` rows (`pa-perf/README.md:32`), `AGENTS.md:89` still
-  lists `bash`/`edit` as native tools, and back-to-back `/compact` re-summarizes
-  over `[python-state]` (`ipython_state.rs:574-616`); in `verifiers` (`ba61d7b`),
-  upstream harnesses need `replay_view`/`sed` patches and
-  `ENABLE_TOOL_SEARCH="false"` to avoid trace-DAG forks, MCP `/state` sync is
-  last-write-wins on parallel calls (`mcp/server.py:227-232`), and `TrainClient`
-  is `ChatDialect`-only (`train.py:406-414`).
+  (`e955fba`), Anthropic requests emit `system_prompt` as a single block
+  (defeating cross-subagent static-prefix cache sharing), 8-hex entry IDs
+  collide around `~22K` rows, `AGENTS.md` still lists `bash`/`edit` as native
+  tools, and back-to-back `/compact` re-summarizes over `[python-state]`; in
+  `verifiers` (`ba61d7b`), upstream harnesses need `replay_view`/`sed` patches
+  and `ENABLE_TOOL_SEARCH="false"` to avoid trace-DAG forks, MCP `/state` sync
+  is last-write-wins on parallel calls, and `TrainClient` is `ChatDialect`-only.
 
 ## Code to read
 
