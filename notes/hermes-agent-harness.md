@@ -72,3 +72,7 @@
 - **Adaptive cache TTL (`auto` 5m → 1h by pacing):** Bridges the gap between global 5m (high idle-gap re-writes) and global 1h (wasted 2× write cost on machine-paced subagents/cron).
 - **Zero-LLM FTS5 session recall vs. LLM-summarized recall:** Trades semantic synthesis for verbatim fidelity, zero extra inference cost, and bounded token return.
 - **Loopback HTTP fake server vs. in-process SDK mocks:** Exercises the real HTTP/SSE/retry/adapter stack while splitting main vs. auxiliary calls by tool presence.
+
+## Moved from docs/sources.md (walls step 5)
+
+- **Cache-preserving memory, skills & adaptive TTL:** Freezes `MEMORY.md`/`USER.md` (`2,200`/`1,375` chars) at session start and runs periodic memory/skill review in a daemon-thread fork sharing the parent's cached prefix (`background_review.py:1-6`); `Curator` archives stale skills at 14d/30d. Default `cache_ttl: "auto"` (`prompt_caching.py:149-229`) keeps machine-paced runs on `5m` and upgrades interactive chats to `1h` after the first 5m expiry (citing 2-day install logs: ~42% write savings vs. ~49% subagent penalty).

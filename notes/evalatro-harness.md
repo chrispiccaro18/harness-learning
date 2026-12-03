@@ -74,3 +74,47 @@ The user message embeds: optional `⚠ Your previous action was REJECTED` block 
 - **[`ethangreen-dev/lovely-injector`](https://github.com/ethangreen-dev/lovely-injector)** & **[`Steamodded/smods`](https://github.com/Steamodded/smods)** — Balatro modding stack.
 - **`evalatro-leaderboard`** — separate Cloudflare Workers + D1 leaderboard backend (`README.md:318`).
 - **`@modelcontextprotocol/sdk`** (`^1.29.0`) — stdio MCP server exposing the shared tool registry (`src/server.ts:1`).
+
+## Moved from docs/sources.md (walls step 5)
+
+- **The harness decides what the model sees:** "balatrobot reports a card's
+  true value even when it is face-down, so we must mask hidden cards
+  ourselves." Legal actions come from the same registry as the tools, so
+  the names can't drift.
+- **12 narrow tools, all sent every turn.** Each takes indices and an
+  optional `notes`. The prompt gives the rules and the interface, "but **no
+  strategy, hints, or move suggestions**". That's right for a benchmark of
+  the model. The spygame player is a tool, so it can be given help.
+- **Harness bugs showed up as model mistakes.** From the code comments:
+  - a hand-written action list "named actions like "buy_card"/"reroll"
+    that didn't match the tools, manufacturing illegal moves"
+  - a library upgrade dropped the parameter types, and "the benchmark kept
+    running while measuring models' guesses about argument types instead of
+    their play"
+  - a missing `maxItems` meant "models played 8 cards"
+
+  The fix was a golden file of the rendered tool schemas
+  (`test/tool-schemas.golden.json`).
+- **Read with care:**
+  - There are no per-model results in the repo. The default bench is 5
+    seeds with one run each.
+  - No fake model drives the game loop in its tests.
+  - The notes are capped at 1,200 characters in the schema (`registry.ts:27`),
+    but `splitToolNotes` (`openai-adapter.ts:93-98`) strips `notes` before Zod
+    validation so the cap is never enforced. If the model leaves notes out (or
+    fails with `no_tool_call`), raw reasoning becomes the next turn's notes.
+  - The `tool_choice: "required"` retry overwrites `ctx.lastError` and clears
+    `lastAction` (`openai-adapter.ts:395-399`), dropping any prior game rejection.
+  - `sanitizePayloadForProviderError` (`openai-adapter.ts:289-354`) strips
+    unsupported `tool_choice`/`response_format`/`temperature`/`max_tokens` via
+    HTTP 400 error regexes, and `reasoningText` merges three provider fields.
+  - The exact prompt, raw response, and `notes` aren't stored, so a request
+    can't be rebuilt from the logs; local `modelStats()` (`bench/db.ts:168-171`)
+    doesn't filter out `error`/`cap` outcomes unlike the leaderboard.
+- **For this repo:**
+  - Phase 2's step 4 plans a transcript with resume and compaction.
+    Evalatro has no transcript at all. Compare the two on the spygame:
+    cost per move, and whether a player that can't see its past repeats
+    its mistakes.
+  - Step 2: masking hidden state in the harness is "what a person sees on
+    screen, not the internal state".

@@ -63,3 +63,8 @@
 - **Static upfront `RepoMap` vs. agentic `grep`/`read`:** Spends ~1k–8k cacheable tokens once in 0 turns instead of multi-turn search loops, trading runtime/dynamic precision for fixed low latency.
 - **Strict-match + actionable reflection vs. aggressive fuzzy patching:** Tolerates uniform indentation shifts while rejecting ambiguous fuzzy matches so the model self-corrects with ±5-line context.
 - **Human-gated git commits vs. sandboxed autonomous execution:** Trades autonomous shell loops for deterministic per-edit git commits and hard-blocked shell execution even under `--yes`.
+
+## Moved from docs/sources.md (walls step 5)
+
+- **Plain-text edit loop & Architect/Editor split:** Deprecated function calling (`editblock_func_coder.py:60-61` raises `RuntimeError`) in favor of plain-text edit formats (`diff`, `diff-fenced`, `udiff`, `patch`, `whole`) selected per model (`models.py:385-645`) with bounded reflections (`max_reflections = 3`). `EditBlockCoder` disables edit-distance fuzzy apply (`editblock_coder.py:183-187`) and returns `find_similar_lines()` context on mismatch. `ArchitectCoder` (`architect_coder.py:6-48`) splits prose design from a fresh, uncached, `map_tokens=0` editor call.
+- **Read with care:** `benchmark/benchmark.py:838` stubs out `get_file_mentions` and pre-adds solution files (does not ablate `RepoMap`); `base_coder.py:1014-1046` has a race that can silently discard finished background summaries; `repomap.py:306-310` has a dedented capture loop bug; `/undo` fails on commits adding new files (`commands.py:597-605`).

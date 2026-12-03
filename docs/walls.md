@@ -1,11 +1,14 @@
 # Walls: rules the repo enforces, not just states
 
-*Status (2026-12-02): steps 0 to 4 built: the walls, the kit (W7 on, and
+*Status (2026-12-03): steps 0 to 5 built: the walls, the kit (W7 on, and
 every kit module with a W8 header), the spygame split, the experiment links
-(#33), and lessons 10, 11 and 09. In step 4, lesson 10's three re-creations
-and lesson 11's psh classifier moved to `replications/`, both lessons'
-helpers and lesson 09's long scripts split by mechanism, and each of the
-three lessons got its Graduate it. Step 5, the sources, is next.
+(#33), lessons 10, 11 and 09, and the sources. In step 4, lesson 10's three
+re-creations and lesson 11's psh classifier moved to `replications/`, both
+lessons' helpers and lesson 09's long scripts split by mechanism, and each
+of the three lessons got its Graduate it. In step 5, `docs/sources.md`'s
+line references moved to `notes/`, and the entries that held them were
+trimmed to who claims what, on what evidence, and our status. No step
+covers what's left in `allow.json`; that's the next review.
 The static walls are in `scripts/walls/`, run by `npm test` and `npm run
 walls`, with today's
 violations in `scripts/walls/allow.json`. CI runs them on every PR
@@ -176,10 +179,10 @@ has no `file.ext:NN` references. In `docs/guides/`, any such reference must
 point to a file that exists in this repo. The guides rule is a tripwire: no
 guide has had such a reference yet.
 
-- *Today:* `docs/sources.md` went from 0 such references to 232. Most entries
-  already link a `notes/` file. The fix is moving the references there, or
-  into the replication's README if the source has one (W10). Each entry
-  keeps only who claims what, on what evidence, and our status.
+- *Today:* none. `docs/sources.md` went from 0 such references to 232 by
+  2026-12-01, and step 5 moved them all into the `notes/` files the entries
+  link. Each of those entries now keeps only who claims what, on what
+  evidence, and our status, so W4 fails on any new line reference.
 - *Message:* `W4 docs/sources.md:3504 cites knowledge/tools.py:25. Sources hold
   claims to test; code walkthroughs go in the linked notes/ file or replication.`
 
@@ -680,7 +683,23 @@ This follows Tan's order: walls first, then the old examples, then scale.
      the miner's proposals and the bundle (347,812 bytes). Lesson 09's
      Graduate it: `orchestrator.ts` graduated into the kit in `b87ebc8`,
      and the lesson keeps the copies its results ran on.
-5. **Sources:** move the 232 line references into the `notes/` files.
+5. **Sources** *(built)*: the 232 line references left `docs/sources.md`.
+   - **Where they went:** most were already in the notes file their entry
+     links. The rest went into that file's new "Moved from docs/sources.md
+     (walls step 5)" section, copied as is, along with any detail a trimmed
+     entry dropped that the notes lacked. That's 15 notes files, all
+     additions. Two sources had no notes file, `langgraph-bigtool` and
+     `langgraph-swarm-py`, so each got one holding its original entry.
+   - **The entries:** the 40 entries that held references were trimmed to
+     who claims what, on what evidence, and our status: 4,235 lines became
+     3,864. A checker confirmed, entry by entry, that every reference is in
+     a notes file the entry links, and that no run ID or link to our work
+     was dropped. Every heading, and so every anchor, is unchanged.
+   - **Outside the entries:** four table rows and the Anthropic post's
+     example lost only their line numbers. The table rows' references are
+     in notes, and the post's is its own example.
+   - **How to add an entry:** a new bullet in the file's guidance says code
+     walkthroughs go in `notes/`.
 
 Each step is its own PR and removes its entries from `allow.json`. Resume
 parallel agent work after step 4. The first lesson built after that tests

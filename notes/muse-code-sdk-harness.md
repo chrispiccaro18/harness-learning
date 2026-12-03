@@ -52,3 +52,9 @@
 - **Client-minted `commandId` idempotency + `PendingCommandSet`:** Shows how to make retries and reconnects safe at the protocol layer without double-executing turns or approvals.
 - **Server-authored `ApprovalChoice` + stage `requirementId`:** Eliminates client-side policy synthesis and multi-stage shell pipeline approval races.
 - **Raw-frame wire replay attribution:** Extends golden-trace replay from regression testing to automated fault localization across a runtime/client boundary.
+
+## Moved from docs/sources.md (walls step 5)
+
+- **Typed stdio session server (`muse serve`):** Out-of-process JSON-RPC 2.0 NDJSON daemon with POSIX process-group cleanup (`detached: true`, 30s EOF drain + 2s `SIGTERM→SIGKILL` grace citing Codex, `spawn.ts:151-159`), additive schema-fingerprint drift checks (`fingerprint.ts:90-183`), and client-minted UUIDv7 `commandId` idempotency + SHA-256 payload/ack dedup (`connection.ts:539-585`).
+- **Client-side `SessionFold` & opaque-cursor gap recovery:** `ItemStore` upserts by monotonic `revision`; `SessionFold` exhaustively handles all 47 notifications without inventing wire terminals (`session-fold.ts:26`); `PendingCommandSet` reconciles optimistic intents on reconnect; `GapFiller` splice-fills `view/gap` ranges via `view/page` without parsing opaque cursors (`gap-fill.ts:119-195`).
+- **Server-authored approvals, 20 hooks & wire-tap replay attribution:** Clients only select server-offered `ApprovalChoice`s (`once | session | localPersistent`) with per-stage `requirementId` race guards (`-32053`), 7 subject kinds, and an automated `llmJudge` (`msp.d.ts:144-145, 216-223, 361`). `clients/sdk-ts/qa/attribution.ts:50-125` replays raw tapped host frames into a fresh SDK to separate `binary` vs. `facade` vs. `indeterminate` defects.

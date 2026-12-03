@@ -68,3 +68,14 @@
 - **[`poteto/brainmaxxing`](brainmaxxing-harness.md)** — optional self-learning skill pack (`reflect`, `meditate`, `ruminate`).
 - **[`anthropics/skills`](https://github.com/anthropics/skills)** (`skill-creator`) — vendored under `skills/skill-creator/`.
 - **Sprites (`github.com/superfly/sprites-go`)**, **Claude Code & Codex CLIs**, and **Obsidian**.
+
+## Moved from docs/sources.md (walls step 5)
+
+- **Read with care (verified doc-vs-code gaps at `82d2921`):** `manual` mode's
+  `CanSchedule`/`CanDispatch` and `ModeEpoch` (`ValidateEpoch`) are unit-tested
+  in `internal/mode/` but never called by `loop/`; parallel stage `group`s are
+  schema/doc-only (`PlanDispatches` runs at most one cook per order);
+  `monitor/derive.go:112` hardcodes `Stuck: false`; dirty-worktree rebase failure
+  runs `git rebase --abort` before `hasMergeConflicts` (`commands_merge.go:69-72`);
+  `sprites` remote VMs are WIP, and bypassed CLI approvals leave non-git side
+  effects unguarded on local `process` runtime.

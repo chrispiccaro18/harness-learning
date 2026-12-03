@@ -73,3 +73,8 @@
 - **KV-cache-preserving summarization + prefix-digest thinking replay:** Combines prefix-reusing compaction calls with SHA-256 prefix digests to safely strip invalidated Anthropic thinking signatures after compaction.
 - **TypeScript PTC (`run_code`) vs. native tool calls:** Keeps intermediate tool outputs in JS memory and logs sub-dispatches for replay, trading replayability of partial side effects for context savings.
 - **Authority-tagged LLM review (`auto-review`):** Separates `user-instruction` from `checkpoint`/`fact` roles inside the permission classifier to defend against prompt-injected tool outputs and compacted summaries.
+
+## Moved from docs/sources.md (walls step 5)
+
+- **KV-preserving compaction & prefix-bound thinking replay:** Multi-tier reduction (`spill-policy` → deterministic `8192→4096+1024` tool-result pruner → `compaction-basic`), where summarization reuses the exact conversation prefix so KV cache hits (`compaction-basic/src/index.ts:288-291`). `llm-pi-ai/src/prefix-binding.ts:1-32, 69-80` SHA-256 chains the request prefix per Anthropic response to strip stale signed thinking blocks after compaction/pruning.
+- **TypeScript PTC (`run_code`), CAS file guard & authority-tagged `auto-review`:** `tool-registry-ptc/src/ptc.ts:2-6, 57-70` lets models run erasable TypeScript calling `await tools.name(args)` with `inspect(...)`. `fs-observation-policy` enforces atomic read-before-edit CAS checks. `experimental/auto-review/src/index.ts:54-77` tags history items (`user-instruction`, `checkpoint`, `fact`) so the LLM reviewer separates authorized actions from prompt-injected tool outputs or summaries.

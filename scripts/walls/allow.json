@@ -19,9 +19,7 @@
     "lessons/08-providers/README.md: no Graduate it section",
     "lessons/08-providers/README.md: doesn't link docs/sources.md"
   ],
-  "W4": {
-    "docs/sources.md": 232
-  },
+  "W4": {},
   "W5": [],
   "W6": [
     "kit/shell.ts: desk"

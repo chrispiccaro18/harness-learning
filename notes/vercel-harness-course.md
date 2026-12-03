@@ -81,3 +81,10 @@ Doubles up negative guidance (`WHEN NOT TO USE` + `DO NOT USE FOR`) alongside `W
 - **Vercel Sandbox** & **Vercel Workflow** (compared with **Temporal** and **AWS Step Functions**).
 - **`vercel-labs/academy-skills`** (`--skill=build-ai-agent-harness`).
 - **Project-context conventions cited:** Cursor (`.cursorrules`), Codex (`AGENTS.md`), Claude Code (`CLAUDE.md`), `pi`, GitHub Copilot.
+
+## Moved from docs/sources.md (walls step 5)
+
+- **5-section description contract (`descriptions-that-work.txt:44-49`):**
+  Doubles up negatives (`WHEN NOT TO USE` + `DO NOT USE FOR`) to counter "bash
+  gravity" across Haiku/Sonnet/Opus—an open contrast with `07e`/`07i`'s
+  narrow-only toolset results.

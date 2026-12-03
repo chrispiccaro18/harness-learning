@@ -73,3 +73,39 @@
 - **[`can1357/oh-my-pi`](https://github.com/can1357/oh-my-pi)** — host coding agent runtime (OMP 17.2.11).
 - **[`owl-fleet/labyrinth-bench`](https://github.com/owl-fleet/labyrinth-bench)** — rev-2 mutable-state benchmark that inspired the 34-field test (`BENCHMARKS.md:26-29`).
 - **Compaction plugins compared in `BENCHMARKS.md`:** CC Compact 0.1.0, OMP Snapcompact, Slipstream 0.1.7, Agentic Compaction 0.3.1, Blackhole 0.4.5, Safe Compact 0.4.0, Ultra Compact 1.3.0.
+
+## Moved from docs/sources.md (walls step 5)
+
+- A prose summary "retells what happened", so the next call "still sees
+  every old value" and has to work out which one is current. StateCompact
+  keeps one value per key instead. A reducer model returns a `set`/`delete`
+  patch onto a keyed state with 8 fixed sections (goals, constraints,
+  facts, decisions, workspace, tests, tasks, blockers), and the model makes
+  up the keys inside them (`runtime.port`).
+- **Where the test came from:** "This test came from a
+  [LabyrinthBench](../docs/sources.md#will-deaver-owl-fleet-labyrinthbench) rev-2
+  result: append-only short memory reached a median 10/34 gates, while one
+  canonical slot per mutable value reached 34/34 and reduced median context
+  by 72.0% versus full history." See [its entry](../docs/sources.md#will-deaver-owl-fleet-labyrinthbench)
+  and [notes](../notes/labyrinth-bench-harness.md).
+- **Read with care:**
+  - The benchmark harness, fixtures and raw results aren't published:
+    `benchmark/` is in `.gitignore`.
+  - Every arm ran once, and the scorer changed between runs. One display
+    fix turned 58/60 into 60/60.
+  - Native's 0 of 34 isn't explained. On a rerun with DeepSeek, native kept
+    34 of 34 with nothing stale.
+  - On questions about the session's purpose and decisions, native did
+    better (77/78 against 75/78). An earlier run of the same matrix went the
+    other way (78 against 71). The author: "the mutable-state results and
+    hook latency, not semantic probes, carry the headline claim."
+  - The other arms are other people's plugins, and some were held back by
+    Oh My Pi's 30-second limit on extension hooks.
+  - The author's own boundary is narrow: "the most effective text
+    compaction tested here for exact mutable state."
+- **Agrees with**
+  [agents-best-practices](https://github.com/DenisSergeevitch/agents-best-practices)
+  (Denis Sergeevitch, `references/context-memory-compaction.md` at
+  `da245f8`): "Auto-compaction is operational handoff, not conversational
+  summarization", and "a summary cannot restore old instructions,
+  permissions, deleted facts, or approvals." It cites no evidence.

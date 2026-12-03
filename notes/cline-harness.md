@@ -73,3 +73,7 @@
 - **Strict advertised schema + lenient parse union vs. strict-only validation:** Avoids wasted retry turns on minor schema drift while hiding compliance regressions unless instrumented.
 - **In-repo private git refs + persistent `GIT_INDEX_FILE` vs. shadow git repos:** Cuts disk duplication and untracked-file re-hashing while touching the user's `.git/refs/cline/*`.
 - **Compaction-first `max-tokens` recovery + deterministic overflow fallback:** Decouples proactive LLM summarization from guaranteed-progress overflow recovery and directly addresses context-capped local servers.
+
+## Moved from docs/sources.md (walls step 5)
+
+- **Two-stage `max-tokens` recovery & deterministic overflow fallback:** Forces 1× compaction retry on zero-tool-call `max-tokens` (explicitly targeting context-capped `llama.cpp`/`ollama`/`LM Studio` servers, `agent-runtime.ts:1471-1474`) before up to 3 conciseness nudges; `overflowRecovery: true` bypasses LLM `agentic` compaction for deterministic structural `basic` compaction (`compaction.ts:500-563`).

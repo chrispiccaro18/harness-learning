@@ -57,3 +57,20 @@
 2. **Code graders vs. LLM-as-judge vs. hybrid field-level JSON matching ([`07 · Evals`](../docs/guides/evals.md), [`08 · Providers`](../docs/guides/providers.md)):** `create_json_match_evaluator` occupies a clean middle ground — zero-cost exact equality on rigid fields (`id`, `status`, `amount`) paired with per-key LLM rubrics only on free-text fields — while `llm.py`'s `reasoning`-before-`score` schema gives a concrete judge-harness pattern to A/B test across models.
 3. **Single-turn fixture sweeps vs. role-inverted multi-turn simulation ([`07 · Evals`](../docs/guides/evals.md)):** Role-inverted LLM user simulators test interactive clarification and recovery loops that static fixtures miss, at the cost of a second source of LLM variance.
 4. **Local static checks vs. sandboxed execution for code outputs ([`07 · Evals`](../docs/guides/evals.md), [`06 · Control`](../docs/guides/control.md)):** Millisecond local Pyright/TS checks trade missing-import blindness for speed, whereas E2B sandboxes catch real runtime/import failures at higher latency and infra cost.
+
+## Moved from docs/sources.md (walls step 5)
+
+- **Judge schemas, hybrid JSON, multi-turn simulation & code evals (`openevals/llm.py:113-122`, `json/match.py:269-315`, `simulators/`, `code/`):**
+  Places `"reasoning"` before `"score"` in strict JSON schemas with a forced
+  closing sentence; `create_json_match_evaluator` mixes exact equality on rigid
+  keys with per-key LLM rubrics; `run_multiturn_simulation` uses role-inverted
+  LLM users (filtering internal tool calls and Responses-API reasoning blocks);
+  `code/` contrasts fast local Pyright/TS (suppressing missing imports) against
+  E2B Firecracker sandboxes.
+- **Read with care:** Sparse fake-model coverage (most judge/simulator tests
+  call live APIs; `openevals/python/tests/conftest.py:35-70` monkey-patches
+  OpenAI/Anthropic timeouts because LangChain defaults to `timeout=None`);
+  `HALLUCINATION_PROMPT` raises `KeyError` without `reference_outputs`,
+  `run_multiturn_simulation` swallows evaluator exceptions via `print()`, and
+  `agentevals/graph_trajectory/utils.py:21-25, 40` leaves `inputs` empty and
+  crashes on empty `messages`.

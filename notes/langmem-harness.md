@@ -66,3 +66,20 @@ Behind `create_prompt_optimizer` (`src/langmem/prompts/optimization.py:50-269`):
 2. **JSON-patch consolidation vs. full-document rewrites ([`05 · Memory`](../docs/guides/memory.md)):** Passing retrieved memories into a patch/delete extractor preserves untouched fields in structured profiles and bounds duplicate growth, provided retrieval (`query_limit`) actually surfaces the contradicted record first.
 3. **Structured procedural self-improvement ladder ([`07 · Evals`](../docs/guides/evals.md)):** Contrasts 1-call (`prompt_memory`), reflection-loop (`metaprompt`), and decoupled critique-then-apply (`gradient`) prompt optimization plus `{var}` healing and multi-prompt credit assignment — underscoring the risk of online prompt mutation without a held-out eval gate.
 4. **Incremental ID-tracked summarization vs. append-only context ([`05 · Long sessions`](../docs/guides/long-sessions.md), [`05 · Caching`](../docs/guides/caching.md)):** `RunningSummary` avoids re-summarizing old turns and protects `AIMessage` -> `ToolMessage` boundaries, while illustrating how rewriting a leading summary `SystemMessage` trades prompt-cache hit rate for bounded context length.
+
+## Moved from docs/sources.md (walls step 5)
+
+- **Trustcall JSON-patch consolidation & 3-tier prompt optimization (`knowledge/extraction.py:253-339`, `prompts/optimization.py:50-468`, `utils.py:165-248`):**
+  Uses `trustcall.create_extractor` for surgical updates/deletes (`RemoveDoc`)
+  and multi-phase dedup; provides `prompt_memory` (1 call), `metaprompt`, and
+  `gradient` (decoupled critique-then-apply) with `{var}` placeholder healing
+  (`get_var_healer`) and `MultiPromptOptimizer` credit assignment;
+  `SummarizationNode` tracks `RunningSummary` and preserves `AIMessage`→`ToolMessage`
+  pairs at cutoffs (`short_term/summarization.py:152-222`).
+- **Read with care:** Zero offline unit tests outside `short_term/summarization.py`;
+  default `self.query_limit // 4` with `query_limit=5` searches only the single
+  last message (`extraction.py:1032-1034`); `PromptMemoryMultiple` wipes the
+  prompt to `""` when `update_prompt=False` (`prompts/stateless.py:242-243`);
+  `MultiPromptOptimizer` omits `when_to_update` (`optimization.py:339-350`);
+  `LocalReflectionExecutor` has non-daemon thread and `_pending_tasks` pop-race
+  bugs (`reflection.py:268, 406`).

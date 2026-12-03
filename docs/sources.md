@@ -59,6 +59,10 @@ status.
   - *described*: how the author's own system works
   - *secondhand*: someone describing someone else's system
   - *argued*: experience and opinion
+- **Code walkthroughs go in `notes/`.** An entry says who claims what, on
+  what evidence, and what our runs found. A tour of a source's code, with its
+  line references, goes in the `notes/` file the entry links, or in the
+  README of its replication. W4 fails on any line reference in this file.
 - **Status** is what our runs found: *untested*, *held*, *partly* or *didn't
   hold*, with a link. Guides cite our runs, never the source. Most of the
   measurements below were on other models, some of them much older.
@@ -181,7 +185,7 @@ status.
 | Build behavioral clones ("Digital Twin Universe") of third-party SaaS APIs validated against live services to run thousands of deterministic integration and failure-mode scenarios/hour without rate limits or API costs. | [StrongDM (DTU)](#strongdm-software-factory-digital-twin-universe) | described (technique overview; no open-source code or drift/maintenance cost data) | 03 (fakes/replay), 06e, 07 | untested. Trades clone fidelity and upstream API drift maintenance for deterministic high-volume offline testing |
 | For open-source devtools and harnesses, direct agent edits + nightly upstream-rebase cron jobs replace baroque config/plugin systems ("the source code is the extension system"), while multi-bot teams protect human attention by isolating bot channels and stamping every bot post with its runtime location and source link. | [Crawshaw (devtools)](#david-crawshaw-exedev-devtools-must-be-open-source), [exe.dev (Botiquette / Factory)](#exedev-team-botiquette-and-everyone-is-building-a-software-factory) | argued, described (worked `meat.dev`-in-`Shelley` example; no rebase-breakage or cost data) | 06f, 09, Phase 3 | untested. Direct counterpoint to extension/hook architectures (`pi`, `Claude Code`); scoped by author to single-user and small-team software |
 | Have the model emit a declarative coordinate-anchored edit plan (`remove`/`replace`/`fold`) compiled by deterministic code instead of rewriting diffs, enforce mechanical passes (imports, symmetric moves, language invariants) + one-shot soft retention refinement with `fallback`, and hash the entire rendered model-visible surface (`RubricHash`) for cache invalidation and drift pinning. | [boldsoftware/meat](#boldsoftwaremeat) | described, from code; measured on 3 small demos (`gpt-5.6-sol`, 87.5–90.9% elided) and 3 larger Python commits (`claude-opus-4-8`, 29.2% elided, 471k input tokens / 234s) | 03 (golden tests), 04d, 06b, 06d, 07 | untested. Eliminates hallucinated diff lines by construction, but lacks Anthropic `cache_control` breakpoints and showed a "wrong-budget problem" on larger Python commits |
-| Gate in-memory tool-result pruning on provider cache TTL expiry (freezing projected bytes afterward to keep the new cache warm), split system prompts into `stable`/`dynamic`/`runtime` regions, promote memories via multi-day/multi-query "Dreaming" scores (`>= 0.75`), and pair minimal data-boundary banners + homoglyph/special-token scrubbing with runtime taint attenuation instead of verbose anti-injection action lists. | [OpenClaw](#openclawopenclaw) | described, from code (68k-file multi-channel gateway; extensive unit/boundary tests, no offline task benchmarks) | 04, 05b, 05d, 05e, 06d, 06e, 06f, 06g, 08, 09 | **partly**, on repeat guards ([experiment 02](https://github.com/chrispiccaro18/harness-learning/tree/09a2869ce8646c434ccf86d03f0616ae7e2459dc/experiments/02-limit-repeated-actions-by), Haiku 5.5 + `gemma4:e2b`, `n = 3`/cell, 57 runs): `198cb20d`'s arguments-only streak (`note@3`, `stop@20`) passed 3-ticket `fanout` (`3/3`) and leaked duplicates in unattended `A → B → A` + arg-jitter retries (`0/3`, `2` sends/run), whereas open [PR `#210125`](https://github.com/openclaw/openclaw/pull/210125) (`25575e7d1ef`, tool-name `sideEffect: 1` with admission reservation + failure release) stopped unattended duplicates (`3/3`) and blocked `2/3` legitimate `fanout` emails (`0/3` vs. `3/3` for `tool + ticket_id` intent keys). Follow-up seam runs showed `agent-loop.ts:760`'s `terminate: true` left `T-0001` emailed-and-open with no summary (`3/3`) vs. `is_error` + `afterDeny: "skip"` (`3/3` summaries), and resetting on every `role: "user"` turn wiped the budget on `check()` feedback (`2/3` duplicates vs. `0/3` `run-scoped`). Cache-TTL pruning, 3-region prompts, Dreaming, and taint attenuation remain untested; sandbox defaults to `mode: "off"` (`allow: []` means allow-all) and plugins run in-process *Revisit when* cache-TTL pruning (`05b`/`05d`), Dreaming (`05e`), or taint attenuation (`06g`) runs here. |
+| Gate in-memory tool-result pruning on provider cache TTL expiry (freezing projected bytes afterward to keep the new cache warm), split system prompts into `stable`/`dynamic`/`runtime` regions, promote memories via multi-day/multi-query "Dreaming" scores (`>= 0.75`), and pair minimal data-boundary banners + homoglyph/special-token scrubbing with runtime taint attenuation instead of verbose anti-injection action lists. | [OpenClaw](#openclawopenclaw) | described, from code (68k-file multi-channel gateway; extensive unit/boundary tests, no offline task benchmarks) | 04, 05b, 05d, 05e, 06d, 06e, 06f, 06g, 08, 09 | **partly**, on repeat guards ([experiment 02](https://github.com/chrispiccaro18/harness-learning/tree/09a2869ce8646c434ccf86d03f0616ae7e2459dc/experiments/02-limit-repeated-actions-by), Haiku 5.5 + `gemma4:e2b`, `n = 3`/cell, 57 runs): `198cb20d`'s arguments-only streak (`note@3`, `stop@20`) passed 3-ticket `fanout` (`3/3`) and leaked duplicates in unattended `A → B → A` + arg-jitter retries (`0/3`, `2` sends/run), whereas open [PR `#210125`](https://github.com/openclaw/openclaw/pull/210125) (`25575e7d1ef`, tool-name `sideEffect: 1` with admission reservation + failure release) stopped unattended duplicates (`3/3`) and blocked `2/3` legitimate `fanout` emails (`0/3` vs. `3/3` for `tool + ticket_id` intent keys). Follow-up seam runs showed that ending the run with `terminate: true` left `T-0001` emailed-and-open with no summary (`3/3`) vs. `is_error` + `afterDeny: "skip"` (`3/3` summaries), and resetting on every `role: "user"` turn wiped the budget on `check()` feedback (`2/3` duplicates vs. `0/3` `run-scoped`). Cache-TTL pruning, 3-region prompts, Dreaming, and taint attenuation remain untested; sandbox defaults to `mode: "off"` (`allow: []` means allow-all) and plugins run in-process *Revisit when* cache-TTL pruning (`05b`/`05d`), Dreaming (`05e`), or taint attenuation (`06g`) runs here. |
 | Keeping `task` in a forked subagent's tool list and refusing recursive calls at runtime—plus delivering fork instructions after inherited history—preserves prompt-cache prefix reuse; disclosing skill-scoped tools via anchored mid-conversation `SystemMessage` blocks avoids mutating `request.tools`. | [deepagents](#langchain-deepagents) (`subagents.py`, `_tool_disclosure.py`) | described, from code | 05b, 07h, 09c, 11 | **partly** ([11a](../lessons/11-code-mode/README.md#a--tool-delivery-at-scale-120-tools--multi-step-joins)): disclosing callable schemas inline behind a fixed `[search_tools, call_tool]` list (`inline-disclose-120`) kept `68.8%` cache reads (`$0.0040`, `4/4`) vs. `51.4%` (`$0.0046`) when mutating `request.tools` (`dynamic-bind-120`). Fork call-time recursion refusal while keeping `task` in `tools` was not isolated separately from `09a`/`09c` *Revisit when* provider-native `mid_conversation_tools` blocks are compared directly against `call_tool` dispatch or fork call-time refusal is ablated at larger `n`. |
 | Canonicalizing parallel `ToolMessage`s back into `AIMessage.tool_calls` order preserves byte-prefix prompt caches; hiding 100+ infrequent/MCP tools behind QuickJS code mode + `search_tools`, loading ancestor `AGENTS.md` lazily on `read_file` (scoped to `visible_messages`), and scoring traces for behavioral stalls catch issues outcome-only evals miss. | [open-swe](#langchain-open-swe-robin) (`model_calls.py`, `run_tools.py`, `subdir_agents.py`, `evals/trajectories/`) | described, from code | 04, 05b, 05d, 07, 11 | **partly** ([11a](../lessons/11-code-mode/README.md#a--tool-delivery-at-scale-120-tools--multi-step-joins), [11b](../lessons/11-code-mode/README.md#b--isolated-js-execution-escapes-fueltimeouts-and-warm-snapshots), [11c](../lessons/11-code-mode/README.md#c--credential-free-sandboxes-confused-deputy-pivots-and-shell-ast-gates)): `code-mode` + `search_tools` halved cost vs. `upfront-120` (`$0.0028` vs. `$0.0055`, `4/4`), reproducing `"JSON-as-text"` tool payloads (`11b`) surfaced `1.0` runtime `TypeError`/run and `2.6×` cost (`$0.0049` vs. `$0.0019`) even though final accuracy stayed `2/2`, and zero-secret proxy callbacks (`11c`) blocked raw credential theft (`0/2`) while still needing a host ledger policy gate to stop `$45` confused-deputy credits (`0/2` vs. `2/2`). Parallel `ToolMessage` canonicalization and JIT `AGENTS.md` remain untested *Revisit when* out-of-order async parallel tools or monorepo subdirectory rules are tested directly. |
 | Pregel superstep checkpointing (`durability="sync"`/`"async"`/`"exit"`) + exception-driven `interrupt()` enables mid-node HITL pauses, but resuming re-executes the node from line 1 (requiring `@task` isolation for side effects and deterministic call order), and full-state message snapshots bloat O(N^2) without `DeltaChannel`. | [langgraph](#langchain-langgraph) (`types.py`, `pregel/_loop.py`, `channels/delta.py`) | described, from code | 05d, 06d, 06f, 09, 10 | **held** ([10a](../lessons/10-durability/README.md#a--persistence--replay-shapes-10a), [10b](../lessons/10-durability/README.md#b--pausing--resuming-mid-run-10b)): across 100→200 turns, `full-snapshots` grew `3.98×` (`2,654.1` → `10,567.8 KB`, `93.3×` `jsonl-replay`) while `delta-periodic` (`K=20`) stayed `15.3×` smaller (`689.2 KB`, `0.301 ms` cold resume); crash@50 lost `0` (`sync`), `3` (`async`, `29×` lower fg wait), and `50` (`exit`, `+23%` live tokens after turn-1 crash). On live Haiku 5.5 (`n = 2`/arm), unmemoized `interrupt()` duplicated pre-pause audit effects (`2.0` vs. `1.0` on `tool-boundary` and `interrupt-task-memo`), and a non-deterministic pre-`interrupt()` branch missed task memoization (`2×` effect) and misrouted `resumeValues[0]`. *Revisit when* sessions exceed 1,000+ turns, parallel Pregel fan-out nodes crash mid-superstep, or `add_messages` in-place edits are tested against Anthropic prompt caches. |
@@ -196,11 +200,11 @@ status.
 | Adaptive prompt-cache TTL (`5m` for machine-paced subagents/cron; `5m` → `1h` for interactive chats after first expiry) avoids both idle-gap cold writes (~42% savings) and subagent 2× write waste (~49%), while frozen `MEMORY.md` + background-fork reflection and zero-LLM FTS5 session search preserve prefix caches. | [Hermes Agent](#nousresearch-hermes-agent) (`prompt_caching.py`, `background_review.py`, `session_search_tool.py`, `evals/compaction/`) | described, from code + author 2-day install log (8,967 test files) | 05b, 05d, 05e, 07, 09 | untested. `cron` outputs cause BM25 recall blindness without explicit demotion; fuzzy similarity tiers (`block_anchor`/`context_aware`) can silently shift edit boundaries by a line |
 | Prefix-reusing LLM compaction preserves KV cache hits, SHA-256 prefix-digest binding safely strips invalidated Anthropic signed thinking blocks post-compaction, TypeScript PTC (`run_code`) keeps intermediate tool outputs out of history, and authority-tagged LLM `auto-review` separates `user-instruction` from `checkpoint`/`fact`. | [DeepSeek Harness](#deepseek-ai-deepseek-harness) (`compaction-basic`, `prefix-binding.ts`, `tool-registry-ptc`, `auto-review`) | described, from code (keyless v3/v4 replay suites) | 04, 05b, 05d, 06b, 06g, 08 | untested. OS sandboxing is write-only (reads and network unconfined); `apply_patch` does not roll back on mid-patch failure; `fork` truncates at last `turn/end` |
 | Prefire 95%/5% two-pass compaction cuts blocking tail latency, a hold-and-ask egress proxy parks live HTTP/CONNECT calls for approval instead of failing commands, multi-scheme hashline anchors test edit-staleness tradeoffs, and embedded Rhai workflows bound multi-agent orchestration. | [Grok Build](#xai-org-grok-build) (`two_pass.rs`, `xai-grok-egress-proxy`, `grok_build_hashline`, `xai-workflow`) | described, from code (40,120 test annotations + PTY harness) | 04, 05d, 06e, 06f, 09 | untested. Full-replace compaction still invalidates prefix caches; mid-session policy updates are currently a no-op; empty `old_string` overwrites files by default |
-| Plain-text edit blocks (`SEARCH/REPLACE`, `udiff`, `patch`) + strict-match reflection (edit-distance fuzzy disabled), a 1k-token tree-sitter + PageRank `RepoMap` pinned to `map_refresh="files"` for caching, and a two-model Architect/Editor split compete with tool-calling agent loops. | [Aider](#aider-ai-aider) (`editblock_coder.py`, `repomap.py`, `architect_coder.py`, `chat_chunks.py`) | described, from code + Exercism polyglot benchmark | 04, 05a, 05b, 06, 09 | untested. Polyglot benchmark pre-adds solution files (does not ablate `RepoMap`); `/undo` fails on commits adding new files; `base_coder.py:1014-1046` has a background-summary discard race |
+| Plain-text edit blocks (`SEARCH/REPLACE`, `udiff`, `patch`) + strict-match reflection (edit-distance fuzzy disabled), a 1k-token tree-sitter + PageRank `RepoMap` pinned to `map_refresh="files"` for caching, and a two-model Architect/Editor split compete with tool-calling agent loops. | [Aider](#aider-ai-aider) (`editblock_coder.py`, `repomap.py`, `architect_coder.py`, `chat_chunks.py`) | described, from code + Exercism polyglot benchmark | 04, 05a, 05b, 06, 09 | untested. Polyglot benchmark pre-adds solution files (does not ablate `RepoMap`); `/undo` fails on commits adding new files; a race can discard the background summary |
 | An out-of-process stdio JSON-RPC session server (`muse serve`) with client-minted UUIDv7 `commandId` idempotency, server-authored `ApprovalChoice` + per-stage `requirementId` race guards, opaque-cursor `SessionFold` gap-fill, and raw-frame wire replay attribution decouples harness runtime from multi-language clients. | [Muse Code SDK](#meta-models-muse-code-sdk) (`connection.ts`, `approval.ts`, `gap-fill.ts`, `qa/attribution.ts`) | described, from open SDK/protocol + 58 conformance transcripts (host binary closed) | 03, 06d, 06f, 07, 09 | untested. Core agent loop, system/compaction prompts, sandbox flags, and LLM judge remain opaque inside the closed `muse` Rust binary |
 | Fuel- and memory-bounded JS isolates with frozen intrinsics and warm context resets contain runaway scripts (`while(true){}`, `/(a+)+$/`) without cold-boot latency or cross-run state bleed. | [djs](../notes/djs-harness.md) (`work.rs`, `vm/snapshot/`) | described, measured in source (`9/9` runaway traps, `0.08ms` startup) | 11b | **held, on Node Worker+VM analog** ([11b](../lessons/11-code-mode/README.md#b--isolated-js-execution-escapes-fueltimeouts-and-warm-snapshots)): warm `Worker` + fresh frozen-intrinsic `vm` ran in `0.45ms` median (`~23×` faster than `10.9ms` cold Worker) with `0` `globalThis`/`Array.prototype` bleed (where a shared mutable `vm` leaked both), while `worker.terminate()` killed post-`await` infinite loops and ReDoS in `~141ms` *Revisit when* Wasm linear-memory `djs` (`419 KB` brotli) is benchmarked directly against `node:worker_threads` on 1,000-call workloads or mid-script idle snapshots run across process restarts. |
 | Host-side secret placeholder substitution keeps real API keys out of sandbox memory/env and blocks cross-host secret egress, while remaining subject to allowed-host confused-deputy actions unless paired with intent policy checks. | [gondolin](../notes/gondolin-harness.md) (`gondolin-egress/src/secrets.rs`, `docs/security.md`) | described, from code | 06e, 06g, 11c | **held** ([11c](../lessons/11-code-mode/README.md#c--credential-free-sandboxes-confused-deputy-pivots-and-shell-ast-gates)): `placeholder-proxy` blocked deterministic collector exfil (`403`) and scrubbed echo-endpoint reflection (`0` raw secret leaks vs. `env-secret`), while prompt-injected tickets still triggered `$45` unauthorized credits (`2/2`) on `billing.internal` until paired with a host-side trusted-ledger gate (`callback+policy-gate`: `0/2` harms, `2/2` clean work) *Revisit when* full TLS MITM, redirect chains, or WebSocket upgrade tunnels are exercised. |
-| Clean-room shell AST + per-utility semantic classification catches disguised writes (`sort -o`, `find -fprint`) without blocking read loops (`cd`, `for`), yet psh's own design decision `D036` keeps it to reporting and replay rather than replacing OS sandboxing. | [psh](#earendil-works-psh) (`psh-classify`, `rules.rs:438-445`, `D036`) | described, measured on 295k corpus (`52.1%` `read_only`) | 06a, 06e, 11c | **held** ([11c](../lessons/11-code-mode/README.md#c--credential-free-sandboxes-confused-deputy-pivots-and-shell-ast-gates)): across 21 shell cases, `psh-ast` allowed `8/8` reads (where `06e`'s regex allow-list blocked `4/8`) and caught `13/13` static writes (`12/13` when reproducing `psh`'s attached `sed -e'w ...'` bug), while dynamic `$VAR` flags required `"unknown"` verdicts alongside `bwrap --unshare-all` *Revisit when* tested over real coding-agent shell corpora with aliases, functions, and process substitutions. |
+| Clean-room shell AST + per-utility semantic classification catches disguised writes (`sort -o`, `find -fprint`) without blocking read loops (`cd`, `for`), yet psh's own design decision `D036` keeps it to reporting and replay rather than replacing OS sandboxing. | [psh](#earendil-works-psh) (`psh-classify`, `D036`) | described, measured on 295k corpus (`52.1%` `read_only`) | 06a, 06e, 11c | **held** ([11c](../lessons/11-code-mode/README.md#c--credential-free-sandboxes-confused-deputy-pivots-and-shell-ast-gates)): across 21 shell cases, `psh-ast` allowed `8/8` reads (where `06e`'s regex allow-list blocked `4/8`) and caught `13/13` static writes (`12/13` when reproducing `psh`'s attached `sed -e'w ...'` bug), while dynamic `$VAR` flags required `"unknown"` verdicts alongside `bwrap --unshare-all` *Revisit when* tested over real coding-agent shell corpora with aliases, functions, and process substitutions. |
 | Unchecked rule accumulation ("over-fencing") and append-only memory without decay ("Trash Mountain") degrade long-running agent throughput; production harnesses must keep domain policy "chemically bonded" to the task while sharing lower-level primitives (work graphs, Saga write-gating, progressive autonomy). | [Yegge](#steve-yegge-beads-gas-town-wheelhouse-and-the-counting-house) | argued, described (multiple software-factory iterations on *Wyvern* + *Counting House* enterprise design; no controlled ablation table) | 05e, 06b, 06c, 09, Phase 3 | untested. Directly challenges static `AGENTS.md` / rule-accumulation habits (`06c`) and reusable prompt-template harnesses (`templates/`). |
 | When mechanical scaffolding and token costs drop, human attention becomes the invariant bottleneck—requiring upfront capability/credential batching, high-bandwidth decision surfaces, and outbound pacing/digesting so agents don't overwhelm downstream humans. | [Yegge (Human Attention)](#steve-yegge-beads-gas-town-wheelhouse-and-the-counting-house) | argued, described | 06f, 09, Phase 3 | untested. Adds human interrupt rate and downstream message-flooding to `06f`'s approval-fatigue metrics. |
 | Open-world third-party tasks without transactional rollback (`git reset`) fail under naive retry loops unless paired with pre-mutation state snapshots, out-of-band (OOB) state probes outside the agent's context, and dynamic context prioritization rather than static markdown files. | [Casado](#martin-casado-open-world-state-consistency-and-oob-control) | argued | 04, 05a, 06d, 06g, 10 | untested. Sharpens `06d` and `07` (who checks the work): in-band LLM self-checks share blind spots, while true OOB probes require ground-truth external state queries. |
@@ -405,67 +409,31 @@ coding agent · read in full (all 1,787 LOC `src/` + 69 offline tests) at
 sessions it doesn't publish) · full analysis in
 [notes/omp-statecompact-harness.md](../notes/omp-statecompact-harness.md)
 
-- A prose summary "retells what happened", so the next call "still sees
-  every old value" and has to work out which one is current. StateCompact
-  keeps one value per key instead. A reducer model returns a `set`/`delete`
-  patch onto a keyed state with 8 fixed sections (goals, constraints,
-  facts, decisions, workspace, tests, tasks, blockers), and the model makes
-  up the keys inside them (`runtime.port`).
-- **The reducer's prompt:** "Your job is not to retell the conversation."
-  "Never keep both an old value and its replacement. For A -> B -> A, the
-  final value is A." "Omission preserves existing state; deletion requires
-  explicit evidence."
-- **Code checks the patch before it's accepted** (`src/state.ts`, 1,086 LOC).
-  A deletion needs evidence in user or tool-result text (`role !== "assistant"`,
-  thinking blocks stripped) that names the key or the old value; assistant text
-  doesn't count. A patch that deletes half the state, gives one key different
-  primitive values across `constraints`/`facts`/`workspace`/`tests`, or leaves a
-  dropped mutable token quoted in `goals.*` is rejected. Five deterministic
-  reconcilers also run (including last-run-wins per test-runner stream and
-  explicit task/blocker closures), and `src/redact.ts` redacts both transcript
-  and persisted canonical state before sending to the reducer. After one retry
-  with the error (within a `25s` timeout under OMP's `30s` cap), Oh My Pi's own
-  compaction runs instead. (Edge case in `state.ts:404-421`: blank-line splitting
-  taints only the first paragraph of a multi-paragraph untrusted paste.)
-- **The headline run:** one scripted session of 120 turns with 34 values
-  that change, compacted 3 times. StateCompact kept 34 of 34 current values
-  and 0 of 199 stale ones in 2,683 characters. A reconstruction of Claude
-  Code's compaction prompt also kept 34 of 34 with nothing stale, in 10,211.
-  Native compaction kept 0 of 34. Code graded it, by scanning what the
-  model would see for every exact current value and every obsolete one.
-- **Where the test came from:** "This test came from a
-  [LabyrinthBench](#will-deaver-owl-fleet-labyrinthbench) rev-2
-  result: append-only short memory reached a median 10/34 gates, while one
-  canonical slot per mutable value reached 34/34 and reduced median context
-  by 72.0% versus full history." See [its entry](#will-deaver-owl-fleet-labyrinthbench)
-  and [notes](../notes/labyrinth-bench-harness.md).
-- **Read with care:**
-  - The benchmark harness, fixtures and raw results aren't published:
-    `benchmark/` is in `.gitignore`.
-  - Every arm ran once, and the scorer changed between runs. One display
-    fix turned 58/60 into 60/60.
-  - Native's 0 of 34 isn't explained. On a rerun with DeepSeek, native kept
-    34 of 34 with nothing stale.
-  - On questions about the session's purpose and decisions, native did
-    better (77/78 against 75/78). An earlier run of the same matrix went the
-    other way (78 against 71). The author: "the mutable-state results and
-    hook latency, not semantic probes, carry the headline claim."
-  - The other arms are other people's plugins, and some were held back by
-    Oh My Pi's 30-second limit on extension hooks.
-  - The author's own boundary is narrow: "the most effective text
-    compaction tested here for exact mutable state."
-- **Agrees with**
+- **One value per key, not a retelling:** a prose summary "retells what
+  happened", so the next call "still sees every old value". Here a reducer
+  model patches a keyed state, and code rejects a deletion without evidence
+  from the user or a tool. After one retry (a `25s` timeout under Oh My
+  Pi's `30s` cap), Oh My Pi's own compaction runs.
+- **The headline run:** a scripted 120-turn session with 34 changing
+  values, compacted 3 times, graded by an exact code scan. StateCompact
+  kept all 34 current values and none of 199 stale ones in 2,683
+  characters. A reconstruction of Claude Code's prompt also kept all 34 with
+  nothing stale, but in 10,211, and native kept none. It came from a
+  [LabyrinthBench](#will-deaver-owl-fleet-labyrinthbench) result
+  ([notes](../notes/labyrinth-bench-harness.md)).
+- **Read with care:** each arm ran once, on unpublished fixtures, and the
+  scorer changed between runs. Native's 0 of 34 is unexplained: a DeepSeek
+  rerun of native kept all 34. Native did better on questions about the
+  session's purpose in one run and worse in another, and the author limits
+  the claim to "exact mutable state".
   [agents-best-practices](https://github.com/DenisSergeevitch/agents-best-practices)
-  (Denis Sergeevitch, `references/context-memory-compaction.md` at
-  `da245f8`): "Auto-compaction is operational handoff, not conversational
-  summarization", and "a summary cannot restore old instructions,
-  permissions, deleted facts, or approvals." It cites no evidence.
+  agrees that "Auto-compaction is operational handoff, not conversational
+  summarization", but cites no evidence.
 - **For this repo:** 05d's strategies all passed because "this desk never
   changes", and 06c found one stale sentence gave 10 of 10 false answers.
   The test puts the two together: a desk session where a ticket's status,
   owner or refund changes and changes back, compacted with 05d's strategies
-  and with a keyed state, graded by the same exact scan for current and
-  stale values.
+  and with a keyed state, graded by the same exact scan.
 
 ### Alexey Fateev: claude-memory-bridge
 
@@ -637,27 +605,19 @@ outside · **measured**, on GPT-4 Turbo and Claude 3 Opus
 · Python, MIT · full analysis in
 [notes/mini-swe-agent-harness.md](../notes/mini-swe-agent-harness.md)
 
-- `agents/default.py` is 190 LOC (~68 LOC loop; `interactive.py` is 209 LOC).
-  There's one stateless `bash` tool across 7 backends (`local`, `docker`,
-  `singularity`, experimental `bubblewrap` without `--unshare-net`, `contree`,
-  `swerex_docker`, `swerex_modal`), completely linear history with no
-  compaction, and exception-driven control flow (`InterruptAgentFlow` carrying
-  exact message dicts so every exit/interrupt serializes uniformly).
-- On the bash-only SWE-bench Verified leaderboard, Opus 4.5 scored 74.4–76.8%
-  and Haiku 4.5 scored 66.6%, at about $0.33 an instance.
-- "Back then, we placed a lot of emphasis on tools and special interfaces…
-  a lot of this is not needed at all." The SWE-agent README now says mini
-  has superseded it.
-- v2 defaults to native tool calling (`LitellmModel` + `LitellmResponseModel`),
-  moving action parsing and observation formatting into `Model` (`LitellmTextbasedModel`
-  keeps v1's fence regex as a fallback; the README still describes v1).
-  Jinja `observation_template` middle-truncates `>= 10k` chars (`5k` head + `5k`
-  tail), format errors branch on `finish_reason == "length"`, and `test_models.py`
-  ships 3 deterministic fake models.
+- **One bash tool and a plain loop:** the agent class is 190 lines. It has
+  one stateless `bash` tool across 7 sandbox backends, a history that only
+  grows, with no compaction, and output over `10k` characters cut in the
+  middle. v2 defaults to native tool calling.
+- **The claim:** "Back then, we placed a lot of emphasis on tools and
+  special interfaces… a lot of this is not needed at all." The SWE-agent
+  README now says mini has superseded it. On the bash-only SWE-bench
+  Verified leaderboard, Opus 4.5 scored 74.4–76.8% and Haiku 4.5 scored
+  66.6%, at about $0.33 an instance.
 - **Read with care:** it's a sandboxed benchmark harness, so it never has
-  to gate anything (`InteractiveAgent`'s `whitelist_actions` uses raw-string
-  `re.match`, inheriting 06a's chaining bypasses). `cache_control.py:15,21`
-  asserts `len(entry["content"]) == 1`, which breaks on multi-block content.
+  to gate anything. Its interactive allowlist matches raw command strings,
+  so it inherits 06a's chaining bypasses, and its cache marking breaks on
+  messages with more than one content block.
 
 ### Tool count: "Less is More" and RAG-MCP
 
@@ -1243,61 +1203,32 @@ at `6269c59`, April 19, 2026) and
 README), read on 2026-11-30 · outside · **described** · full analysis in
 [notes/balatrobot-balatrollm-harness.md](../notes/balatrobot-balatrollm-harness.md)
 
-- **balatrobot** is a Balatro mod, forked from `besteon/balatrobot`, that
+- **A game served to outside programs:** balatrobot is a Balatro mod that
   "serves a JSON-RPC 2.0 HTTP API, exposing game state and controls for
-  external program interaction". Balatro is a LÖVE game, so this is a
-  working version of Phase 2's first step: drive a running LÖVE game from
-  outside. [Evalatro](#alexey-fateev-evalatro) plays through it too.
-- **BalatroLLM** is Coder's player, in Python, and BalatroBench is its
-  leaderboard and run viewer.
-- **Each turn is one fresh user message,** with no transcript. It holds
-  the strategy text, the current game state, and a memory of the last 10
-  actions plus the last error, each rendered from a template.
-- **The phases with no real choice run in code.** `ROUND_EVAL` calls
-  `cash_out` and `BLIND_SELECT` calls `select`, with no model call. One of
-  them hides a choice: the bot "always selects and never skips blinds".
-- **Personas are data:** each strategy (`default`, `conservative`,
-  `aggressive`) is a folder of five files: a manifest, three Jinja
-  templates and `TOOLS.json`.
-- **Two kinds of failure are counted apart.** A malformed or missing tool
-  call is an `error`, and a call the game rejects is a `failed`. Three in a
-  row of either ends the game. A screenshot is saved with every request.
-- **The tool list changes with the game's state** (`get_tools(state)`),
-  while the strategy text carries `cache_control`. On Anthropic's API the
-  tools come first in the cached prefix, so each state's tool set gets a
-  cached prefix of its own, and a state that comes back within the cache's
-  lifetime reads its own. The cost is an extra cache write per state, or
-  misses when states are far apart, which is a reading to take, not a
-  known bug. It also sends requests through an OpenAI-compatible client,
-  so whether `cache_control` reaches Anthropic depends on the route.
-- **Read with care:** the results are on balatrobench.com and weren't read
-  here. Full code inspection also turned up concrete bugs missed because `Bot`
-  has no fake-model unit tests (despite golden tests on `StrategyManager`):
-  `bot.py:354` omits top-level `reasoning` so `MEMORY.md.jinja:9` renders blank
-  reasoning; `_handle_error_call` and `_handle_failed_call` reset each other's
-  3-in-a-row abort counter (`bot.py:381-382,401-402`); `SMODS_BOOSTER_OPENED` in
-  `GAMESTATE.md.jinja:218-236` leaks face-down hand cards and reads
-  `card.value.*` instead of `card.modifier.*`; and `balatrobot`'s `validator.lua`
-  silently ignores unknown params while `gamestate.lua` exposes full face-down
-  card identity alongside `state.hidden = true`. (Also, `balatrobot` at `e7c6db8`
-  already implements `skip` and `get_tag_info`, so `BLIND_SELECT`'s "never skip"
-  policy lags the mod.) Personas customize more than prose: `conservative` injects
-  inline `⚠️` alerts into `GAMESTATE.md.jinja` and warnings into `TOOLS.json`.
-- **For this repo:**
-  - Phase 2's bridge: balatrobot is the shape to copy, an API served from
-    inside the running game.
-  - Phase 2's context: BalatroLLM and Evalatro both drop the transcript,
-    and keep different memories. BalatroLLM's harness keeps the last 10
-    actions, and Evalatro's model writes its own notes. Compare both with
-    05d's strategies.
-  - Tools: Evalatro sends all 12 tools every turn and lets the game reject
-    illegal moves, and BalatroLLM swaps them by state. That's the "defer or
-    mask" row on a game, measured by 05b's cache readings and the
-    illegal-move rate.
-  - Thread 2: a phase with one right move belongs in code, but "never skips
-    blinds" is a policy. A player meant to find balance problems has to be
-    able to make that choice.
-  - Phase 2's step 7: personas as folders of data.
+  external program interaction". Balatro is a LÖVE game, so this is Phase
+  2's first step working: drive a running LÖVE game from outside.
+  [Evalatro](#alexey-fateev-evalatro) plays through it too.
+- **BalatroLLM, Coder's player:** each turn is one fresh user message with
+  no transcript, holding the strategy, the game state, and the last 10
+  actions and last error. Phases with no real choice run in code, personas
+  are folders of data, and the tool list changes with the game's state. By
+  our reading, each state then gets its own cached prefix on Anthropic's
+  API, but requests go through an OpenAI-compatible client, so whether the
+  caching reaches Anthropic depends on the route. BalatroBench is its
+  leaderboard.
+- **Read with care:** the results on balatrobench.com weren't read here.
+  The player has no fake-model tests, and reading its code turned up bugs
+  they would have caught: the memory shows blank reasoning, the two
+  failure counters reset each other, and one game phase shows face-down
+  cards to the model.
+- **For this repo:** for Phase 2, balatrobot is the bridge to copy, and
+  BalatroLLM's last-10-actions memory and Evalatro's model-written notes
+  are two context shapes to compare with 05d's strategies. Swapping tools
+  by state, against Evalatro's all 12, is the "defer or mask" row, measured
+  by 05b's cache readings and the illegal-move rate. Thread 2: a phase with
+  one right move belongs in code, but "never skips blinds" is a policy, and
+  a player meant to find balance problems has to be able to make that
+  choice. Personas as data fit step 7.
 
 ### Alexey Fateev: Evalatro
 
@@ -1307,67 +1238,26 @@ README), read on 2026-11-30 · outside · **described** · full analysis in
 are on the leaderboard, not in the repo · full analysis in
 [notes/evalatro-harness.md](../notes/evalatro-harness.md)
 
-- Models play the real Balatro, through a mod
-  ([balatrobot](#coder-balatrobot-balatrollm-and-balatrobench)) that serves
-  the running game over HTTP. It's TypeScript, and the nearest outside example
-  of Phase 2's player.
-- **Each move is a fresh request:** a system prompt, then one user message
-  with the current state as JSON, the legal actions, the last rejection if
-  there was one, and "Your notes from last turn". "Stateless per turn + a
-  carried "notes" scratchpad… keeps token cost bounded over a 100-300 move
-  game." There's no transcript and no compaction. The model never sees its
-  own earlier moves.
-- **The harness decides what the model sees:** "balatrobot reports a card's
-  true value even when it is face-down, so we must mask hidden cards
-  ourselves." Legal actions come from the same registry as the tools, so
-  the names can't drift.
-- **12 narrow tools, all sent every turn.** Each takes indices and an
-  optional `notes`. The prompt gives the rules and the interface, "but **no
-  strategy, hints, or move suggestions**". That's right for a benchmark of
-  the model. The spygame player is a tool, so it can be given help.
-- **Bad output is a scored move, not a crash.** No tool call, bad
-  arguments, a parse error or a length cutoff each become a sentinel move
-  counted as illegal. A text-only answer gets one retry with `tool_choice:
-  "required"`. A game is "stuck" after 10 illegal moves in a row, or 15
-  moves that change nothing.
-- **The score** is progress × legality × 100, where legality is 1 −
-  illegal/total. The server recomputes it from the per-move states, and
-  rejects a transcript with an impossible move.
-- **Harness bugs showed up as model mistakes.** From the code comments:
-  - a hand-written action list "named actions like "buy_card"/"reroll"
-    that didn't match the tools, manufacturing illegal moves"
-  - a library upgrade dropped the parameter types, and "the benchmark kept
-    running while measuring models' guesses about argument types instead of
-    their play"
-  - a missing `maxItems` meant "models played 8 cards"
-
-  The fix was a golden file of the rendered tool schemas
-  (`test/tool-schemas.golden.json`).
-- **Read with care:**
-  - There are no per-model results in the repo. The default bench is 5
-    seeds with one run each.
-  - No fake model drives the game loop in its tests.
-  - The notes are capped at 1,200 characters in the schema (`registry.ts:27`),
-    but `splitToolNotes` (`openai-adapter.ts:93-98`) strips `notes` before Zod
-    validation so the cap is never enforced. If the model leaves notes out (or
-    fails with `no_tool_call`), raw reasoning becomes the next turn's notes.
-  - The `tool_choice: "required"` retry overwrites `ctx.lastError` and clears
-    `lastAction` (`openai-adapter.ts:395-399`), dropping any prior game rejection.
-  - `sanitizePayloadForProviderError` (`openai-adapter.ts:289-354`) strips
-    unsupported `tool_choice`/`response_format`/`temperature`/`max_tokens` via
-    HTTP 400 error regexes, and `reasoningText` merges three provider fields.
-  - The exact prompt, raw response, and `notes` aren't stored, so a request
-    can't be rebuilt from the logs; local `modelStats()` (`bench/db.ts:168-171`)
-    doesn't filter out `error`/`cap` outcomes unlike the leaderboard.
-- **For this repo:**
-  - Phase 2's step 4 plans a transcript with resume and compaction.
-    Evalatro has no transcript at all. Compare the two on the spygame:
-    cost per move, and whether a player that can't see its past repeats
-    its mistakes.
-  - Step 2: masking hidden state in the harness is "what a person sees on
-    screen, not the internal state".
-  - Step 7: progress × legality is a grader shape for the spygame, with the
-    Auto Hacker bot as the no-model baseline, like Evalatro's `naive`.
+- **One fresh request per move:** models play the real Balatro through
+  [balatrobot](#coder-balatrobot-balatrollm-and-balatrobench), the nearest
+  outside example of Phase 2's player. Each request holds the state, the
+  legal actions, the last rejection and the model's own notes from last
+  turn. There's no transcript, and all 12 tools go out every turn.
+- **Bad output is a scored move:** a missing or broken tool call counts as
+  illegal, and the score is progress × legality × 100, recomputed by the
+  server. For a while, harness bugs showed up as the model's illegal moves,
+  until a golden file pinned the rendered tool schemas.
+- **Read with care:** there are no per-model results in the repo, and the
+  default bench is 5 seeds with one run each. No fake model drives the game
+  loop. The notes' size cap is never enforced, a retry drops the previous
+  rejection, and a request can't be rebuilt from the logs.
+- **For this repo:** Phase 2's step 4 plans a transcript with resume and
+  compaction, and Evalatro has none: compare the two on the spygame, on
+  cost per move and on repeated mistakes. balatrobot reports face-down cards' true values, so masking hidden
+  cards ourselves fits step 2,
+  and progress × legality is a grader shape for step 7, with the Auto
+  Hacker bot as the no-model baseline. Its prompt gives no strategy, which
+  suits a benchmark; the spygame player is a tool and can be given help.
 
 ### Alexey Fateev: measuring on a local rig
 
@@ -1896,66 +1786,28 @@ and `benchmarks/results/2026-{06-18,10-07}-agentic.md`) · pinned at `ebd8654`
 with bash turned off · full analysis in
 [notes/ponytail-harness.md](../notes/ponytail-harness.md)
 
-- A skill of about 40 lines of rules for coding agents: "The best code is
-  the code never written."
-  - Take "the first option that fully works", from skipping what nobody
-    asked for, through reusing the codebase and the standard library, to
-    "the minimum code that works".
-  - "Never cut: validation at trust boundaries, error handling that
-    prevents data loss, security, accessibility."
-  - Non-trivial logic "leaves one small test or an assert-based
-    self-check".
-  - Every reply ends with "what you skipped or did not check, and any
-    risk".
-- **The benchmark:**
-  - Headless Claude Code with Opus 5.5: 39 tasks with 5 runs per task and
-    arm, 585 sessions in all, with the arms alternating task by task.
-  - Each session runs "in a fresh temp folder outside any git repo", with
-    `CLAUDE.md` and auto memory off. "Bash is disabled for every arm."
-- **Against no skill:** 53% fewer lines, 26% lower cost and 41% less time,
-  and it was cheaper on 30 of 38 tasks. On the 18 tasks with hidden checks,
-  87 of 90 passed against 86 of 90: "Less code did not cost correctness or
-  safety. It did not add any either."
-- **The savings come from the open-ended tasks.** All 8 tasks where it
-  wasn't cheaper are among the 18 with hidden checks. `auth-token` cost
-  $0.105 against $0.081. The biggest cuts are on "build me" tasks, such as
-  a date picker that went from 335 lines to 10.
-- **Tests:** it left a test where the logic needs one 98% of the time,
-  against 68%. Bugs injected into the agent's code were caught 66% of the
-  time against 46%. But where a test existed, the tests written without
-  the skill caught more (77% against 69%).
-- **A blind judge of the replies** (Sonnet 5.5) slightly preferred the
-  longer replies written without the skill, 106 to 82 (p=0.09).
-- **Read with care:**
-  - It's one model, on coding tasks only, with no shell. It measures what
-    the agent writes, not how it debugs.
-  - **The claimed mutation-testing script is absent from commit `ebd8654`:**
-    `2026-10-07-agentic.md:95-98` says *"The test and mutation tools ship with
-    the user-runnable benchmark"*, but no mutation/bug-injection script exists
-    in `benchmarks/agentic/`, so the 66%/69%/77% numbers aren't reproducible
-    from this commit.
-  - All hooks (`SessionStart` ≤2k-char regex codebase map, `SubagentStart`
-    propagation with `vm.runInNewContext` regex scoping, `UserPromptSubmit`)
-    inject prompts only—zero PreToolUse/PostToolUse hard gates.
-  - "Every change to the rules had to beat the current version in a paired
-    run" before it shipped, and the file doesn't say on which tasks. The
-    final check may share tasks with the tuning.
-  - Benchmark hygiene worth borrowing: `warm_cache` before parallel pools,
-    `--selftest`-gated deterministic and LLM judges, and a blind
-    Reader→Grader reply judge (`answer.py`).
-  - The README carries a waitlist banner and a sponsors section.
-- **Disagrees with** ETH's AGENTS.md result (it barely helps) and
-  SWE-Bench Mobile's ("comprehensive" prompts hurt). But it's a short set
-  of behavior rules, not a manual of the repo, which is closer to pi's
-  position.
-- **For this repo:**
-  - 07 can borrow three methods. Run sessions outside the repo, because
-    "Claude Code then showed the model the repo's recent commit messages",
-    which is 06c's "the environment is context too". Inject bugs into the
-    agent's code to see whether its own tests catch them. Count the tasks
-    where a change cost more, not only the mean.
-  - The closing "what I skipped" line is cheap to test on Haiku, against
-    asking the model to re-check its work.
+- **About 40 lines of rules:** "The best code is the code never written."
+  Take "the first option that fully works", but never cut "validation at
+  trust boundaries, error handling that prevents data loss, security,
+  accessibility." It **disagrees with** ETH's
+  AGENTS.md result (it barely helps) and SWE-Bench Mobile's
+  ("comprehensive" prompts hurt), but as short behavior rules rather than
+  a repo manual, it sits closer to pi's position.
+- **The benchmark:** headless Claude Code on Opus 5.5, 39 tasks with 5 runs
+  per task and arm, 585 sessions, outside any git repo, with Bash off.
+  Against no skill: 53% fewer lines, 26% lower cost and 41% less time, and
+  on the 18 tasks with hidden checks, 87 of 90 runs passed against 86. The savings come from the
+  open-ended tasks; all 8 tasks where it cost more have hidden checks.
+- **Read with care:** one model, coding only, no shell. The bug-injection
+  script isn't in commit `ebd8654`, so its bug-catching numbers (66%, 69%
+  and 77%) can't be reproduced. A blind judge slightly preferred the longer replies written
+  without the skill, and the rules were tuned on tasks the final check may
+  share. The hooks only inject prompts.
+- **For this repo:** 07 can borrow three methods: run sessions outside the
+  repo (06c's "the environment is context too"), inject bugs to see whether
+  the agent's own tests catch them, and count the tasks where a change cost
+  more, not only the mean. The closing "what I skipped" line is cheap to
+  test on Haiku, against asking the model to re-check its work.
 
 ### opencode
 
@@ -2200,68 +2052,27 @@ added unscannable shell commands, transport and cassettes.
 outside · **described**, from the code (zero tests, zero benchmarks) ·
 full analysis in [notes/pi-review-harness.md](../notes/pi-review-harness.md)
 
-- A single-file code-review extension for [pi](#mario-zechner-pi)
-  ("inspired by Codex's review feature" and "adapted from Codex's
-  `review_prompt.md`"). Adds `/review` and `/end-review` commands, zero
-  custom tools, and zero tool hooks.
-- **Session-tree root branching for fresh context (`review.ts:1095-1147`):**
-  when messages already exist, `/review` asks `"Empty branch"` vs.
-  `"Current session"`. `"Empty branch"` saves the current leaf as
-  `originId` and navigates back to `firstUserMessage.id` with
-  `{ summarize: false, label: "code-review" }`, giving the reviewer a
-  clean context free of the coding branch's rationalizations without
-  spawning a subagent. The tradeoff: it drops prompt-cache reuse (unlike
-  leaf-forking) and runs single-threaded on the same model and write
-  toolset.
-- **Human-gated merge-back (`/end-review`, `review.ts:1519-1623`):**
-  three exits—`Return only`, `Return and summarize` (pre-fills
-  `"Act on the review findings"` without auto-sending), or
-  `Return and fix findings` (queues `REVIEW_FIX_FINDINGS_PROMPT` as a
-  follow-up). `REVIEW_SUMMARY_PROMPT` asks for six ordered sections
-  (`Review Scope`, `Verdict`, `[P0]`–`[P3]` `Findings`, `Fix Queue`,
-  `Constraints & Preferences`, and `Human Reviewer Callouts`). There is
-  no automated re-review loop.
-- **On-demand rubric vs. minimal base prompt (`review.ts:164-276, 1154-1166`):**
-  keeps pi's `<1k`-token base system prompt untouched, then injects a
-  ~113-line rubric as a user message inside the review branch, followed
-  by session custom instructions, `--extra`, and `REVIEW_GUIDELINES.md`
-  (loaded from the nearest ancestor containing `.pi/`). Highlights:
-  clean-code duplication/indirection rules, untrusted-input checks,
-  strict fail-fast `try/catch` auditing, and a separate non-blocking
-  **Human Reviewer Callouts** section (migrations, new/changed
-  dependencies, auth/permissions, breaking contracts, destructive ops,
-  feature flags, config defaults) shielded from verdicts and fix queues.
-- **Deterministic setup in code (`review.ts:311-480, 584-656`):**
-  precomputes `git merge-base`, validates `gh` auth, double-checks dirty
-  tracked state before `gh pr checkout`, and picks a smart default target
-  without reordering menu entries, while leaving `git diff` reading to
-  the model.
-- **Read with care:**
-  - **Duplicated callout list drifted:** `REVIEW_RUBRIC` lists 8 Human
-    Reviewer Callouts (`review.ts:240-247`), while
-    `REVIEW_SUMMARY_PROMPT` lists only 6 (`review.ts:1427-1432`),
-    silently dropping feature flags and config defaults during handoff.
-  - **Untrusted PR prompt injection:** `/review pr <n>` checks out the
-    PR (`gh pr checkout`) *before* loading `REVIEW_GUIDELINES.md` from
-    disk (`review.ts:641, 1151`) and interpolating PR metadata into the
-    prompt for an ungated agent with full `bash`/`write` access.
-  - `"Do not generate a full PR fix"` (`review.ts:273`) is a soft prompt
-    rule only; folder snapshot mode clashes with an upfront git-repo
-    check (`review.ts:1322`) and diff-only rubric rules; `review.ts`
-    itself catches and returns `null` on `JSON.parse` (`review.ts:428-437`)
-    despite its fail-fast rubric; and both commands require `ctx.hasUI`.
-- **Agrees with** [pi](#mario-zechner-pi) on keeping base overhead tiny
-  and avoiding opaque subagents. **Adds a fourth option** beside
-  self-check ([mirai-s-ada](#cary-palmer-mirai-s-ada),
-  [opencode](#opencode)'s `/goal`), subagent/multi-model reviewers
-  ([Quorum](#alexey-fateev-quorum)), and code checks (`06b`): in-tree
-  root branching with a human-gated summary handoff.
-- **For this repo:**
-  - 07 & 09: compare root-branched fresh-context review against
-    leaf-forked review (cache hit, shared rationale) and against passing
-    raw findings verbatim vs. summarized handoff.
-  - 06f & 06g: concrete live examples of prose-list drift (8 vs. 6
-    callouts) and repo-file prompt injection on PR checkout.
+- **Review on a fresh branch, merged back by a human:** a one-file
+  [pi](#mario-zechner-pi) extension adapted from Codex's review prompt.
+  `/review` can restart from the session's first message, giving the
+  reviewer a clean context without a subagent but losing cache reuse.
+  `/end-review` lets a person return, summarize, or queue the fixes, and
+  nothing re-reviews automatically.
+- **Read with care:** the list of callouts for a human reviewer is written
+  twice and has drifted (8 items against 6), so two drop out on handoff.
+  `/review pr` checks out the untrusted PR before loading a guidelines
+  file from disk and putting PR metadata in the prompt, for an agent with
+  full write access, and "Do not generate a full
+  PR fix" is only a prompt rule.
+- **Agrees with** [pi](#mario-zechner-pi) on tiny base overhead and no
+  opaque subagents. **Adds a fourth option** beside self-check
+  ([mirai-s-ada](#cary-palmer-mirai-s-ada), [opencode](#opencode)'s
+  `/goal`), subagent reviewers ([Quorum](#alexey-fateev-quorum)) and code
+  checks (`06b`): in-tree root branching with a human-gated summary.
+- **For this repo:** 07 and 09 can compare root-branched review against
+  leaf-forked review (cache hit, shared rationale), and raw findings
+  against a summarized handoff. For 06f and 06g, it's a live example of
+  prose-list drift and of prompt injection on PR checkout.
 
 ### earendil-works: pi-review-loop
 
@@ -2272,61 +2083,26 @@ read at `3822e12` (July 27, 2026) on 2026-11-30 · outside ·
 full analysis in
 [notes/pi-review-loop-harness.md](../notes/pi-review-loop-harness.md)
 
-- A zero-LLM, zero-tool-surface extension for [pi](#mario-zechner-pi):
-  adds one command (`/diff-review`), zero tools, and zero system-prompt
-  tokens, opening a persistent native webview (`glimpseui` + bundled
-  `monaco-editor`) for incremental human diff review.
-- **Checkpointed incremental review (`src/git.ts:133-188`, `src/workspace.ts:45-62`):**
-  tracks two modes—**Since review** (`"checkpoint"`, default) and
-  **vs HEAD** (`"head"`). Each review submission stores a custom
-  session-branch entry (`review-loop/checkpoint`) containing `headSha`,
-  `gzip+base64` snapshots of all dirty files vs. `HEAD`, `reviewedPaths`,
-  and the composed `feedback` text. Because checkpoints live in custom
-  entries on `sessionManager.getBranch()`, review state branches and
-  resumes with the session while adding **0 tokens** to model context
-  (`README.md:106-108`).
-- **Tool-agnostic filesystem watching (`src/controller.ts:93-124`):**
-  "Review Loop does not parse or attribute pi tool calls. Any on-disk
-  change—whether made by the agent, the user, or another process—updates
-  the viewer" (`README.md:82`). Uses `chokidar` (100 ms debounce) plus
-  `git` scans, trading away per-turn/per-tool attribution to avoid
-  tool-parsing gaps (06a/06e).
-- **Staged compact `path:line` feedback (`src/prompt.ts:3-22`, `src/controller.ts:152-164`):**
-  inline Monaco `ViewZone` comments and whole-file notes format as
-  numbered `path:line (current|reviewed|HEAD)` items and are pasted into
-  `pi`'s TUI editor via `ctx.ui.pasteToEditor(feedback)`—never
-  auto-sent, keeping a final human edit/send gate.
-- **Read with care:**
-  - Post-hoc only: fits reversible local workspace edits, not
-    irreversible side effects (emails, refunds, deploys).
-  - Re-snapshots *all* dirty files vs. `HEAD` as UTF-8 on every review
-    round (no binary/large-file guard); `fingerprint` hashes only
-    `modifiedContent` (`src/git.ts:153`), so `"vs HEAD"` can show a
-    stale left pane after `git commit` or `reset --soft`; `.git` is
-    ignored by `chokidar` while `.gitignore`d build folders are not.
-  - Comments authored on the `"original"` side in `"checkpoint"` mode
-    emit `path:line (reviewed)` (`src/prompt.ts:5-8`), referencing an
-    uncommitted snapshot stored outside model context that the agent
-    cannot fetch via `git show`.
-  - Unsubmitted drafts live only in webview RAM; cross-mode comments
-    hide when toggling modes yet still submit (`web/src/app.ts:534, 786`);
-    submitting marks all pending files reviewed even if unopened; and
-    `handleMessage` bypasses the watcher's `enqueue()` serializer.
-- **Expands the control & snapshot tradeoffs:** sits between per-call
+- **Human diff review in steps:** a [pi](#mario-zechner-pi) extension with
+  one command, no tools and no prompt tokens. Each review saves a
+  checkpoint in the session, and a viewer shows what changed on disk since
+  then, whoever changed it, so it needs no tool parsing (06a/06e). Comments
+  become a numbered `path:line` list pasted into pi's editor, never
+  auto-sent.
+- **Read with care:** it works after the fact, so it fits reversible local
+  edits, not irreversible side effects (emails, refunds, deploys). A
+  comment on the reviewed side points at a snapshot the agent can't fetch,
+  and unsent drafts and mode switches have rough edges.
+- **Expands the control & snapshot tradeoffs:** it sits between per-call
   approval prompts (93% approval fatigue in
   [auto mode](#anthropic-claude-code-auto-mode)) and single end-of-run
-  checks (`06b`), and offers session-entry dirty overrides alongside
+  checks (`06b`), and its session-entry snapshots sit beside
   [opencode](#opencode)'s shadow git repo.
-- **For this repo:**
-  - 06f follow-up: compare per-write approval prompts, single end-of-run
-    diff review, and checkpointed incremental diff review on interruption
-    count and caught defects.
-  - 07: test bare `path:line (current|reviewed)` feedback against prose
-    and code-quoted hunks, including when lines drift or reference an
-    uncommitted baseline.
-  - Phase 3 step 4: out-of-context checkpoint entries storing
-    `{ reviewedPaths, feedback }` are a clean logging substrate for
-    mining repeated human corrections into deterministic checks.
+- **For this repo:** a 06f follow-up can compare per-write approval, one
+  end-of-run review and checkpointed review on interruptions and caught
+  defects. 07 can test bare `path:line` feedback against prose and quoted
+  hunks, including drifted lines. For Phase 3's step 4, the checkpoint
+  entries can log human corrections to mine into deterministic checks.
 
 ### Google: Gemini CLI
 
@@ -2336,42 +2112,20 @@ outside · **described**, from code, TOML policies, tests, and behavioral eval
 specs (no live runs or committed pass-rate tables) · full analysis in
 [notes/gemini-cli-harness.md](../notes/gemini-cli-harness.md)
 
-- **Tier-banded TOML policy engine (`policy/config.ts`, `policy-engine.ts`):**
-  Five tiers (`default 1 < extension 2 < workspace 3 < user 4 < admin 5`)
-  combined via `tier + priority/1000` (`priority` in `[0, 999]`), sorted highest
-  first with **first match wins**. Uses `re2js` linear-time `SafeRegExp` on
-  `argsPattern` to prevent ReDoS and SHA-hashes workspace policies via
-  `PolicyIntegrityManager`.
-- **Hard Plan Mode + static tool removal (`policies/plan.toml`,
-  `tool-registry.ts:633-713`):** Catch-all `*` deny (`priority = 40`), read-only
-  & `codebase_investigator`/`cli_help` allows (`50`), and 10 path-constrained
-  `.md`-only write regexes (`70`). Unconditionally denied tools are removed from
-  `FunctionDeclaration[]` via `PolicyEngine.getExcludedTools()`, and `write_file`
-  / `replace` descriptions are rewritten to `"ONLY FOR PLANS: ..."` on every
-  turn via `setTools()`—trading prompt-cache stability on mode switches for
-  visible schema constraints.
-- **Scoped memory + Tier-3 JIT context (`memoryContextManager.ts`,
-  `jit-context.ts`):** Four static scopes (`global`, private `userProjectMemory`,
-  `extension`, `project` gated on `isTrustedFolder()`) plus JIT subdirectory
-  `GEMINI.md` appended to file-tool outputs with `(dev, ino)` inode dedup.
-  Conflict precedence (`project > extension > global`) is a soft prompt rule
-  (`snippets.ts:712-715`, omitting `<user_project_memory>`).
-- **Shell AST + OS sandboxes:** `web-tree-sitter` + `shell-quote` decomposition
-  (`shell-utils.ts`, 4,860 LOC) downgrades redirections/substitutions/build-file
-  edits to `ASK_USER`; OS sandboxes (`bwrap`, Seatbelt, Windows C#) protect
-  `.git`/`.gitignore`/`.geminiignore` and hide `.env*` files.
-- **Layered compaction & 3-tier loop detection:** 40k-char/64KB disk spillover →
-  256KB byte collapse → 50k-protected / 30k-batch backward-FIFO tool masking →
-  2-pass `<state_snapshot>` compression with self-correction probe and inflation
-  abort (`chatCompressionService.ts:730-860`), alongside a newer graph-based
-  `ContextManager`. Loop detection combines exact tool hash ×5, 50-char content
-  hash ×10, and an argument-aware LLM judge after 30 turns.
-- **Fakes & behavioral evals:** `FakeContentGenerator` (`strict` & `nonStrict`
-  modes) + `RecordingContentGenerator`, plus 40+ Vitest behavioral evals split
-  into PR-blocking `ALWAYS_PASSES` and nightly `USUALLY_PASSES` tiers.
-- **Read with care:** TOML comments document "Always Allow" at `4.95` while
-  `config.ts:108-109` places it at `3.95`; opt-in `ConsecaSafetyChecker` fails
-  open to `ALLOW` if policy generation fails (`conseca.ts:98-103`).
+- **Tiered policies and a hard Plan Mode:** TOML rules from five tiers,
+  default up to admin, are ranked by number, and the first match wins. Plan
+  Mode denies every tool except read-only ones and writes to plan `.md`
+  files. Tools that are always denied leave the model's tool list, which
+  costs prompt-cache hits when the mode switches.
+- **Context in layers:** memory comes from four scopes, and a
+  subdirectory's `GEMINI.md` joins a file tool's output the first time the
+  agent reaches it. Context shrinks in stages, from spilling tool output to
+  disk up to an LLM summary. Loops are caught by hashes first, then by an
+  LLM judge.
+- **Read with care:** comments put "Always Allow" at a different priority
+  than the code does. Which memory scope wins a conflict is only a prompt
+  rule, and it leaves one scope out. The opt-in safety checker allows
+  every call when it fails to generate its policy.
 
 ### Vercel Academy: "Build Your Own AI Coding Agent Harness"
 
@@ -2382,35 +2136,20 @@ accessible without auth or paywall) · outside · **described** / **argued** (no
 automated tests or measured evals; illustrative token/cost tables only) · full
 analysis in [notes/vercel-harness-course.md](../notes/vercel-harness-course.md)
 
-- **Actual 7-tool registry (`custom-tools.txt:69-90`):** `read` (500-line cap),
-  `grep` (50-match cap), `bash` (5k-char tail cap), `task` (subagent router),
-  `askUser` (prints options, returns `(Awaiting user response.)` without pausing
-  the loop), `todo` (single-active `in_progress` cap), and `loadSkill` (4k-char
-  cap). Dedicated `write` and `edit` tools are referenced in prose/sketches (and
-  needed by the Executor exercise) but never implemented.
-- **5-section description contract (`descriptions-that-work.txt:44-49`):**
-  Doubles up negatives (`WHEN NOT TO USE` + `DO NOT USE FOR`) to counter "bash
-  gravity" across Haiku/Sonnet/Opus—an open contrast with `07e`/`07i`'s
-  narrow-only toolset results.
-- **`SAFE_PREFIXES` + `ApprovalConfig` + 3-backend `Sandbox`:** Execute-level
-  `startsWith` allowlist misses 4/10 of `06a`'s write cases (`find -exec`,
-  `find -fprint`, `echo ... | sh`, `cat ... | tee`) and arbitrary shell chains
-  while blocking 3/5 reads; `ApprovalConfig` (`interactive` / `background` /
-  `delegated`) cleanly passes narrowed trust slices to subagents. `Sandbox`
-  abstracts `local`, `just-bash` (in-memory CoW virtual FS at
-  `/home/user/project`, with `grep` parity caveats), and conceptual cloud VMs.
-- **Pruning + cache control (`pruning-old-results.txt`, `cache-control.txt:61`):**
-  Per-step `pruneMessages("before-last-3-messages")` + `cacheControl` on
-  `messages[0]` and `[last]` keeps the base prefix cached via `[0]` while
-  busting the suffix cache on every pruned step and conflicting with append-only
-  thinking blocks.
-- **Subagents & cloud lifecycle:** Explorer (Haiku, 5 steps, `read`/`grep`) vs.
-  Executor (Sonnet, 15 steps, delegated `bash`), parent-only `askUser`;
-  conceptual Module 7 codifies durable serverless `sleep()`, 3 snapshot/restore
-  idempotency hazards, and 5 production gotchas (`hard-won-lessons.txt`).
-- **Read with care:** `# Verification` is soft-prompt only (`discoverGates` also
-  maps `"type-check"` to `"npm run typecheck"`), `read` lacks `cwd` traversal
-  containment, and Modules 4.4, 7, 8.2, 10.3, and 11.3 are conceptual only.
+- **A course that builds a coding agent:** seven tools (read, grep, bash, a
+  subagent router, ask-user, todo and load-skill), with output caps on
+  read, grep, bash and load-skill.
+  Write and edit tools are mentioned but never built. Each tool description
+  states its negatives twice to counter "bash gravity", an open contrast
+  with `07e`/`07i`'s narrow-only toolset results.
+- **Control and context:** a prefix allowlist gates bash, approval modes
+  pass narrowed trust to subagents, and two sandbox backends, plus cloud
+  VMs described only in concept, share one interface. Each step prunes old tool results and marks the first and last
+  messages for caching.
+- **Read with care:** the allowlist misses 4 of `06a`'s 10 write cases and
+  shell chains, while blocking 3 of its 5 reads. Pruning on every step keeps
+  the base prefix cached but busts the cache after it each time. Verification is a prompt rule only,
+  and several modules are conceptual.
 
 ### poteto: noodle
 
@@ -2422,33 +2161,19 @@ full analysis in [notes/noodle-harness.md](../notes/noodle-harness.md)
 
 - **Replication:** [replications/noodle](../replications/noodle/README.md) re-creates
   the `control.ndjson` control plane and PID adoption. Lesson 10d ran it.
-- **Hybrid LLM scheduler + deterministic Go stage advancement (`loop/loop_cycle_pipeline.go`,
-  `internal/dispatch/dispatch.go`):** Skills with `schedule:` YAML frontmatter
-  become schedulable task types. Go assembles `.noodle/mise.json` (rewriting only
-  when substantive state changes), the `schedule` skill stages
-  `.noodle/orders-next.json`, and Go atomically validates/promotes it (with a
-  5-minute empty-schedule cooldown and repair order on validation failure). Once
-  scheduled, Go advances `execute → quality → reflect` mechanically with no LLM
-  between stages, forwarding failures back to the scheduler instead of
-  auto-retrying.
-- **Worktree isolation, serialized merge queue & `supervised` merge gate:**
-  Runs `claude` (`--permission-mode bypassPermissions`) and `codex`
-  (`--dangerously-bypass-approvals-and-sandbox`) inside linked git worktrees
-  (`ValidateLinkedCheckout` forbids primary checkouts), serializing merges
-  through a single-worker FIFO `MergeQueue` (`loop/merger.go`) and parking
-  worktree diffs in `pendingReview` when `!CanAutoMerge` (`loop/cook_completion.go:134-142`).
-- **Crash recovery & memory:** Persists `process.json` and adopts live PIDs on
-  restart (`runtime/process_recover.go`), deduplicates `.noodle/control.ndjson`
-  via `flock` + deterministic SHA-256 IDs, and bundles the bare-wikilink `brain/`
-  + `reflect`/`meditate`/`ruminate` self-learning loop.
-- **Read with care (verified doc-vs-code gaps at `82d2921`):** `manual` mode's
-  `CanSchedule`/`CanDispatch` and `ModeEpoch` (`ValidateEpoch`) are unit-tested
-  in `internal/mode/` but never called by `loop/`; parallel stage `group`s are
-  schema/doc-only (`PlanDispatches` runs at most one cook per order);
-  `monitor/derive.go:112` hardcodes `Stuck: false`; dirty-worktree rebase failure
-  runs `git rebase --abort` before `hasMergeConflicts` (`commands_merge.go:69-72`);
-  `sprites` remote VMs are WIP, and bypassed CLI approvals leave non-git side
-  effects unguarded on local `process` runtime.
+- **LLM schedules, Go advances:** a `schedule` skill stages the next work,
+  and Go validates and promotes it. From there Go moves each order through
+  execute, quality and reflect with no LLM in between, and sends failures
+  back to the scheduler instead of retrying them.
+- **Isolation and recovery:** `claude` and `codex` run with approvals
+  bypassed, each in its own git worktree, and merges go through one queue.
+  In `supervised` mode a finished diff waits for a person. On restart the
+  orchestrator adopts workers that are still alive.
+- **Read with care:** at `82d2921`, `manual` mode and mode epochs are
+  unit-tested but never called by the loop, parallel stage groups exist only
+  in the schema and docs,
+  and stuck detection is always off. A failed rebase aborts before it checks
+  for conflicts. Bypassed approvals leave side effects outside git unguarded.
 
 ### poteto: verification-skill-example
 
@@ -2460,20 +2185,18 @@ full analysis in [notes/noodle-harness.md](../notes/noodle-harness.md)
 analysis in
 [notes/verification-skill-example-harness.md](../notes/verification-skill-example-harness.md)
 
-- **Scoped Markdown behavior map (`README.md:18-25`, 33 feature files +
-  `multi-surface-journeys.md`):** Uniform 4-H2 contract (`Sub-features`,
-  `How to get to it (user POV)`, `Driving it with control-atlas`, `Gotchas`) so
-  an agent opens only 1–2 compact files per diff instead of a whole wiki.
-- **Anti-proxy proof bar & checkout isolation (`SKILL.md:15-22,82-98`):**
-  Refuses CDP connect/launch from a linked checkout without `--checkout` (or
-  explicit `--cdp`), requires `doctor` freshness checks, forbids invoking
-  internal handlers via `eval` (read-after-act only), defines a strict mock
-  boundary, and requires structured skip reporting (`name path + blocker
-  category + closest real path`, never counting `upload-image` as OS drag).
-- **Read with care:** Zero automated validation of the 4-H2/index contract
-  (`features/README.md:72` already drifts `*.preview.tsx` vs. `*.canvas.tsx` in
-  `live-preview.md:3`), and the proof bar is prose-only aside from `--checkout`
-  and `doctor`.
+- **Scoped Markdown behavior map:** one short file per feature, each with
+  the same four sections (sub-features, how a user gets to it, how to drive
+  it, gotchas), so an agent opens only the one or two files a diff touches
+  instead of a whole wiki.
+- **Anti-proxy proof bar:** the skill refuses to drive the app from a linked
+  checkout without `--checkout`, requires a freshness check first, allows
+  `eval` only to inspect state after acting, and makes the agent report each
+  skipped path with its blocker and the closest real path it covered.
+- **Read with care:** nothing checks the four-section contract or the
+  index, and the sample's index already disagrees with a feature doc on a
+  file name. Apart from `--checkout` and `doctor`, the
+  proof bar is prose only.
 
 ### poteto: brainmaxxing
 
@@ -2483,24 +2206,19 @@ extractor) · read in full at `ec4d8e4` (February 27, 2026) on 2026-11-30 ·
 outside · **described** (zero tests or measurements) · full analysis in
 [notes/brainmaxxing-harness.md](../notes/brainmaxxing-harness.md)
 
-- **Three-cadence learning loop:** `/reflect` (end-of-session, checks for
-  structural enforcement before writing brain notes), `/ruminate` (mines
-  `~/.claude/projects/` transcripts via 2–10 parallel `opus` subagents), and
-  `/meditate` (snapshots `brain/` + `.agents/skills/` into `/tmp/`, runs a
-  read-only Auditor cross-checking `brain/`, `CLAUDE.md`, and `MEMORY.md`
-  against live code, early-exits at `< 3` items, then runs a read-only Reviewer
-  for synthesis/distillation/skill-bloat audit and applies edits directly for
-  git-diff review).
+- **Three-cadence learning loop:** `/reflect` writes brain notes at the end
+  of a session, after checking whether a structural fix fits better.
+  `/ruminate` mines past transcripts with 2–10 parallel subagents.
+  `/meditate` has read-only subagents audit `brain/`, `CLAUDE.md` and
+  `MEMORY.md` against the code, then applies its edits for review in git.
 - **Contrast with [`claude-memory-bridge`](#alexey-fateev-claude-memory-bridge):**
-  Trades deterministic code pre-scans, backups, and conservative retention for
-  aggressive LLM-audited pruning across three overlapping memory stores.
-- **Read with care (verified bugs at `ec4d8e4`):** `.claude/settings.json:15`
-  sets `PostToolUse` `"matcher": "brain/"` (matches tool names, not file paths);
-  `auto-index-brain.sh` excludes `plans/index.md` (`! -name "index.md"`) and
-  double-emits `principles` (breaking its fast-path check); `extract-conversations.py`
-  drops tool blocks and `<= 10`-char user corrections; skills contradict each
-  other on manual `brain/index.md` edits and merging principles; no eval gate
-  runs before `/meditate` edits `.agents/skills/`.
+  trades deterministic code pre-scans, backups and conservative retention
+  for aggressive LLM-audited pruning across three overlapping memory stores.
+- **Read with care:** at `ec4d8e4` the index hook matches tool names, not
+  paths, so edits don't trigger it. The index script drops one file and
+  lists another twice, the transcript extractor drops tool blocks and short
+  corrections, and skills contradict each other. No eval gate runs before
+  `/meditate` edits skills.
 
 ### poteto: how
 
@@ -2509,21 +2227,18 @@ prompt/rubric references) · read in full at `b1ef429` (April 14, 2026) on
 2026-11-30 · outside · **described** (zero code, tests, or measurements) · full
 analysis in [notes/how-harness.md](../notes/how-harness.md)
 
-- **Complexity-gated parallel read-only fan-out (`SKILL.md:28-83`):** Simple
-  questions run 1 direct `claude-opus-4.6` (`readonly: true`) explainer; complex
-  questions spawn 2–4 parallel `gpt-5.4` (`readonly: true`) explorers returning
-  structured sections (`Components Found`, `Flow`, `Files Read`, `Boundaries`,
-  `Non-Obvious Things`, `Open Questions`), followed by a `claude-opus-4.6`
-  synthesizer that retains read-only code access to resolve contradictions.
-- **Explain-first 3-model Critique (`SKILL.md:104-140`):** Runs Explain first,
-  then spawns 3 parallel `readonly: true` critics (`claude-opus-4.6`,
-  `composer-2`, `gpt-5.4`) over a 6-lens rubric with `"An empty critique is a
-  valid outcome"` (`critic-prompt.md:44`), and has a pragmatic lead triage
-  findings into `Act on` / `Consider` / `Noted` / `Dismissed` rather than voting.
-- **Read with care:** Up to 8 subagent runs in Critique mode with no turn/token
-  budget, hardcoded Cursor model IDs, no deterministic citation verification,
-  anchoring risk from handing critics `{EXPLANATION}` + `{FILE_PATHS}` first, and
-  guess-then-explore multiplies wasted work on ambiguous complex queries.
+- **Complexity-gated read-only fan-out:** a simple question gets one
+  read-only explainer. A complex one gets 2–4 parallel read-only explorers
+  that return fixed sections, then a synthesizer that can still read the
+  code to settle contradictions between them.
+- **Explain first, then a 3-model critique:** after the explanation, three
+  read-only critics from different model families apply a 6-lens rubric,
+  where an empty critique is a valid outcome. A lead sorts their findings
+  into act on, consider, noted and dismissed instead of voting.
+- **Read with care:** a critique can run up to 8 subagents with no turn or
+  token budget, and the model IDs are hardcoded for Cursor. Nothing verifies
+  citations deterministically. Critics see the explanation first, which can anchor them, and
+  guessing before exploring wastes work on ambiguous questions.
 
 ### stablyai: orca
 
@@ -2536,22 +2251,17 @@ full analysis in [notes/orca-harness.md](../notes/orca-harness.md)
 
 - **Replication:** [replications/orca](../replications/orca/README.md) re-creates the
   Dispatch / Mailbox and pane authority. Lesson 10d ran it.
-- **Worktree-per-agent meta-harness (`worktrees.mdx`, `coordinator.ts`):** Wraps
-  20+ external coding CLIs in per-task Git worktrees (plus `sharedDirectories`,
-  `.worktreeinclude`, and optional ephemeral VMs) coordinated by a SQLite
-  Run/Task DAG/Dispatch/Mailbox engine (52 migrations, 20-commit stale-base
-  dispatch guard, 3-failure circuit breaker, nesting depth cap 4, strict
-  pane-identity completion authority). Does not run an automated semantic merge
-  engine (`merge_ready` is a no-op in `coordinator.ts:186-191`).
-- **Dual-channel hooks & 3-party approvals:** Loopback HTTP hooks + OSC 7501
-  fallback; `agent.tool.before` blocks *only* on Claude Code POSIX (6s fail-open),
-  leaving all other CLIs observe-only. Coordinator approvals default to deny-only,
-  opt-in allow is restricted strictly to `allow_once`, and `personOnly` prompts
-  always require a human.
-- **Process-level durability:** Out-of-process PTY daemon survives UI quits and
-  updates via atomic `link` → prove dead → `rename` socket handover (0/14,500
-  gaps), paired with idle hibernation (`--resume`) and `TerminalWorkerRestartResume`
-  across reboots.
+- **Worktree-per-agent meta-harness:** wraps 20+ coding CLIs, each task in
+  its own git worktree, coordinated by a SQLite engine of runs, task graphs,
+  dispatches and mailboxes. It refuses stale bases, stops after repeated
+  failures, caps nesting, and only the owning pane can complete a task.
+- **Durable processes:** a terminal daemon outside the UI survives quits and
+  updates by handing its socket over atomically (0 gaps in ~14,500 probes),
+  and idle sessions hibernate and resume.
+- **Read with care:** there's no automated semantic merge
+  (`merge_ready` does nothing). The pre-tool
+  hook can block only on Claude Code on POSIX, and it fails open after 6s;
+  every other CLI is only observed.
 
 ### NVIDIA: auto-ontology
 
@@ -2564,20 +2274,18 @@ claims run in separate `NVIDIA/auto-ontology-eval`) and **measured** (NVSkills
 `8k` → `0.828` vs. `24k` → `0.868`) · full analysis in
 [notes/auto-ontology-harness.md](../notes/auto-ontology-harness.md)
 
-- **Zero-schema ReAct loop + hard `tables_not_shown` gate (`react/run_sql.py:307-337`):**
-  Plain-Python loop (no LangGraph, no sub-LLMs inside tools) rejects any SQL
-  referencing a table not returned by `retrieve` (`pgvector` + `pg_trgm` +
-  `join_path_edge` view). Curated 9-tool read-only MCP allow-list (out of 87
-  routes) omits raw schema browsers and adds `check_answerable` pre-flight.
-- **One-shot soft-retry guardrails (`fanout.py`, `empty_result.py`):** Rejects
-  suspicious `submit` *once* with profiled join-fanout evidence or up to 12
-  single-filter probes for 0-row queries, accepting unchanged SQL on resubmit
-  (both opt-in / off by default).
-- **Read with care:** `_usage_score()` in `sql_attribute_suggester.py:69-118`
-  returns `0.0` (known regex bug preserved on purpose); placeholder `fallback`
-  terms permanently block incremental recompilation while
-  `select_semantic_fk_join_defaults` overwrites manual toggles every 24h;
-  certification flags have 0 effect on retrieval.
+- **Look up before you query, enforced in code:** the text-to-SQL agent
+  starts with no schema, and its plain-Python loop rejects any SQL that
+  uses a table `retrieve` hasn't returned. Outside agents get 9 read-only
+  tools out of 87 routes, with no raw schema browser.
+- **Guardrails that reject once:** a suspicious answer (a join that fans
+  out, or an empty result) is sent back once with evidence, and the same
+  SQL passes on resubmit. Both checks are off by default.
+- **Read with care:** one scoring function always returns `0.0`, a known
+  bug kept on purpose. Placeholder terms permanently block incremental
+  recompilation, a
+  pass every 24h overwrites manual join settings, and certification flags
+  have no effect on retrieval.
 
 ### cwe6279: ARML 2.1
 
@@ -2588,21 +2296,18 @@ tasks × 3 runs; Arm 3 fine-tuned model not yet benchmarked), **described**
 (field incidents in `lessons/lessons.json`), and **argued** · full analysis in
 [notes/arml-harness.md](../notes/arml-harness.md)
 
-- **Plain-text XML-like markup vs. native tool calling:** Decouples tool calling
-  from server chat templates (Gemma 4 E4B thinking-off: **75/78** ARML vs. 45/78
-  native with 36 `EMPTY` replies; Qwen3-8B thinking-default: 78/78 vs. 70/78,
-  though 38/78 had format errors). Separates permissive runtime JSON repair from
-  strict training-log `lint()`.
-- **Normalized `arml.turn/1` log vs. `TraceRecord`:** Compact outcome-annotated
-  JSONL for cross-harness pooling and QLoRA distillation (`finetune/train_qlora.py`),
-  trading away wire-level request/response envelopes, token/cache stats, and
-  replay fidelity.
-- **CI-enforced incident-backed prompt rules (`lessons/lessons.json` +
-  `tests/test_lessons.py:66-79`):** Every bullet in `format_rules()` must link
-  to a real incident or sit on explicit probation. Also uses append-only
-  `tools_notice()` for local KV-cache stability.
-- **Read with care:** Arm 3 unmeasured; `L17` closing-tag collision open; single
-  tool per turn; partial regex redaction (`L19`).
+- **Plain-text markup instead of native tool calling:** it frees tool
+  calls from each server's chat template. Gemma 4 E4B with thinking off
+  scored **75/78** with ARML against 45/78 native, which gave
+  36 empty replies. Qwen3-8B scored 78/78 against 70/78, though 38 of 78 had format
+  errors. Runtime repairs bad JSON, but the training log is linted strictly.
+- **Logs and rules:** each turn is logged in a compact, outcome-annotated
+  format for pooling across harnesses and distilling a small model, giving
+  up wire-level replay. Every prompt rule must cite a real incident or sit
+  on probation, and a test enforces it.
+- **Read with care:** Arm 3 is unmeasured, a closing-tag collision (`L17`)
+  is still open, only one tool runs per turn, and redaction is partial
+  (`L19`).
 
 ### Will Deaver (owl-fleet): LabyrinthBench
 
@@ -2613,25 +2318,23 @@ traces, 200-run null control) and **described** (two-lane leaderboard in
 `METHODOLOGY.md`) · full analysis in
 [notes/labyrinth-bench-harness.md](../notes/labyrinth-bench-harness.md)
 
-- **Zero-judge deterministic DEGs (`nav-3` retention, `rev-2` mutable currency):**
-  `rev-2`'s value collisions, static decoys, and recall revisions (`C: 3→6→3`)
-  let `classify_failures.py` attribute every wrong answer by mechanism
-  (`unobserved-guess` / `stale-answer` / `stale-value` / `other-var-value`) with
-  no LLM judge.
-- **Empirical wiping decomposition (`W+R+M`):** Lifted 7/9 sub-ceiling local
-  models by ≥5 gates on `nav-3`, but hurt 2/9 sub-ceiling (`llama3.3:70b` 15→9)
-  and 2/4 ceiling models (`gemma4:31b` 83%→0% exits) via feedback-loss
-  perseveration or 21× re-derivation (`qwen3.5:9b`), while invalidating KV
-  caches every turn. Adding an ordered commit→outcome ledger (`W+R+M+K`) lifted
-  `llama3.3:70b` 9→17.5 where a failure-only pad (`W+R+M+P`) only cut repeats
-  67%→4% at depth 9.
-- **5-line `--look-gate` interceptor vs. prompt rule:** On `rev-2` (`qwen3:14b`),
-  `--recommend-observe` moved median depth 4.5→5.5 (30/30 guesses), whereas
-  `--look-gate` hit **21–28** (0 guesses, sd 3.6)—containing the impulse without
-  extinguishing it and occasionally killing a run on strict re-observe + cap.
-- **Read with care:** Small n (6–12), 1–2 corridor DEGs, `verify.py` L2 replay
-  gap on `R` arms (issue #26), and documents Ollama `/v1` silently dropping
-  `num_ctx` (`README.md:224`).
+- **Graded by code, with traps:** one corridor tests retention (`nav-3`)
+  and one tests values that change (`rev-2`). Value collisions, decoys and
+  values that change back let code name the cause of every wrong answer,
+  with no LLM judge.
+- **Wiping context each turn helps most models, not all:** a curated
+  overlay (`W+R+M`) lifted 7 of 9 local models below the ceiling by 5 or more gates
+  on `nav-3`. It hurt others (`llama3.3:70b` 15→9, `gemma4:31b` 83%→0%
+  exits) when it dropped feedback they needed, and for `llama3.3:70b` an
+  ordered log of commits and outcomes brought it back (9→17.5), where a pad
+  of failures alone only cut its repeats.
+- **A hard gate beats a prompt rule:** on `rev-2` with `qwen3:14b`, telling
+  the model to observe first moved median depth from 4.5 to 5.5, with 30/30
+  guesses. A 5-line interceptor reached 21–28 with
+  no guesses, though it sometimes killed a run.
+- **Read with care:** small samples (6–12 per arm), one or two corridor
+  tests, a replay-check gap on some arms, and it documents Ollama's `/v1`
+  silently dropping `num_ctx`.
 
 ### earendil-works: pi-claude-code
 
@@ -2641,19 +2344,17 @@ MIT) · read in full (27 files, 9 test files / 1,846 lines) at `d5b5e04`
 fake-CLI/loopback-HTTP unit tests (no live benchmarks) · full analysis in
 [notes/pi-claude-code-harness.md](../notes/pi-claude-code-harness.md)
 
-- **CLI-as-thin-transport:** Wraps `claude -p` (`stream-json`) behind an inert
-  MCP server (`src/inert-mcp.mjs`, denying all tool calls so Pi executes tools)
-  and a per-worker loopback HTTP `TurnRelay` (`src/turn-relay.ts`) enforcing ≤1
-  upstream request/turn and teeing raw SSE (preserving signed thinking & stop
-  reasons).
-- **Defending history & cache ownership:** Commit `d5b5e04` rebuilds wire user
-  messages from Pi's canonical blocks (`src/claude-cli.ts:746-806`) to strip
-  Claude Code's injected `<system-reminder>` blocks while preserving downscaled
-  images, stabilizes turn-1 system messages, caps `cache_control` at ≤4, and
-  guards against `isUsingOverage` billing.
-- **Read with care:** Every tool-use boundary discards warm processes (cold
-  replay tax), `oneOf`/`allOf`/`anyOf` schemas are stripped, and May 2026
-  subscription billing policy remains a risk.
+- **CLI as a thin transport:** wraps `claude -p` so that Pi, not Claude
+  Code, runs the tools. An inert MCP server denies every tool call, and a
+  loopback relay allows one upstream request per turn and keeps the raw
+  stream, signed thinking included.
+- **Owning history and the cache:** at `d5b5e04` it rebuilds each user
+  message from Pi's own blocks, which strips Claude Code's injected
+  `<system-reminder>` blocks. It also keeps the first system message stable,
+  caps cache breakpoints at four, and guards against overage billing.
+- **Read with care:** every tool call ends the warm process, so the next
+  turn replays cold. `oneOf`/`allOf`/`anyOf` schemas are stripped, and the
+  May 2026 subscription billing policy remains a risk.
 
 ### earendil-works: absurd
 
@@ -2663,15 +2364,14 @@ SDKs + Go/SolidJS `habitat` UI, Apache-2.0) · read first-hand at `eb36273`
 lines of Postgres/SDK tests (no throughput benchmarks) · full analysis in
 [notes/absurd-harness.md](../notes/absurd-harness.md)
 
-- **Postgres-only durable execution (`sql/absurd.sql`, 3,158 lines):** Per-queue
-  `t_`/`r_`/`c_`/`e_`/`w_` tables (optional weekly UUIDv7 partitioning + `i_`
-  side table), `FOR UPDATE SKIP LOCKED` claims, `AB001`/`AB002` stale-run
-  fencing + `fatalOnLeaseTimeout` exit, first-write-wins events with sentinel
-  lock ordering, and `beginStep`/`completeStep` per-message agent logging.
-- **Read with care:** Overlapping execution is still possible across lease expiry
-  or step renames (confirming `06d` that external `${ctx.taskID}:...` keys are
-  still required); `docs/tools/habitat.md:93` calls `habitat` read-only while
-  `server.go:121` mounts unauthenticated mutating `POST /api/tasks/retry`.
+- **Postgres-only durable execution:** each queue keeps its tasks, runs,
+  checkpoints and events in its own tables. Workers claim runs with
+  `FOR UPDATE SKIP LOCKED`, and a run whose lease has expired is fenced off
+  when it next writes.
+- **Read with care:** runs can still overlap across a lease expiry or a
+  renamed step, so effects still need external idempotency keys, as `06d`
+  found. The docs call the `habitat` UI read-only, but its server mounts an
+  unauthenticated retry endpoint.
 
 ### earendil-works: pi-durable-cloudflare
 
@@ -2683,18 +2383,16 @@ code & 11 Miniflare/Vitest tests · full analysis in
 
 - **Replication:** [replications/pi-durable-cloudflare](../replications/pi-durable-cloudflare/README.md)
   re-creates the session's alarm ordering, receipts and intents. Lesson 10c ran it.
-- **Single-writer actor + embedded DO SQLite:** Multiplexes durable sleeps and
-  60s active-work heartbeats onto Cloudflare's single alarm with arm-before-admit
-  (`src/session.ts:478-480`), survives hibernation via WebSocket attachments +
-  Chord delta streaming, and collapses internal intent-vs-effect crash windows
-  into one SQLite transaction (`ConversationCommandReceipts`, `ScheduleIntent`).
-- **Crash-idempotent subagent & corpus hygiene (`src/search.ts:74-203`):**
-  `search_history` keys child conversations by `ownerTaskId` + deterministic
-  `requestId` and excludes subagent/search turns from the search corpus to
-  prevent self-referential evidence loops.
-- **Read with care:** Demo-only (no auth/rate-limiting), LLM-in-the-loop
-  recurrence stops if the model forgets to call `schedule`, and `test/recovery.test.ts`
-  verifies resumption out of `"placed"` to `"unanswered"` rather than `"done"`.
+- **Single-writer actor on embedded SQLite:** each session is one Durable
+  Object. Sleeps and 60s heartbeats share its one alarm, armed before work
+  is admitted, and an internal intent commits with its effect in one
+  SQLite transaction, so a crash can't split them.
+- **Crash-idempotent subagents:** `search_history` keys each child
+  conversation by owner task and a deterministic request ID, and keeps
+  subagent and search turns out of the corpus so search can't cite itself.
+- **Read with care:** it's a demo, with no auth or rate limiting. Recurrence
+  stops if the model forgets to call `schedule`, and the recovery test
+  checks a resume to `"unanswered"`, not to `"done"`.
 
 ### dmmulroy: anti-slop
 
@@ -2704,16 +2402,16 @@ TypeScript, MIT) · read in full (all 97 files, 24 test files) at `63dbb09`
 agent-run benchmarks) · full analysis in
 [notes/anti-slop-harness.md](../notes/anti-slop-harness.md)
 
-- **Fast AST/scope-only Oxlint guardrails:** 18 generic + 5 opt-in Effect rules
-  (+ native `oxc/no-accumulating-spread`) with domain-teaching diagnostics, zero
-  autofix on semantic rules, `// SAFETY: <reason>` escape-hatch syntax, and a
-  skill-driven vendoring + 3-way merge (`UPSTREAM.md`) workflow.
-- **Commit `63dbb09` recommends [`cloudflare/oxlint-config`](https://github.com/cloudflare/oxlint-config)
-  over `anti-slop`** (`README.md:8`) because Cloudflare and the Vite team
-  adopted most of its rules and maintain them upstream.
-- **Read with care:** Intentional cross-file false negatives (no type-checker);
-  `// SAFETY:` checks syntax only (rubber-stamp risk); uneven test depth (e.g.,
-  19-line test file for 366-line `no-widen-then-assert`).
+- **Fast lint rules that teach:** 18 general and 5 opt-in Effect rules for
+  Oxlint, reading only the syntax tree. Messages explain the why, semantic
+  rules never autofix, and `// SAFETY: <reason>` lets an exception through.
+- **The author now recommends**
+  [`cloudflare/oxlint-config`](https://github.com/cloudflare/oxlint-config)
+  over `anti-slop` (commit `63dbb09`), because Cloudflare and the Vite
+  team adopted most of its rules and maintain them upstream.
+- **Read with care:** it misses cross-file problems on purpose, `// SAFETY:`
+  only checks syntax (an agent can rubber-stamp it), and test depth is
+  uneven.
 
 ### Anthropic: "Harness design for long-running application development"
 
@@ -2744,7 +2442,7 @@ frontend design loops; no multi-run benchmark table)
   early spec errors don't cascade) + Generator + Playwright-MCP Evaluator
   negotiating file-based **sprint contracts** before each sprint (e.g., 27
   testable criteria in Sprint 3; caught an untriggered `fillRectangle`, a
-  `LevelEditor.tsx:892` delete-key bug, and a FastAPI route-ordering 422).
+  delete-key bug in the level editor, and a FastAPI route-ordering 422).
   Solo run: **20 min / $9** (broken runtime input wiring); full harness:
   **6 hr / $200** (>20× cost, playable game, though still had platform-
   overlap physics and an unjumpable AI-generated wall).
@@ -2984,57 +2682,28 @@ non-test Go files and 566 `*_test.go` files; live A/B `experiments` config, zero
 offline precision/recall review benchmarks) · full notes in
 [notes/roborev-harness.md](../notes/roborev-harness.md)
 
-- **Local daemon + SQLite queue + optional Postgres sync:** Background daemon
-  coalesces post-commit reviews per `(repo, branch)` (`postcommit_scheduler.go:34-76`),
-  claims jobs with `retry_not_before` backoff (explicitly avoiding `opencode`
-  SQLite WAL startup races, `worker.go:134-140`), exposes Huma v2 HTTP + MCP +
-  TUI + Svelte web UI, and optionally syncs to PostgreSQL (`syncworker.go:25-140`).
-- **13 CLI adapters + ACP with defensive wrapper primitives:** Wraps
-  `claude-code`, `codex`, `gemini`/`agy`, `copilot`, `cursor`, `droid`, `grok`,
-  `kilo`, `kiro`, `muse`, `opencode`, `pi`, and `test` plus ACP
-  (`acp_agent.go:32-46`). Caches `--help` capability probes so older CLIs fail
-  closed; Claude strict mode (`claude_strict.go:174-185`) validates Claude's own
-  `stream-json` `init` event (`dontAsk` + exact tool/MCP lists); Codex read-only
-  reviews force `-c features.hooks=false` (`codex.go:44-49`) to prevent nested
-  `Stop` hooks from looping until timeout.
-- **Structured verdicts + 3-way `OutputKind` pre-filter:** `SchemaVersion = 4`
-  (`pkg/structuredreview/document.go:84-87`) enforces that the verdict never
-  relaxes a finding above the severity threshold and treats `unable_to_review`
-  as failure; prose fallback (`verdict.go:190-199`) pre-classifies empty or
-  unreadable-diff outputs as `VerdictUnknown` before pass/fail parsing and
-  defaults unrecognized prose to fail.
-- **Provenance-tracked panels + execution-based CI checker + `refine` loop:**
-  Parallel panel members feed a synthesis job with zero-LLM short-circuits
-  (`synthesis_worker.go:31-111`) and `SourcedSchema` provenance. On CI PRs,
-  `ci_check.go:38-160` runs Codex in a `nono` sandbox on a scratch copy to
-  reproduce each finding with a failing test/command (`"1. Make it fail... 3. Drop it if it doesn't fail"`). `cmd/roborev/refine.go` runs an isolated
-  worktree review→fix→re-review loop (`--max-iterations 10`) with a 3-round
-  heuristic stall tracker (`refine_stall.go:17-72`).
-- **Layered safety & test isolation:** Choke-point env scrubbing (`forge_env.go:8-157`)
-  strips GitHub/GitLab tokens and `NODE_OPTIONS`/`LD_PRELOAD` even for shell-less
-  reviewers; `internal/sandbox/` pins `nono 0.80.0 linux/amd64` by SHA256,
-  wraps jobs in `systemd-run` cgroup memory caps, injects `CODEX_PHANTOM` via a
-  host-captured credential proxy, and runs a live canary/network pre-flight
-  self-check (`check.go:16-58`). AST-level test guards (`git_isolation_guard_test.go`,
-  `forge_api_guard.go`) enforce isolated git/log/HTTP hygiene across all 566
-  test files.
-- **Read with care:**
-  - Only 5 of 13 adapters (`codex`, `claude-code`, `pi`, `grok`, `test`)
-    implement `ReadOnlyReviewAgent` (`read_only.go:20-24`).
-  - `nono` + `systemd-run` sandbox is Linux/amd64-pinned (`sandbox.go:80-83`),
-    wired only for Codex in `ci_check.go`, and fails open to original findings
-    on checker error/OOM (`ci_check.go:109-112`).
-  - `.roborev.toml:127-134, 153-159` explicitly documents two open residuals:
-    standard local reviews run same-UID as the user, and provider-routing env
-    vars (`OPENAI_BASE_URL`, `ANTHROPIC_BASE_URL`) remain an open gap in
-    untrusted CI.
-  - No offline precision/recall benchmark measuring review or checker accuracy.
-- **Tradeoffs:** Adds a daemon-queued, multi-CLI, execution-verified point on
-  the review-harness spectrum alongside [`pi-review`](#earendil-works-pi-review)
-  (in-session root branching + human-gated `/end-review`),
-  [`pi-review-loop`](#earendil-works-pi-review-loop) (zero-LLM checkpointed
-  diff sidecar), [`Quorum`](#alexey-fateev-quorum), and [`opencode`](#opencode)'s
-  disproof verifiers, plus a host-local Linux credential-proxy sandbox beside
+- **Review daemon over 13 CLIs:** a local daemon queues reviews in SQLite,
+  batching commits per branch, and runs them through 13 wrapped coding CLIs
+  plus ACP. The wrappers probe each CLI's flags so older ones fail closed,
+  check Claude's own startup report in strict mode, and turn off Codex hooks
+  in read-only reviews so they can't loop.
+- **Verdicts that fail safe, findings that must reproduce:** a structured
+  verdict can't pass a finding above the severity threshold, and output that
+  isn't a review counts as unknown, not a pass. On CI, a sandboxed checker
+  must reproduce each finding with a failing test or command, or drop it.
+  A `refine` loop reviews, fixes and re-reviews in a worktree for up to 10
+  rounds, and flags a stall.
+- **Read with care:** only 5 of 13 adapters implement the read-only
+  review interface. The
+  sandbox is Linux/amd64-only, wired only for Codex, and keeps the original
+  findings if the checker fails. Local reviews run as the user, provider
+  routing env vars stay an open gap in CI, and no benchmark measures review
+  accuracy.
+- **Tradeoffs:** a daemon-queued, multi-CLI, execution-verified point among
+  review harnesses, beside [`pi-review`](#earendil-works-pi-review),
+  [`pi-review-loop`](#earendil-works-pi-review-loop),
+  [`Quorum`](#alexey-fateev-quorum) and [`opencode`](#opencode)'s disproof
+  verifiers. Its host-local credential-proxy sandbox sits beside
   [`gondolin`](../notes/gondolin-harness.md) and
   [`Stripe Minions`](#stripe-minions-stripes-one-shot-end-to-end-coding-agents).
 
@@ -3306,52 +2975,27 @@ tests + checked-in live runs on 3 cherry-picked <25-row demos with
 `gpt-5.6-sol` and 3 larger Python commits with `claude-opus-4-8`) · full notes
 in [notes/meat-harness.md](../notes/meat-harness.md)
 
-- **Source-anchored edit-plan compiler:** Instead of letting the model rewrite
-  a diff, `meat` has the agent submit declarative 1-based coordinate operations
-  (`remove[]`, `replace[]` exact-substring elisions, `fold[]` ≥2 same-polarity
-  lines → indented `...`) compiled mechanically against the immutable original
-  diff (`meat/editplan.go:1-8`), making hallucinated code or altered logic
-  structurally impossible.
-- **Deterministic passes + trusted manifest:** Strips imports automatically
-  across 7+ languages (`imports.go`), enforces symmetric treatment of exact
-  cross-hunk/cross-file moves (`moves.go`), enforces Python structural rules
-  (no swallowing decorators/suite owners, triple-quote parity, or hiding
-  referenced tables, `python.go`), and prints a machine-computed `ElisionLine`
-  (`kept X/Y changed lines in A/B files`, `elision.go:9-31`).
-- **One-shot soft retention refinement with `fallback`:** If a valid `submit`
-  exceeds `retentionPressure` (`>=40` raw changed, `>=20` visible, and `>=80`
-  visible or `>=45%`), `meat` saves it as `fallback`, nudges for **one**
-  compression pass, and returns `fallback` on timeout or `maxTurns=24`
-  (`meat.go:196-213, 227-234`).
-- **Rendered-surface `RubricHash` + "Frozen prompt surface":** Hashes every
-  rendered branch of the model-visible surface (prompts, tool schemas, nudges,
-  and real `preview_plan`/`submit` feedback including truncation) over
-  canonical fixtures (`rubric.go:48-191`) for atomic `~/.meat/` cache
-  invalidation and drift tests; keeps compiler internals out of prompt prose,
-  explaining them only in conflict feedback when violated.
-- **Zero-dependency wire clients + edge-injected VM gateway:** Hand-written
-  stdlib HTTP clients for Anthropic Messages (`claude-opus-4-8`) and OpenAI
-  Responses (`gpt-5.6-sol`, `reasoning.effort: "medium"`), plus keyless
-  `exe.dev` VM discovery (`gateway.go:11-73`, `APIKey: "implicit"` with
-  edge-injected credentials).
-- **Read with care:**
-  - Live Python report (`analysis/python-famous-commits-2026-08-02/REPORT.md`)
-    is candid: across Django/Flask/pytest commits (109–178 changed rows),
-    `claude-opus-4-8` elided only **29.2%** of changed rows (vs. 52.8% in
-    hand-reviewed references), used **471,501 input tokens** and **233.8s**
-    (45–109s/commit), and hit a **"wrong-budget problem"** (keeping trivial
-    `("", [])` rows while hiding wildcard/tab stimuli).
-  - Anthropic wire types (`anthropic.go:71-99`) omit `cache_control`
-    breakpoints, amplifying multi-turn input token cost; chunking >400 KB
-    diffs drops cross-chunk move enforcement and judgment locality
-    (`chunk.go:23-27`); `resolveInRoot` (`tools.go:123-140`) does not resolve
-    symlinks.
-- **Tradeoffs:** Pairs with [`NVIDIA/auto-ontology`](#nvidia-auto-ontology) on
-  one-shot soft-retry refinement (`06b`/`06d`), extends
-  [`Evalatro`](#alexey-fateev-evalatro)'s golden schema pinning to the full
-  rendered prompt+feedback surface (`03`/`07`), and adds edge-injected VM
-  gateways beside [`gondolin`](../notes/gondolin-harness.md) and
-  [`roborev`](#kenn-ioroborev)'s `CODEX_PHANTOM` proxy (`06g`).
+- **Edit plans compiled against the original diff:** the model doesn't
+  rewrite the diff. It submits line-coordinate operations to remove, elide
+  or fold lines, and Go compiles them against the unchanged diff, so it
+  can't add or alter code. Deterministic passes strip imports, treat moved
+  code the same on both sides, and print a trusted count of what was kept.
+- **One soft retry and a frozen prompt surface:** a valid plan that keeps
+  too much is saved as a fallback, and the model gets one nudge to cut more.
+  A hash over every rendered prompt, schema and feedback message keys the
+  cache and catches prompt drift in tests.
+- **Read with care:** the Python report is candid. On 3 larger commits,
+  `claude-opus-4-8` elided only 29.2% of changed rows (hand-reviewed
+  references: 52.8%), used 471,501 input tokens and 233.8s, and kept trivial
+  empty rows while hiding the wildcard and tab cases. The Anthropic client sets no cache
+  breakpoints, chunking big diffs drops cross-chunk checks, and path checks
+  don't resolve symlinks.
+- **Tradeoffs:** pairs with [`NVIDIA/auto-ontology`](#nvidia-auto-ontology)
+  on one-shot soft retries (`06b`/`06d`), extends
+  [`Evalatro`](#alexey-fateev-evalatro)'s golden schema pinning to the whole
+  rendered prompt and feedback surface (`03`/`07`), and adds an
+  edge-injected VM gateway beside [`gondolin`](../notes/gondolin-harness.md)
+  and [`roborev`](#kenn-ioroborev)'s `CODEX_PHANTOM` proxy (`06g`).
 
 ### openclaw/openclaw
 
@@ -3362,76 +3006,30 @@ committed 2026-12-01, read first-hand 2026-11-30) · outside · **described**
 unit/boundary tests, no published offline task benchmarks) · full notes in
 [notes/openclaw-harness.md](../notes/openclaw-harness.md)
 
-- **Internalized Pi runtime:** Replaced external `@mariozechner/pi-*` runtime
-  packages with workspace `@openclaw/agent-core` and `@openclaw/ai`, keeping
-  only `@earendil-works/pi-tui` (`package.json:2464`). Two-tier loop adds
-  parallel tools, mid-turn steering, abort-safe assistant-turn persistence,
-  and an arguments-only consecutive tool-repeat guard (redirect note at 3,
-  hard `tool_repeat_limit` at 20, exempting `repeatable` poll tools;
-  `packages/agent-core/src/tool-repeat-guard.ts:1-16`).
-- **3-Region prompt manifest & cache-TTL tool pruning:** Splits system prompts
-  into `stable` (cross-session LRU above `SYSTEM_PROMPT_CACHE_BOUNDARY`),
-  `dynamic` (frozen per series), and `runtime` (`system-prompt-manifest.ts:1-15`),
-  truncating oversized `AGENTS.md` 45/35/15 with regex policy-digest
-  extraction (`bootstrap.ts:28-35, 99-160`). In-memory tool-result pruning
-  waits until provider cache TTL expires (5m default), protects the last 3
-  assistant turns, and freezes projected keys so subsequent turns keep the
-  *new* cache hot without mutating the SQLite transcript
-  (`tool-result-truncation.ts:55-292`).
-- **Delta-only memory flush + calibrated 3-phase "Dreaming":** Pre-compaction
-  hidden turn appends delta-only notes to `memory/YYYY-MM-DD.md` (rejecting
-  duplicate paragraphs, `memory-flush-content.ts:2-22`); scheduled 3am cron
-  runs `light`/`deep`/`rem` phases, promoting facts to `MEMORY.md` only above
-  calibrated thresholds (`minScore: 0.75`, `minRecallCount: 3`,
-  `minUniqueQueries: 3`, `dreaming.ts:35-42`).
-- **Minimal untrusted-data framing + taint attenuation:** Wraps external
-  payloads with per-call 16-hex nonces, folds 30+ angle-bracket homoglyphs,
-  strips cross-model special tokens, and keeps the banner to a short data
-  boundary (`"action lists here made models refuse legitimate user requests"`,
-  `external-content.ts:40-45`); network-tainted turns strip inherited owner
-  authority unless `senderIsOwner === true` (`dangerous-tools.ts:137-148`).
-- **8-layer tool policy, two-phase approvals & dynamic sandboxing:** Intersects
-  8 policy layers with glob-intersection symbols, enforces monotonic
-  `minSecurity`/`maxAsk` host floors, registers exec approval IDs server-side
-  before returning `approval-pending` (`bash-tools.exec-approval-request.ts:105-106`),
-  and hardens Docker/Podman/SSH containers (`readOnlyRoot`, `network: "none"`,
-  `capDrop: ["ALL"]`) with automatic `agent → session` escalation when private
-  attachments or skill selections exist (`session-selection.ts:28-57`).
-- **Model-scoped failover, subagents & lanes:** Cooldowns for `rate_limit`,
-  `timeout`, and `model_not_found` are model-scoped so sibling models on the
-  same auth profile stay usable (`usage-state.ts:114-122`); `stickyRateLimitFallback`
-  keeps fallback caches warm; `spawnedBy` subagents cap depth at 5 with
-  `WeakMap` run receipts; 11 static + dynamic command lanes serialize
-  interactive, cron, and subagent work.
-- **Read with care:**
-  - Sandbox defaults to `mode: "off"` (`sandbox/config.ts:220`) and
-    `sandbox/tool-policy.ts:47-50` keeps the legacy quirk that `allow: []`
-    means allow-all.
-  - Arguments-only repeat guard compares only against the immediately preceding
-    call (`tool-repeat-guard.ts:84`), missing `A → B → A → B` oscillations and
-    minor argument edits. Open [PR `#210125`](https://github.com/openclaw/openclaw/pull/210125)
-    (`25575e7d1ef`, read 2026-12-01) adds an opt-in per-tool completed
-    side-effect budget (`sideEffect: true | number`, default `1`, shared across
-    `agent-loop.ts` and `tool-search-runtime.ts`, reserving slots at admission
-    and releasing failed calls; `tool-repeat-guard.ts:65-274`). Note an internal
-    tension at `25575e7d1ef`: `createSideEffectBudgetStopResult` prompts the
-    model to *"Report the completed result to the user"*, while
-    `agent-loop.ts:760-771` sets `terminate: true` and halts the turn before the
-    model sees that result; in [experiment 02](https://github.com/chrispiccaro18/harness-learning/tree/09a2869ce8646c434ccf86d03f0616ae7e2459dc/experiments/02-limit-repeated-actions-by) (`n = 3`/arm),
-    `terminate: true` left `T-0001` emailed-and-open with zero summary (`3/3`)
-    vs. `is_error` + `afterDeny: "skip"` (`3/3` summaries), and resetting on
-    every `role: "user"` message wiped the budget on `check()` feedback (`2/3`
-    duplicates vs. `0/3` `run-scoped`).
-  - Plugins use manifest-only lazy activation (`activation-planner.ts`) but run
-    in-process with host privileges once loaded; `detectSuspiciousPatterns` is
-    monitoring-only.
-  - High operational complexity (~150 files in `run/`, ~160 in `subagents/`,
-    ~120 in `auth-profiles/`, 1,157-line `security audit` CLI).
-- **Tradeoffs:** Adds TTL-gated in-memory projection (`05b`/`05d`), calibrated
-  multi-day "Dreaming" (`05e`), minimal data-only banners + runtime taint
-  attenuation (`06g`), model-scoped failover cooldowns (`06d`/`08`), and
-  two-phase async approval registration (`06f`) to the Harness Lab tradeoff
-  map.
+- **Own runtime, cache-aware context:** it swapped the external Pi runtime
+  packages for its own loop. It prunes old tool results only after the
+  provider's cache expires, then freezes them so the new prefix stays cached
+  (`05b`, `05d`). Before compaction a hidden turn saves notes, and a nightly
+  job promotes them to `MEMORY.md` only above calibrated thresholds (`05e`).
+- **Guards:** untrusted content gets a short data-only banner, because
+  "action lists here made models refuse legitimate user requests", and a
+  turn tainted by network content loses owner authority unless the sender
+  is the owner (`06g`). Exec
+  approvals are registered before the agent hears they're pending (`06f`).
+  A cooldown hits only the failing model, not the credential (`06d`, `08`).
+- **Read with care:** the sandbox is off by default, and an empty allow list
+  means allow-all. The repeat guard (a note at the 3rd identical call, a
+  stop at the 20th) compares only with the previous call, so it misses
+  `A → B → A → B` loops. Plugins run in-process with host privileges.
+- **Side-effect cap, tested:** open
+  [PR `#210125`](https://github.com/openclaw/openclaw/pull/210125)
+  (`25575e7d1ef`, read 2026-12-01) caps completed side effects per tool, but
+  its stop ends the turn before the model can report. In
+  [experiment 02](https://github.com/chrispiccaro18/harness-learning/tree/09a2869ce8646c434ccf86d03f0616ae7e2459dc/experiments/02-limit-repeated-actions-by)
+  (`n = 3` per arm), that stop left `T-0001` emailed but open with no summary
+  (3 of 3), while `is_error` with `afterDeny: "skip"` got a summary (3 of 3).
+  A cap reset on every user message, which includes `check()` feedback, let
+  duplicates through (2 of 3, against 0 of 3 for a run-scoped cap).
 
 ### LangChain: deepagents
 
@@ -3442,28 +3040,20 @@ Python monorepo, 1,139 `.py` files, 631 test files, 136 evals in
 `libs/evals/`; no static ablation scorecards bundled) · full write-up in
 [notes/deepagents-harness.md](../notes/deepagents-harness.md)
 
-- **Ordered middleware stack & schema-only default prompt (`graph.py:128-144, 701-708, 924-1007`):**
-  Composes filesystem, subagents, summarization, patch-tool-calls, skills,
-  prompt caching, memory (`add_cache_control=True`), HITL, and refusal
-  handling with name-based slot replacement; deprecated `BASE_AGENT_PROMPT`
-  in `0.7.0` and moves model-specific nudges/shims into per-model
-  `HarnessProfile` overlays (Opus 4.7, Codex, Nemotron 3 Ultra).
-- **Spill + 3-stage non-destructive compaction (`filesystem.py:2001`, `_message_eviction.py:42-157`, `summarization.py:1631-1770`):**
-  Spills tool results past `20k` tokens (`80k` chars) with `5+5` head+tail
-  previews (`1k` chars/line); compacts via old-arg truncation → non-destructive
-  `SummarizationEvent` + `/conversation_history/{session_id}.md` offload
-  (stripping Anthropic/Bedrock bound reasoning blocks) → reactive
-  `ContextOverflowError` tail-`ToolMessage` clipping.
-- **Cache-preserving tool disclosure & fork subagents (`_tool_disclosure.py:72-190`, `subagents.py:74-92, 411-445`):**
-  Discloses skill-scoped tools via anchored mid-conversation `SystemMessage`s
-  on Anthropic/OpenAI; `mode="fork"` keeps `task` in the tool list and refuses
-  recursion at call time (`_FORKED_CONTEXT_KEY`) while moving fork instructions
-  after inherited history.
-- **Read with care:** `FilesystemPermission` only gates built-in FS tools (not
-  `execute` shell commands, `graph.py:531-534`); `libs/ARCHITECTURE.md:69,81`
-  still claims default `TodoListMiddleware` even though it was removed from
-  the default stack (`_openai_codex.py:72-74`); `recursion_limit` defaults to
-  `9_999`.
+- **Ordered middleware stack:** filesystem, subagents, summarization,
+  caching, memory, human approval and refusal handling run as middleware in
+  a set order, and a caller swaps one by name. The default prompt adds no
+  tool prose; per-model profiles add nudges and shims for Opus 4.7, Codex
+  and Nemotron 3 Ultra.
+- **Context and cache:** tool results past `20k` tokens (`80k` chars) spill
+  to a file behind a short head-and-tail preview. Compaction runs in three
+  stages and keeps the raw history. Skill tools are disclosed
+  mid-conversation, and forked subagents keep the parent's prompt, so the
+  cached prefix survives.
+- **Read with care:** its file permissions gate only the built-in file
+  tools, not `execute` shell commands. `libs/ARCHITECTURE.md` still lists a
+  default to-do middleware that is no longer in the stack.
+  `recursion_limit` defaults to `9_999`.
 
 ### LangChain: open-swe (Robin)
 
@@ -3475,25 +3065,19 @@ TS async coding agent on `deepagents==0.7.42` + `managed-deepagents`, 443
 leaderboard scores in-repo) · full write-up in
 [notes/open-swe-harness.md](../notes/open-swe-harness.md)
 
-- **Prompt-cache engineering (`mda/rt/run_prompt.py:1-22, 83-130`, `mda/rt/model_calls.py:232-255`):**
-  5-tier outside-in prefix layout (`1h` Anthropic TTL; explicit GPT-5.6+
-  breakpoints) plus `_in_call_order` canonical reordering of parallel
-  `ToolMessage`s so out-of-order completions don't bust byte-prefix caches.
-- **QuickJS code mode + `search_tools` & JIT `AGENTS.md` (`mda/rt/run_tools.py:121-147`, `mda/rt/subdir_agents.py:58-204`):**
-  Keeps rarely used/MCP schemas off the direct tool list (`code_only`) and
-  runs them inside vendored `langchain-quickjs`; walks ancestor `AGENTS.md`
-  files lazily on `read_file` and re-injects them automatically after
-  compaction via `visible_messages` tracking.
-- **Zero-secret sandbox proxy, SHA-pinned push guards & trace-only evals (`proxy_callback.py`, `workflow_push_guard.py`, `evals/trajectories/`):**
-  Sandboxes hold zero long-lived secrets (300s proxy callback); approved
-  workflow pushes pin `head_sha` + `--force-with-lease`; `evals/trajectories/`
-  scores traces for behavioral stalls (`blocking_execute_seconds`,
-  `most_repeated_failure`, `slow_eval_seconds`) across prod and 14 Harbor
-  replays.
-- **Read with care:** Depends on private `managed-deepagents`
-  (`langchain-ai/langchainplus`, `pyproject.toml:66`); `README.md:71` notes
-  shell guards are heuristic (`shlex` depth 3); `openswe/middleware/AGENTS.md`
-  still points to `openswe/server.py` instead of `mda/agent.py`.
+- **Prompt cache:** the prompt is laid out in 5 tiers, most widely shared
+  first, with a `1h` Anthropic TTL. Parallel tool results are put back in
+  call order, so one that finishes late doesn't break the cached prefix.
+- **Tools and rules:** rarely used and MCP tools stay off the tool list; the
+  model finds them with `search_tools` and calls them from QuickJS code.
+  `AGENTS.md` files in parent folders load when a file under them is read,
+  and load again after compaction.
+- **Safety and evals:** sandboxes hold no long-lived secrets, and approved
+  workflow pushes are pinned to a commit. `evals/trajectories/` scores
+  traces for stalls, in production and in 14 Harbor replays.
+- **Read with care:** it depends on a private package,
+  `managed-deepagents`. The README says its shell guards are heuristic. A
+  middleware `AGENTS.md` still points to the old server file.
 
 ### LangChain: langgraph
 
@@ -3504,23 +3088,19 @@ BSP/Pregel runtime `langgraph==1.2.24`, ~13.7k LOC core, saver conformance
 suite, `pyperf` benchmarks; no LLM-accuracy evals) · full write-up in
 [notes/langgraph-harness.md](../notes/langgraph-harness.md)
 
-- **Pregel supersteps, 3-tier `durability` & `@task` replay (`pregel/main.py:3078-3107`, `types.py:101-107`, `pregel/_runner.py:715-771`):**
-  Immutable per-step channels with `"sync"` / `"async"` (default) / `"exit"`
-  checkpoint durability and `pending_writes` skip-on-resume; `@task`
-  memoizes completed calls by deterministic `(checkpoint_id, ..., call_counter)`
-  IDs.
-- **Exception-driven `interrupt()` & `DeltaChannel` (`types.py:983-1128`, `channels/delta.py:25-202`):**
-  Mid-node HITL pauses with optional `response_schema` validation and
-  `strict_resume`, re-executing the node from line 1 on resume (matching
-  multiple interrupts by positional index); beta `DeltaChannel` avoids O(N^2)
-  checkpoint bloat on growing message lists via write logs + periodic
-  snapshots.
-- **Read with care:** Non-idempotent side effects before `interrupt()` run
-  twice unless isolated in `@task`; `add_messages` ID-upsert / `RemoveMessage`
-  / `Overwrite` mutate history in place (breaking prompt caches and signed
-  thinking blocks if sent directly); `JsonPlusSerializer` defaults to
-  permissive msgpack deserialization (`LANGGRAPH_STRICT_MSGPACK=true` opts
-  into allowlist).
+- **Checkpointed steps:** a graph runs in supersteps and checkpoints each
+  one synchronously, in the background (the default) or only at exit. On
+  resume, finished sibling tasks don't rerun, and `@task` calls return their
+  stored results.
+- **Pauses mid-node:** `interrupt()` pauses a node for a person and can
+  validate the answer against a schema. On resume the node runs again from
+  its first line. A beta `DeltaChannel` stores a growing message list as
+  write logs plus snapshots, so checkpoints don't grow as O(N^2).
+- **Read with care:** side effects before `interrupt()` run twice unless
+  wrapped in `@task`. Editing or removing past messages in place breaks
+  prompt caches and signed thinking blocks if that history goes to the
+  model as is. Checkpoint loading is permissive unless
+  `LANGGRAPH_STRICT_MSGPACK=true`.
 
 ### LangChain: openwiki
 
@@ -3532,24 +3112,21 @@ files, `evals/ledger/` & `evals/deepswe/` harnesses; no published scores
 committed) · full write-up in
 [notes/openwiki-harness.md](../notes/openwiki-harness.md)
 
-- **Deterministic Claims preflight & anchor-hashed relocation (`repository-run.ts:491-503`, `resolver.ts:19-69`, `preflight.ts:40-108`):**
-  Runs model-free staleness checks on `repo://path#Lx-Ly` sidecars before
-  no-op skipping; 7-anchor hashes survive line shifts without false stale
-  alerts, and stale pages are forced into the plan for explicit reconcile.
-- **Anti-preload `AGENTS.md` + ephemeral FTS5 (`code-mode.ts:638-644`, `retrieval/wiki.ts:596-618`):**
-  Explicitly tells agents *not* to preload `openwiki/` at task start and
-  rebuilds an in-memory `node:sqlite` FTS5 index per search call so the index
-  never outlives the Markdown.
-- **Dual-driver lifecycle MCP & non-fatal finalizers (`mcp/server.ts:11-56`, `wiki-finalizer.ts:248-285`):**
-  Exposes `begin -> submit_plan -> next_page -> submit_page -> finish` over
-  MCP so host coding agents author pages with their own tools; native runner
-  adds parallel workers, 429 backdown, and hard 2-command shell confinement
-  (`docs-only-backend.ts:75-215`); post-authoring finalizers degrade invalid
-  Mermaid to text and stamp broken links inline.
-- **Read with care:** Claims check evidence hashes rather than prose-to-claim
-  semantic fidelity; no turn/token/dollar cap on workers (only 5 submissions);
-  `evals/deepswe/` references an `openwiki-retrieval-mcp` binary and embedding
-  retrieval not present in `src/`.
+- **Claims checked without a model:** pages cite code by path and line
+  range, hashed with anchors, so a span that only moved still matches. The
+  check runs before a run can skip as a no-op, and pages with stale claims
+  are forced into the plan.
+- **Just-in-time wiki:** the managed `AGENTS.md` tells agents not to preload
+  the wiki. Search builds a fresh in-memory FTS5 index on every call, so the
+  index can't outlive the pages.
+- **Two drivers:** the same page-by-page lifecycle runs over MCP, so a host
+  coding agent writes pages with its own tools, or natively, with parallel
+  workers and a two-command shell. Finalizers turn bad Mermaid into text and
+  mark broken links instead of failing the run.
+- **Read with care:** claims check evidence hashes, not whether the prose
+  matches the code. Workers have no turn, token or dollar cap, only a limit
+  of 5 submissions. `evals/deepswe/` refers to a retrieval binary and
+  embeddings that aren't in `src/`.
 
 ### LangChain: langmem
 
@@ -3559,24 +3136,17 @@ commit `4beb9c36a40953f09357e5b2dd62ecc726f22d13` (`4beb9c3`, 2026-11-16; read
 files / ~9k LOC; no evals in repo) · full write-up in
 [notes/langmem-harness.md](../notes/langmem-harness.md)
 
-- **Hot-path tools vs. debounced background reflection (`knowledge/tools.py:25-304`, `reflection.py:143-387`):**
-  Hot-path `create_manage_memory_tool` does full-value overwrites in-turn;
-  `ReflectionExecutor` coalesces rapid turns per `thread_id` (`after_seconds` +
-  cancellation / `multitask_strategy="rollback"`).
-- **Trustcall JSON-patch consolidation & 3-tier prompt optimization (`knowledge/extraction.py:253-339`, `prompts/optimization.py:50-468`, `utils.py:165-248`):**
-  Uses `trustcall.create_extractor` for surgical updates/deletes (`RemoveDoc`)
-  and multi-phase dedup; provides `prompt_memory` (1 call), `metaprompt`, and
-  `gradient` (decoupled critique-then-apply) with `{var}` placeholder healing
-  (`get_var_healer`) and `MultiPromptOptimizer` credit assignment;
-  `SummarizationNode` tracks `RunningSummary` and preserves `AIMessage`→`ToolMessage`
-  pairs at cutoffs (`short_term/summarization.py:152-222`).
-- **Read with care:** Zero offline unit tests outside `short_term/summarization.py`;
-  default `self.query_limit // 4` with `query_limit=5` searches only the single
-  last message (`extraction.py:1032-1034`); `PromptMemoryMultiple` wipes the
-  prompt to `""` when `update_prompt=False` (`prompts/stateless.py:242-243`);
-  `MultiPromptOptimizer` omits `when_to_update` (`optimization.py:339-350`);
-  `LocalReflectionExecutor` has non-daemon thread and `_pending_tasks` pop-race
-  bugs (`reflection.py:268, 406`).
+- **Two times to write memory:** a tool lets the agent overwrite a memory
+  during the turn, or a background executor waits and reflects once over a
+  burst of turns in the same thread.
+- **Patch, don't rewrite:** extraction updates and deletes memories with
+  JSON patches and can dedupe in later passes. Prompt optimization comes in
+  three tiers, from one call to critique-then-apply, and keeps `{var}`
+  placeholders intact. Summaries never split a tool call from its result.
+- **Read with care:** only the summarization code has offline unit tests.
+  By default, the search before an update looks only at the last message.
+  One prompt optimizer empties the prompt when it shouldn't update it, and
+  the local background executor has thread and race bugs.
 
 ### LangChain: openevals and agentevals
 
@@ -3589,26 +3159,18 @@ files / ~9k LOC; no evals in repo) · full write-up in
 published) · full write-up in
 [notes/openevals-agentevals-harness.md](../notes/openevals-agentevals-harness.md)
 
-- **Trajectory absorption & 4-mode matching (`openevals/trajectory/`, `agentevals/graph_trajectory/`):**
-  `openevals` absorbed `agentevals`'s `trajectory/` module (`strict`,
-  `unordered`, `subset`, `superset` + XML trajectory LLM-as-judge) and fixed 4
-  bugs (input mutation, swapped matcher args, `None == None` missing-key match,
-  missing `system` param); only LangGraph `StateSnapshot` `graph_trajectory/`
-  remains unique to `agentevals`.
-- **Judge schemas, hybrid JSON, multi-turn simulation & code evals (`openevals/llm.py:113-122`, `json/match.py:269-315`, `simulators/`, `code/`):**
-  Places `"reasoning"` before `"score"` in strict JSON schemas with a forced
-  closing sentence; `create_json_match_evaluator` mixes exact equality on rigid
-  keys with per-key LLM rubrics; `run_multiturn_simulation` uses role-inverted
-  LLM users (filtering internal tool calls and Responses-API reasoning blocks);
-  `code/` contrasts fast local Pyright/TS (suppressing missing imports) against
-  E2B Firecracker sandboxes.
-- **Read with care:** Sparse fake-model coverage (most judge/simulator tests
-  call live APIs; `openevals/python/tests/conftest.py:35-70` monkey-patches
-  OpenAI/Anthropic timeouts because LangChain defaults to `timeout=None`);
-  `HALLUCINATION_PROMPT` raises `KeyError` without `reference_outputs`,
-  `run_multiturn_simulation` swallows evaluator exceptions via `print()`, and
-  `agentevals/graph_trajectory/utils.py:21-25, 40` leaves `inputs` empty and
-  crashes on empty `messages`.
+- **Trajectory matching:** `openevals` took in `agentevals`'s trajectory
+  module (four match modes and an LLM judge) and fixed 4 of its bugs. Only
+  the LangGraph graph-trajectory evaluator is still unique to `agentevals`.
+- **Judges, JSON, simulation and code:** the judge schema puts `reasoning`
+  before `score`. A JSON matcher checks rigid keys exactly and the rest with
+  per-key LLM rubrics. A simulator plays the user with a second LLM. Code
+  evals choose fast local type checks or an E2B sandbox.
+- **Read with care:** most judge and simulator tests call live APIs, and
+  the tests add timeouts because LangChain sets none. The hallucination
+  prompt fails without reference outputs, the simulator swallows evaluator
+  errors, and `agentevals`'s graph trajectories leave inputs empty and
+  crash on an empty message list.
 
 ### LangChain: deepagentsjs
 
@@ -3618,35 +3180,32 @@ LangChain, commit `9bd1bc4e66069af7fce4e7ca69074e44c2ae79e0` (`9bd1bc4`,
 files, 114 Vitest files; companion TS delta appended to
 [notes/deepagents-harness.md](../notes/deepagents-harness.md#typescript-port-delta-langchain-aideepagentsjs))
 
-- **~75–80% parity with Python `deepagents` plus TS-only choices:** Adds
-  per-call `isAnthropicModel(request.model)` gating on `cache_control` for safe
-  cross-provider fallbacks (`cache.ts:43-47`), adaptive `1.1×`
-  `tokenEstimationMultiplier` learning on `ContextOverflowError`
-  (`summarization.ts:1150-1155`), `tracePolicy: { processInputs: omitPayload }`
-  on built-in middleware, and a WASM QuickJS REPL with bounded dynamic `task()`
-  schemas (`subagent-dispatch.ts:1-3`).
-- **Read with care:** Omits Python's bound-reasoning stripping on compaction,
-  HTML-comment stripping / untrusted framing in `MemoryMiddleware`, and
-  post-history fork instructions (`subagents.ts:666-683` appends fork
-  `systemPrompt` directly to `parentSystemPrompt`, busting the system-prompt
-  cache); `README.md:28` still claims default `write_todos`.
+- **~75–80% parity with Python `deepagents`, plus TS-only choices:** it
+  sends `cache_control` only when that call's model is Anthropic, so a
+  fallback provider doesn't reject it. It learns a `1.1×` token-estimate
+  correction after a context overflow, keeps payloads out of traces, and
+  bounds the `task()` schemas in its WASM QuickJS REPL.
+- **Read with care:** it lacks three Python safeguards: stripping bound
+  reasoning on compaction, the memory middleware's comment stripping and
+  untrusted framing, and fork instructions placed after the history (its
+  forks append them to the system prompt, which breaks the cache). Its
+  README still claims a default `write_todos`.
 
 ### LangChain: langgraph-bigtool
 
 [`langchain-ai/langgraph-bigtool`](https://github.com/langchain-ai/langgraph-bigtool)
 · LangChain, commit `b996f8369fb3c318f511759ce73b0e6681bdfd69` (`b996f83`,
 2026-11-16; read 2026-11-30) · outside · **described**, from code (304 LOC
-across 4 Python files + `FakeModel` unit tests; no benchmarks)
+across 4 Python files + `FakeModel` unit tests; no benchmarks) · full notes in
+[notes/langgraph-bigtool-harness.md](../notes/langgraph-bigtool-harness.md)
 
-- **Mechanism (`langgraph_bigtool/graph.py:16-22, 85-89, 99`):** Starts with a
-  single `retrieve_tools` meta-tool over `BaseStore` (semantic or `Literal`
-  category retrieval), appends retrieved IDs monotonically to
-  `selected_tool_ids`, and calls `llm.bind_tools([retrieve_tools, *selected_tools])`
-  every turn while registering all `tool_registry.values()` in `ToolNode`.
-- **Read with care:** Mutating `tools` mid-conversation busts prompt caches
-  (`05b`) and invalidates Anthropic thinking blocks; missing registry keys raise
-  unhandled `KeyError`; within-batch duplicates are not deduped; `tools.py:74-78`
-  constructs `ValueError(...)` without `raise`.
+- **Tool retrieval:** the agent starts with one `retrieve_tools` tool that
+  searches a store by meaning or by category. Each tool it finds stays bound
+  for every later turn, and every tool stays registered to run.
+- **Read with care:** changing `tools` mid-conversation breaks the prompt
+  cache (`05b`) and invalidates Anthropic thinking blocks. A missing
+  registry key raises an unhandled `KeyError`, duplicates within a batch
+  aren't removed, and one `ValueError` is built but never raised.
 
 ### LangChain: langgraph-swarm-py
 
@@ -3654,79 +3213,149 @@ across 4 Python files + `FakeModel` unit tests; no benchmarks)
 · LangChain, commit `8956b138bbb475b00c98d040176dbb8da667c612` (`8956b13`,
 2026-10-29; read 2026-11-30) · outside · **described**, from code (~180
 non-docstring LOC across 3 Python files + 2 `FakeChatModel` happy-path tests)
+· full notes in [notes/langgraph-swarm-harness.md](../notes/langgraph-swarm-harness.md)
 
-- **Mechanism (`langgraph_swarm/swarm.py:13-19, 163-166`, `handoff.py:73-96`):**
-  Routes `START` to sticky `active_agent` in `SwarmState` and exposes zero-arg
-  `create_handoff_tool` returning `Command(goto=agent_name, graph=Command.PARENT, update={"messages": [..., tool_message], "active_agent": agent_name})`
-  over a single shared `messages` list (isolating per-agent history requires
-  manual wrapper nodes, `README.md:184-241`).
-- **Read with care:** Parallel tool calls alongside a handoff leave sibling
-  `tool_call_id`s orphaned or collide on `active_agent`; no ping-pong/self-handoff
-  guard beyond `recursion_limit`; `state.get("active_agent", default_active_agent)`
-  returns `None` when `"active_agent": None` is explicitly in state (`swarm.py:164`).
+- **Handoffs:** each turn starts at the agent last marked active. A handoff
+  tool with no arguments passes control to another agent. All agents share
+  one message list; giving each its own history takes hand-written wrapper
+  nodes.
+- **Read with care:** parallel tool calls next to a handoff leave sibling
+  calls orphaned or clash over the active agent. Nothing stops agents
+  handing off back and forth except `recursion_limit`. An explicit
+  `"active_agent": None` in state isn't replaced by the default.
 
 ### OpenAI Codex
 
 [`openai/codex`](https://github.com/openai/codex) (Apache-2.0, Rust `codex-rs/` 130+ crates + thin TS/Python subprocess SDKs). Read first-hand at `1ba4c7b4fb7f6e89b702c5bc496b127e2172ad5f` (`1ba4c7b`, committed `2026-12-01`) on `2026-11-30`. Evidence: *described* (outside, OpenAI; primary-source code and 303 offline integration suites). Full tradeoff analysis in [notes/codex-harness.md](../notes/codex-harness.md).
 
-- **SQ/EQ protocol & turn-scoped WebSocket:** `codex-rs/protocol/src/protocol.rs:1-4` defines an async Submission/Event Queue exposed over stdio/WS/UDS via `app-server`. `ModelClientSession` (`client.rs:381-410`) reuses a turn-scoped Responses WebSocket and `x-codex-turn-state` sticky-routing token, explicitly forbidding cross-turn reuse.
-- **Freeform Lark-grammar `apply_patch` & `RwLock` scheduling:** `apply_patch_spec.rs:9-28` registers a non-JSON Lark grammar tool paired with 4-pass fuzzy `seek_sequence.rs:12-111` (exact → `trim_end` → `trim` → Unicode punctuation). `ToolCallRuntime` (`parallel.rs:55-62, 344-356`) schedules parallel reads vs. exclusive writes via a single `Arc<RwLock<()>>`.
-- **OS sandboxing, Starlark `execpolicy` & Guardian:** Defaults to Linux `bwrap` + two-phase `--apply-seccomp-then-exec` (`linux_run_main.rs:62, 90-100`), macOS Seatbelt, and Windows RestrictedToken, plus Starlark policy rules (`execpolicy/src/parser.rs:55-86`) with inline `match`/`not_match` tests, escalation retries on `SandboxErr::Denied`, and an isolated `GuardianSubagent` LLM reviewer (`guardian/mod.rs:1-3`).
-- **Compaction, memory & MultiAgent V2:** Local (`compact.rs`), Remote V2 (`compact_remote_v2.rs`), and speculative background `async_compaction.rs` (note: discarded requests still bill tokens, `:2`, and pre-turn compaction runs before incoming context diffs/user input, `turn.rs:270-273`). Two-phase background memory pipeline (`memories/README.md:29-120`) extracts rollouts under SQLite leases and consolidates via a git-baselined subagent. MultiAgent V2 (`multi_agents_v2.rs:28-33`) ignores `agent_max_depth` (`multi_agents_tests.rs:2497`) in favor of `agent_max_threads`.
+- **One Rust core behind a queue protocol:** clients reach the core through
+  an async submission/event queue over stdio, WebSocket or Unix sockets.
+  Model requests reuse one Responses API WebSocket and routing token
+  within a turn, never across turns. Patches use a freeform grammar tool (not JSON) with a 4-pass fuzzy
+  match; reads run in parallel and writes run alone.
+- **Layered safety and background upkeep:** commands run in an OS sandbox on
+  each platform, checked by Starlark policy rules that carry their own
+  tests, with escalation retries when the sandbox denies and an isolated
+  LLM reviewer.
+  Compaction runs locally, remotely or speculatively, and a two-phase
+  pipeline distills past sessions into memory in the background.
+- **Read with care:** a discarded speculative compaction still bills its
+  tokens. Pre-turn compaction runs before the turn's incoming context and
+  user input. MultiAgent V2 ignores the depth limit
+  and caps only the number of threads.
 
 ### cline/cline
 
 [`cline/cline`](https://github.com/cline/cline) (Apache-2.0, TypeScript Bun monorepo: `@cline/shared`, `@cline/llms`, `@cline/agents`, `@cline/core`). Read first-hand at `d92f9393acec3f7f6d8b2bdf59f2c7e1d23ccb87` (`d92f939`, committed `2026-11-28`) on `2026-11-30`. Evidence: *described* (outside, Cline; primary-source code, 5,134-line scripted `AgentRuntime` suite, and offline VCR cassettes). Full tradeoff analysis in [notes/cline-harness.md](../notes/cline-harness.md).
 
-- **Monorepo SDK rewrite (XML removed):** Classic VS Code `src/core/task/` and `parseAssistantMessage` XML parsing are gone; all hosts share stateless `AgentRuntime` (`agent-runtime.ts:543-1106`) with native JSON tool streaming, adjacent parallel/sequential tool batching (`:2370-2408`), and mid-stream steering via `AbortSignal.any` (`:1798-1804`).
-- **Dual Zod schemas & model-routed editing:** Advertises clean minimal JSON Schemas while parsing lenient alias/coercion unions (`schemas.ts:21-106, 204-215`). Routes `openai-native`/`codex`/`gpt` models to `apply_patch` and Claude/default to `editor` (`model-tool-routing.ts:60-75`).
-- **Two-stage `max-tokens` recovery & deterministic overflow fallback:** Forces 1× compaction retry on zero-tool-call `max-tokens` (explicitly targeting context-capped `llama.cpp`/`ollama`/`LM Studio` servers, `agent-runtime.ts:1471-1474`) before up to 3 conciseness nudges; `overflowRecovery: true` bypasses LLM `agentic` compaction for deterministic structural `basic` compaction (`compaction.ts:500-563`).
-- **In-repo git checkpoints & sharp corners:** Replaced shadow git repos with private refs `refs/cline/checkpoints/*` + persistent per-session `GIT_INDEX_FILE` (`checkpoint-hooks.ts:29-49, 249-310`) and transactional restore (`checkpoint-restore.ts:42-130`). Verified sharp corners: `mergeToolInputText` (`agent-runtime.ts:2949-2958`) overwrites accumulated args if an incremental delta starts with `{`/`[`; `restrictToCwd` (`editor.ts:28-65`) bypasses absolute paths; Plan-mode `command-guard.ts:14-17` is explicitly non-airtight; `.clineignore` moved to an opt-in hook (`sdk/examples/hooks/README.md:75`).
+- **One SDK runtime, native tool calls:** a rewrite dropped XML parsing, and
+  every host now shares one stateless agent loop with native JSON tool
+  streaming, adjacent parallel batches and mid-stream steering. It shows the
+  model a clean schema but parses leniently, and routes GPT and Codex models
+  to `apply_patch` and Claude and the rest to an `editor` tool.
+- **Recovery and checkpoints:** a `max-tokens` stop with no tool call gets
+  one compaction retry, aimed at context-capped local servers
+  (`llama.cpp`, Ollama, LM Studio), then up to 3 nudges to be brief. Overflow recovery uses
+  a deterministic compaction, not an LLM summary. Checkpoints are private
+  git refs in the user's own repo, with transactional restore.
+- **Read with care:** a streamed tool-argument chunk that starts with `{` or
+  `[` overwrites the arguments gathered so far. `restrictToCwd` lets
+  absolute paths through, the Plan-mode shell guard says it isn't airtight,
+  and `.clineignore` is now an opt-in hook.
 
 ### NousResearch: hermes-agent
 
 [`NousResearch/hermes-agent`](https://github.com/NousResearch/hermes-agent) (MIT, Python 3.11–3.14 + TS TUI/web frontends). Read first-hand at `c700d85c43541e6193a042262a98867c6c7c2d16` (`c700d85c`, committed `2026-11-30`) on `2026-11-30`. Evidence: *described* (outside, Nous Research; primary-source code, 8,967 test files, compaction recall eval, and author cache-log telemetry in code comments). Full tradeoff analysis in [notes/hermes-agent-harness.md](../notes/hermes-agent-harness.md).
 
-- **Persist-before-execute & path-overlap batching:** Persists assistant tool-call blocks to SQLite before dispatching up to 8 concurrent workers (`turn_tool_round.py:57-60, 133-140`, `tool_executor.py:145-150`), serializing overlapping file writes even through deferred `tool_call` wrappers (`tool_dispatch_helpers.py:31-52`).
-- **Cache-preserving memory, skills & adaptive TTL:** Freezes `MEMORY.md`/`USER.md` (`2,200`/`1,375` chars) at session start and runs periodic memory/skill review in a daemon-thread fork sharing the parent's cached prefix (`background_review.py:1-6`); `Curator` archives stale skills at 14d/30d. Default `cache_ttl: "auto"` (`prompt_caching.py:149-229`) keeps machine-paced runs on `5m` and upgrades interactive chats to `1h` after the first 5m expiry (citing 2-day install logs: ~42% write savings vs. ~49% subagent penalty).
-- **Zero-LLM FTS5 recall, PTC & compaction eval:** `session_search_tool.py:2-10, 34-57` queries SQLite FTS5 directly with no LLM calls and demotes `cron` sessions to prevent BM25 recall blindness. `execute_code` runs Python PTC with refunded iteration budget (`iteration_budget.py:25-46`). `evals/compaction/` scores fresh-context factual recall on the summarized-away middle region vs. retained tokens.
-- **Read with care:** `fuzzy_match.py:332-350` warns similarity tiers (`block_anchor`/`context_aware`) can silently shift boundaries by a line; `approval_smart.py:97-119` bypasses comment stripping on complex shell expansions/heredocs; `prompt_caching.py:25-34, 65-72` documents LiteLLM/OpenRouter `role:tool` cache-marker traps.
+- **Durable, cache-aware loop:** it saves each tool-call block to SQLite
+  before running it, runs up to 8 tools at once, and serializes writes to
+  overlapping paths. Memory files freeze at session start, and memory and
+  skill review run in a background fork that shares the cached prefix. A
+  curator archives stale skills at 14d/30d.
+- **Adaptive cache TTL and cheap recall:** by default, machine-paced runs
+  keep a 5-minute cache and interactive chats move to 1 hour after the first
+  expiry. It cites two days of install logs: about 42% write savings against
+  about a 49% penalty for subagents. Session search is SQLite
+  full-text with no LLM calls, and an eval scores what compaction forgets.
+- **Read with care:** the looser fuzzy-patch tiers can shift an edit by a
+  line. Complex shell syntax skips the approval reviewer's comment
+  stripping. The code warns that LiteLLM and OpenRouter mishandle cache
+  markers on tool messages.
 
 ### deepseek-ai: deepseek-harness
 
 [`deepseek-ai/deepseek-harness`](https://github.com/deepseek-ai/deepseek-harness) (MIT, TypeScript ESM monorepo on vendored Cordis, `v0.2.3-alpha.3`). Read first-hand at `841f76d3c51966375ebed9b25512ebce4ac02079` (`841f76d3`, committed `2026-11-28`) on `2026-11-30`. Evidence: *described* (outside, DeepSeek; primary-source code, keyless v3/v4 replay suites, and benchmarks). Full tradeoff analysis in [notes/deepseek-harness.md](../notes/deepseek-harness.md).
 
-- **Cordis plugin runtime & event-sourced loop:** Even the agent loop, tool registry, and session log are replaceable Cordis plugins (`docs/architecture.md:9-11`, citing `arXiv:2608.25512`). Every request is derived from the append-only session log (`agent.ts:2-3, 708-724`), with incremental in-history `system/message` and tool-delta updates (`system-prompt/src/admission.ts:87-147`).
-- **KV-preserving compaction & prefix-bound thinking replay:** Multi-tier reduction (`spill-policy` → deterministic `8192→4096+1024` tool-result pruner → `compaction-basic`), where summarization reuses the exact conversation prefix so KV cache hits (`compaction-basic/src/index.ts:288-291`). `llm-pi-ai/src/prefix-binding.ts:1-32, 69-80` SHA-256 chains the request prefix per Anthropic response to strip stale signed thinking blocks after compaction/pruning.
-- **TypeScript PTC (`run_code`), CAS file guard & authority-tagged `auto-review`:** `tool-registry-ptc/src/ptc.ts:2-6, 57-70` lets models run erasable TypeScript calling `await tools.name(args)` with `inspect(...)`. `fs-observation-policy` enforces atomic read-before-edit CAS checks. `experimental/auto-review/src/index.ts:54-77` tags history items (`user-instruction`, `checkpoint`, `fact`) so the LLM reviewer separates authorized actions from prompt-injected tool outputs or summaries.
-- **Read with care:** OS sandboxing (`bwrap`→Landlock / Seatbelt / Windows ACL) is **write-only** (`profiles.ts:17, 35, 54`; `SAFETY.md:13-15` warns reads and network remain unconfined); `apply-patch.ts:24-25` does not roll back on mid-patch failure; `subagent-fork-in-process` truncates at the last `turn/end` and locks `agentPreset`.
+- **Everything is a plugin, and the log is the source of truth:** the agent
+  loop, tool registry and session log are all swappable Cordis plugins.
+  Every request is rebuilt from an append-only session log, and prompt and
+  tool changes are appended mid-history instead of rewriting the prefix.
+- **Cache-keeping context and guarded tools:** context shrinks in tiers
+  (spill, prune old tool results, summarize), and the summary call reuses
+  the prefix so the KV cache still hits. Models can run TypeScript that
+  calls tools (`run_code`), edits need a prior read, and an experimental
+  auto-review tags history by authority, so its LLM reviewer can tell
+  authorized actions from injected tool output.
+- **Read with care:** the OS sandbox confines writes only; reads and network
+  stay open, as its own safety doc warns. A failed `apply_patch` isn't
+  rolled back, and an in-process fork drops the in-flight turn and can't
+  change preset.
 
 ### xai-org: grok-build
 
 [`xai-org/grok-build`](https://github.com/xai-org/grok-build) (Apache-2.0, Rust edition 2024, 107 workspace crates, 40,120 `#[...test]` annotations). Read first-hand at `2bdd1d6a6369de0e8c68132ea4539e9abd9e14a8` (`2bdd1d6`, committed `2026-09-29`, monorepo rev `559751f`) on `2026-11-30`. Evidence: *described* (outside, xAI; primary-source Rust code, zero-API mock/PTY suites, and benchmarks). Full tradeoff analysis in [notes/grok-build-harness.md](../notes/grok-build-harness.md).
 
-- **Single-leader ACP daemon & multi-backend sampler:** One leader daemon (`xai-grok-shell/src/leader/mod.rs:1-33`) serves TUI/IDE/headless clients over `~/.grok/leader.sock` via `agent-client-protocol`. Supports `responses`, `chat_completions`, and `messages` with `StructuredOutput` synthetic-tool fallback (`turn.rs:14-18`), server-reported doom-loop mid-stream abort/replay (`doom_loop_recovery.rs:1-32`), `LengthSalvage`, and Goal-mode `Laziness` stop classification (`laziness.rs:125-152`).
-- **5 tool namespaces & BM25 MCP discovery:** Hosts `grok_build`, `grok_build_concise`, `grok_build_hashline` (3 anchor schemes: `ContentOnly`, `ChunkFingerprint`, `CheckpointChain` in `scheme.rs:1-56`), plus ported `codex` and `opencode` toolsets. `search_tool`/`use_tool` index MCP servers with BM25 and FNV-1a delta reminders.
-- **Hold-and-ask egress proxy, `nono` confinement & 95%/5% two-pass compaction:** Combines startup `nono` (Landlock/Seatbelt) + per-spawn Linux seccomp + an SSRF-safe local egress proxy (`xai-grok-egress-proxy/src/lib.rs:1-140`) that parks `Decision::Ask` HTTP/CONNECT calls live for approval. `session/two_pass.rs:1-100` prefires Pass 1 on 95% of history into `NOTE₁` and blocks only on the 5% tail, snapping splits to tool-call/result boundaries.
-- **Dual memory, Rhai workflows & sharp corners:** Legacy FTS5+`sqlite-vec`+MMR search alongside isolated v2 Dream consolidation (`16 KiB` manifest, disabled on network FS and temp dirs). `xai-workflow` runs statically validated, journaled Rhai workflows (`MAX_AGENT_BUDGET = 1,024`). Sharp corners: `update_policies_from_definition` (`agent.rs:180-183`) is an empty no-op `TODO`; empty `old_string` overwrites files by default (`search_replace/mod.rs:103-107`); subagent resume silently ignores model overrides.
+- **One daemon, many clients and backends:** a single leader process serves
+  TUI, IDE and headless clients over a Unix socket (ACP) and speaks three
+  model APIs. It recovers from doom loops and length cutoffs, and classifies
+  lazy early stops, and ships five tool sets (three of its own, plus ports of Codex's
+  and OpenCode's) with BM25 search over MCP tools.
+- **Confinement and compaction:** it layers startup confinement (`nono`),
+  per-spawn seccomp and a local egress proxy that holds a network call open
+  until the user approves. Compaction summarizes 95% of history in the
+  background and blocks only on the last 5%. It also has two memory systems
+  and journaled Rhai workflows.
+- **Read with care:** updating policies from an agent definition is an empty
+  `TODO`, an
+  empty `old_string` overwrites the file by default, and a resumed subagent
+  silently ignores model overrides.
 
 ### Aider-AI: aider
 
 [`Aider-AI/aider`](https://github.com/Aider-AI/aider) (Apache-2.0, Python 3.10–3.14 via `litellm`). Read first-hand at `5dc9490bb35f9729ef2c95d00a19ccd30c26339c` (`5dc9490`, committed `2026-05-22`) on `2026-11-30`. Evidence: *described* (outside, Aider; primary-source code, 36 offline test files, and Exercism polyglot benchmark runner). Full tradeoff analysis in [notes/aider-harness.md](../notes/aider-harness.md).
 
-- **Plain-text edit loop & Architect/Editor split:** Deprecated function calling (`editblock_func_coder.py:60-61` raises `RuntimeError`) in favor of plain-text edit formats (`diff`, `diff-fenced`, `udiff`, `patch`, `whole`) selected per model (`models.py:385-645`) with bounded reflections (`max_reflections = 3`). `EditBlockCoder` disables edit-distance fuzzy apply (`editblock_coder.py:183-187`) and returns `find_similar_lines()` context on mismatch. `ArchitectCoder` (`architect_coder.py:6-48`) splits prose design from a fresh, uncached, `map_tokens=0` editor call.
-- **Static tree-sitter + PageRank `RepoMap` & cache pinning:** `repomap.py:279-746` ranks AST `def`/`ref` graphs with personalized PageRank and binary-searches to `map_tokens` (`1024`, `8×` with no files). `--cache-prompts` auto-sets `map_refresh="files"` (`main.py:954-955`) to stop mention-churn from busting `ChatChunks`'s 3 ephemeral breakpoints, paired with optional 295s `warm_cache` keepalive pings.
-- **Git-backed safety & hard shell gate:** Commits dirty user work (`dirty_commit`) before attributed AI commits (`auto_commit`), and blocks LLM-suggested shell blocks even under `--yes` (`explicit_yes_required=True`, `io.py:866-867`).
-- **Read with care:** `benchmark/benchmark.py:838` stubs out `get_file_mentions` and pre-adds solution files (does not ablate `RepoMap`); `base_coder.py:1014-1046` has a race that can silently discard finished background summaries; `repomap.py:306-310` has a dedented capture loop bug; `/undo` fails on commits adding new files (`commands.py:597-605`).
+- **Plain-text edits, chosen per model:** Aider dropped function calling for
+  plain-text edit formats picked per model. It refuses fuzzy matches and
+  sends near-miss lines back instead, for at most 3 reflections. An
+  architect model can plan in prose while a fresh, uncached editor call
+  writes the edits.
+- **Static repo map and git safety:** a tree-sitter graph ranked by PageRank
+  fits a repo map into a token budget, and turning on prompt caching stops
+  the map from churning and busting the cache. Aider commits the user's
+  dirty work before its own commits, and refuses LLM-suggested shell
+  commands even under `--yes`.
+- **Read with care:** its benchmark pre-adds the solution files, so it
+  doesn't isolate the repo map's effect. A race can drop a finished background summary,
+  the repo map has a loop-indent bug, and `/undo` fails on commits that add
+  new files.
 
 ### meta-models: muse-code-sdk
 
 [`meta-models/muse-code-sdk`](https://github.com/meta-models/muse-code-sdk) (MIT, TypeScript/Python/Rust MSP client SDKs + stable/experimental JSON Schemas + 58 conformance transcripts + wire-tap QA harness; `host_version: "1.4.25"`). Read first-hand at `e6ef4a64473d9865d3dfb385688ec2caab09e5dc` (`e6ef4a6`, committed `2026-11-21`) on `2026-11-30`. Evidence: *described* (outside, Meta; open SDK/protocol read directly; the `muse` Rust host binary is closed-source). Full tradeoff analysis in [notes/muse-code-sdk-harness.md](../notes/muse-code-sdk-harness.md).
 
-- **Typed stdio session server (`muse serve`):** Out-of-process JSON-RPC 2.0 NDJSON daemon with POSIX process-group cleanup (`detached: true`, 30s EOF drain + 2s `SIGTERM→SIGKILL` grace citing Codex, `spawn.ts:151-159`), additive schema-fingerprint drift checks (`fingerprint.ts:90-183`), and client-minted UUIDv7 `commandId` idempotency + SHA-256 payload/ack dedup (`connection.ts:539-585`).
-- **Client-side `SessionFold` & opaque-cursor gap recovery:** `ItemStore` upserts by monotonic `revision`; `SessionFold` exhaustively handles all 47 notifications without inventing wire terminals (`session-fold.ts:26`); `PendingCommandSet` reconciles optimistic intents on reconnect; `GapFiller` splice-fills `view/gap` ranges via `view/page` without parsing opaque cursors (`gap-fill.ts:119-195`).
-- **Server-authored approvals, 20 hooks & wire-tap replay attribution:** Clients only select server-offered `ApprovalChoice`s (`once | session | localPersistent`) with per-stage `requirementId` race guards (`-32053`), 7 subject kinds, and an automated `llmJudge` (`msp.d.ts:144-145, 216-223, 361`). `clients/sdk-ts/qa/attribution.ts:50-125` replays raw tapped host frames into a fresh SDK to separate `binary` vs. `facade` vs. `indeterminate` defects.
-- **Opaque boundary:** Core agent loop, system/compaction prompts, provider adapters/caching, internal event-log storage, Bubblewrap/Seatbelt sandbox flags, and LLM judge prompts live inside the closed `muse` binary.
+- **A typed session server:** clients run the `muse` host as a separate
+  JSON-RPC process over stdio, with process-group cleanup (30s drain, then a
+  short kill grace), schema-drift checks, and client-minted command IDs so a
+  retry can't submit twice.
+- **Client-side state and server-side approvals:** the SDK folds all 47
+  notification types into session state without inventing endings, and
+  fills gaps by paging without parsing cursors. Clients only pick approval
+  choices the server offers. A QA harness replays tapped wire frames to tell
+  a host-binary bug from an SDK bug.
+- **Read with care:** only the SDK and protocol are open. The agent loop,
+  system and compaction prompts, provider adapters and caching, event-log
+  storage, sandbox flags and LLM judge prompts all live in the closed
+  `muse` binary.
 
 ### Steve Yegge: Beads, Gas Town, Wheelhouse, and The Counting House
 
@@ -4163,7 +3792,7 @@ Primary sources rather than descriptions, in TypeScript where possible.
 | [omp-statecompact](https://github.com/alesha-pro/omp-statecompact) | TypeScript (Bun), MIT | Keyed 8-section `set`/`delete` compaction plugin (1,787 LOC `src/`, 69 offline tests): 5 deterministic reconcilers (last-run-wins per test-runner stream, explicit closures), 5 `assertPatchSafe` guards (user/tool-result-only deletion evidence, mass-deletion collapse, cross-section primitive conflicts, superseded-value-in-goal), double-pass regex redaction + thinking-block stripping, 1 repair retry + native OMP fallback (`benchmark/` gitignored). Read at `26ea2c8` on 2026-11-30: see [its entry](#alexey-fateev-statecompact) and [notes](../notes/omp-statecompact-harness.md). |
 | [Vercel's harness course](https://vercel.com/academy/build-ai-agent-harness) | TypeScript (AI SDK v7), 38-lesson course | Read all 38 public lessons on 2026-11-30 (`described`/`argued`): builds `TeensyCode` with 7 tools (`read`, `grep`, `bash`, `task`, `askUser`, `todo`, `loadSkill`—`write`/`edit` unimplemented), 5-section doubled-negative descriptions against "bash gravity", `SAFE_PREFIXES` `startsWith` gating (misses 4/10 of `06a`'s write cases) + `ApprovalConfig`, 3-backend `Sandbox` (`local`, `just-bash` CoW, conceptual cloud), per-step `pruneMessages` + `[0]`/`[last]` cache breakpoints, Haiku Explorer / Sonnet Executor subagents, and conceptual cloud lifecycle patterns. See [its entry](#vercel-academy-build-your-own-ai-coding-agent-harness) and [notes](../notes/vercel-harness-course.md). |
 | [gondolin](https://github.com/earendil-works/gondolin) | Rust, TypeScript & Zig, MIT | Local Linux micro-VM (`libkrun`, QEMU, Firecracker / AWS Nitro Sandboxes) with userspace `smoltcp` TCP/IP, HTTP/TLS MITM + host-side secret placeholder substitution, 3-tier HTTP policy engine (declarative Rust → embedded `djs` snapshots → Node hooks), programmable VFS (`openat2(RESOLVE_BENEATH)`, `ShadowProvider`, `ObjectProvider`), and qcow2 disk checkpoints. Read at `b941ae92d` on 2026-11-30: see [notes/gondolin-harness.md](../notes/gondolin-harness.md). |
-| [psh](https://github.com/earendil-works/psh) | Rust & Wasm, MIT | Clean-room GNU bash 5.3 interpreter + 49 in-process utilities (`rg`, `fd`, `awk`, `sed`, `jq`) with a sans-IO stepped engine and an AST command classifier (`psh-classify`: catches 10/10 of 06a's write cases and classifies 52.1% of 295k agent commands as `read_only`, scoped by Decision `D036` to reporting/replay rather than hard sandboxing; note an attached `sed -e'w out'` edge case at `rules.rs:438-445`). Read at `234d9a999` on 2026-11-30: see [notes/psh-harness.md](../notes/psh-harness.md). |
+| [psh](https://github.com/earendil-works/psh) | Rust & Wasm, MIT | Clean-room GNU bash 5.3 interpreter + 49 in-process utilities (`rg`, `fd`, `awk`, `sed`, `jq`) with a sans-IO stepped engine and an AST command classifier (`psh-classify`: catches 10/10 of 06a's write cases and classifies 52.1% of 295k agent commands as `read_only`, scoped by Decision `D036` to reporting/replay rather than hard sandboxing; note an attached `sed -e'w out'` edge case). Read at `234d9a999` on 2026-11-30: see [notes/psh-harness.md](../notes/psh-harness.md). |
 | [djs](https://github.com/earendil-works/djs) | `no_std` Rust & Wasm, MIT | Single-arena `u32`-offset JS/TS VM (419 KB brotli wasm, 39,325/39,365 test262) replacing QuickJS in `pi` codemode and embedded in `gondolin-hooks-djs`: 0.08 ms startup, zero-copy outbound reads, fuel + uncatchable `djs_interrupt` polling, and idle-point logical heap snapshots with dual bytecode hashes that survive engine upgrades (with `deliveries` replay fallback). Trades a 419 KB wasm module for hard memory/ReDoS bounds compared to host-process JS interpreters like `psychoscript`. Read at `21eda41a0` on 2026-11-30: see [notes/djs-harness.md](../notes/djs-harness.md). |
 | [poteto/noodle](https://github.com/poteto/noodle) | Go | Hybrid LLM scheduler (`schedule:` frontmatter, `mise.json` → `orders-next.json`) + deterministic Go stage advancement (`execute → quality → reflect`), bypassed CLI approvals inside linked worktrees + serialized merge queue + `supervised` `pendingReview` gate, PID crash adoption, bare-wikilink `brain/` + `reflect`/`meditate` loop, and verified doc-vs-code gaps (`manual` `CanSchedule`/`CanDispatch` & `ValidateEpoch` unwired in `loop/`, parallel `group`s schema-only, `Stuck` hardcoded `false`, dirty-worktree rebase-abort bug). Read at `82d2921` on 2026-11-30: see [its entry](#poteto-noodle) and [notes](../notes/noodle-harness.md). |
 | [poteto/verification-skill-example](https://github.com/poteto/verification-skill-example) | Markdown / skills | Scoped 33-file Markdown behavior map (uniform 4-H2 contract + `multi-surface-journeys.md`), `control-atlas.mjs` CDP interface (script omitted), `--checkout` worktree refusal, `doctor` freshness gate, anti-proxy proof bar (`eval` read-after-act only + mock boundary), and structured skip reporting; zero automated map validation (`*.preview.tsx` vs. `*.canvas.tsx` drift present). Read at `d5abe70` on 2026-11-30: see [its entry](#poteto-verification-skill-example) and [notes](../notes/verification-skill-example-harness.md). |

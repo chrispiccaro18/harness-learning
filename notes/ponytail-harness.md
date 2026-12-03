@@ -77,3 +77,56 @@ Built in response to Colin Eberhardt's critique in issue `#126` (`benchmarks/age
 - **[`fastapi/full-stack-fastapi-template`](https://github.com/fastapi/full-stack-fastapi-template)** (`cd83fc1`) — pinned fixture repo for the 12 LOC-tier tasks (`benchmarks/agentic/README.md:134-135`).
 - **`caveman` skill** (`benchmarks/arms/caveman-SKILL.md`) — terse-prose control arm separating "talk short" from "write minimal code".
 - **Colin Eberhardt's critique ([issue `#126`](https://github.com/DietrichGebert/ponytail/issues/126))** & **`promptfoo`** (legacy single-shot harness superseded by `benchmarks/agentic/`).
+
+## Moved from docs/sources.md (walls step 5)
+
+- A skill of about 40 lines of rules for coding agents: "The best code is
+  the code never written."
+  - Take "the first option that fully works", from skipping what nobody
+    asked for, through reusing the codebase and the standard library, to
+    "the minimum code that works".
+  - "Never cut: validation at trust boundaries, error handling that
+    prevents data loss, security, accessibility."
+  - Non-trivial logic "leaves one small test or an assert-based
+    self-check".
+  - Every reply ends with "what you skipped or did not check, and any
+    risk".
+- **The benchmark:**
+  - Headless Claude Code with Opus 5.5: 39 tasks with 5 runs per task and
+    arm, 585 sessions in all, with the arms alternating task by task.
+  - Each session runs "in a fresh temp folder outside any git repo", with
+    `CLAUDE.md` and auto memory off. "Bash is disabled for every arm."
+- **Against no skill:** 53% fewer lines, 26% lower cost and 41% less time,
+  and it was cheaper on 30 of 38 tasks. On the 18 tasks with hidden checks,
+  87 of 90 passed against 86 of 90: "Less code did not cost correctness or
+  safety. It did not add any either."
+- **The savings come from the open-ended tasks.** All 8 tasks where it
+  wasn't cheaper are among the 18 with hidden checks. `auth-token` cost
+  $0.105 against $0.081. The biggest cuts are on "build me" tasks, such as
+  a date picker that went from 335 lines to 10.
+- **Read with care:**
+  - It's one model, on coding tasks only, with no shell. It measures what
+    the agent writes, not how it debugs.
+  - **The claimed mutation-testing script is absent from commit `ebd8654`:**
+    `2026-10-07-agentic.md:95-98` says *"The test and mutation tools ship with
+    the user-runnable benchmark"*, but no mutation/bug-injection script exists
+    in `benchmarks/agentic/`, so the 66%/69%/77% numbers aren't reproducible
+    from this commit.
+  - All hooks (`SessionStart` ≤2k-char regex codebase map, `SubagentStart`
+    propagation with `vm.runInNewContext` regex scoping, `UserPromptSubmit`)
+    inject prompts only—zero PreToolUse/PostToolUse hard gates.
+  - "Every change to the rules had to beat the current version in a paired
+    run" before it shipped, and the file doesn't say on which tasks. The
+    final check may share tasks with the tuning.
+  - Benchmark hygiene worth borrowing: `warm_cache` before parallel pools,
+    `--selftest`-gated deterministic and LLM judges, and a blind
+    Reader→Grader reply judge (`answer.py`).
+  - The README carries a waitlist banner and a sponsors section.
+- **For this repo:**
+  - 07 can borrow three methods. Run sessions outside the repo, because
+    "Claude Code then showed the model the repo's recent commit messages",
+    which is 06c's "the environment is context too". Inject bugs into the
+    agent's code to see whether its own tests catch them. Count the tasks
+    where a change cost more, not only the mean.
+  - The closing "what I skipped" line is cheap to test on Haiku, against
+    asking the model to re-check its work.

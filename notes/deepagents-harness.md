@@ -109,3 +109,17 @@
   - No HTML-comment stripping or untrusted-data framing in `MemoryMiddleware` (`memory.ts:125-185, 220-264`).
   - `mode: "fork"` appends the fork's `systemPrompt` directly to `parentSystemPrompt` (`subagents.ts:666-683`), busting the static system-prompt cache prefix instead of Python's post-history `_FORK_INSTRUCTIONS_KEY`.
   - `README.md:28` still claims default `write_todos` planning, though `todoListMiddleware()` is only injected by the Codex profile (`openai-codex.ts:45-47`).
+
+## Moved from docs/sources.md (walls step 5)
+
+- **Spill + 3-stage non-destructive compaction (`filesystem.py:2001`, `_message_eviction.py:42-157`, `summarization.py:1631-1770`):**
+  Spills tool results past `20k` tokens (`80k` chars) with `5+5` head+tail
+  previews (`1k` chars/line); compacts via old-arg truncation → non-destructive
+  `SummarizationEvent` + `/conversation_history/{session_id}.md` offload
+  (stripping Anthropic/Bedrock bound reasoning blocks) → reactive
+  `ContextOverflowError` tail-`ToolMessage` clipping.
+- **Cache-preserving tool disclosure & fork subagents (`_tool_disclosure.py:72-190`, `subagents.py:74-92, 411-445`):**
+  Discloses skill-scoped tools via anchored mid-conversation `SystemMessage`s
+  on Anthropic/OpenAI; `mode="fork"` keeps `task` in the tool list and refuses
+  recursion at call time (`_FORKED_CONTEXT_KEY`) while moving fork instructions
+  after inherited history.

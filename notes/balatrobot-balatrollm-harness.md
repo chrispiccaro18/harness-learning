@@ -185,3 +185,42 @@ Personas customize **more than the strategy prose**: diffing `default` vs. `cons
 - **OpenRPC** — JSON-RPC 2.0 discovery spec served via `rpc.discover` (`balatrobot/src/lua/utils/openrpc.json`, `dispatcher.lua:147-160`).
 - **OpenRouter** — default OpenAI-compatible gateway in `balatrollm/src/balatrollm/config.py:190` and `config/example.yaml:55-75`.
 - **[`alesha-pro/evalatro`](../docs/sources.md#alexey-fateev-evalatro)** — shares `coder/balatrobot` as its game server, taking opposite choices on fixed 12-tool list, model-written notes, and explicit hidden-card masking.
+
+## Moved from docs/sources.md (walls step 5)
+
+- **The tool list changes with the game's state** (`get_tools(state)`),
+  while the strategy text carries `cache_control`. On Anthropic's API the
+  tools come first in the cached prefix, so each state's tool set gets a
+  cached prefix of its own, and a state that comes back within the cache's
+  lifetime reads its own. The cost is an extra cache write per state, or
+  misses when states are far apart, which is a reading to take, not a
+  known bug. It also sends requests through an OpenAI-compatible client,
+  so whether `cache_control` reaches Anthropic depends on the route.
+- **Read with care:** the results are on balatrobench.com and weren't read
+  here. Full code inspection also turned up concrete bugs missed because `Bot`
+  has no fake-model unit tests (despite golden tests on `StrategyManager`):
+  `bot.py:354` omits top-level `reasoning` so `MEMORY.md.jinja:9` renders blank
+  reasoning; `_handle_error_call` and `_handle_failed_call` reset each other's
+  3-in-a-row abort counter (`bot.py:381-382,401-402`); `SMODS_BOOSTER_OPENED` in
+  `GAMESTATE.md.jinja:218-236` leaks face-down hand cards and reads
+  `card.value.*` instead of `card.modifier.*`; and `balatrobot`'s `validator.lua`
+  silently ignores unknown params while `gamestate.lua` exposes full face-down
+  card identity alongside `state.hidden = true`. (Also, `balatrobot` at `e7c6db8`
+  already implements `skip` and `get_tag_info`, so `BLIND_SELECT`'s "never skip"
+  policy lags the mod.) Personas customize more than prose: `conservative` injects
+  inline `⚠️` alerts into `GAMESTATE.md.jinja` and warnings into `TOOLS.json`.
+- **For this repo:**
+  - Phase 2's bridge: balatrobot is the shape to copy, an API served from
+    inside the running game.
+  - Phase 2's context: BalatroLLM and Evalatro both drop the transcript,
+    and keep different memories. BalatroLLM's harness keeps the last 10
+    actions, and Evalatro's model writes its own notes. Compare both with
+    05d's strategies.
+  - Tools: Evalatro sends all 12 tools every turn and lets the game reject
+    illegal moves, and BalatroLLM swaps them by state. That's the "defer or
+    mask" row on a game, measured by 05b's cache readings and the
+    illegal-move rate.
+  - Thread 2: a phase with one right move belongs in code, but "never skips
+    blinds" is a policy. A player meant to find balance problems has to be
+    able to make that choice.
+  - Phase 2's step 7: personas as folders of data.
