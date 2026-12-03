@@ -5,7 +5,7 @@
   "description": "Learning to build custom LLM harnesses, one disposable experiment at a time",
   "scripts": {
     "check": "tsc --noEmit",
-    "test": "node --test",
+    "test": "node --test . .agents/scripts .claude/hooks",
     "new": "node scripts/new.ts",
     "retire": "node scripts/retire.ts",
     "walls": "node --test scripts/walls/",

@@ -18,7 +18,16 @@ export const SLICE_BUDGET = 1500;
 export const SLICE_DIRS = ["lessons/", "field/", "replications/"];
 export const ALLOW_FILE = "scripts/walls/allow.json";
 /** The walls themselves. allow.json is judged by the ratchet instead, so removing entries needs no label. */
-export const WALL_FILES = [".github/", "scripts/walls/", "kit/kit.test.ts", ".agents/scripts/guard-command.mjs", ".claude/settings.json"];
+export const WALL_FILES = [
+  ".github/",
+  "scripts/walls/",
+  "kit/kit.test.ts",
+  ".agents/hooks.json",
+  ".agents/scripts/",
+  ".claude/settings.json",
+  ".claude/hooks/",
+  ".githooks/",
+];
 
 export type Finding = { wall: string; message: string; overriddenBy?: string };
 

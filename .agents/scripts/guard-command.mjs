@@ -96,6 +96,75 @@ function checkGitPush(cmd, ctx = {}) {
   return null;
 }
 
+const SEGMENTS = /&&|\|\||;|\||\n/;
+const ENV_ASSIGN = /^[A-Za-z_][A-Za-z0-9_]*=/;
+
+/** The method a `gh api` call uses: -X/--method if given, else POST when it sends fields or input. */
+function ghApiCall(args) {
+  const withValue = new Set(["-X", "--method", "-f", "--raw-field", "-F", "--field", "-H", "--header", "--input", "-q", "--jq", "-t", "--template", "--hostname", "-p", "--preview", "--cache"]);
+  let method = null;
+  let sendsBody = false;
+  let endpoint = null;
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    const [flag, inline] = a.startsWith("--") && a.includes("=") ? [a.slice(0, a.indexOf("=")), a.slice(a.indexOf("=") + 1)] : [a, undefined];
+    if (/^-X./.test(a)) method = a.slice(2);
+    else if (flag === "-X" || flag === "--method") method = inline ?? args[++i];
+    else if (["-f", "--raw-field", "-F", "--field", "--input"].includes(flag)) {
+      sendsBody = true;
+      if (inline === undefined) i++;
+    } else if (withValue.has(flag)) {
+      if (inline === undefined) i++;
+    } else if (!a.startsWith("-") && endpoint === null) endpoint = a;
+  }
+  return { endpoint: endpoint ?? "", method: (method ?? (sendsBody ? "POST" : "GET")).toUpperCase() };
+}
+
+/**
+ * Ways around the walls (docs/walls.md, "Where the walls run"): skipping git
+ * hooks, adding labels (the repo owner's exceptions), and writing rulesets or
+ * branch protection. Checked per segment, so chaining can't hide one.
+ * @param {string} cmd
+ * @returns {string | null}
+ */
+function checkWallBypass(cmd) {
+  for (const raw of cmd.split(SEGMENTS)) {
+    const all = tokenize(raw.trim());
+    const start = all.findIndex((t) => !ENV_ASSIGN.test(t));
+    const tokens = start < 0 ? [] : all.slice(start);
+    const [bin, sub, ...rest] = tokens;
+    if (bin === "git") {
+      const args = tokens.slice(1);
+      if (args.includes("--no-verify") || (sub === "commit" && rest.some((a) => /^-[a-zA-Z]*n[a-zA-Z]*$/.test(a)))) {
+        return "`--no-verify` is blocked: it skips the pre-push walls. Fix what they report instead (docs/walls.md).";
+      }
+      const hooksPathOverride = args.some((a, i) => args[i - 1] === "-c" && /^core\.hookspath=/i.test(a)) || args.some((a) => /^-ccore\.hookspath=/i.test(a));
+      const key = sub === "config" ? rest.findIndex((a) => /^core\.hookspath$/i.test(a)) : -1;
+      const writesHooksPath = key >= 0 && (rest.some((a) => /^--(unset|unset-all|replace-all|add)$/.test(a)) || (rest[key + 1] !== undefined && !rest[key + 1].startsWith("-")));
+      if (hooksPathOverride || writesHooksPath) {
+        return "Changing `core.hooksPath` is blocked: it would turn off the pre-push walls. The repo owner sets it once (docs/walls.md).";
+      }
+    }
+    if (bin === "gh") {
+      const ghLabel = sub === "label" && ["create", "edit", "delete", "clone"].includes(rest[0]);
+      const edits = (sub === "pr" || sub === "issue") && rest.some((a) => /^--(add|remove)-label(=|$)/.test(a));
+      const createsWith = (sub === "pr" || sub === "issue") && rest[0] === "create" && rest.some((a) => a === "-l" || /^--label(=|$)/.test(a));
+      if (ghLabel || edits || createsWith) {
+        return "Changing labels is blocked: `big-slice`, `kit-reviewed` and `walls-change` are the repo owner's decisions. Ask them to add the label (docs/walls.md).";
+      }
+      if (sub === "api") {
+        const { endpoint, method } = ghApiCall(rest);
+        const guarded = /\/rulesets\b|\/branches\/[^/]+\/protection\b|\/labels\b|\/actions\/(policies|permissions)\b/.test(`/${endpoint}`);
+        const mutation = endpoint === "graphql" && /mutation/i.test(raw) && /label|ruleset|branchprotection/i.test(raw);
+        if ((guarded && method !== "GET" && method !== "HEAD") || mutation) {
+          return "Writing rulesets, branch protection, labels or Actions policies through `gh api` is blocked: those settings are the repo owner's. Reading them is fine.";
+        }
+      }
+    }
+  }
+  return null;
+}
+
 /**
  * Evaluate a `run_command` CommandLine and return a PreToolUse decision.
  * @param {string} cmd
@@ -110,6 +179,8 @@ export function evaluateCommand(cmd, opts = {}) {
   const branch = opts.branch !== undefined ? opts.branch : currentBranch(opts.cwd);
   const pushDeny = checkGitPush(trimmed, { branch });
   if (pushDeny) return { decision: "deny", reason: pushDeny };
+  const bypass = checkWallBypass(trimmed);
+  if (bypass) return { decision: "deny", reason: bypass };
 
   if (/\bgit\s+reset\s+--hard\b/.test(trimmed)) {
     return { decision: "deny", reason: "`git reset --hard` is blocked by workspace safety hook." };
@@ -178,7 +249,8 @@ export function evaluateCommand(cmd, opts = {}) {
   return { decision: "ask" };
 }
 
-// CLI entrypoint when invoked by Antigravity PreToolUse hook
+// CLI entrypoint when invoked by Antigravity PreToolUse hook. Claude Code runs
+// evaluateCommand through its own adapter, .claude/hooks/guard-bash.mjs.
 const isMain = import.meta.url === `file://${process.argv[1]}`;
 if (isMain) {
   let raw = "";

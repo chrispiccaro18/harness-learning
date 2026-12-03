@@ -34,5 +34,8 @@ jobs:
       # `montage`, and its tests expect a strip. The runner image doesn't have it.
       - run: sudo apt-get update -q && sudo apt-get install -y -q imagemagick
       - run: npm ci
-      - run: npm run check
-      - run: npm test
+      # The same commands as `npm run check` and `npm test`, spelled out here:
+      # package.json isn't a walls file, so a PR could edit those scripts
+      # without the repo owner's label, but not this file.
+      - run: npx --no-install tsc --noEmit
+      - run: node --test . .agents/scripts .claude/hooks
