@@ -150,11 +150,18 @@ on Haiku 5.5, plus local `gemma4:e2b`.
   - Step 0a of the walls plan: W8's dead-export check and W4's rule for
     `docs/guides/` start as warnings, with no incident behind either yet,
     and block once a person confirms a hit as real drift.
-- **Walls:** overrides counted from `walls-gate`'s log: 1 `walls-change`
-  (#42, which changed the walls). No `big-slice` or `kit-reviewed` yet.
-  #39–#41 merged before the gate ran. The two tripwires still report
-  `OLLAMA_MODEL` and `redactBase64Images`, which step 1 removes.
+- **Walls:** overrides counted from `walls-gate`'s log, for merged PRs:
+  3 `walls-change` (#42, #43, #45, each of which changed the walls) and
+  1 `kit-reviewed` (#45). No `big-slice` yet. #39–#41 merged before the
+  gate ran.
+  - Step 1, the kit: 1a (#45) put 09a's `cannot_answer` wording back
+    behind a factory and turned W7 on. 1b gave every kit module its
+    provenance header and moved the scoped glossary to
+    `envs/customer-ops/`. Each made a customer-ops version (`6a08b441fe1a`,
+    `fa2a4bb88920`) in which the model sees the same text.
+  - Found in 1b: the dead-export tripwire matches names, so a kit export
+    whose name a lesson reuses looks used. `renderGlossary` was one.
 - **Needs you:**
-  - The walls plan's step 1, the kit, is next.
+  - The walls plan's step 2, the spygame split, is next.
   - Optional: the `walls-change` label's description still says it
     "grows allow.json", which no label does since decision 8.

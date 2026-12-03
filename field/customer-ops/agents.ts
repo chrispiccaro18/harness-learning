@@ -35,7 +35,7 @@ import {
   runSubagent,
   type SubagentResult,
 } from "../../kit/anthropic/subagent.ts";
-import { describeTerm, lookupScoped } from "../../kit/glossary.ts";
+import { describeTerm, lookupScoped } from "../../envs/customer-ops/glossary.ts";
 import {
   buildScopedKnowledge,
   type ClaimAnchor,

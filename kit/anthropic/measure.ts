@@ -1,3 +1,6 @@
+// origin: lessons/04-tool-design/measure.ts@a939a7e
+// users: field/customer-ops/orchestrator.ts, lessons/04-tool-design/b-errors.ts, lessons/04-tool-design/c-one-vs-many.ts
+//
 // Run the agent once and count what it cost. Lesson 04 compared tool designs
 // with these numbers. Each run is also recorded to traces/raw/ for a closer
 // look (or a replay, lesson 03). It runs the real model unless you pass

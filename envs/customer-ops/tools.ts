@@ -5,7 +5,7 @@
 // Other accounts' dossiers, tickets, usage, and billing ledgers are unreachable
 // from inside a tenant executor.
 import type Anthropic from "@anthropic-ai/sdk";
-import { describeTerm, lookupScoped, resolveScoped } from "../../kit/glossary.ts";
+import { describeTerm, lookupScoped, resolveScoped } from "./glossary.ts";
 import {
   AREAS,
   type Area,

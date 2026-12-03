@@ -1,3 +1,6 @@
+// origin: lessons/01-raw-calls/shared.ts@aa473b1
+// users: field/customer-ops/compare-knowledge.ts, lessons/01-raw-calls/a-stateless.ts, field/customer-ops/orchestrator.ts
+//
 // The Anthropic client, the default model, and a main() that turns API errors
 // into one readable line.
 import Anthropic from "@anthropic-ai/sdk";

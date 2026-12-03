@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { checkProposal, contractProblems, detectScopeCollisions } from "../../kit/glossary.ts";
+import { contractProblems } from "../../kit/glossary.ts";
+import { checkProposal, detectScopeCollisions } from "./glossary.ts";
 import { readJsonl } from "../../kit/jsonl.ts";
 import { createTenantExecutor, toolsForRole } from "./tools.ts";
 import {

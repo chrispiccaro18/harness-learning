@@ -1,3 +1,6 @@
+// origin: lessons/01-raw-calls/shared.ts@aa473b1
+// users: field/customer-ops/orchestrator.ts, lessons/01-raw-calls/a-stateless.ts, field/spygame/monitor.ts
+//
 // What a call cost, and a one-line summary of its usage.
 import type Anthropic from "@anthropic-ai/sdk";
 import { dim } from "../term.ts";

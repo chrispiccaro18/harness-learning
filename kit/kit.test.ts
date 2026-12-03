@@ -24,14 +24,7 @@ import {
 import { cost } from "./anthropic/usage.ts";
 import { appendTrace, readTrace } from "./anthropic/trace.ts";
 import { firstDifference } from "./diff.ts";
-import {
-  checkProposal,
-  contractProblems,
-  detectScopeCollisions,
-  type Glossary,
-  lookupScoped,
-  resolveScoped,
-} from "./glossary.ts";
+import { contractProblems, type Glossary, lookup, resolve } from "./glossary.ts";
 import { appendJsonl, readJsonl } from "./jsonl.ts";
 
 const KIT = fileURLToPath(new URL(".", import.meta.url));
@@ -222,50 +215,21 @@ test("recording with redactImages replaces inline base64 images in traces withou
   assert.match(recBlocks[1]?.content?.[0]?.source?.data ?? "", /^<redacted:sha256=[0-9a-f]{12},bytes=\d+>$/);
 });
 
-test("scoped glossary lets local aliases shadow global ones with explicit collision metadata while pinning canonical enums", () => {
-  type F = "area" | "kind";
-  const values: Record<F, readonly string[]> = {
-    area: ["billing", "export", "sync"],
-    kind: ["bug", "question"],
-  };
-  const globalG: Glossary<F> = {
+test("glossary: whole-word lookup, canonical values first, and the contract with the data", () => {
+  type F = "area";
+  const values: Record<F, readonly string[]> = { area: ["billing", "export"] };
+  const g: Glossary<F> = {
     version: 1,
-    scope: "global",
     terms: [
-      { say: ["Juniper"], means: { area: "export" } },
-      { say: ["board pack"], means: { area: "export" }, note: "Default CSV export." },
+      { say: ["board pack"], means: { area: "export" } },
+      { say: ["done"], search: ["closed"] },
     ],
   };
-  const localG: Glossary<F> = {
-    version: 1,
-    scope: "customer:acme",
-    terms: [{ say: ["board pack"], means: { area: "billing" }, note: "Acme's monthly invoice PDF." }],
-  };
-
-  assert.deepEqual(contractProblems(globalG, values), []);
-  assert.equal(detectScopeCollisions(globalG, localG).length, 1);
-
-  const hits = lookupScoped(globalG, localG, "our board pack broke");
-  assert.equal(hits[0]?.scope, "local");
-  assert.equal(hits[0]?.term.means?.area, "billing");
-  assert.equal(hits[0]?.shadowsGlobal?.[0]?.means?.area, "export");
-
-  const resolved = resolveScoped(globalG, localG, values, "area", "board pack");
-  assert.deepEqual(resolved, { value: "billing", scope: "local", shadowsGlobal: ["export"] });
-
-  // Canonical enum values always win over any scope
-  assert.deepEqual(resolveScoped(globalG, localG, values, "area", "export"), {
-    value: "export",
-    scope: "canonical",
-  });
-
-  // Proposal gate blocks conflicting overwrites and canonical hijacks
-  const hijack = checkProposal(localG, { say: ["export"], means: { area: "billing" } }, values);
-  assert.equal(hijack.ok, false);
-  const conflict = checkProposal(globalG, { say: ["Juniper"], means: { area: "billing" } }, values);
-  assert.equal(conflict.ok, false);
-  const clean = checkProposal(localG, { say: ["sync engine"], means: { area: "sync" } }, values);
-  assert.equal(clean.ok, true);
+  assert.deepEqual(lookup(g, "our board pack broke").map((t) => t.say[0]), ["board pack"]);
+  assert.deepEqual(lookup(g, "abandoned"), []);
+  assert.equal(resolve(g, values, "area", "board pack"), "export");
+  assert.equal(resolve(g, values, "area", "Billing"), "billing");
+  assert.deepEqual(contractProblems(g, values, ["nothing here"]), [`"done" searches for "closed", which no record contains`]);
 });
 
 test("runGated defaults to afterDeny: skip and pairs RuleSpec prose with code gates", async () => {

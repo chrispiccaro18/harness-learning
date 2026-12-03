@@ -1,3 +1,6 @@
+// origin: lessons/03-fake-model/shared.ts@aa473b1
+// users: field/customer-ops/human.ts, envs/spygame/tools.ts, lessons/06-control/journal.ts
+//
 // JSON Lines: one JSON value per line, append-only. Traces, HTTP traces and
 // session logs all use this format. Provider-neutral: no SDK import.
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";

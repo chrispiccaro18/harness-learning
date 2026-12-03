@@ -56,12 +56,8 @@ import {
   renderRules,
 } from "../../kit/anthropic/gated.ts";
 import { runSubagent, type SubagentResult } from "../../kit/anthropic/subagent.ts";
-import {
-  describeTerm,
-  detectScopeCollisions,
-  lookupScoped,
-  type Term,
-} from "../../kit/glossary.ts";
+import { describeTerm, detectScopeCollisions, lookupScoped } from "../../envs/customer-ops/glossary.ts";
+import type { Term } from "../../kit/glossary.ts";
 import { cyan, dim, table } from "../../kit/term.ts";
 import { BASE_TASK_RULES, CANNOT_ANSWER_TOOL, type TaskAgentContext } from "./agents.ts";
 import {

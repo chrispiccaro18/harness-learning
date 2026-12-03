@@ -1,3 +1,6 @@
+// origin: lessons/03-fake-model/models.ts@aa473b1
+// users: lessons/03-fake-model/d-fake-fetch.ts, lessons/05-context/b-caching.ts
+//
 // Compare two JSON values and report the first place they differ. Replay uses
 // it to say exactly where a harness drifted from a recording. Provider-neutral:
 // no SDK import.

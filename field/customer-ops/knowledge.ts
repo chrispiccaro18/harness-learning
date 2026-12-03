@@ -20,11 +20,8 @@ import type {
   CustomerOpsWorld,
   GlossaryField,
 } from "../../envs/customer-ops/world.ts";
-import {
-  describeTerm,
-  detectScopeCollisions,
-  type Glossary,
-} from "../../kit/glossary.ts";
+import { describeTerm, detectScopeCollisions } from "../../envs/customer-ops/glossary.ts";
+import type { Glossary } from "../../kit/glossary.ts";
 
 export const KNOWLEDGE_MODES = [
   "auto",
