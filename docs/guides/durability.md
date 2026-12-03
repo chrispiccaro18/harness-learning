@@ -45,7 +45,7 @@ Measured on `node:sqlite` `DatabaseSync` + `.run.json` fault injection and live
 | mechanism | use it when | avoid it when | measured (`10c`) |
 |---|---|---|---|
 | **Single-writer SQLite + `arm-before-admit`** (`pi-durable-cloudflare`) | Each session maps naturally to one actor/Durable Object and you want internal intent+effect in one transaction. | You need cross-session SQL analytics or multi-worker pull queues without per-actor affinity. | `arm-before-admit` recovered `1/1` turn (`0` stranded) and deduped retries; `admit-before-arm` stranded `1` turn on crash. |
-| **SQL queue + monotonic `lease_epoch` fencing** (`absurd` `AB002`) | A pool of stateless workers pulls long-running tasks that may stall past lease TTL. | External side effects lack `${taskId}:${step}` idempotency keys (brief memory overlap before the zombie's next DB write still exists). | **2/2** live passed (`$0.00040`): Worker 2 reused step-1 checkpoint; `AB002` fenced `2/2` late zombie Worker 1 completions (`0` stale overwrites vs. `1` unfenced). |
+| **SQL queue + monotonic `lease_epoch` fencing** (`absurd`) | A pool of stateless workers pulls long-running tasks that may stall past lease TTL. | External side effects lack `${taskId}:${step}` idempotency keys (brief memory overlap before the zombie's next DB write still exists). | **2/2** live passed (`$0.00040`): Worker 2 reused step-1 checkpoint; `AB002` (`absurd`'s error for a checkpoint from an already-failed run) fenced `2/2` late zombie Worker 1 completions (`0` stale overwrites vs. `1` unfenced). |
 | **Transactional `outbox` + webhook `claim_id`** (`open-swe`) | Inbound webhooks trigger runs and runs emit outbound Slack/email/webhook events. | Single-process CLI runs with no inbound events or outbound notifications. | **2/2** live deduped duplicate webhooks and delivered `1.0` digest (`0` duplicates vs. `2` duplicates on unatomic dual-write). |
 | **Code-owned `.run.json` + SHA-256 source fingerprint** (`openwiki`) | Runs pause across minutes/hours while underlying tickets or repo files can change, or an external host agent drives the queue via lifecycle tools. | Source data is immutable for the life of the run. | **2/2** fresh-state accuracy (`T-0011=closed`) with SHA-256 invalidation (`11.0` calls, `$0.00193`) vs. **0/2** (`T-0011=open`) without it (`10.0` calls, `$0.00162`). |
 
@@ -76,10 +76,10 @@ a **Queue** button (hold until `end_turn` with atomic drain-before-exit).
   `user` message (`steer`) or atomically inside the `end_turn` exit check
   (`queue-safe`) so `tool_use` → `tool_result` adjacency, prompt-cache prefixes,
   and signed thinking blocks stay intact (`10d`).
-- **Close the loop-exit race window (`SteerRace.tla`).** Re-check the inbox
-  *after* the closing `end_turn` model call returns before marking the run
-  finished; otherwise messages sent during the final generation sit unread
-  (`10d`).
+- **Close the loop-exit race window,** the race `open-swe` checks in its TLA+
+  spec, `SteerRace.tla`. Re-check the inbox *after* the closing `end_turn`
+  model call returns before marking the run finished; otherwise messages sent
+  during the final generation sit unread (`10d`).
 - **Arm wakeup alarms before admitting work.** An early alarm that wakes on
   nothing is harmless; committing a `'placed'` turn before arming the alarm
   strands the turn if the process dies in between (`10c`).

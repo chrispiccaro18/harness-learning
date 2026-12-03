@@ -23,7 +23,7 @@ recommendation links to the run that backs it.
 | **Whether it got better** | You changed something and a run looked better. Was it the change? Is the number measuring what you think? | [evals.md](evals.md) | 07, 08d |
 | **Which model runs it** | What breaks or changes tradeoffs when you swap Claude for a local model behind the `Model` seam? | [providers.md](providers.md) | 08, 09d |
 | **When one agent isn't enough** | Single agent vs. parallel readers + single writer vs. parallel writers, handoff schemas, fork caching, mixed models, and trace-mining gates. | [composition.md](composition.md) | 09 |
-| **When a run outlives one request** | Persistence shapes (`DeltaChannel` vs. O(N²) snapshots), `durability` modes, `tool-boundary` vs. `interrupt()` pauses, SQLite leases/outboxes/drift hashes, and mid-run steering (`SteerRace.tla`). | [durability.md](durability.md) | 10 |
+| **When a run outlives one request** | Persistence shapes (`DeltaChannel` vs. O(N²) snapshots), `durability` modes, `tool-boundary` vs. `interrupt()` pauses, SQLite leases/outboxes/drift hashes, and mid-run steering. | [durability.md](durability.md) | 10 |
 
 ## Quick answers
 
@@ -109,7 +109,7 @@ recommendation links to the run that backs it.
 - **A run pauses for hours, spans workers, or takes mid-flight messages** →
   persist delta logs + periodic snapshots (`durability: "sync"`), pause at
   `tool-boundary` hooks (or memoize every pre-`interrupt()` side effect in a
-  deterministic `task`), fence worker retries with `lease_epoch` (`AB002`) +
+  deterministic `task`), fence worker retries with `lease_epoch` +
   transactional `outbox` + SHA-256 source fingerprints, and drain mid-flight
   user messages after `tool_result`s (`steer`) or atomically at `end_turn`
   (`queue-safe`). ([durability](durability.md))

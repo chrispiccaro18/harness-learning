@@ -15,7 +15,10 @@ schema complexity against crash blast radius and human responsiveness.
 | `durable-run.ts` | `10a`'s `runDurableAgent` with `"sync"` / `"async"` / `"exit"` durability, a crash on purpose, and cold resume. |
 | `tool-boundary.ts` | `10b`'s `startToolBoundaryRun` / `resumeToolBoundaryRun`: pause before a gated tool call, resume from disk. |
 | `interrupt.ts` | `10b`'s `runInterruptibleNode`: LangGraph-style `interrupt()` + `task()` memoization. |
-| `runtime.ts` | `10c` and `10d`'s primitives: `SqlFencedQueue`, `TransactionalOutboxEngine`, `CodeOwnedRunStateMachine`, `validateTranscript` and `startSteerableRun`. |
+| `leases.ts` | `10c`'s `SqlFencedQueue`: an expired lease is swept and its `lease_epoch` goes up, so a late write from the old worker fails with `StaleLeaseError`. Its code, `AB002`, is borrowed from `absurd`, whose SQL raises it when a run that has already failed tries to save a checkpoint. |
+| `outbox.ts` | `10c`'s `TransactionalOutboxEngine`: a run's checkpoint and the notifications it stages commit in one SQLite transaction, and webhook events are claimed by `claim_id` with a TTL so a redelivery runs once. |
+| `run-manifest.ts` | `10c`'s `CodeOwnedRunStateMachine`: a `.run.json` the model moves only through lifecycle tools, with a SHA-256 fingerprint of the desk, so a run resumed after its data changed starts its items over. |
+| `steering.ts` | `10d`'s `validateTranscript` and `startSteerableRun`, with its four modes. `SteerRace.tla` is `open-swe`'s TLA+ spec of quick follow-ups reaching a run that's still going or about to stop. The race it checks: a follow-up that arrives while the closing `end_turn` call is in flight is never read. `queue-racy` has that race, and `queue-safe` closes it. |
 | `a-persistence.ts` | 100–200 turn deterministic storage/latency/crash-window benchmark (`jsonl-replay` vs. O(N²) `full-snapshots` vs. `delta-periodic`, and `"sync"` / `"async"` / `"exit"`) + live `claude-haiku-5-5` mid-run crash and cold resume from disk. |
 | `b-pause-resume.ts` | Explicit `tool-boundary` pause hooks vs. LangGraph-style exception-driven mid-node `interrupt()` without and with `task(name, fn)` memoization (including non-deterministic pre-pause branching), tested offline and on live `claude-haiku-5-5` credit approvals. |
 | `c-leases-outbox.ts` | Durable coordination designs on `node:sqlite` `DatabaseSync` and `.run.json`: monotonically fenced `lease_epoch` SQL queues (`absurd` `AB002`), transactional `outbox` + webhook `claim_id` (`open-swe`), and SHA-256 source-fingerprint drift invalidation (`openwiki`). The fourth, `arm-before-admit` DO SQLite intents (`pi-durable-cloudflare`), is a re-creation and runs in [replications/pi-durable-cloudflare](../../replications/pi-durable-cloudflare/README.md). |
@@ -247,12 +250,36 @@ with its probe. Walls step 4a moved it there, and the probe gives the same rows.
 
 1. In `a-persistence.ts`, change `--snapshot-every` from `20` to `2` vs. `200` on `--turns 200 --offline-only` to see `delta-periodic` slide continuously between `full-snapshots` (write-heavy, instant load) and `jsonl-replay` (tiny writes, full-log scan on cold resume).
 2. In `b-pause-resume.ts`, add a `Math.random()` or timestamp branch before `ctx.interrupt()` inside `approvalNode` and watch `ctx.task` miss its memoized key or misroute `resumeValues`.
-3. In `runtime.ts`, comment out the `lease_epoch` check inside `SqlFencedQueue.completeRun` and rerun `c-leases-outbox.ts --offline-only`: zombie Worker 1's late write overwrites Worker 2's completed answer instead of being fenced with `AB002`.
+3. In `leases.ts`, comment out the `lease_epoch` check inside `SqlFencedQueue.completeRun` and rerun `c-leases-outbox.ts --offline-only`: zombie Worker 1's late write overwrites Worker 2's completed answer instead of being fenced with `AB002`.
 
 ## Persist vs. iterate
 
 - **Persists:** append-only / delta checkpoint schemas, `lease_epoch` fencing checks (`AB002`), webhook `claim_id` + transactional `outbox` tables, SHA-256 source-fingerprint validators, `validateTranscript` wire-protocol checks, atomic drain-before-exit steering loops, and offline fault-injection tests (`durability.test.ts`).
 - **Iterates:** snapshot interval `K`, lease TTLs, which tools trigger human pause gates, whether a UI button sends `steer` vs. `queue`, and prompt wording around resumed or redirected turns.
+
+## Graduate it
+
+Nothing graduated. Each mechanism here is built once: apart from the
+re-creations this lesson moved to `replications/`, nothing else in the repo
+checkpoints a run, leases work, stages an outbox or steers a run in flight.
+
+- **`checkpoints.ts` and `durable-run.ts`** measure the replay vs. snapshots
+  tradeoff of the resumable environment agent (candidate 2 in
+  `templates/CANDIDATES.md`, which records these results).
+- **`tool-boundary.ts` is a second kind of approval gate,** beside the kit's
+  `runGated` (`kit/anthropic/gated.ts`, graduated from lesson 06). They share
+  no code: `runGated` waits in the same process for its hook's answer, and
+  `tool-boundary.ts` saves the pending call to disk and returns, so another
+  process can resume it.
+- **`validateTranscript` (`steering.ts`) is the likeliest to graduate.** It
+  checks the Messages API's own ordering rules, nothing about the desk, so by
+  the kit's rule its second use moves it to `kit/anthropic/`.
+- **Still open: `usage.ts`.** Its `UsageTotals`, `emptyUsage` and `sumUsage`
+  are a rewrite of lesson 09's (the same fields and the same sums), committed
+  just before lesson 09's copy graduated into `kit/anthropic/subagent.ts` with
+  two more counters (`denials`, `checks`). Moving lesson 10 onto the kit's
+  copy is a rewrite, so walls step 4, which only moves code, leaves it for its
+  own change.
 
 ## Journal prompts
 

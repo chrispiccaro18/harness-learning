@@ -30,7 +30,7 @@ delta log + periodic snapshot stayed compact (`15.3×` smaller at 200 turns);
 redo turn 1); mid-node `interrupt()` duplicated pre-pause side effects (`2.0`
 vs. `1.0`) unless wrapped in deterministic `task()`s (whereas `tool-boundary`
 pauses never re-executed earlier code); multi-worker retries needed monotonic
-`lease_epoch` fencing (`AB002`), transactional `outbox` + webhook `claim_id`,
+`lease_epoch` fencing, transactional `outbox` + webhook `claim_id`,
 and `arm-before-admit` wakeup alarms; and checkpoints resumed after underlying
 ticket state changed shipped stale facts (`0/2`) unless guarded by a SHA-256
 source fingerprint (`2/2`).

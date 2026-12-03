@@ -161,10 +161,11 @@ where it left off.
     storage and cold resume (`delta-periodic` was `15.3×` smaller than O(N²)
     `full-snapshots` at 200 turns with `0.30 ms` cold load), explicit
     `tool-boundary` pause checkpoints vs. mid-node `interrupt()` + `task()`,
-    `node:sqlite` `lease_epoch` (`AB002`) fencing + transactional `outbox`,
+    `node:sqlite` `lease_epoch` fencing + transactional `outbox`,
     SHA-256 source-fingerprint drift invalidation (`2/2` vs. `0/2` stale when
     tickets changed during pause), and buffered `steer`/`queue-safe` inbox
-    draining closing `SteerRace.tla`'s loop-exit race.
+    draining that still reads a follow-up sent during the closing `end_turn`
+    call.
 
 ## 3. Later candidates
 

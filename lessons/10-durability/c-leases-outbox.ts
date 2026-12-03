@@ -4,12 +4,16 @@
 //   1. Single-writer SQLite transactional intents + `arm-before-admit` alarm
 //      (`pi-durable-cloudflare`): a re-creation, so it runs in
 //      replications/pi-durable-cloudflare/ (rows 1a and 1b).
-//   2. SQL queue + monotonically fenced `lease_epoch` (`absurd` `AB002` fencing a
-//      late zombie worker after lease expiry vs. unfenced overwrite).
+//   2. SQL queue + monotonically fenced `lease_epoch` (`absurd`): a zombie
+//      worker's late write after its lease expired is rejected with `AB002`
+//      (borrowed from `absurd`, whose SQL raises it for a checkpoint from an
+//      already-failed run) vs. an unfenced overwrite.
 //   3. Checkpointed transactional `outbox` + idempotent webhook `claim_id`
 //      (`open-swe` vs. non-transactional dual-write crash + duplicate webhook).
 //   4. Code-owned `.run.json` state machine + SHA-256 source-fingerprint drift
 //      invalidation + inverted-control lifecycle tools (`openwiki`).
+//
+// Designs 2–4 are in leases.ts, outbox.ts and run-manifest.ts.
 //
 //   ./run lessons/10-durability/c-leases-outbox.ts --offline-only
 //   ./run lessons/10-durability/c-leases-outbox.ts --runs 2
@@ -26,13 +30,9 @@ import { runAgent } from "../../kit/anthropic/loop.ts";
 import { promptTokens } from "../../kit/anthropic/measure.ts";
 import { cyan, dim, table } from "../../kit/term.ts";
 import { cost } from "../../kit/anthropic/usage.ts";
-import {
-  CodeOwnedRunStateMachine,
-  RUN_LIFECYCLE_TOOLS,
-  SqlFencedQueue,
-  StaleLeaseError,
-  TransactionalOutboxEngine,
-} from "./runtime.ts";
+import { SqlFencedQueue, StaleLeaseError } from "./leases.ts";
+import { TransactionalOutboxEngine } from "./outbox.ts";
+import { CodeOwnedRunStateMachine, RUN_LIFECYCLE_TOOLS } from "./run-manifest.ts";
 import { emptyUsage, sumUsage, type UsageTotals, wrapRecordedModel } from "./usage.ts";
 
 // ── Part 1: Deterministic fault-injection matrix (offline) ──────────────────

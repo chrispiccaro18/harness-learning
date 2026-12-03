@@ -9,7 +9,6 @@
     "lessons/10-durability/b-pause-resume.ts": 576,
     "lessons/10-durability/c-leases-outbox.ts": 638,
     "lessons/10-durability/d-steering.ts": 321,
-    "lessons/10-durability/runtime.ts": 746,
     "lessons/11-code-mode/a-scale-delivery.ts": 598,
     "lessons/11-code-mode/b-vm-isolation.ts": 514,
     "lessons/11-code-mode/c-secret-isolation.ts": 491,
@@ -27,7 +26,6 @@
     "lessons/08-providers/README.md: no Graduate it section",
     "lessons/08-providers/README.md: doesn't link docs/sources.md",
     "lessons/09-composition/README.md: no Graduate it section",
-    "lessons/10-durability/README.md: no Graduate it section",
     "lessons/11-code-mode/README.md: no Graduate it section"
   ],
   "W4": {

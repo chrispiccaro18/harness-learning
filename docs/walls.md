@@ -3,9 +3,10 @@
 *Status (2026-12-02): steps 0 to 3 built: the walls, the kit (W7 on, and
 every kit module with a W8 header), the spygame split, and the experiment
 links (#33). Step 4, lessons 10 and 11, is under way: 4a moved lesson 10's
-three re-creations to `replications/`, and 4b split `10a` and `10b`'s
-mechanisms out of `runtime.ts`. The static walls are in
-`scripts/walls/`, run by `npm test` and `npm run walls`, with today's
+three re-creations to `replications/`, and 4b and 4c split `runtime.ts`
+into helpers named for their mechanisms and gave lesson 10 its Graduate it.
+The static walls are in `scripts/walls/`, run by `npm test` and `npm run
+walls`, with today's
 violations in `scripts/walls/allow.json`. CI runs them on every PR
 (`walls`), and `walls-gate` checks the diff and labels. The `master` ruleset
 requires both, with no bypass (applied 2026-12-02). Guard hooks in both
@@ -631,8 +632,16 @@ This follows Tan's order: walls first, then the old examples, then scale.
      from 1,636 lines to 746. The moved code is byte-identical to master's,
      and so is lesson 10's offline output for all four runs (5,626 bytes,
      timings masked);
-   - *(4c)* the same for `10c` and `10d`, with lesson 10's Graduate it and
-     its internal IDs (`AB002`, `SteerRace.tla`) defined where they're used;
+   - *(4c, built)* the same for `10c` and `10d`: `leases.ts`, `outbox.ts`,
+     `run-manifest.ts` and `steering.ts`, each under 300 lines, so
+     `runtime.ts` is gone. Lesson 10's Graduate it records that nothing
+     graduated and that `usage.ts` copies lesson 09's usage totals, which
+     the kit already has. `AB002` and `SteerRace.tla` are defined where
+     they're used: in the helpers' and scripts' headers, the lesson README,
+     the test file and the durability guide. Where they were only labels (the
+     top README, the guides index, the recovery guide, `CANDIDATES.md`),
+     they're dropped. Code and offline output are byte-identical to
+     master's, as in 4b;
    - *(4d)* `shell-ast.ts` to `replications/psh/`. `psh` has a sources row
      and notes but no entry heading yet, which W10's claim link needs;
    - *(4e)* lesson 11's helpers and scripts split, with its Graduate it;
