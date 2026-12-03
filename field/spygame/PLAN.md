@@ -8,8 +8,10 @@ are in [ecosystem.md](../../docs/ecosystem.md#threads).
 findings, is in this folder, with what its runs found in its
 [README](README.md). The game's bridges, three surfaces and tools are the
 domain, in [`envs/spygame/`](../../envs/spygame/README.md). Steps 1 and 2
-below are built, and the Monitor's tags are a start on step 5. It has no
-decision log, change log or counters yet.
+below are built, the Monitor's tags are a start on step 5, and
+[DECISIONS.md](DECISIONS.md) maps its choices and gaps against the lab's guides
+(built 2026-12-03). It has no `versions.jsonl` change log or trace-derived
+counters yet (Stage 1).
 
 A harness that plays PATH//HACK (`~/projects/love/spygame`) like a person and reports design, balance and bug findings that future agents building the game can use. The game already has a headless step harness, a seeded RNG, a debug script language and the Auto Hacker bot (`game/tests/bot_run.lua`).
 

@@ -53,9 +53,9 @@ you customize them.
    `glossary.json` is desk data. When Phase 3 needs a glossary, the mechanism
    moves to the kit and the data goes to `envs/customer-ops/`.
 5. **Record where a fork came from.** Since forks drift, a fork should say
-   which template and commit it was copied from, so it can be compared
-   against the template later. (Not built yet: `npm run new --from <template>`
-   should write it.)
+   which template and commit it was copied from, plus the SHA-256 hashes of the
+   `kit/` files it transitively imports, so it can be compared against the
+   template and kit later (`scripts/new.ts`, built 2026-12-03).
 
 **The bar for promoting a candidate:** the shape has been built twice, and it
 comes with fake-model tests (lesson 03), so you can check it without paying

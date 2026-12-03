@@ -1,6 +1,6 @@
 # Customer-ops orchestrator (`field/customer-ops/`)
 
-The plan is [PLAN.md](PLAN.md).
+The plan is [PLAN.md](PLAN.md), and the architectural decision log (choices, backing runs, tested envelopes, and gaps) is [DECISIONS.md](DECISIONS.md).
 
 A runnable, end-to-end 5-layer harness wired onto [`envs/customer-ops/`](../../envs/customer-ops/README.md) and graded by [`evals/customer-ops.jsonl`](../../evals/README.md). Serves as the baseline spine for Phase 3's follow-up comparison slices and as the second build of the **Gated agent** (`06`) and **Orchestrator** (`09`) template candidates.
 

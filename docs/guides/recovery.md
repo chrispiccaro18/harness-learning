@@ -50,7 +50,7 @@ source fingerprint (`2/2`).
 |---|---|
 | **A hard limit** | It stops mid-thought: all six customers were emailed and no ticket was closed, in 5 of 5. No answer to you. Some emails said "we're closing this ticket". |
 | **A warning the turn before** | The agent stopped acting and reported what was left (5 of 5). Nothing half-done, and nothing done. |
-| **`task_budget`** (beta) | Advisory, with a 20,000-token minimum. On a task that needed about that much, the model finished by reading less and writing shorter emails, about 30% cheaper (2 runs each). It's a soft limit, so you still need a hard one. |
+| **`task_budget`** (beta) | Advisory, with a 20,000-token minimum. On a task that needed about that much, the model finished by reading less and writing shorter emails, about 30% cheaper (seen in 2 of 2 runs). It's a soft limit, so you still need a hard one. |
 
 ## If cost doesn't matter
 
@@ -92,14 +92,17 @@ Warn before a hard limit.
 
 ## Evidence
 
-- [06d · Stops and restarts](../../lessons/06-control/README.md#d--stops-and-restarts):
+- [06d · Stops and restarts](../../lessons/06-control/README.md#d--stops-and-restarts) `[strength: mechanism + behavior: screened · n=5/window (10–15 pooled, 69 runs; task_budget n=2) · 2 sessions · claude-haiku-5-5]`:
   five stops, four resumes, 69 runs. The crash tests in
-  `lessons/06-control/stops.test.ts` cover both crash windows with a
-  scripted model, with and without idempotency keys.
-- [10 · Durability & async runs](../../lessons/10-durability/README.md):
+  `lessons/06-control/stops.test.ts` cover both crash windows with a scripted
+  model, with and without idempotency keys.
+- [Experiment 02](https://github.com/chrispiccaro18/harness-learning/tree/09a2869ce8646c434ccf86d03f0616ae7e2459dc/experiments/02-limit-repeated-actions-by) `[strength: mechanism + behavior: preliminary · n=3/cell (45 Haiku runs) · 1 session · claude-haiku-5-5]`:
+  caller-side completed-effect budgets (`tool + ticket_id` vs. `sideEffect: N`,
+  seen in 3 of 3 on unattended retries).
+- [10 · Durability & async runs](../../lessons/10-durability/README.md) `[strength: mechanism + behavior: preliminary · deterministic + n=2/arm live (42 traces) · 1 session · claude-haiku-5-5]`:
   100–200 turn persistence benchmarks, `tool-boundary` vs. `interrupt()` +
-  `task()` pauses, `node:sqlite` lease fencing + transactional outbox +
-  SHA-256 drift invalidation, and mid-run steering across 42 live traces.
+  `task()` pauses, `node:sqlite` lease fencing + transactional outbox + SHA-256
+  drift invalidation (seen in 2 of 2 vs. 0 of 2), and mid-run steering.
 
 **Revisit when:** effects go to systems without idempotency keys (Phase 3's
 CRM and billing), runs last long enough to crash more than once, and in the

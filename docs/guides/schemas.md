@@ -65,14 +65,18 @@ with more context, or with a bigger model.
 
 ## Evidence
 
-- [04a · Schemas](../../lessons/04-tool-design/README.md#a--schemas): loose,
-  enum, strict and `other` on a triage tool.
-- [04e · Strict mode and optional properties](../../lessons/04-tool-design/README.md#e--strict-mode-and-optional-properties).
-- [05c · Structured outputs](../../lessons/05-context/README.md#c--structured-outputs):
+- [04a · Schemas](../../lessons/04-tool-design/README.md#a--schemas) `[strength: mechanism + behavior: preliminary · n=3/arm (60 runs) · 1 session · claude-haiku-5-5]`:
+  loose, enum, strict and `other` on a triage tool.
+- [04e · Strict mode and optional properties](../../lessons/04-tool-design/README.md#e--strict-mode-and-optional-properties) `[strength: mechanism · deterministic · 1 session · claude-haiku-5-5]`:
+  schema property order under `strict` decoding and `anyOf` nullability.
+- [05c · Structured outputs](../../lessons/05-context/README.md#c--structured-outputs) `[strength: cost + behavior: preliminary · n=3/question across 5 questions (15/arm) · 1 session · claude-haiku-5-5]`:
   four ways to return the final answer × five questions × 3 runs.
-- [07g · A way out](../../lessons/07-evals/README.md#g--a-way-out): a
-  decline line or a `cannot_answer` tool, on questions the desk can't
-  answer and on ones it can (675 runs).
+- [07g · A way out](../../lessons/07-evals/README.md#g--a-way-out) `[strength: behavior: confirmed · n=5–20/cell (675 runs) · 2 sessions · claude-haiku-5-5]`:
+  a decline line or a `cannot_answer` tool, on questions the desk can't answer
+  and on ones it can.
+- [08c–d · Local provider `strict` & enum probes](../../lessons/08-providers/README.md#c--do-guardrails-let-a-cheaper-model-do-the-job) `[strength: mechanism + behavior: preliminary · n=1 run of 6 items (08c) & n=2/case (08d) · 1 session · gemma4:e2b]`:
+  Ollama `/v1/messages` ignoring `strict`, plus enum leaks seen in 1 run of 6
+  inbox messages and thinking-off capitalization in `08d`.
 
 **Revisit when:** weaker models (lesson 08), where `strict` should matter
 more, and the gated agent (lesson 06), where an answer can be an action.

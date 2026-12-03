@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
 import { reply, scripted } from "../../kit/anthropic/fakes.ts";
 import { codeMonitor, type TurnEvent } from "../../envs/spygame/events.ts";
 import { FakeSpygameBridge } from "../../envs/spygame/fake.ts";
@@ -372,5 +373,45 @@ describe("animation visibility arms through the Player (offline)", () => {
     assert.equal(coachRes.verdict, "tutorial_complete");
     assert.equal(coachRes.steps, 3, "should not stop until map_intro coach tip is dismissed");
     await coachBridge.close();
+  });
+
+  it("DECISIONS.md maps player and monitor choices to resolved guides, fit, gaps, and customer-ops field comparison", () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const md = readFileSync(join(here, "DECISIONS.md"), "utf8");
+    const rows = md
+      .split("\n")
+      .filter((l) => l.startsWith("| `S-"))
+      .map((l) => l.split("|").slice(1, -1).map((c) => c.trim()));
+
+    assert.ok(rows.length >= 7, "expected at least 7 logged spygame decisions");
+    const ids = new Set<string>();
+    for (const cells of rows) {
+      assert.equal(cells.length, 7, `expected 7 columns in row: ${cells[0]}`);
+      const [id, comp, choice, guides, envelope, fit, gap] = cells as [
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+        string,
+      ];
+      assert.equal(ids.has(id), false, `duplicate decision id ${id}`);
+      ids.add(id);
+      assert.ok(comp.length > 0 && choice.length > 0 && envelope.length > 0);
+      assert.match(guides, /docs\/guides\/[a-z-]+\.md/, `${id} must link at least one guide`);
+      assert.match(fit, /`(inside|partial|outside)`/, `${id} must classify fit as inside, partial, or outside`);
+      if (/`(partial|outside)`/.test(fit)) {
+        assert.ok(gap.length > 0 && gap !== "—", `${id} has non-inside fit and must state a gap or follow-up`);
+      }
+    }
+
+    assert.match(md, /## Field Comparison: `spygame` vs\. `customer-ops`/);
+
+    for (const m of md.replace(/```[\s\S]*?```/g, "").matchAll(/\[[^\]]+\]\(([^)\s#]+)(?:#[^)\s]+)?\)/g)) {
+      const rel = m[1]!;
+      if (rel.startsWith("http://") || rel.startsWith("https://")) continue;
+      assert.equal(existsSync(resolve(here, rel)), true, `broken link in DECISIONS.md: ${rel}`);
+    }
   });
 });

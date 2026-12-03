@@ -59,11 +59,12 @@ keep that transcript as the record.
 
 ## Evidence
 
-- [05e · Memory across sessions](../../lessons/05-context/README.md#e--memory-across-sessions):
-  four strategies, three sessions, three runs each.
-- [05f · Message threads](../../lessons/05-context/README.md#f--message-threads):
+- [05e · Memory across sessions](../../lessons/05-context/README.md#e--memory-across-sessions) `[strength: cost + behavior: preliminary · n=3 3-session chains/arm · 1 session · claude-haiku-5-5]`:
+  four strategies, three sessions, three runs each (seen in 9 of 9 questions on
+  the three memory arms vs. 0 of 9 with nothing).
+- [05f · Message threads](../../lessons/05-context/README.md#f--message-threads) `[strength: mechanism · deterministic protocol probe · 1 session · claude-haiku-5-5]`:
   full transcript vs. thread vs. a lost thread.
-- [06c · Stale context](../../lessons/06-control/README.md#c--stale-context):
+- [06c · Stale context](../../lessons/06-control/README.md#c--stale-context) `[strength: behavior: screened · n=5/arm · 1 session · claude-haiku-5-5]`:
   a stale note in memory vs. in a tool description.
 
 **Revisit when:** many users share one agent (Phase 3's per-customer

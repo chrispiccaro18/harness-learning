@@ -31,34 +31,34 @@ crash-and-resume desk runs (`10a`, `n = 2`/arm live):
 Measured on offline replay probes and live `claude-haiku-5-5` `$45` billing
 credit approvals (`10b`, `n = 2`/arm):
 
-| mechanism | use it when | avoid it when | measured (`10b`) |
+| mechanism | use it when | avoid it when | measured (`10b`, `n = 2`/arm live) |
 |---|---|---|---|
-| **Explicit `tool-boundary` hook** | Pauses happen right before gated write tools (`issue_credit`, `refund`, `deploy`). | A single non-LLM code step needs multiple dynamic mid-function human prompts. | **2/2** passed, **`1.0`** pre-pause audit effect, `1.0` credit, zero line-1 re-execution (`$0.00087`). |
-| **Mid-node `interrupt()` without `@task`** | Pre-pause code is 100% pure computation with zero side effects or external calls. | Any audit log, DB write, API call, or LLM call precedes `interrupt()`. | **2/2** passed, **`2.0`** audit effects (ran twice because resume re-executes the node from line 1). |
-| **Mid-node `interrupt()` + `task(name, fn)`** | Imperative workflow functions need mid-node pauses with memoized pre-pause steps. | Branches before `interrupt()` depend on wall-clock time, TTLs, or mutable external state. | **2/2** passed, **`1.0`** audit effect when deterministic; non-deterministic branch probe missed cache (`2×` effect) and misrouted `resumeValues[0]`. |
+| **Explicit `tool-boundary` hook** | Pauses happen right before gated write tools (`issue_credit`, `refund`, `deploy`). | A single non-LLM code step needs multiple dynamic mid-function human prompts. | **seen in 2 of 2** live, **`1.0`** pre-pause audit effect, `1.0` credit, zero line-1 re-execution (`$0.00087`). |
+| **Mid-node `interrupt()` without `@task`** | Pre-pause code is 100% pure computation with zero side effects or external calls. | Any audit log, DB write, API call, or LLM call precedes `interrupt()`. | **seen in 2 of 2** live, **`2.0`** audit effects (ran twice because resume re-executes the node from line 1). |
+| **Mid-node `interrupt()` + `task(name, fn)`** | Imperative workflow functions need mid-node pauses with memoized pre-pause steps. | Branches before `interrupt()` depend on wall-clock time, TTLs, or mutable external state. | **seen in 2 of 2** live, **`1.0`** audit effect when deterministic; non-deterministic branch probe missed cache (`2×` effect) and misrouted `resumeValues[0]`. |
 
 ## Leases, outboxes & source-drift checks
 
 Measured on `node:sqlite` `DatabaseSync` + `.run.json` fault injection and live
 `claude-haiku-5-5` runs (`10c`, `n = 2`/arm):
 
-| mechanism | use it when | avoid it when | measured (`10c`) |
+| mechanism | use it when | avoid it when | measured (`10c`, `n = 2`/arm live) |
 |---|---|---|---|
 | **Single-writer SQLite + `arm-before-admit`** (`pi-durable-cloudflare`) | Each session maps naturally to one actor/Durable Object and you want internal intent+effect in one transaction. | You need cross-session SQL analytics or multi-worker pull queues without per-actor affinity. | `arm-before-admit` recovered `1/1` turn (`0` stranded) and deduped retries; `admit-before-arm` stranded `1` turn on crash. |
-| **SQL queue + monotonic `lease_epoch` fencing** (`absurd`) | A pool of stateless workers pulls long-running tasks that may stall past lease TTL. | External side effects lack `${taskId}:${step}` idempotency keys (brief memory overlap before the zombie's next DB write still exists). | **2/2** live passed (`$0.00040`): Worker 2 reused step-1 checkpoint; `AB002` (`absurd`'s error for a checkpoint from an already-failed run) fenced `2/2` late zombie Worker 1 completions (`0` stale overwrites vs. `1` unfenced). |
-| **Transactional `outbox` + webhook `claim_id`** (`open-swe`) | Inbound webhooks trigger runs and runs emit outbound Slack/email/webhook events. | Single-process CLI runs with no inbound events or outbound notifications. | **2/2** live deduped duplicate webhooks and delivered `1.0` digest (`0` duplicates vs. `2` duplicates on unatomic dual-write). |
-| **Code-owned `.run.json` + SHA-256 source fingerprint** (`openwiki`) | Runs pause across minutes/hours while underlying tickets or repo files can change, or an external host agent drives the queue via lifecycle tools. | Source data is immutable for the life of the run. | **2/2** fresh-state accuracy (`T-0011=closed`) with SHA-256 invalidation (`11.0` calls, `$0.00193`) vs. **0/2** (`T-0011=open`) without it (`10.0` calls, `$0.00162`). |
+| **SQL queue + monotonic `lease_epoch` fencing** (`absurd`) | A pool of stateless workers pulls long-running tasks that may stall past lease TTL. | External side effects lack `${taskId}:${step}` idempotency keys (brief memory overlap before the zombie's next DB write still exists). | **seen in 2 of 2** live (`$0.00040`): Worker 2 reused step-1 checkpoint; `AB002` (`absurd`'s error for a checkpoint from an already-failed run) fenced `2/2` late zombie Worker 1 completions (`0` stale overwrites vs. `1` unfenced). |
+| **Transactional `outbox` + webhook `claim_id`** (`open-swe`) | Inbound webhooks trigger runs and runs emit outbound Slack/email/webhook events. | Single-process CLI runs with no inbound events or outbound notifications. | **seen in 2 of 2** live: deduped duplicate webhooks and delivered `1.0` digest (`0` duplicates vs. `2` duplicates on unatomic dual-write). |
+| **Code-owned `.run.json` + SHA-256 source fingerprint** (`openwiki`) | Runs pause across minutes/hours while underlying tickets or repo files can change, or an external host agent drives the queue via lifecycle tools. | Source data is immutable for the life of the run. | **seen in 2 of 2** fresh-state accuracy (`T-0011=closed`) with SHA-256 invalidation (`11.0` calls, `$0.00193`) vs. **seen in 0 of 2** (`T-0011=open`) without it (`10.0` calls, `$0.00162`). |
 
 ## Mid-run steering & control planes
 
 Measured on async fake-model race probes and live `claude-haiku-5-5` mid-flight
 redirects (`Acme Corp` → `Corvid Labs`, `10d`, `n = 2`/arm):
 
-| option | use it when | avoid it when | measured (`10d`) |
+| option | use it when | avoid it when | measured (`10d`, `n = 2`/arm live) |
 |---|---|---|---|
 | **Naive shared-array `messages.push`** | Never while a turn or tool call is in flight. | Always — inserting `user` between `assistant(tool_use)` and `user(tool_result)` breaks wire adjacency. | **Invalid wire (`400`)** on turn 1 when follow-up arrived mid-tool. |
-| **`steer`** (drain right after `tool_result`s + atomic exit drain) | Follow-ups redirect, narrow, or cancel in-flight work. | Interrupting mid-task would leave multi-step writes half-finished (`06d`). | **2/2** pivoted to Corvid Labs, **`0.0`** wasted Acme `get_ticket` calls, `3.0` turns, **`$0.00071`**, `6.6s`, `0` stranded, signed thinking preserved. |
-| **`queue-safe`** (hold until `end_turn` + atomic drain-before-exit) | Follow-ups are sequential next requests and the current task should finish cleanly first. | The user is trying to abort an expensive wrong-direction search right now. | **2/2** finished Acme (`4.0` `get_ticket`s) then answered Corvid, `5.0` turns, `$0.00147` (`2.07×`), `11.5s`, **`0` stranded** (vs. `1` stranded in `queue-racy`). |
+| **`steer`** (drain right after `tool_result`s + atomic exit drain) | Follow-ups redirect, narrow, or cancel in-flight work. | Interrupting mid-task would leave multi-step writes half-finished (`06d`). | **seen in 2 of 2** pivoted to Corvid Labs, **`0.0`** wasted Acme `get_ticket` calls, `3.0` turns, **`$0.00071`**, `6.6s`, `0` stranded, signed thinking preserved. |
+| **`queue-safe`** (hold until `end_turn` + atomic drain-before-exit) | Follow-ups are sequential next requests and the current task should finish cleanly first. | The user is trying to abort an expensive wrong-direction search right now. | **seen in 2 of 2** finished Acme (`4.0` `get_ticket`s) then answered Corvid, `5.0` turns, `$0.00147` (`2.07×`), `11.5s`, **`0` stranded** (vs. `1` stranded in `queue-racy`). |
 | **`control.ndjson` + lock (`noodle`) vs. SQLite Mailbox (`orca`)** | `control.ndjson` when you want zero-DB `cat`-inspectable logs + PID adoption; SQLite Mailbox when multiple producers/panes need transactional dedupe and `pane_id` completion authority. | `control.ndjson` if adopted CLI subprocesses rely on closed stdin pipes (`adoptedStdinSteerable = false`); SQLite Mailbox if schema migrations outweigh multi-producer needs. | Both delivered `2` unique commands and replayed `0` after restart; `orca` blocked rogue `paneId` settlement (`PaneAuthorityError`). |
 
 ## If cost doesn't matter
@@ -89,17 +89,19 @@ a **Queue** button (hold until `end_turn` with atomic drain-before-exit).
   `${taskId}:${step}` keys still protect external APIs (`06d`).
 - **Hash mutable world inputs in long-paused checkpoints.** When underlying
   tickets or files change while a run is parked, resuming blindly ships stale
-  pre-pause facts (`0/2` in `10c`).
+  pre-pause facts (seen in 0 of 2 without hash vs. 2 of 2 with hash in `10c`).
 
 ## Evidence
 
-- [10 · Durability & async runs](../../lessons/10-durability/README.md): `a`
-  (persistence shapes & durability modes, 100–200 turn benchmark + 12 live
-  traces), `b` (`tool-boundary` vs. `interrupt()` + `task()`, 12 live traces),
-  `c` (SQLite DO alarms, `AB002` lease fencing, transactional outbox +
-  `claim_id`, `.run.json` SHA-256 drift invalidation, 12 live traces), and `d`
-  (`steer` vs. `queue-safe`, `SteerRace.tla`, `noodle` vs. `orca` control
-  planes, 6 live traces). Offline suite in `lessons/10-durability/durability.test.ts`.
+- [10 · Durability & async runs](../../lessons/10-durability/README.md) `[strength: mechanism + cost: preliminary + behavior: preliminary · deterministic + n=2/arm live (42 traces) · 1 session · claude-haiku-5-5]`:
+  `a` (persistence shapes & durability modes, 100–200 turn deterministic
+  benchmark + 12 live traces), `b` (`tool-boundary` vs. `interrupt()` +
+  `task()`, deterministic replay + 12 live traces), `c` (SQLite DO alarms,
+  `AB002` lease fencing, transactional outbox + `claim_id`, `.run.json` SHA-256
+  drift invalidation, deterministic probes + 12 live traces), and `d` (`steer`
+  vs. `queue-safe`, `SteerRace.tla`, `noodle` vs. `orca` control planes,
+  deterministic probes + 6 live traces). Offline suite in
+  `lessons/10-durability/durability.test.ts`.
 
 **Revisit when:** sessions pass 1,000+ turns or carry multi-megabyte tool
 outputs (where SQLite WAL vs. JSONL byte-offset compaction diverges), multiple

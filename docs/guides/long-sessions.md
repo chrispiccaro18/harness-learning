@@ -18,8 +18,9 @@ dropped can be fetched again.
 | **A summary the harness writes** | You need control: your prompt, your timing, a summary you can store, test, show a user, or use with any provider. | You'd rather not pay for, or maintain, the extra calls. | 27%, with 3 extra requests |
 | **Clearing old tool results** (beta) | Tool results are big and can be fetched again, and the conversation itself is what matters. | Results can't be fetched again, or change in between. Every clear breaks the cache. | 34% |
 
-All four got 9 of 9 right in the session measured, including a fact that was
-only in an old tool result and an aside the user made in passing.
+All four got 9 of 9 questions right in both sessions measured (seen in 2 of 2
+sessions per strategy), including a fact that was only in an old tool result and
+an aside the user made in passing.
 
 ## Who owns it
 
@@ -74,8 +75,9 @@ changes, and compact past it.
 
 ## Evidence
 
-- [05d · When the window fills](../../lessons/05-context/README.md#d--when-the-window-fills):
-  four strategies on one ten-question session, run twice.
+- [05d · When the window fills](../../lessons/05-context/README.md#d--when-the-window-fills) `[strength: mechanism + cost: preliminary + behavior: preliminary · n=2 10-question sessions/arm · 1 session · claude-haiku-5-5]`:
+  four strategies on one ten-question session, run twice (seen in 2 of 2
+  sessions per strategy).
 
 **Revisit when:** something important isn't salient (Try 13 in lesson 05),
 the data changes during a session, or a session has to survive a restart
