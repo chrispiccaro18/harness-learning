@@ -396,6 +396,14 @@ The model proposes and the harness decides. Guide: [control](guides/control.md).
   - Add human interrupt rate and outbound message-flooding/pacing metrics
     (`Yegge`), plus progressive per-intent autonomy tiers (`shadow → assist →
     contain → transact`) with Temporal/Saga write-intent eligibility re-checks.
+- *(from sources, not run yet)* **Minimum effort floors (`GrindBudget`) vs.
+  maximum ceilings (`yc-software/qm`).** Compare `06d`'s turn/effect ceilings
+  against a conjunctive work floor (`minTurns`, `minMs`, `minTokens`, `minUsd`)
+  paired with an independent low-thinking completion/stall governor
+  (`step_back → pause` two-step escalation) on multi-step tasks where models
+  quit early, plus host-executed exact approvals (`runApprovedToolCall`,
+  watching for `QM`'s `500`-char preview truncation hazard) and multiplayer
+  `scratch`/`jobOnly` credential rerouting.
 - *(from sources, not run yet)* **Permissions that widen by phase.** Explore
   with read-only tools, plan, then act with writes. opencode and Gemini CLI
   ship a plan mode, and pi argues against one. Does a read-only first phase
@@ -597,6 +605,14 @@ Swap the model behind the `Model` seam and watch what breaks. Guide:
     `<system-reminder>` blocks
   - `LabyrinthBench`'s warning that Ollama's `/v1` endpoint can silently drop
     `num_ctx`
+  - `OpenJarvis`'s offline cloud-teacher multi-primitive `Spec` search +
+    per-cluster `BenchmarkGate` vs. `08c`'s zero-search forgiving tools on
+    small local Ollama models (plus its Qwen3 `/no_think` degenerate tool-arg
+    scrubber vs. blanket HTTP `400` tool-stripping hazard)
+  - `yc-software/qm`'s voluntary mid-task `runtime` model handoff and automatic
+    `attemptRefusalFallback` (`FALLBACK_CODES`) on spurious safety refusals or
+    provider errors, measuring the prompt-cache and thinking-signature cost on
+    the switch turn
 
 ### Composition
 
