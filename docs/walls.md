@@ -428,6 +428,19 @@ run: there was no CI, and `master` had no protection.
    else can report a passing `walls`, and `master` can't be deleted. PRs
    need no approving review, since every PR is opened from your account
    and GitHub doesn't let an author approve their own.
+
+   *Found in 0c:* from 2026-12-02, GitHub blocks `pull_request_target` in
+   public repos unless an Actions policy allows it. The block happens
+   before the run starts, so the PR shows no `walls-gate` check at all,
+   and a PR looks clean to merge until the ruleset requires that check.
+   `.github/policies/walls-gate.json` allows the event for
+   `walls-gate.yml` only, and every other workflow keeps GitHub's default.
+   You apply it, as with the ruleset (`gh api -X POST
+   repos/<owner>/<repo>/actions/policies --input …`), and the guard denies
+   agents writes to Actions policies and permissions. The other option
+   was moving `walls-gate` to `pull_request`, which needs no policy but
+   runs the PR's own copy of the gate, so a PR could rewrite the check
+   that judges it.
 4. **In the agent harnesses:** extend `.agents/scripts/guard-command.mjs`,
    which already blocks `gh pr merge` and pushes to `master`, to also deny:
    - `--no-verify`;
