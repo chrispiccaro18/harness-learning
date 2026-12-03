@@ -1,12 +1,11 @@
 # Walls: rules the repo enforces, not just states
 
-*Status (2026-12-02): steps 0 to 3 built: the walls, the kit (W7 on, and
-every kit module with a W8 header), the spygame split, and the experiment
-links (#33). Step 4, lessons 10 and 11, is under way: 4a moved lesson 10's
-three re-creations to `replications/`, 4b and 4c split `runtime.ts` into
-helpers named for their mechanisms and gave lesson 10 its Graduate it, 4d
-moved lesson 11's psh classifier to `replications/psh/`, and 4e split lesson
-11's helpers and gave it its Graduate it.
+*Status (2026-12-02): steps 0 to 4 built: the walls, the kit (W7 on, and
+every kit module with a W8 header), the spygame split, the experiment links
+(#33), and lessons 10, 11 and 09. In step 4, lesson 10's three re-creations
+and lesson 11's psh classifier moved to `replications/`, both lessons'
+helpers and lesson 09's long scripts split by mechanism, and each of the
+three lessons got its Graduate it. Step 5, the sources, is next.
 The static walls are in `scripts/walls/`, run by `npm test` and `npm run
 walls`, with today's
 violations in `scripts/walls/allow.json`. CI runs them on every PR
@@ -669,7 +668,18 @@ This follows Tan's order: walls first, then the old examples, then scale.
      sample arguments, search, the world, files, handbook, tasks and
      grades, and `11b`'s and `11c`'s offline runs (382,444 bytes, timings
      masked);
-   - *(4f)* lesson 09.
+   - *(4f, built)* lesson 09's three long scripts split by part into seven
+     helpers: `a-subagents.ts` (386 lines) into `handoff-loss.ts`,
+     `way-out.ts` and `recursion-cap.ts`; `b-readers-writers.ts` (389) into
+     `plan-check.ts` and `composition-modes.ts`; and `e-trace-mining.ts`
+     (454) into `trace-miner.ts` and `eval-gate.ts`. Each script keeps its
+     header and its CLI, so all three drop under 300 lines and off the
+     ratchet. The moved code is byte-identical to master's, with no new
+     exports. So is what the model sees: every runner in every mode on a
+     scripted model (74 calls with their full requests), with the grades,
+     the miner's proposals and the bundle (347,812 bytes). Lesson 09's
+     Graduate it: `orchestrator.ts` graduated into the kit in `b87ebc8`,
+     and the lesson keeps the copies its results ran on.
 5. **Sources:** move the 232 line references into the `notes/` files.
 
 Each step is its own PR and removes its entries from `allow.json`. Resume
