@@ -2,9 +2,6 @@
   "_note": "The violations that existed when each wall went up (docs/walls.md). Lists only shrink: walls-gate refuses any new entry or higher number under an existing wall, whatever the labels. W1 and W4 are ratchets, whose numbers may go down. Every wall keeps its key, [] when empty. A new wall may list what it finds on day one, with the repo owner's walls-change label. W7 can't check kit/anthropic/subagent.ts until step 1 gives it a header; its cannot_answer text differs from lesson 09's copy.",
   "W1": {
     "lessons/07-evals/eval.ts": 587,
-    "lessons/09-composition/a-subagents.ts": 386,
-    "lessons/09-composition/b-readers-writers.ts": 389,
-    "lessons/09-composition/e-trace-mining.ts": 454,
     "lessons/10-durability/a-persistence.ts": 382,
     "lessons/10-durability/b-pause-resume.ts": 576,
     "lessons/10-durability/c-leases-outbox.ts": 638,
@@ -20,8 +17,7 @@
     "lessons/05-context/README.md: doesn't link docs/sources.md",
     "lessons/07-evals/README.md: doesn't link docs/sources.md",
     "lessons/08-providers/README.md: no Graduate it section",
-    "lessons/08-providers/README.md: doesn't link docs/sources.md",
-    "lessons/09-composition/README.md: no Graduate it section"
+    "lessons/08-providers/README.md: doesn't link docs/sources.md"
   ],
   "W4": {
     "docs/sources.md": 232

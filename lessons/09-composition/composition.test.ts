@@ -7,23 +7,12 @@ import { createDesk } from "../../envs/desk/desk.ts";
 import { reply, type Request, scripted } from "../../kit/anthropic/fakes.ts";
 import type { TraceRecord } from "../../kit/anthropic/trace.ts";
 import {
-  corvidOpenBugs,
-  gradeCorvidAudit,
-  runHandoffArm,
-  runRecursionCapTest,
-  runWayOutCase,
-} from "./a-subagents.ts";
-import {
-  checkPlan,
-  createActionLog,
-  runCompositionMode,
-} from "./b-readers-writers.ts";
-import {
   buildParentPrefix,
   prepareForkRequest,
   runForkVsFresh,
   subQuestions,
 } from "./c-fork-cache.ts";
+import { runCompositionMode } from "./composition-modes.ts";
 import {
   forgivingWorkerExecute,
   gradeMixedAnswer,
@@ -33,9 +22,9 @@ import {
   assertToolsStableAcrossSession,
   buildHandoffBundle,
   candidateExecute,
-  mineTraceRecords,
   runBetweenSessionsEval,
-} from "./e-trace-mining.ts";
+} from "./eval-gate.ts";
+import { corvidOpenBugs, gradeCorvidAudit, runHandoffArm } from "./handoff-loss.ts";
 import {
   assertCanDelegate,
   CANNOT_ANSWER_TOOL,
@@ -43,6 +32,10 @@ import {
   runSubagent,
   stripUnsignedThinking,
 } from "./orchestrator.ts";
+import { checkPlan, createActionLog } from "./plan-check.ts";
+import { runRecursionCapTest } from "./recursion-cap.ts";
+import { mineTraceRecords } from "./trace-miner.ts";
+import { runWayOutCase } from "./way-out.ts";
 
 // ── orchestrator.ts ─────────────────────────────────────────────────────────
 

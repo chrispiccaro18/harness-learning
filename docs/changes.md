@@ -196,7 +196,16 @@ on Haiku 5.5, plus local `gemma4:e2b`.
     the hardened sandbox is the likeliest, and `bwrap.ts` and the ops world
     are near-repeats of lesson 06's sandbox check and customer-ops' world.
     Behavior is byte-identical.
+  - 4f: lesson 09's three long scripts split by part into seven helpers, and
+    lesson 09 got its Graduate it: `orchestrator.ts` graduated into the kit
+    in `b87ebc8`, and the lesson keeps the copies its results ran on. What
+    the model sees is byte-identical. Step 4 is done.
 - **Needs you:**
-  - Walls step 4f, lesson 09's 380–450-line scripts split by part, is next.
+  - Step 4 is done, and the plan resumes parallel agent work after it. Walls
+    step 5, moving `docs/sources.md`'s 232 line references into `notes/`, is
+    next.
+  - No step covers the rest of `allow.json`: W1 `lessons/07-evals/eval.ts`
+    (587 lines), W3 for lessons 01, 03, 04, 05, 07 and 08, and W6
+    `kit/shell.ts`'s desk. Say if you want any of them taken on.
   - Optional: the `walls-change` label's description still says it
     "grows allow.json", which no label does since decision 8.

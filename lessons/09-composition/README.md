@@ -10,10 +10,17 @@ state, and cached-prefix forks are discounted rather than free.
 |---|---|
 | `orchestrator.ts` | Shared Lesson 09 composition primitives: `runSubagent` (with `depth`/`maxDepth` code cap and trace recording), `CANNOT_ANSWER_TOOL`, `stripUnsignedThinking`, and `sumUsage`. |
 | `a-subagents.ts` | Subagent isolation & handoff loss (`single` vs. `summary-handoff` vs. `structured-handoff`), worker world-view & sanctioned way out (`cannot_answer`), and an explicit recursion depth cap in code (`maxDepth = 1`). |
+| `handoff-loss.ts` | 09a's handoff experiment: the Corvid Labs audit's answer key and grader (`gradeCorvidAudit`), and `runHandoffArm` for the three arms. |
+| `way-out.ts` | 09a's way-out experiment (`runWayOutCase`): an unanswerable or an answerable request, with and without `cannot_answer`. |
+| `recursion-cap.ts` | 09a's recursion experiment (`runRecursionCapTest`, `DELEGATE_TOOL`): a worker's second delegation, refused in code by `maxDepth = 1`. |
 | `b-readers-writers.ts` | Readers vs. writers on a shared 18-bug desk triage (`single` vs. 4 parallel `readers-writer` vs. 4 `parallel-writers`), counting duplicate emails and P0 cap overflows deterministically in code (`checkPlan`). |
+| `plan-check.ts` | 09b's write tools (`send_customer_email`, `escalate_p0`), the shared action log they write to, and `checkPlan`. |
+| `composition-modes.ts` | 09b's `runCompositionMode`: `single`, `readers-writer` and `parallel-writers`. |
 | `c-fork-cache.ts` | Measures cached-prefix forks (`cache_control: ephemeral` on a ~4.2k-token parent snapshot) against fresh subagents across 3 parallel desk questions. |
 | `d-mixed-models.ts` | Mixing models behind the `Model` seam: Claude Haiku 5.5 orchestrator with local Ollama (`gemma4:e2b`, `thinking: disabled`, forgiving/task tools) vs. Claude workers vs. a single Claude agent. |
 | `e-trace-mining.ts` | Deterministic trace miner that inspects worker traces for repeated errors/retries, emits a prototype→production `HandoffBundle`, verifies `tools` never mutate mid-session, and gates proposals on a between-sessions eval. |
+| `trace-miner.ts` | 09e's `mineTraceRecords` and `mineTraceFiles`: repeated tool errors and workaround sequences become tool or check proposals. |
+| `eval-gate.ts` | 09e's `assertToolsStableAcrossSession`, the `HandoffBundle`, and `runBetweenSessionsEval` with the baseline or the candidate tools. |
 | `composition.test.ts` | 14 offline unit tests using `scripted` fake models covering recursion caps, `cannot_answer`, `stripUnsignedThinking`, contradiction detection, fork prefix stability, mixed-model boundaries, and trace mining. |
 
 ```bash
@@ -211,14 +218,31 @@ unsigned Ollama thinking blocks never enter Claude's history.
 
 ## Break it
 
-1. Raise `maxDepth` in `a-subagents.ts` or remove `assertCanDelegate` — see how easily a worker instructed to delegate can spin without a code cap.
+1. Raise `maxDepth` in `recursion-cap.ts` or remove `assertCanDelegate` — see how easily a worker instructed to delegate can spin without a code cap.
 2. In `c-fork-cache.ts`, inject a timestamp into `buildParentPrefix`'s `system` string per worker and watch `cache_read_input_tokens` drop to `0` while every fork pays full input + write cost.
-3. In `e-trace-mining.ts`, mutate `tools` between turn 1 and turn 2 of a run and watch `assertToolsStableAcrossSession` flag the mid-session mutation.
+3. In `eval-gate.ts`, mutate `tools` between turn 1 and turn 2 of a run and watch `assertToolsStableAcrossSession` flag the mid-session mutation.
 
 ## Persist vs. iterate
 
 - **Persists:** deterministic contradiction checks (`checkPlan`), handoff bundles (rules + eval cases, not prototype code), trace-mining rules, recursion-depth caps in code, and offline fake-model tests (`composition.test.ts`).
 - **Iterates:** worker prompts, handoff formatting, which model plays worker vs. lead, and proposed tools until an eval gate + human approves them.
+
+## Graduate it
+
+`orchestrator.ts` graduated. It became `kit/anthropic/subagent.ts` when
+customer-ops was built (`b87ebc8`), along with 09e's
+`assertToolsStableAcrossSession` (now in `eval-gate.ts`). Four customer-ops
+files import the kit's copy.
+
+The lesson keeps its own copies, which are what 09's results ran on. The
+kit's have moved on: its usage totals also count denials and checks,
+`runSubagent` can run gated tools, and its stability check reports
+`changedAtTurn` where 09e's reports `divergedAtTurn`. Its `cannot_answer` is
+a factory whose default is still 09a's text, byte for byte (walls step 1a).
+Lesson 10's `usage.ts` rewrites the usage totals once more.
+
+The rest is built once. Customer-ops' `reviewer.ts` mines traces too, but with
+its own code and beside human corrections, so `trace-miner.ts` stays here.
 
 ## Journal prompts
 
