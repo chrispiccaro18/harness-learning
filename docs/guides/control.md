@@ -252,8 +252,9 @@ decisions in [code-mode](code-mode.md)) sharpened three boundaries:
   `psh-ast` allowed `8/8` legitimate reads (including `cd && ls`, `for` loops,
   and `awk` that `06e`'s regex allow-list blocked `4/8`) and caught `13/13`
   static writes (`sort -o`, `find -fprint`, `${UNSET:-$(rm ...)}`). Reproducing
-  `psh`'s attached `sed -e'w ...'` flag edge case (`12/13`) shows why AST
-  classifiers fit UX summaries and replay triage (`D036`) while `bwrap
-  --unshare-all` or dedicated tools hold hard containment.
+  `psh`'s attached `sed -e'w ...'` flag edge case (`12/13`) shows why psh's
+  own design decision, `D036`, keeps its classifier to UX summaries and replay
+  triage, while `bwrap --unshare-all` or dedicated tools hold hard
+  containment.
 *Revisit when* sandboxes need bidirectional WebSockets/SSH tunnels or multi-step
 stateful OAuth flows.

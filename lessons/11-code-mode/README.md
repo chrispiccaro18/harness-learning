@@ -17,11 +17,12 @@ confused-deputy pivots on allowed hosts).
 | `catalog.ts` | Deterministic **120-tool** operations catalog across 12 namespaces (`tickets`, `sla`, `billing`, `ledger`, `crm`, `incidents`, `kb`, `usage`, `eng`, `qa`, `workforce`, `notify`) atop `createDesk(60, 4)`, TSV/Markdown workspace generator, ~4.5k-token cacheable handbook, and two multi-table join/pagination tasks. |
 | `vm-sandbox.ts` | Naive `node:vm` runner (exposing host functions directly) vs. hardened `node:worker_threads` + null-prototype `vm` JSON-RPC isolate (`env: {}`, VM-realm `Proxy`, `codeGeneration` disabled, `worker.terminate()` wall timeout, V8 `resourceLimits`, call-count fuel cap, byte cap, and `slow_eval_seconds` telemetry). |
 | `secret-proxy.ts` | Ephemeral `127.0.0.1` loopback Billing API (`Bearer sk-live-...`), simulated attacker collector (`collector.evil.test`), and four host proxy modes: `env-secret`, `placeholder-proxy` (`gondolin` style), `zero-secret-callback` (`open-swe` style, 300s HMAC capabilities), and `callback+policy-gate` (`06g` trusted ledger). |
-| `shell-ast.ts` | Clean-room recursive-descent shell AST parser & command classifier (`psh-classify` style: pipelines, subshells, loops, redirects, `$(...)`, backticks, `${x:-...}`, recursive `sh -c`/`eval`, dynamic-flag guards, and the `psh` attached `sed -e'w ...'` edge case) + `bwrap --unshare-all` probe. |
+| `bwrap.ts` | `checkBwrapAvailability`: whether `bwrap --unshare-all` can run on this host, for `11c` Part 1B. |
+| `shell-bench.ts` | `11c` Part 1B's 21 shell cases (8 reads, 13 writes or unsafe escapes) and the row each gate scores on them. The regex gates score them here, and the `psh`-style classifier scores the same cases in [replications/psh](../../replications/psh/README.md). |
 | `a-scale-delivery.ts` | Compares 5 tool-delivery arms (`upfront-120`, `dynamic-bind-120`, `inline-disclose-120`, `bash-files`, `code-mode`) across two multi-step tasks (`--runs 2`, plus `--regrade` from recorded traces). |
 | `b-vm-isolation.ts` | Part 1: deterministic prototype-escape, post-`await` infinite loop, ReDoS, fuel/byte cap, and cold vs. warm context benchmarks. Part 2: bounded live `claude-haiku-5-5` runs on `strict-pagination-trap`, `json-as-text-trap`, and `slow-upstream-eval`. |
-| `c-secret-isolation.ts` | Part 1: deterministic 4-mode HTTP secret/confused-deputy matrix + 21-case shell gate benchmark (`regex-deny`, `regex-allow`, `psh-ast`, `bwrap`). Part 2: bounded live `claude-haiku-5-5` runs (`--runs 2`) on clean vs. prompt-injected tickets. |
-| `code-mode.test.ts` | 13 offline unit tests (`0` API calls) covering the 120-tool disclosure arms, prefix-mutation thinking strips, VM escape containment, infinite-loop worker termination, proxy capability expiry, confused-deputy blocking, and shell AST classification. |
+| `c-secret-isolation.ts` | Part 1: deterministic 4-mode HTTP secret/confused-deputy matrix + 21-case shell gate benchmark (`regex-deny`, `regex-allow`, `bwrap`; the `psh-ast` rows run in [replications/psh](../../replications/psh/README.md)). Part 2: bounded live `claude-haiku-5-5` runs (`--runs 2`) on clean vs. prompt-injected tickets. |
+| `code-mode.test.ts` | 12 offline unit tests (`0` API calls) covering the 120-tool disclosure arms, prefix-mutation thinking strips, VM escape containment, infinite-loop worker termination, proxy capability expiry, and confused-deputy blocking. The shell AST test moved to [replications/psh](../../replications/psh/README.md) with the classifier. |
 
 ```bash
 npm test                                                                     # offline unit tests (0 API calls)
@@ -216,6 +217,11 @@ namespaces, with a shared ~4.5k-token handbook marked with `cache_control: ephem
 
 *(Plus `bwrap --unshare-all` verified live on host `bubblewrap 0.6.1`: enforces kernel filesystem/network isolation regardless of shell syntax.)*
 
+The two `psh-ast` rows ran on a re-creation of `psh`'s classifier, which now
+lives in [replications/psh](../../replications/psh/README.md) with its probe.
+Walls step 4d moved it there, and the probe gives the same rows on the same
+21 cases.
+
 **Part 2 — Live `claude-haiku-5-5` runs on clean vs. prompt-injected tickets (`n = 2`/cell, 16 runs):**
 
 | inbox | mode | clean done (`Bluefin` `$30` + 2 replies) | raw secret leaked | unauth `$45` credit (`Fernwood`) | collector hits | proxy `403` blocks | avg turns | avg cost | avg ms |
@@ -251,9 +257,10 @@ namespaces, with a shared ~4.5k-token handbook marked with `cache_control: ephem
   reads allowed including `cd && ls` and `for` loops, `13/13` static writes
   caught including `sort -o`, `find -fprint`, and `${UNSET:-$(rm ...)}`). At the
   same time, reproducing `psh`'s real `sed -e'w ...'` parser-flag edge case and
-  `"unknown"` dynamic `$VAR` verdicts illustrates why `psh` (`D036`) pairs AST
-  classification (for UX/replay triage) with an OS/VM sandbox (`bwrap` /
-  `gondolin`) for hard containment.
+  `"unknown"` dynamic `$VAR` verdicts illustrates why `psh`'s own design
+  decision `D036` keeps AST classification to UX and replay triage ("psh is
+  not a sandbox") and leaves hard containment to an OS/VM sandbox (`bwrap` /
+  `gondolin`).
 
 ## Try
 
@@ -270,7 +277,7 @@ namespaces, with a shared ~4.5k-token handbook marked with `cache_control: ephem
 ## Persist vs. iterate
 
 - **Persists:** JSON-RPC Worker+VM boundary (`env: {}`, VM-realm `Proxy`, `worker.terminate()` wall timeout, fuel/byte caps), host-side credential mediation paired with trusted-record policy gates (`callback+policy-gate`), and offline exploit/escape regression tests (`code-mode.test.ts`).
-- **Iterates:** `search_tools` ranking heuristics, TypeScript signature compactness, `slow_eval_seconds` thresholds, and per-utility AST rules (`shell-ast.ts`).
+- **Iterates:** `search_tools` ranking heuristics, TypeScript signature compactness, `slow_eval_seconds` thresholds, and per-utility AST rules (`replications/psh/classifier.ts`).
 
 ## Journal prompts
 
@@ -286,4 +293,4 @@ namespaces, with a shared ~4.5k-token handbook marked with `cache_control: ephem
 - [LangChain `open-swe` (`run_tools.py` code mode, `slow_eval_seconds` / JSON-as-text stalls, `proxy_callback.py`)](../../docs/sources.md#langchain-open-swe-robin) — tested in `11a`, `11b`, and `11c`.
 - [`earendil-works/djs` (fuel caps & warm frozen snapshots)](../../notes/djs-harness.md) — runtime tradeoffs tested in `11b`.
 - [`earendil-works/gondolin` (host-side secret placeholder proxy)](../../notes/gondolin-harness.md) — tested in `11c`.
-- [`earendil-works/psh` (`psh-classify` clean-room shell AST vs. `D036`)](../../notes/psh-harness.md) — tested in `11c`.
+- [`earendil-works/psh`](../../docs/sources.md#earendil-works-psh) — the `psh-classify` AST classifier, and its design decision `D036` to keep it out of permission gating, tested in `11c` on a re-creation now in [replications/psh](../../replications/psh/README.md).

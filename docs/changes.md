@@ -187,7 +187,12 @@ on Haiku 5.5, plus local `gemma4:e2b`.
     the kit already has. `AB002` and `SteerRace.tla` are defined where
     they're used, or dropped where they were only labels. Code and output
     are byte-identical again.
+  - 4d: lesson 11's psh-style shell classifier moved to `replications/psh/`
+    with its probe, tests and README, and `docs/sources.md` got a `psh`
+    entry. 11c's results are byte-identical, with psh's two rows now from
+    the probe.
 - **Needs you:**
-  - Walls step 4d, `shell-ast.ts` to `replications/psh/`, is next.
+  - Walls step 4e, lesson 11's helpers and scripts split with its Graduate
+    it, is next.
   - Optional: the `walls-change` label's description still says it
     "grows allow.json", which no label does since decision 8.

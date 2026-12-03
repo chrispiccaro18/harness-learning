@@ -3,8 +3,9 @@
 *Status (2026-12-02): steps 0 to 3 built: the walls, the kit (W7 on, and
 every kit module with a W8 header), the spygame split, and the experiment
 links (#33). Step 4, lessons 10 and 11, is under way: 4a moved lesson 10's
-three re-creations to `replications/`, and 4b and 4c split `runtime.ts`
-into helpers named for their mechanisms and gave lesson 10 its Graduate it.
+three re-creations to `replications/`, 4b and 4c split `runtime.ts` into
+helpers named for their mechanisms and gave lesson 10 its Graduate it, and 4d
+moved lesson 11's psh classifier to `replications/psh/`.
 The static walls are in `scripts/walls/`, run by `npm test` and `npm run
 walls`, with today's
 violations in `scripts/walls/allow.json`. CI runs them on every PR
@@ -379,10 +380,11 @@ name, like the lab terms in decision 4):
     out hard to read, the Differences list is the place to tighten.
 - *Persistence:* replications are durable, because sources entries link to
   them. W9 covers them.
-- *Today:* most of `lessons/11-code-mode/shell-ast.ts` is a re-creation of
-  `psh`'s classifier. Step 4a moved the three in
+- *Today:* every replication passes. Step 4a moved the three in
   `lessons/10-durability/runtime.ts` (the Durable Object session, Noodle,
-  Orca) to `replications/pi-durable-cloudflare/`, `noodle/` and `orca/`.
+  Orca) to `replications/pi-durable-cloudflare/`, `noodle/` and `orca/`, and
+  4d moved `psh`'s classifier from `lessons/11-code-mode/shell-ast.ts` to
+  `replications/psh/`.
 - *Message:*
   ```
   W10 replications/noodle/README.md has no Differences section. A replication
@@ -642,8 +644,15 @@ This follows Tan's order: walls first, then the old examples, then scale.
      top README, the guides index, the recovery guide, `CANDIDATES.md`),
      they're dropped. Code and offline output are byte-identical to
      master's, as in 4b;
-   - *(4d)* `shell-ast.ts` to `replications/psh/`. `psh` has a sources row
-     and notes but no entry heading yet, which W10's claim link needs;
+   - *(4d, built)* `shell-ast.ts` to `replications/psh/`: the classifier
+     and parser whole (W1's cap doesn't apply there), a probe for its two
+     rows of `11c`'s shell gate table, and its test. `docs/sources.md` got
+     the `psh` entry heading W10's claim link needs. Lesson 11 keeps the
+     `bwrap` check (`bwrap.ts`) and the 21-case bench (`shell-bench.ts`),
+     which the probe scores too, so the rows stay comparable. The moved code
+     is byte-identical to master's, and so are `11c`'s Part 1A matrix, all
+     four gate rows, and every case's AST and verdicts. `D036` is defined
+     where it's used;
    - *(4e)* lesson 11's helpers and scripts split, with its Graduate it;
    - *(4f)* lesson 09.
 5. **Sources:** move the 232 line references into the `notes/` files.
