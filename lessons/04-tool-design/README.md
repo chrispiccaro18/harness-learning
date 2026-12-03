@@ -288,3 +288,17 @@ never sent the status filter" and tried again. Five runs per schema:
 - Which error in your own projects would send a model to the wrong
   conclusion?
 - What surprised you?
+
+## Sources tested here
+
+The outside claims this lesson tested, with what its runs found. Each row in
+[docs/sources.md](../../docs/sources.md) has the details and its *revisit when*.
+
+- [SWE-agent](../../docs/sources.md#swe-agent-the-paper): purpose-built tools beat a raw
+  shell. **Partly**, in `04c`.
+- [Manus](../../docs/sources.md#manus-context-engineering-for-ai-agents) and
+  [12-Factor Agents](../../docs/sources.md#humanlayer-12-factor-agents): keep errors in the
+  context, so the model can learn from them. **Partly**, in `04b`.
+- [Evalatro](../../docs/sources.md#alexey-fateev-evalatro): a broken tool surface looks like
+  a bad model, so pin the rendered tool schemas with a golden test. The
+  first half **held**, once, in `04e`.

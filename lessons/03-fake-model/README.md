@@ -17,6 +17,8 @@ lesson 04 needed it. The fakes are in `kit/anthropic/fakes.ts`.
 
 | file | shows |
 |---|---|
+| `game.ts` | The environment: a number-guessing game that knows nothing about LLMs. |
+| `guess.ts` | The harness's side of the game: the `guess` tool the model sees, and `executeGuess`, which passes a call to the game. |
 | `a-scripted.test.ts` | Nine loop behaviors pinned down by tests that each take about a millisecond. |
 | `b-record-replay.ts` | Record one real run, then replay it with no API calls, or watch replay catch a harness change. |
 | `c-golden.test.ts` | A committed real run (`traces/golden/guess-seed7.jsonl`) used as a regression test. |

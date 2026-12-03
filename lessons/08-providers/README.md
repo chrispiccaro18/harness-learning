@@ -193,8 +193,36 @@ By case:
 - **Persists:** `kit/ollama/`'s `Model` adapter, per-model `MidSystemPolicy` findings, and the fake-`fetch` tests in `kit/ollama/ollama.test.ts`.
 - **Iterates:** probe prompts, model choices, and local eval sweeps.
 
+## Graduate it
+
+Nothing is left to graduate, because the lesson's reusable part was written
+in the kit from the start. The Ollama adapter (`model.ts` and `compat.ts`)
+went straight into `kit/ollama/`: CLAUDE.md adds a `kit/<provider>/` folder
+once a second provider is in use, and this lesson added the second.
+`model.ts` has a second user, `09d`'s mixed-model orchestrator, while
+`compat.ts` is still used only here. Nothing has moved into the neutral
+`kit/` yet. The four scripts are the lesson's experiments.
+
 ## Journal prompts
 
 - Which Anthropic-specific features (`strict`, `cache_control`, thinking signatures, mid-conversation `role: "system"`) did your harness actually depend on, and which ones degraded silently?
 - When is an Anthropic-compatible endpoint (`localhost:11434/v1/messages`) worth its tradeoffs versus writing a native provider adapter?
 - After seeing two providers side by side (`kit/anthropic/` and `kit/ollama/`), what—if anything—has earned a move into neutral `kit/`?
+
+## Sources tested here
+
+The outside claims this lesson tested, with what its runs found. Each row in
+[docs/sources.md](../../docs/sources.md) has the details and its *revisit when*.
+
+- [Anthropic's long-running apps post](../../docs/sources.md#anthropic-harness-design-for-long-running-application-development)
+  and [Marmelab](../../docs/sources.md#marmelab-the-state-of-ai-harness-engineering-2026):
+  parts that helped an older model become dead weight on a newer one.
+  **Held** across Haiku 5.5 and `gemma4:e2b`, in `07i` and `08d`.
+- [mirai-s-ada](../../docs/sources.md#cary-palmer-mirai-s-ada): guardrails around a small
+  local model close much of its gap on exact work. **Partly**, in `08c`.
+- [opencode](../../docs/sources.md#opencode): off Claude, a harness loses things it relies
+  on (mid-conversation system messages, thinking replay, `strict`).
+  **Held**, in `08a` and `08c`.
+- [Measuring on a local rig](../../docs/sources.md#alexey-fateev-measuring-on-a-local-rig):
+  on a local server, changing the start of the prompt is what kills the
+  cache. **Held**, in `08a`.

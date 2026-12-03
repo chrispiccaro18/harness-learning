@@ -668,3 +668,22 @@ tokens. One run per mode, with the same caching on each:
 - Where in your own projects does the data say something differently from
   how people talk about it, and who would notice if the mapping went stale?
 - What surprised you?
+
+## Sources tested here
+
+The outside claims this lesson tested, with what its runs found. Each row in
+[docs/sources.md](../../docs/sources.md) has the details and its *revisit when*.
+
+- [A Reddit comment](../../docs/sources.md#marmelab-the-state-of-ai-harness-engineering-2026)
+  and [12-Factor Agents](../../docs/sources.md#humanlayer-12-factor-agents): give context up
+  front, so the agent doesn't burn calls exploring.
+  [Anthropic](../../docs/sources.md#anthropic-effective-context-engineering-for-ai-agents)
+  argues for loading it just in time. It **held** for a glossary, in `05a`.
+  Lesson 07 found it didn't hold for the data model.
+- [Anthropic](../../docs/sources.md#anthropic-effective-context-engineering-for-ai-agents)
+  and [SWE-agent](../../docs/sources.md#swe-agent-the-paper): clearing old tool results is
+  the lightest kind of compaction. **Held**, in `05d`.
+- [Ibryam](../../docs/sources.md#bilgin-ibryam-12-agentic-harness-patterns-from-claude-code),
+  [claude-memory-bridge](../../docs/sources.md#alexey-fateev-claude-memory-bridge),
+  [opencode](../../docs/sources.md#opencode) and [brainmaxxing](../../docs/sources.md#poteto-brainmaxxing):
+  consolidate memory between sessions. **Partly**, in `05e`.

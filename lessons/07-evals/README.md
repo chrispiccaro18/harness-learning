@@ -924,3 +924,54 @@ Stage 3 closed the lesson's list. What it opened, and where each goes:
   leave no way to say "I can't"?
 - Which part of a harness you've built would you expect to be dead weight
   on a newer model? What would you run to find out?
+
+## Sources tested here
+
+The outside claims this lesson tested, with what its runs found. Each row in
+[docs/sources.md](../../docs/sources.md) has the details and its *revisit when*.
+
+- [Tool search](../../docs/sources.md#anthropic-advanced-tool-use-and-tool-search),
+  [Less is More](../../docs/sources.md#tool-count-less-is-more-and-rag-mcp) and
+  [Breunig](../../docs/sources.md#drew-breunig-how-long-contexts-fail-and-how-to-fix-your-context):
+  picking the right tool gets worse as the tool count grows. **Didn't hold
+  at 40**, in `07h`.
+- [Tool search](../../docs/sources.md#anthropic-advanced-tool-use-and-tool-search) and
+  [Manus](../../docs/sources.md#manus-context-engineering-for-ai-agents): defer or mask tools
+  instead of changing the `tools` list, so the cache survives. **Partly**,
+  in `07h`.
+- [Marmelab](../../docs/sources.md#marmelab-the-state-of-ai-harness-engineering-2026) and
+  [Anthropic's evals post](../../docs/sources.md#anthropic-demystifying-evals-for-ai-agents):
+  test every rule both ways. **Partly**: `07b` built a balanced eval set,
+  and its "none" cases haven't caught a failure yet.
+- [A Reddit comment](../../docs/sources.md#marmelab-the-state-of-ai-harness-engineering-2026)
+  and [12-Factor Agents](../../docs/sources.md#humanlayer-12-factor-agents): give context up
+  front. It **didn't hold** for the data model, in stage 2: a nearer tool
+  description won. Lesson 05 found it held for a glossary.
+- [Marmelab](../../docs/sources.md#marmelab-the-state-of-ai-harness-engineering-2026): remove
+  each part of the harness in turn to see which ones earn their place.
+  **Held, as a method**, in `07i`.
+- [Anthropic's long-running apps post](../../docs/sources.md#anthropic-harness-design-for-long-running-application-development)
+  and [Marmelab](../../docs/sources.md#marmelab-the-state-of-ai-harness-engineering-2026):
+  parts that helped an older model become dead weight on a newer one.
+  **Held** across Haiku 5.5 and `gemma4:e2b`, in `07i` and `08d`.
+- [pi](../../docs/sources.md#mario-zechner-pi), [SWE-Bench Mobile](../../docs/sources.md#swe-bench-mobile) and
+  [Vercel Academy](../../docs/sources.md#vercel-academy-build-your-own-ai-coding-agent-harness):
+  a system prompt plus tools under 1k tokens is enough, and elaborate
+  prompts hurt. **Partly**: "enough" held in stage 2 and `07i`, and
+  "elaborate hurts" didn't hold for tool descriptions.
+- [Husain and Shankar](../../docs/sources.md#hamel-husain-and-shreya-shankar-error-analysis):
+  read and code the failures before writing graders. **Partly**, in `07d`.
+- [Evalatro](../../docs/sources.md#alexey-fateev-evalatro): pin the rendered tool schemas
+  with a golden test. **Held**, in `07c`: replaying recorded runs checks
+  the whole request, schemas included.
+- [Anthropic's evals post](../../docs/sources.md#anthropic-demystifying-evals-for-ai-agents):
+  pass^k is the reliability number, not pass@1. **Held**, in `07a`.
+- [Measuring on a local rig](../../docs/sources.md#alexey-fateev-measuring-on-a-local-rig):
+  measure an A-vs-A spread before you compare. **Partly**, in `07a`.
+- [Anthropic's tools post](../../docs/sources.md#anthropic-writing-effective-tools-for-agents):
+  workflow tools, readable IDs and a `response_format` cut tokens and
+  errors. Untested, though its claim that descriptions matter sits in
+  tension with stage 2.
+- [Breunig's Dr. Skill](../../docs/sources.md#drew-breunig-manage-your-agents-loadout-with-dr-skill):
+  lint a loadout and audit its use. Untested; it targets the gap `07h` left
+  above 40 tools.
