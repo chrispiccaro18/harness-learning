@@ -17,7 +17,7 @@ import { runAgent } from "./anthropic/loop.ts";
 import {
   assertCanDelegate,
   assertToolsStableAcrossSession,
-  CANNOT_ANSWER_TOOL,
+  cannotAnswerTool,
   DelegationDepthError,
   runSubagent,
 } from "./anthropic/subagent.ts";
@@ -309,6 +309,22 @@ test("runGated defaults to afterDeny: skip and pairs RuleSpec prose with code ga
   assert.deepEqual(ran, []); // send_reply was skipped after issue_credit was denied
 });
 
+test("cannotAnswerTool takes a caller's wording, and keeps the name and fields runSubagent reads", () => {
+  const plain = cannotAnswerTool();
+  const own = cannotAnswerTool({ description: "Decline here.", reason: "Why.", missing: "What." });
+  assert.equal(own.description, "Decline here.");
+  assert.notEqual(plain.description, own.description);
+  for (const tool of [plain, own]) {
+    assert.equal(tool.name, "cannot_answer");
+    assert.deepEqual(tool.input_schema.required, ["reason", "missing"]);
+    assert.equal(tool.strict, true);
+  }
+  assert.deepEqual(
+    (own.input_schema.properties as Record<string, { description: string }>).reason?.description,
+    "Why.",
+  );
+});
+
 test("runSubagent enforces maxDepth, captures cannot_answer, and checks tool stability", async () => {
   assert.throws(() => assertCanDelegate(1, 1), DelegationDepthError);
 
@@ -321,7 +337,7 @@ test("runSubagent enforces maxDepth, captures cannot_answer, and checks tool sta
     maxDepth: 1,
     model,
     prompt: "Redline their custom SOC2",
-    tools: [CANNOT_ANSWER_TOOL],
+    tools: [cannotAnswerTool()],
     execute: () => "ok",
     record: false,
   });
@@ -330,7 +346,7 @@ test("runSubagent enforces maxDepth, captures cannot_answer, and checks tool sta
 
   assert.equal(
     assertToolsStableAcrossSession([
-      { model: "fake", max_tokens: 1, tools: [CANNOT_ANSWER_TOOL], messages: [] },
+      { model: "fake", max_tokens: 1, tools: [cannotAnswerTool()], messages: [] },
       { model: "fake", max_tokens: 1, tools: [], messages: [] },
     ]).stable,
     false,

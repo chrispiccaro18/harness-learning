@@ -1,6 +1,7 @@
 # Walls: rules the repo enforces, not just states
 
-*Status (2026-12-02): step 0 built. The static walls are in
+*Status (2026-12-02): step 0 built, and step 1a (the `cannot_answer`
+factory, which turns W7 on). The static walls are in
 `scripts/walls/`, run by `npm test` and `npm run walls`, with today's
 violations in `scripts/walls/allow.json`. CI runs them on every PR
 (`walls`), and `walls-gate` checks the diff and labels. The `master` ruleset
@@ -229,10 +230,13 @@ measured the new text (`measured: <run id or q-NNN>`).
   the text. This is a narrower form of the "pin the rendered tool schemas
   with a golden test" idea in `docs/sources.md`: the golden copy is the
   lesson's own.
-- *Check:* for each `Anthropic.Tool` the kit exports, find the tool with the
-  same name in the origin file from the W8 header, and compare name,
-  description and input schema. A difference passes only with a `measured:`
-  line.
+- *Check:* for each `Anthropic.Tool` the kit exports, and each tool factory
+  (an exported function named like `cannotAnswerTool`, called with no
+  arguments for its default text), find the tool with the same name in the
+  origin file from the W8 header, and compare name, description and input
+  schema. A difference passes only with a `measured:` line. W7 only reads
+  modules that have a W8 header, so it turns on module by module as the
+  headers go in.
 - *Today:* the kit's only model-visible text is `cannot_answer` in
   `kit/anthropic/subagent.ts`, and only customer-ops imports it.
   - It moved in from `lessons/09-composition/orchestrator.ts` in `b87ebc8`,
@@ -261,6 +265,12 @@ measured the new text (`measured: <run id or q-NNN>`).
 - *Revisit when:* lesson results carry a version stamp. A gate on the
   lessons' measured runs can then replace this check, as it does for field
   harnesses.
+- *Built in 1a:* `cannotAnswerTool` in `kit/anthropic/subagent.ts`, whose
+  default is 09a's text, and the module's W8 header, so W7 reads it.
+  Customer-ops passes its own wording from `agents.ts` (version
+  `6a08b441fe1a`), and the tool it sends is byte-identical to before. W7
+  passes as is, and fired when the default's last words were changed to
+  "a human reviewer" (checked once, on a scratch copy).
 
 **W8 · Kit provenance, and no dead exports.**
 
@@ -530,7 +540,7 @@ This follows Tan's order: walls first, then the old examples, then scale.
    describe still gets through, which is what review and "How we'll know"
    are for.
 1. **Kit first**, because everything imports it and agents copy it most:
-   - put 09a's `cannot_answer` wording back in the kit behind a factory,
+   - *(1a, built)* put 09a's `cannot_answer` wording back in the kit behind a factory,
      with customer-ops passing its own (a new customer-ops version, with
      its line in `versions.jsonl`), and add W7's origin check;
    - move the scoped glossary functions to `envs/customer-ops/`, their only

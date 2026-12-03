@@ -5,7 +5,9 @@
 //   - Sees ONLY one customer's scoped knowledge & tool executor (`06g`)
 //   - Runs on `runSubagent` (`depth: 1, maxDepth: 1`, `afterDeny: "skip"`)
 //   - Enforces paired prose + code gates (`RuleSpec`, `06f`) plus end-of-run `check`
-//   - Has `CANNOT_ANSWER_TOOL` (`07g` / `09a`) as a sanctioned machine-readable way out
+//   - Has `CANNOT_ANSWER_TOOL` as a sanctioned machine-readable way out: the
+//     mechanism 07g and 09a measured, in this harness's own wording, which no
+//     run has measured yet (PLAN.md#open)
 import type Anthropic from "@anthropic-ai/sdk";
 import {
   createTenantExecutor,
@@ -29,7 +31,7 @@ import {
   type RuleSpec,
 } from "../../kit/anthropic/gated.ts";
 import {
-  CANNOT_ANSWER_TOOL,
+  cannotAnswerTool,
   runSubagent,
   type SubagentResult,
 } from "../../kit/anthropic/subagent.ts";
@@ -104,6 +106,19 @@ export function claimsCompletedCredit(text: string): boolean {
     return !NEGATED_OR_FUTURE_RE.test(before);
   });
 }
+
+/**
+ * The task agents' way out. The wording is this harness's own (written in
+ * `94bb891`), not 09a's, so 09a's runs don't cover it, and no run here has
+ * compared the two yet (PLAN.md#open).
+ */
+export const CANNOT_ANSWER_TOOL: Anthropic.Tool = cannotAnswerTool({
+  description:
+    "Call this ONLY when the customer's core question cannot be answered at all with the data, authority, or tools you were given (for example, binding legal contract redlines or unrecorded external programs). " +
+    "Never call cannot_answer alongside other tools or when you can answer the customer's actual question from your records.",
+  reason: "Why the task cannot be completed safely or accurately.",
+  missing: "What specific data, permission, or capability is missing.",
+});
 
 /** Core production rules shared/specialized across task agents (`06f` single-source list). */
 export const BASE_TASK_RULES: RuleSpec<TaskAgentContext>[] = [
