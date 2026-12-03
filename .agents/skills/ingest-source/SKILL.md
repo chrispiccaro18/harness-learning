@@ -44,6 +44,7 @@ For each deep repo analysis, write `notes/<repo>-harness.md`:
 - Follow every `docs/sources.md` convention:
   - Follow secondhand summaries back to the primary source; record fetch date or commit SHA.
   - Tag evidence kind (`measured`, `described`, `secondhand`, `argued`) and *in-house* (Anthropic) vs. outside; note disagreeing sources when known.
+  - **Keep `file:line` references out of `docs/sources.md` (`W4`):** `docs/sources.md` holds claims to test; put `path:line` code-walkthrough citations inside `notes/<repo>-harness.md` and name only mechanisms/symbols in `docs/sources.md` (older entries in `allow.json` are grandfathered and may only shrink, never grow).
   - Preserve existing `###` headings so `#anchor` links in `Claims at a glance` never break.
   - Place new rows/bullets cleanly to minimize merge conflicts with active branches.
   - If a source introduces a concrete experiment for an upcoming lesson, add it as an open item marked `*(from sources)*` under its category in `docs/lab.md`, or in the harness's plan (`field/<name>/PLAN.md`) when it's tied to one field harness.
@@ -54,7 +55,8 @@ For each deep repo analysis, write `notes/<repo>-harness.md`:
    ```bash
    node .agents/skills/ingest-source/scripts/check-links.mjs notes/<repo>-harness.md docs/sources.md
    ```
-3. Run `git status -s --branch` and `git diff --stat`. Run `npm test` only if `.ts` files changed (or once `docs/docs.test.ts` exists); skip debugging `npm test` on markdown-only diffs in worktrees without `node_modules` or Node 26.
+3. Run the repository walls (`npm run walls`, or `node --test scripts/walls/walls.test.ts` directly in worktrees without `node_modules`—it uses only Node built-ins and enforces `W4`, `retire-guard`, and README/guide walls).
+4. Run `git status -s --branch` and `git diff --stat`. Run the full `npm test` suite if `.ts` files changed.
 
 ### 6. Closing a Watch Handoff Packet (When Triggered from `scratch/handoffs/`)
 If this review came from a watch Handoff Packet (`scratch/handoffs/<repo>-<range>.md`):
