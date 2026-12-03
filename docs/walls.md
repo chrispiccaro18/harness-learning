@@ -105,12 +105,13 @@ W6 reads the envs and W7 imports lessons, which the kit's own test forbids
 the kit to do. Each check has a test where it should fire and one where it
 shouldn't.
 
-Two checks are **tripwires** (decided 2026-12-02): W4's rule for
-`docs/guides/` and W8's dead-export check print a warning in `npm run walls`
-and never fail. Neither has an incident behind it yet. The keeper copies the
-warnings into the weekly log, and a warning a person confirms as real drift
-is the incident: the PR that fixes it makes the check blocking and records
-the incident as the wall's reason.
+Three checks are **tripwires** (decided 2026-12-02): W4's rule for
+`docs/guides/`, W8's dead-export check, and the queue's format and limits
+(`wQueueLimits`) print a warning in `npm run walls` and never fail. None has a
+drift incident behind it yet. The keeper copies the warnings into the weekly
+log, and a warning a person confirms as real drift is the incident: the PR
+that fixes it makes the check blocking and records the incident as the wall's
+reason.
 
 ### For small, readable lessons
 
@@ -395,11 +396,12 @@ name, like the lab terms in decision 4):
 - *Cost:* "faithful" stays a judgment call. The wall makes sure the claim is
   written down, not that it's true.
 
-**Not a wall yet: the queue's limits.** `docs/queue.jsonl` has limits (3
-open, $10 each, dropped after 14 days; `docs/lab.md#the-queue`) held by
-prose and by the keeper, and `docs/ecosystem.md` lists a `node:test` check
-for them as a to-do. No item has broken a limit yet, so under "Fewer rules
-over time" the check waits for the first one. It's cheap to write then.
+**Tripwire, not a wall yet: the queue's limits.** `docs/queue.jsonl` has limits
+(3 open, $10 each, dropped after 14 days; `docs/lab.md#the-queue`) enforced on
+writes by `scripts/queue.ts` and checked as a non-blocking tripwire
+(`wQueueLimits`) in `npm run walls`. No item has broken a limit yet, so under
+"Tripwires before walls" it warns until a hand-edited commit causes a real
+incident.
 
 Who may *create* an experiment is deliberately not walled: since 2026-12-01
 `experiments/` belongs to agents (#33). The harm came from durable files

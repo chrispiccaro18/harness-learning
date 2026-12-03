@@ -11,6 +11,7 @@ import { appendFileSync, existsSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
+import { unloggedReceiptBlocker } from "./queue.ts";
 import { findBlockers } from "./retire-guard.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -47,6 +48,12 @@ if (blocked.length > 0) {
   console.error("doesn't repeat the path, for example:");
   console.error(`  [experiment ${name.slice(0, 2)}](${repo}/tree/${last}/${rel})`);
   console.error("Or move what's cited somewhere durable. Then retire it.");
+  process.exit(1);
+}
+
+const receiptBlocker = unloggedReceiptBlocker(ROOT, rel);
+if (receiptBlocker) {
+  console.error(`Cannot retire ${rel}: ${receiptBlocker}`);
   process.exit(1);
 }
 

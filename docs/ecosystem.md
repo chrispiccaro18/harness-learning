@@ -627,9 +627,10 @@ before Stage 0 was done. The stages below are updated for that.
   (`~/.gemini/antigravity/brain/6083c651-630c-42f6-9513-56d0d059a95a/ecosystem_spec_roadmap.md`)
   for anything this spec dropped that should come back.
 
-- [ ] **A check over the queue.** Once `queue.jsonl` holds entries, add a
-  `node:test` check for its format and limits (open count, spend, age), so
-  the limits are hard guardrails rather than prose (thread 4).
+- [x] **A check over the queue** (2026-12-02): `scripts/queue.ts` enforces the
+  format, pre-registered expectations and limits (open count, spend, age) on
+  writes, `scripts/queue.test.ts` tests them, and `wQueueLimits` in
+  `scripts/walls/checks.ts` runs as a tripwire in `npm run walls`.
 - [ ] **The keeper's skill.** Write it after the first keeper runs by hand,
   from what they actually did.
 

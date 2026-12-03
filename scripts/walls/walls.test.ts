@@ -29,7 +29,9 @@ test("the repo passes every wall, apart from the violations allow.json lists", a
   const verdict = c.judge(violations, allow);
   t.diagnostic(`allowlisted: ${verdict.allowed} violations still to clean up (scripts/walls/allow.json)`);
   for (const s of verdict.shrunk) t.diagnostic(`shrank, so lower it in allow.json: ${s}`);
-  for (const w of [...c.w4GuideRefs(repo), ...c.w8DeadExports(repo)]) t.diagnostic(`tripwire ${w.wall}: ${w.message}`);
+  for (const w of [...c.w4GuideRefs(repo), ...c.w8DeadExports(repo), ...c.wQueueLimits(repo)]) {
+    t.diagnostic(`tripwire ${w.wall}: ${w.message}`);
+  }
   const keys = Object.keys(allow).filter((k) => !k.startsWith("_"));
   const problems = [
     ...verdict.failures,
@@ -178,6 +180,26 @@ test("W10 passes a replication that says what it copies, and fires on imports an
     "replications/noodle/README.md: Claim",
     "replications/noodle/README.md: Differences",
   ]);
+});
+
+test("queue tripwire passes valid entries, and warns on missing expectations or broken limits", () => {
+  const valid = JSON.stringify({
+    ts: "2026-12-02",
+    id: "q-001",
+    event: "opened",
+    source: { kind: "lab", ref: "tools" },
+    claim: "c",
+    expect: "e",
+    falsified_if: "f",
+    control: "ctrl",
+    budget_usd: 10,
+    lands_in: ["docs/guides/tool-design.md"],
+    detail: "d",
+  });
+  assert.deepEqual(c.wQueueLimits(fake({ "docs/queue.jsonl": valid + "\n" }), "2026-12-10"), []);
+  assert.equal(c.wQueueLimits(fake({ "docs/queue.jsonl": valid + "\n" }), "2026-12-20").length, 1);
+  const missingExpect = JSON.stringify({ ...JSON.parse(valid), expect: null });
+  assert.equal(c.wQueueLimits(fake({ "docs/queue.jsonl": missingExpect + "\n" }), "2026-12-02").length, 1);
 });
 
 test("judge fails new violations and grown ratchets, and reports shrunk and fixed entries", () => {

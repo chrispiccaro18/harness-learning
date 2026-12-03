@@ -12,6 +12,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join, normalize } from "node:path/posix";
+import { checkQueueText } from "../queue.ts";
 import { findBlockers } from "../retire-guard.ts";
 
 export type Violation = { wall: string; key: string; message: string; size?: number };
@@ -493,6 +494,14 @@ export function w10Replications(repo: Repo): Violation[] {
     }
   }
   return out;
+}
+
+// ── queue tripwire · format, pre-registration and limits ─────────────────────
+
+/** Tripwire: docs/queue.jsonl format, pre-registered expectations and limits (<=3 open, <=$10, <=14d). */
+export function wQueueLimits(repo: Repo, today?: string): Warning[] {
+  if (!repo.files.includes("docs/queue.jsonl")) return [];
+  return checkQueueText(repo.read("docs/queue.jsonl"), today).map((message) => ({ wall: "queue", message }));
 }
 
 // ── judging against the allowlist ───────────────────────────────────────────
