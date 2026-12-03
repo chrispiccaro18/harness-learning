@@ -2,7 +2,8 @@
 
 *Status (2026-12-02): steps 0 to 3 built: the walls, the kit (W7 on, and
 every kit module with a W8 header), the spygame split, and the experiment
-links (#33). Step 4, lessons 10 and 11, is next. The static walls are in
+links (#33). Step 4, lessons 10 and 11, is under way: 4a moved lesson 10's
+three re-creations to `replications/`. The static walls are in
 `scripts/walls/`, run by `npm test` and `npm run walls`, with today's
 violations in `scripts/walls/allow.json`. CI runs them on every PR
 (`walls`), and `walls-gate` checks the diff and labels. The `master` ruleset
@@ -376,8 +377,10 @@ name, like the lab terms in decision 4):
     out hard to read, the Differences list is the place to tighten.
 - *Persistence:* replications are durable, because sources entries link to
   them. W9 covers them.
-- *Today:* re-creations in `lessons/10-durability/runtime.ts` (the Durable
-  Object session, Noodle, Orca) and most of `lessons/11-code-mode/shell-ast.ts`.
+- *Today:* most of `lessons/11-code-mode/shell-ast.ts` is a re-creation of
+  `psh`'s classifier. Step 4a moved the three in
+  `lessons/10-durability/runtime.ts` (the Durable Object session, Noodle,
+  Orca) to `replications/pi-durable-cloudflare/`, `noodle/` and `orca/`.
 - *Message:*
   ```
   W10 replications/noodle/README.md has no Differences section. A replication
@@ -605,6 +608,27 @@ This follows Tan's order: walls first, then the old examples, then scale.
    Then split lesson 09's 380–450-line scripts by part, the same way:
    `09a`, `09b` and `09e` stay the entry scripts, and the parts become
    helpers.
+
+   Step 4 moves code and doesn't rewrite it (decision 9), so the code behind
+   `10a`–`11c` stays as it ran. Each lesson also gets its Graduate it section,
+   which removes its W3 entry. W2's 1,500-line budget counts moved lines as
+   added, so the step takes several PRs:
+   - *(4a, built)* lesson 10's re-creations to `replications/`: the Durable
+     Object session (`pi-durable-cloudflare/`), Noodle (`noodle/`) and Orca
+     (`orca/`), each with its README (upstream commit, claim, differences),
+     the offline probe that gave its rows in `10c` or `10d`, and its tests.
+     W10 bars lessons from importing replications, so the probes moved with
+     them. Master's probes and the split ones give byte-identical rows: all 8
+     of 10c's matrix, 10d's 4 loop rows and both transport rows (the live PID
+     masked). The moved code matches master's apart from one comment's list
+     number. `tsconfig.json` now type-checks `replications/`;
+   - *(4b)* lesson 10's `runtime.ts` split by mechanism, for `10a` and `10b`;
+   - *(4c)* the same for `10c` and `10d`, with lesson 10's Graduate it and
+     its internal IDs (`AB002`, `SteerRace.tla`) defined where they're used;
+   - *(4d)* `shell-ast.ts` to `replications/psh/`. `psh` has a sources row
+     and notes but no entry heading yet, which W10's claim link needs;
+   - *(4e)* lesson 11's helpers and scripts split, with its Graduate it;
+   - *(4f)* lesson 09.
 5. **Sources:** move the 232 line references into the `notes/` files.
 
 Each step is its own PR and removes its entries from `allow.json`. Resume
@@ -750,3 +774,18 @@ Made on 2026-12-02:
    - *The other option:* delete `allow.json` once empty, so a new wall can
      only go up after its violations are fixed. Stricter, and less
      machinery, but each new wall then waits on a cleanup PR first.
+9. **Step 4 moves code, it doesn't rewrite it.** Lesson 10 can't meet both
+   "one helper per script" and W1's 300-line cap by moving code: with its
+   re-creations gone, the code behind each run is about 790 lines for `10a`,
+   980 for `10b`, 1,100 for `10c` and 600 for `10d`, and a script plus one
+   helper holds 600. So a script may get two or three helpers, each under
+   300 lines and named for its mechanism, and a lettered script that's
+   still over 300 shrinks on the ratchet. Each PR proves with a
+   deterministic before/after comparison that the code behind the runs
+   didn't change.
+   - *Cost:* more files per lesson than "one helper per script" pictured,
+     and some lettered scripts stay on `allow.json` for now.
+   - *The other option:* one helper per script, with each run's code cut to
+     fit. That changes the code behind `10a`–`11c`, so their live results
+     would need rerunning on Haiku or a note that they came from older code.
+     It could still win for a lesson that's rerun anyway.

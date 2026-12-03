@@ -12,12 +12,11 @@
 //      closing `end_turn` generation stranded vs. atomically drained).
 //   4. Durable cross-process transports: `poteto/noodle` (`control.ndjson` + lock
 //      + cursor + PID adoption) vs. `stablyai/orca` (SQLite Dispatch/Mailbox +
-//      pane-identity completion authority).
+//      pane-identity completion authority). Both are re-creations, so they run
+//      in replications/noodle/ and replications/orca/.
 //
 //   ./run lessons/10-durability/d-steering.ts --offline-only
 //   ./run lessons/10-durability/d-steering.ts --runs 2
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import type Anthropic from "@anthropic-ai/sdk";
@@ -27,8 +26,6 @@ import { client, main } from "../../kit/anthropic/client.ts";
 import { type Model, realModel, reply } from "../../kit/anthropic/fakes.ts";
 import { cyan, dim, table } from "../../kit/term.ts";
 import {
-  NoodleFileControlPlane,
-  OrcaDispatchMailbox,
   sleep,
   startSteerableRun,
   type SteeringMode,
@@ -59,10 +56,7 @@ export type OfflineSteeringRow = {
   note: string;
 };
 
-export async function runOfflineSteeringProbes(): Promise<{
-  loopRows: OfflineSteeringRow[];
-  transportRows: Record<string, string | number>[];
-}> {
+export async function runOfflineSteeringProbes(): Promise<{ loopRows: OfflineSteeringRow[] }> {
   const modes: SteeringMode[] = ["naive-push", "steer", "queue-racy", "queue-safe"];
   const loopRows: OfflineSteeringRow[] = [];
 
@@ -159,59 +153,7 @@ export async function runOfflineSteeringProbes(): Promise<{
     });
   }
 
-  // Durable cross-process steering transports: `noodle` vs `orca`
-  const dir = mkdtempSync(join(tmpdir(), "10d-transports-"));
-  const transportRows: Record<string, string | number>[] = [];
-  try {
-    // 1) `poteto/noodle`: `control.ndjson` + `O_EXCL` lock + SHA-256 ID dedupe + PID adoption
-    const noodle = new NoodleFileControlPlane(join(dir, "noodle"));
-    noodle.appendCommand({ id: "cmd_1", mode: "steer", text: "Narrow to Corvid Labs" });
-    noodle.appendCommand({ id: "cmd_1", mode: "steer", text: "Narrow to Corvid Labs" }); // Duplicate retry
-    noodle.appendCommand({ mode: "queue", text: "Summarize counts" });
-    const batch1 = noodle.drainUnprocessed();
-    // Simulate restart: a second drain reads `control-ack.ndjson` cursor and re-applies 0 already-acked commands
-    const batchAfterRestart = noodle.drainUnprocessed();
-    noodle.writeProcessRecord(process.pid, true);
-    const adopted = noodle.reconcileProcess();
-
-    transportRows.push({
-      transport: "noodle (control.ndjson + lock + PID)",
-      "unique delivered": batch1.length,
-      "replayed after restart": batchAfterRestart.length,
-      "rogue/stale guard": adopted.alive
-        ? `PID ${adopted.pid} adopted (stdin=${adopted.adoptedStdinSteerable})`
-        : "dead",
-    });
-
-    // 2) `stablyai/orca`: SQLite `dispatches` + `mailbox` + strict pane-identity completion authority
-    const orca = new OrcaDispatchMailbox(join(dir, "orca.sqlite"));
-    orca.createDispatch("disp_1", "pane_main");
-    orca.sendMail({ dispatchId: "disp_1", msgId: "m_1", mode: "steer", text: "Narrow to Corvid Labs" });
-    orca.sendMail({ dispatchId: "disp_1", msgId: "m_1", mode: "steer", text: "Narrow to Corvid Labs" }); // Dup
-    orca.sendMail({ dispatchId: "disp_1", msgId: "m_2", mode: "queue", text: "Summarize counts" });
-    const mail1 = orca.drainMail("disp_1", "pane_main");
-    const mailAfterRestart = orca.drainMail("disp_1", "pane_main");
-
-    let rogueBlocked = false;
-    try {
-      orca.settleDispatch("disp_1", "pane_stale_retry", "wrong pane completion");
-    } catch {
-      rogueBlocked = true;
-    }
-    orca.settleDispatch("disp_1", "pane_main", "completed cleanly");
-    orca.close();
-
-    transportRows.push({
-      transport: "orca (SQLite Dispatch/Mailbox + pane ID)",
-      "unique delivered": mail1.length,
-      "replayed after restart": mailAfterRestart.length,
-      "rogue/stale guard": rogueBlocked ? "blocked wrong paneId settlement" : "MISSED",
-    });
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-
-  return { loopRows, transportRows };
+  return { loopRows };
 }
 
 // ── Part 2: Live `claude-haiku-5-5` mid-run steering trials (`--runs 2`) ────
@@ -324,8 +266,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     });
     const runs = Number(values.runs);
 
-    console.log(cyan("\n══ 10d · Part 1A: Deterministic mid-flight steering & SteerRace.tla probes (offline) ══"));
-    const { loopRows, transportRows } = await runOfflineSteeringProbes();
+    console.log(cyan("\n══ 10d · Part 1: Deterministic mid-flight steering & SteerRace.tla probes (offline) ══"));
+    const { loopRows } = await runOfflineSteeringProbes();
     table(
       loopRows.map((r) => ({
         mode: r.mode,
@@ -337,9 +279,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         behavior: r.note,
       })),
     );
-
-    console.log(cyan("\n══ 10d · Part 1B: File control.ndjson (`noodle`) vs. SQLite Mailbox (`orca`) ══"));
-    table(transportRows);
 
     if (values["offline-only"]) return;
 

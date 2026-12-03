@@ -165,7 +165,14 @@ on Haiku 5.5, plus local `gemma4:e2b`.
     definitions (`tools.ts`) and the session executor (`session.ts`). On
     99 scripted sessions over the fake bridge, the model's view is
     byte-identical to before. Step 3 was already done in #33.
+  - Step 4 moves lesson code and doesn't rewrite it, so `10a`–`11c` need
+    no reruns (your call, decision 9 in the plan). It runs as 4a–4f.
+  - 4a: the first three replications, `replications/pi-durable-cloudflare/`,
+    `noodle/` and `orca/`, moved out of lesson 10 with the probes behind
+    `10c`'s rows 1a and 1b and `10d`'s transport table. Their rows are
+    byte-identical to before.
 - **Needs you:**
-  - The walls plan's step 4, lessons 10 and 11, is next.
+  - Walls step 4b, lesson 10's `runtime.ts` split for `10a` and `10b`, is
+    next.
   - Optional: the `walls-change` label's description still says it
     "grows allow.json", which no label does since decision 8.

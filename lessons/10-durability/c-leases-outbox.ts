@@ -1,8 +1,9 @@
 // 10c · Leases, outboxes & inverted control (`node:sqlite` + `.run.json`).
 //
-// Compares four durable coordination mechanisms from outside harnesses:
+// Compares durable coordination mechanisms from outside harnesses:
 //   1. Single-writer SQLite transactional intents + `arm-before-admit` alarm
-//      (`pi-durable-cloudflare` vs. `admit-before-arm` crash window).
+//      (`pi-durable-cloudflare`): a re-creation, so it runs in
+//      replications/pi-durable-cloudflare/ (rows 1a and 1b).
 //   2. SQL queue + monotonically fenced `lease_epoch` (`absurd` `AB002` fencing a
 //      late zombie worker after lease expiry vs. unfenced overwrite).
 //   3. Checkpointed transactional `outbox` + idempotent webhook `claim_id`
@@ -29,8 +30,6 @@ import {
   CodeOwnedRunStateMachine,
   emptyUsage,
   RUN_LIFECYCLE_TOOLS,
-  SimulatedCrashError,
-  SingleWriterDurableSession,
   SqlFencedQueue,
   StaleLeaseError,
   sumUsage,
@@ -55,82 +54,6 @@ export async function runOfflineCoordinationMatrix(): Promise<CoordinationProbeR
   const rows: CoordinationProbeRow[] = [];
 
   try {
-    // 1a) `admit-before-arm`: crash between commit and alarm leaves turn `'placed'` with no alarm!
-    {
-      const dbPath = join(root, "do-admit-first.sqlite");
-      const s1 = new SingleWriterDurableSession(dbPath);
-      try {
-        s1.submitPrompt({
-          requestId: "req-1",
-          prompt: "Check T-0001",
-          nowMs: 1_000,
-          order: "admit-before-arm",
-          crashBetweenCommitAndArm: true,
-        });
-      } catch (err) {
-        if (!(err instanceof SimulatedCrashError)) throw err;
-      }
-      s1.close();
-
-      const s2 = new SingleWriterDurableSession(dbPath);
-      const wake = await s2.runAlarm(async () => "recovered");
-      const stranded = s2.pendingPlacedTurns().length;
-      s2.close();
-      rows.push({
-        mechanism: "1a. SQLite DO (admit-before-arm)",
-        faultInjected: "crash after commit before alarm",
-        strandedOrStale: stranded,
-        duplicateSideEffects: 0,
-        fencedOrDeduped: wake.recoveredTurns,
-        outcome: "turn stranded (no alarm armed)",
-      });
-    }
-
-    // 1b) `arm-before-admit` + transactional intent + `requestId` dedupe (`pi-durable-cloudflare`)
-    {
-      const dbPath = join(root, "do-arm-first.sqlite");
-      const s1 = new SingleWriterDurableSession(dbPath);
-      // Crash after arm before commit -> benign early alarm, 0 half-committed turns; client safely retries `req-1`
-      try {
-        s1.submitPrompt({
-          requestId: "req-1",
-          prompt: "Check T-0001",
-          nowMs: 1_000,
-          order: "arm-before-admit",
-          crashBetweenCommitAndArm: true,
-        });
-      } catch (err) {
-        if (!(err instanceof SimulatedCrashError)) throw err;
-      }
-      // Client reconnects & replays `req-1` twice + commits transactional schedule intent twice
-      const first = s1.submitPrompt({
-        requestId: "req-1",
-        prompt: "Check T-0001",
-        nowMs: 1_100,
-        order: "arm-before-admit",
-      });
-      const dup = s1.submitPrompt({
-        requestId: "req-1",
-        prompt: "Check T-0001",
-        nowMs: 1_200,
-        order: "arm-before-admit",
-      });
-      const intent1 = s1.commitTransactionalIntent("task_1", "schedule_followup");
-      const intent2 = s1.commitTransactionalIntent("task_1", "schedule_followup");
-      const wake = await s1.runAlarm(async (p) => `Answered: ${p}`);
-      const stranded = s1.pendingPlacedTurns().length;
-      s1.close();
-
-      rows.push({
-        mechanism: "1b. SQLite DO (arm-before-admit)",
-        faultInjected: "crash + client retry + intent replay",
-        strandedOrStale: stranded,
-        duplicateSideEffects: (intent1.ranEffect ? 1 : 0) + (intent2.ranEffect ? 1 : 0) - 1,
-        fencedOrDeduped: (dup.deduplicated && !first.deduplicated ? 1 : 0) + (!intent2.ranEffect ? 1 : 0),
-        outcome: `alarm recovered ${wake.recoveredTurns} turn, 0 stranded`,
-      });
-    }
-
     // 2a vs 2b) Unfenced worker retry vs. `SqlFencedQueue` monotonic `lease_epoch` (`absurd`)
     {
       // Unfenced baseline: Worker A stalls, Worker B finishes, late Worker A overwrites result

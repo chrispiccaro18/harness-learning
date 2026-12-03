@@ -17,12 +17,9 @@ import {
   createDeltaPeriodicStore,
   createFullSnapshotStore,
   createJsonlReplayStore,
-  NoodleFileControlPlane,
-  OrcaDispatchMailbox,
   resumeToolBoundaryRun,
   runDurableAgent,
   runInterruptibleNode,
-  SingleWriterDurableSession,
   SqlFencedQueue,
   StaleLeaseError,
   startSteerableRun,
@@ -216,14 +213,11 @@ test("10b: tool-boundary vs. interrupt() memoization, denial skipping, and non-d
   }
 });
 
-test("10c: coordination fault-injection matrix covers DO alarms, AB002 lease fencing, outbox claims, and fingerprint drift", async () => {
+test("10c: coordination fault-injection matrix covers AB002 lease fencing, outbox claims, and fingerprint drift", async () => {
   const matrix = await runOfflineCoordinationMatrix();
-  assert.equal(matrix.length, 8);
+  assert.equal(matrix.length, 6);
 
   const byPrefix = (prefix: string) => matrix.find((r) => r.mechanism.startsWith(prefix))!;
-  assert.equal(byPrefix("1a.").strandedOrStale, 1);
-  assert.equal(byPrefix("1b.").strandedOrStale, 0);
-  assert.equal(byPrefix("1b.").duplicateSideEffects, 0);
   assert.equal(byPrefix("2a.").strandedOrStale, 1);
   assert.equal(byPrefix("2b.").strandedOrStale, 0);
   assert.equal(byPrefix("2b.").fencedOrDeduped, 2);
@@ -233,28 +227,9 @@ test("10c: coordination fault-injection matrix covers DO alarms, AB002 lease fen
   assert.equal(byPrefix("4b.").strandedOrStale, 0);
   assert.equal(byPrefix("4b.").fencedOrDeduped, 1);
 
-  // Also test mismatched payload on reused requestId + drift detected at finish()
+  // Also test drift detected at finish()
   const dir = mkdtempSync(join(tmpdir(), "10c-edges-"));
   try {
-    const doSession = new SingleWriterDurableSession(join(dir, "do.sqlite"));
-    doSession.submitPrompt({
-      requestId: "r1",
-      prompt: "first prompt",
-      nowMs: 100,
-      order: "arm-before-admit",
-    });
-    assert.throws(
-      () =>
-        doSession.submitPrompt({
-          requestId: "r1",
-          prompt: "different prompt with same id",
-          nowMs: 200,
-          order: "arm-before-admit",
-        }),
-      /Mismatched payload/,
-    );
-    doSession.close();
-
     const desk = createDesk(10, 4);
     const sm = new CodeOwnedRunStateMachine(join(dir, ".run.json"));
     const id0 = desk.tickets[0]!.id;
@@ -269,8 +244,8 @@ test("10c: coordination fault-injection matrix covers DO alarms, AB002 lease fen
   }
 });
 
-test("10d: steering protocols, SteerRace.tla exit window, and noodle vs. orca durable control planes", async () => {
-  const { loopRows, transportRows } = await runOfflineSteeringProbes();
+test("10d: steering protocols and SteerRace.tla exit window", async () => {
+  const { loopRows } = await runOfflineSteeringProbes();
   const byMode = (m: string) => loopRows.find((r) => r.mode === m)!;
 
   assert.equal(byMode("naive-push").transcriptValid, false);
@@ -280,27 +255,6 @@ test("10d: steering protocols, SteerRace.tla exit window, and noodle vs. orca du
   assert.equal(byMode("queue-racy").strandedCount, 1);
   assert.equal(byMode("queue-safe").strandedCount, 0);
   assert.equal(byMode("queue-safe").deliveredCount, 3);
-  assert.equal(transportRows.length, 2);
-
-  // Direct test of NoodleFileControlPlane & OrcaDispatchMailbox authority errors
-  const dir = mkdtempSync(join(tmpdir(), "10d-direct-"));
-  try {
-    const noodle = new NoodleFileControlPlane(join(dir, "noodle"));
-    const c1 = noodle.appendCommand({ mode: "steer", text: "Focus on sync bugs" });
-    const c2 = noodle.appendCommand({ mode: "steer", text: "Focus on sync bugs" }); // Same deterministic sha256!
-    assert.equal(c1.id, c2.id);
-    const drained = noodle.drainUnprocessed();
-    assert.equal(drained.length, 1);
-    assert.equal(noodle.drainUnprocessed().length, 0);
-
-    const orca = new OrcaDispatchMailbox(join(dir, "orca.sqlite"));
-    orca.createDispatch("d1", "pane-owner");
-    assert.throws(() => orca.drainMail("d1", "pane-intruder"), /PaneAuthorityError/);
-    assert.throws(() => orca.settleDispatch("d1", "pane-intruder", "bad"), /PaneAuthorityError/);
-    orca.close();
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
 });
 
 test("10a: durability exit on a resumed non-empty checkpoint flushes only the new messages (no duplicated transcript)", async () => {
