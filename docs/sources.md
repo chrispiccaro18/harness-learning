@@ -1944,7 +1944,9 @@ with bash turned off · full analysis in
 UTC) on 2026-11-28 · outside · **described**, from the code. Three Claude
 agents read it, a third each. The permission layers, argument repair,
 caching, home memory and agents-from-code parts were added on 2026-11-29,
-from the files themselves at the same commit.
+from the files themselves at the same commit. On 2026-12-02, an earlier
+parallel read was compared with this entry at the same commit, which
+added unscannable shell commands, transport and cassettes.
 
 - **The loop** (02, 06):
   - It keeps going when one of its own tools ran, rather than reading
@@ -2047,10 +2049,18 @@ from the files themselves at the same commit.
     `.opencode/x`", and on Windows paths whatever the server runs on.
   - Each subcommand of a shell command is checked, including inside
     `$(...)`, backticks and subshells, by a hand-written scanner, and the
-    results combine as deny > ask > allow. A command it can't parse is
-    refused if any shell rule denies, and otherwise checked as one string.
+    results combine as deny > ask > allow. A command it can't scan
+    (`shell/permissions.ts`) is refused when any shell rule denies,
+    because "A deny pattern can't be matched against subcommands the
+    scanner couldn't find". The error tells the model to "rewrite it
+    without eval or other dynamic execution". With no deny rule, it's
+    asked as one string plus any directory (`external_directory: *`), and
+    the approval is never saved as a pattern.
     One reader found nothing that scans inside `eval '…'` or `sh -c '…'`
-    (from reading, not tested).
+    (from reading, not tested). A second read on 2026-12-02 agrees: on
+    its own, `eval` is a plain command name (`shell/scan.ts`). It makes a
+    command unscannable only together with a variable that the same
+    command sets and then expands.
   - The defaults allow everything except `.env` files. That's a prototype
     setting, in 06f's terms.
   - Plan mode denies the edit tool outside a plan folder, and says the rest
@@ -2119,6 +2129,16 @@ from the files themselves at the same commit.
   `kit/anthropic/fakes.ts`. There's also an HTTP recorder whose cassettes
   "fail instead of recording" in CI, with "intentionally no public
   overwrite mode". That's this repo's golden-trace rule, in code.
+  Provider tests replay those cassettes by default, with no API keys,
+  and the guide says to "Re-record only the cassette you are changing"
+  (`packages/ai/AGENTS.md`).
+- **Transport** (03, 08; `packages/ai/AGENTS.md`): its own package, with
+  the same split as [dependency-layers.md](dependency-layers.md): "Auth,
+  permissions, plugins, and orchestration belong in Core.
+  `ai.stream`/`ai.generate` run exactly one model call." Unknown provider
+  events and values "must not fail a request". All HTTP goes through one
+  executor, and lint rejects `fetch` anywhere else, so a recorder or a
+  fake hooks in at one place.
 - **Read with care:** it's a large codebase that changes daily, read at
   one commit, three agents a third each. Some "not found" checks used
   GitHub's code search, which indexes the default branch, not this

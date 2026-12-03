@@ -107,6 +107,12 @@ on Haiku 5.5, plus local `gemma4:e2b`.
       Both fixed in #42.
     - The Claude Code guard denied the agent's own attempt to apply the
       ruleset, in a live session.
+  - [opencode](sources.md#opencode)'s entry gained details from a second
+    read of `1a5b380`: how an unscannable shell command is handled, the
+    transport package, and cassette replay. No status changed. The
+    parallel read on the unmerged `sources/opencode` branch said `eval`
+    alone fails closed. The code shows it doesn't, so that claim was
+    left out.
 - **Seams:** five logged in [ecosystem.md](ecosystem.md#seam-log): evidence
   in a disposable folder, three formats for a thing to test, two layouts for
   a field harness, a harness that changes itself outside the loop, and
