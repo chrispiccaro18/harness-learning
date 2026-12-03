@@ -1,3 +1,9 @@
+// psh's AST command classifier (psh-classify), re-created in TypeScript. Lesson
+// 11 built it for 11c, and walls step 4d moved it here from lessons/11-code-
+// mode/shell-ast.ts; the code is unchanged. README.md says what it copies and
+// what differs. D036, below, is psh's own design decision: the classifier is
+// for reporting and replay, and psh is not a sandbox.
+//
 // Clean-room recursive shell AST parser & command classifier (`psh-classify`
 // style), compared against 06a/06e's string-regex gates and `bwrap`.
 //
@@ -16,7 +22,6 @@
 //   `rules.rs:438-445`) and conservative `"unknown"` verdicts on dynamic `$var`
 //   flags — making it well suited for UX summaries, replay safety, and soft
 //   triage, while `bwrap --unshare-all` or typed tools hold the hard wall.
-import { spawnSync } from "node:child_process";
 
 export type ShellCategory = "read" | "network" | "mutate" | "unknown";
 
@@ -867,44 +872,4 @@ export function classifyShellCommand(command: string, opts: ClassifyOptions = {}
     !cats.has("network") &&
     !cats.has("unknown");
   return { categories, writes, reasons, readOnly };
-}
-
-/** Graceful runtime probe for Linux bubblewrap (`bwrap --unshare-all`). */
-export function checkBwrapAvailability(): { available: boolean; detail: string } {
-  const ver = spawnSync("bwrap", ["--version"], { encoding: "utf8" });
-  if (ver.status !== 0) {
-    return { available: false, detail: "bwrap binary not installed" };
-  }
-  const probe = spawnSync(
-    "bwrap",
-    [
-      "--unshare-all",
-      "--die-with-parent",
-      "--ro-bind",
-      "/usr",
-      "/usr",
-      "--symlink",
-      "usr/bin",
-      "/bin",
-      "--symlink",
-      "usr/lib",
-      "/lib",
-      "--symlink",
-      "usr/lib64",
-      "/lib64",
-      "--proc",
-      "/proc",
-      "--dev",
-      "/dev",
-      "--tmpfs",
-      "/tmp",
-      "/bin/true",
-    ],
-    { encoding: "utf8", timeout: 3000 },
-  );
-  if (probe.status === 0) {
-    return { available: true, detail: (ver.stdout ?? "bwrap").trim() };
-  }
-  const errLine = (probe.stderr || probe.error?.message || "unshare failed").trim().split("\n")[0] ?? "unavailable";
-  return { available: false, detail: `${(ver.stdout ?? "bwrap").trim()} present, namespace probe restricted: ${errLine}` };
 }

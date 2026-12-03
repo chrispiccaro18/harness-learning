@@ -11,10 +11,9 @@
     "lessons/10-durability/d-steering.ts": 321,
     "lessons/11-code-mode/a-scale-delivery.ts": 598,
     "lessons/11-code-mode/b-vm-isolation.ts": 514,
-    "lessons/11-code-mode/c-secret-isolation.ts": 491,
+    "lessons/11-code-mode/c-secret-isolation.ts": 447,
     "lessons/11-code-mode/catalog.ts": 756,
     "lessons/11-code-mode/secret-proxy.ts": 403,
-    "lessons/11-code-mode/shell-ast.ts": 910,
     "lessons/11-code-mode/vm-sandbox.ts": 449
   },
   "W3": [
