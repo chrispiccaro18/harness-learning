@@ -1,15 +1,15 @@
 // 10d · Mid-run steering & race conditions.
 //
 // Compares what happens when user follow-up messages arrive while model or tool
-// execution is already in flight:
+// execution is already in flight (1–3 are in steering.ts):
 //   1. `naive-push`: mutates shared `messages` array mid-tool -> breaks `tool_use`
 //      to `tool_result` adjacency (API protocol error).
 //   2. `steer`: buffers follow-ups and drains right after `tool_result` blocks
 //      settle before the next model call, preserving append-only prefixes and
 //      signed thinking blocks.
-//   3. `queue-racy` vs. `queue-safe`: holds follow-ups until `end_turn`, testing
-//      `open-swe` `SteerRace.tla`'s loop-exit race window (late arrival during
-//      closing `end_turn` generation stranded vs. atomically drained).
+//   3. `queue-racy` vs. `queue-safe`: hold follow-ups until `end_turn`. One
+//      arriving during the closing `end_turn` call is stranded vs. drained: the
+//      race in `SteerRace.tla`, `open-swe`'s TLA+ spec of late follow-ups.
 //   4. Durable cross-process transports: `poteto/noodle` (`control.ndjson` + lock
 //      + cursor + PID adoption) vs. `stablyai/orca` (SQLite Dispatch/Mailbox +
 //      pane-identity completion authority). Both are re-creations, so they run
@@ -25,7 +25,7 @@ import { GET_TICKET, LIST_TICKETS, narrowExecute, SEARCH_TICKETS } from "../../e
 import { client, main } from "../../kit/anthropic/client.ts";
 import { type Model, realModel, reply } from "../../kit/anthropic/fakes.ts";
 import { cyan, dim, table } from "../../kit/term.ts";
-import { startSteerableRun, type SteeringMode, validateTranscript } from "./runtime.ts";
+import { startSteerableRun, type SteeringMode, validateTranscript } from "./steering.ts";
 import { sleep, type UsageTotals, wrapRecordedModel } from "./usage.ts";
 
 // ── Part 1: Deterministic async race & rapid follow-up probes (offline) ─────

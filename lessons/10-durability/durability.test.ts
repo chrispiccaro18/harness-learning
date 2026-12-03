@@ -1,5 +1,9 @@
 // Offline unit tests for Lesson 10: Durability & async runs.
 // Zero live API calls — uses scripted fakes, temp dirs, and `node:sqlite`.
+// Two borrowed names in the test titles: `AB002` is the error a stale lease's
+// late write gets (absurd's code for a checkpoint from an already-failed run;
+// see leases.ts), and `SteerRace.tla` is open-swe's TLA+ spec of a follow-up
+// that arrives as a run stops (see steering.ts).
 import assert from "node:assert/strict";
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,14 +19,10 @@ import { gradeRedirectedCorvidAnswer, runOfflineSteeringProbes } from "./d-steer
 import { createDeltaPeriodicStore, createFullSnapshotStore, createJsonlReplayStore } from "./checkpoints.ts";
 import { runDurableAgent } from "./durable-run.ts";
 import { runInterruptibleNode } from "./interrupt.ts";
-import {
-  CodeOwnedRunStateMachine,
-  SqlFencedQueue,
-  StaleLeaseError,
-  startSteerableRun,
-  TransactionalOutboxEngine,
-  validateTranscript,
-} from "./runtime.ts";
+import { SqlFencedQueue, StaleLeaseError } from "./leases.ts";
+import { TransactionalOutboxEngine } from "./outbox.ts";
+import { CodeOwnedRunStateMachine } from "./run-manifest.ts";
+import { startSteerableRun, validateTranscript } from "./steering.ts";
 import { resumeToolBoundaryRun, startToolBoundaryRun } from "./tool-boundary.ts";
 
 const LESSON_DIR = fileURLToPath(new URL(".", import.meta.url));

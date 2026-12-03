@@ -180,8 +180,14 @@ on Haiku 5.5, plus local `gemma4:e2b`.
   - 4b: `10a` and `10b`'s mechanisms moved out of lesson 10's `runtime.ts`
     into four helpers named for them, plus a shared `usage.ts`. The code
     and the lesson's offline output are byte-identical to before.
+  - 4c: the rest of `runtime.ts` (`10c` and `10d`) moved the same way, into
+    `leases.ts`, `outbox.ts`, `run-manifest.ts` and `steering.ts`, and
+    `runtime.ts` is gone. Lesson 10 got its Graduate it: nothing graduated,
+    and `usage.ts` is an unmerged copy of lesson 09's usage totals, which
+    the kit already has. `AB002` and `SteerRace.tla` are defined where
+    they're used, or dropped where they were only labels. Code and output
+    are byte-identical again.
 - **Needs you:**
-  - Walls step 4c, the same split for `10c` and `10d` with lesson 10's
-    Graduate it, is next.
+  - Walls step 4d, `shell-ast.ts` to `replications/psh/`, is next.
   - Optional: the `walls-change` label's description still says it
     "grows allow.json", which no label does since decision 8.
