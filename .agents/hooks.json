@@ -1,4 +1,13 @@
 {
+  "harness-worktree-setup": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "[ -d /home/linuxbrew/.linuxbrew/bin ] && export PATH=\"/home/linuxbrew/.linuxbrew/bin:$PATH\"; node ./scripts/ensure-worktree.mjs --antigravity-hook",
+        "timeout": 5
+      }
+    ]
+  },
   "harness-safety-gate": {
     "PreToolUse": [
       {
@@ -6,7 +15,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node ./scripts/guard-command.mjs",
+            "command": "[ -d /home/linuxbrew/.linuxbrew/bin ] && export PATH=\"/home/linuxbrew/.linuxbrew/bin:$PATH\"; node ./scripts/guard-command.mjs",
             "timeout": 5
           }
         ]
