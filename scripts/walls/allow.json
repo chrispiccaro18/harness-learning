@@ -35,7 +35,6 @@
   },
   "W5": [],
   "W6": [
-    "kit/anthropic/subagent.ts: customer",
     "kit/shell.ts: desk"
   ],
   "W7": [],
@@ -46,7 +45,6 @@
     "kit/anthropic/gated.ts: no header",
     "kit/anthropic/loop.ts: no header",
     "kit/anthropic/measure.ts: no header",
-    "kit/anthropic/subagent.ts: no header",
     "kit/anthropic/trace.ts: no header",
     "kit/anthropic/usage.ts: no header",
     "kit/diff.ts: no header",

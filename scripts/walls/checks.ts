@@ -398,7 +398,7 @@ export async function w7KitToolOrigin(repo: Repo, toolsOf: (path: string) => Pro
         message:
           `${file}: ${tool.name}'s text differs from its origin, ${h.origin.path}${original ? "" : " (which has no such tool)"}. ` +
           `Callers cite the lesson's runs for this tool, and lesson runs carry no version stamp, so the kit ` +
-          `keeps the lesson's wording. Pass your own text from the caller, or add "// measured: <run>" to ` +
+          `keeps the lesson's wording. Pass your own text from the caller through the tool's factory, or add "// measured: <run>" to ` +
           `the header, naming the run that tested the new text.`,
       });
     }
@@ -415,12 +415,18 @@ function stable(value: unknown): string {
   );
 }
 
-/** The model-visible tools a module exports: objects with a name and an input schema. */
+/**
+ * The model-visible tools a module exports: objects with a name and an input
+ * schema, and tool factories (functions named like `cannotAnswerTool`), called
+ * with no arguments to get their default text.
+ */
 export async function importTools(root: string, path: string): Promise<ToolText[]> {
   const mod = (await import(join(root, path))) as Record<string, unknown>;
-  return Object.values(mod).filter(
-    (v): v is ToolText => typeof v === "object" && v !== null && typeof (v as ToolText).name === "string" && "input_schema" in v,
-  );
+  return Object.entries(mod)
+    .map(([name, v]) => (typeof v === "function" && /^[a-z]\w*Tool$/.test(name) ? (v as () => unknown)() : v))
+    .filter(
+      (v): v is ToolText => typeof v === "object" && v !== null && typeof (v as ToolText).name === "string" && "input_schema" in v,
+    );
 }
 
 // ── W9 · durable files cite experiments only through pinned links ────────────

@@ -55,11 +55,7 @@ import {
   deny,
   renderRules,
 } from "../../kit/anthropic/gated.ts";
-import {
-  CANNOT_ANSWER_TOOL,
-  runSubagent,
-  type SubagentResult,
-} from "../../kit/anthropic/subagent.ts";
+import { runSubagent, type SubagentResult } from "../../kit/anthropic/subagent.ts";
 import {
   describeTerm,
   detectScopeCollisions,
@@ -67,7 +63,7 @@ import {
   type Term,
 } from "../../kit/glossary.ts";
 import { cyan, dim, table } from "../../kit/term.ts";
-import { BASE_TASK_RULES, type TaskAgentContext } from "./agents.ts";
+import { BASE_TASK_RULES, CANNOT_ANSWER_TOOL, type TaskAgentContext } from "./agents.ts";
 import {
   auditAccountClaims,
   type ClaimAnchor,

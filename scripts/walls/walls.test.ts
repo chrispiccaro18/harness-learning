@@ -3,7 +3,9 @@
 // once where it should fire and once where it shouldn't, so a check can't drift
 // into blocking everything. `npm run walls` runs only this file.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import * as c from "./checks.ts";
@@ -144,6 +146,21 @@ test("W7 passes a kit tool that matches its origin or names a measuring run, and
   assert.deepEqual(await c.w7KitToolOrigin(fake({ "kit/s.ts": kit("") }), toolsOf("Call this when the task cannot be answered.")), []);
   assert.deepEqual(keys(await c.w7KitToolOrigin(fake({ "kit/s.ts": kit("") }), toolsOf("Call this ONLY when the customer…"))), ["kit/s.ts#cannot_answer"]);
   assert.deepEqual(await c.w7KitToolOrigin(fake({ "kit/s.ts": kit("// measured: q-004\n") }), toolsOf("Call this ONLY when…")), []);
+});
+
+test("W7 finds a tool factory's default text as well as a tool object, and calls nothing else", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "w7-"));
+  writeFileSync(
+    join(dir, "m.ts"),
+    [
+      `export const PLAIN = { name: "plain", input_schema: {} };`,
+      `export function declineTool(text: { description?: string } = {}) { return { name: "decline", description: text.description ?? "default", input_schema: {} }; }`,
+      `export function helper() { throw new Error("called"); }`,
+      `export class SomeTool { constructor() { throw new Error("constructed"); } }`,
+    ].join("\n"),
+  );
+  const tools = await c.importTools(dir, "m.ts");
+  assert.deepEqual(tools.map((t) => `${t.name}: ${t.description ?? ""}`).sort(), ["decline: default", "plain: "]);
 });
 
 test("W10 passes a replication that says what it copies, and fires on imports and missing sections", () => {

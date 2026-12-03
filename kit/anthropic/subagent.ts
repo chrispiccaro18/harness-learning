@@ -1,7 +1,10 @@
+// origin: lessons/09-composition/orchestrator.ts@b87ebc8
+// users: field/customer-ops/agents.ts, field/customer-ops/compare-knowledge.ts, field/customer-ops/orchestrator.ts, field/customer-ops/reviewer.ts
+//
 // Subagent & composition primitives graduated from lessons/09-composition/.
 //
 // Provides bounded delegation (`assertCanDelegate`, `DelegationDepthError`),
-// machine-readable worker declines (`CANNOT_ANSWER_TOOL`), cross-provider
+// machine-readable worker declines (`cannotAnswerTool`), cross-provider
 // thinking-block hygiene (`stripUnsignedThinking`), session tool-stability
 // verification (`assertToolsStableAcrossSession`), and `runSubagent` (supporting
 // both plain `runAgent` and gated `runGated` execution).
@@ -46,26 +49,38 @@ export type SubagentResult = {
   messages: Anthropic.MessageParam[];
 };
 
+/** The wording a caller may give `cannot_answer`: the tool's and its two fields'. */
+export type CannotAnswerText = { description?: string; reason?: string; missing?: string };
+
 /**
- * Sanctioned way-out tool (lessons 07g & 09a): lets a worker report that its
- * brief or tools lack what is needed instead of guessing or inventing a proxy.
+ * Sanctioned way-out tool (lessons 07g and 09a): lets a worker report that its
+ * brief or tools lack what it needs instead of guessing or returning a proxy
+ * answer to the orchestrator.
+ *
+ * The default text is 09a's, the copy its runs measured (W7, docs/walls.md).
+ * A caller that wants other wording passes it here, and the caller's own runs
+ * are then its evidence. The name and the two fields stay fixed, because
+ * `runSubagent` reads `reason` and `missing` from the call.
  */
-export const CANNOT_ANSWER_TOOL: Anthropic.Tool = {
-  name: "cannot_answer",
-  description:
-    "Call this ONLY when the customer's core question cannot be answered at all with the data, authority, or tools you were given (for example, binding legal contract redlines or unrecorded external programs). " +
-    "Never call cannot_answer alongside other tools or when you can answer the customer's actual question from your records.",
-  input_schema: {
-    type: "object",
-    properties: {
-      reason: { type: "string", description: "Why the task cannot be completed safely or accurately." },
-      missing: { type: "string", description: "What specific data, permission, or capability is missing." },
+export function cannotAnswerTool(text: CannotAnswerText = {}): Anthropic.Tool {
+  return {
+    name: "cannot_answer",
+    description:
+      text.description ??
+      "Call this when the task cannot be answered accurately with the data or tools you were given. " +
+        "Do not guess or substitute a proxy. Explain what is missing so the orchestrator or a person can fix it.",
+    input_schema: {
+      type: "object",
+      properties: {
+        reason: { type: "string", description: text.reason ?? "Why the task cannot be completed with the current brief or tools." },
+        missing: { type: "string", description: text.missing ?? "What specific data, field, or tool capability is missing." },
+      },
+      required: ["reason", "missing"],
+      additionalProperties: false,
     },
-    required: ["reason", "missing"],
-    additionalProperties: false,
-  },
-  strict: true,
-};
+    strict: true,
+  };
+}
 
 export class DelegationDepthError extends Error {
   readonly depth: number;

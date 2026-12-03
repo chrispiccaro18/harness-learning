@@ -26,7 +26,7 @@ kit/
     fakes.ts     the Model seam: realModel, recording, reply, scripted, replay
     loop.ts      runAgent: the tool loop, with the model as a parameter. A tool returns text, or content blocks (07h's tool_reference)
     gated.ts     runGated + RuleSpec: sequential before/after/check hooks with afterDeny: "skip" (lessons 06, Phase 3)
-    subagent.ts  runSubagent, CANNOT_ANSWER_TOOL, assertCanDelegate, assertToolsStableAcrossSession (lessons 09, Phase 3)
+    subagent.ts  runSubagent, cannotAnswerTool, assertCanDelegate, assertToolsStableAcrossSession (lessons 09, Phase 3)
     measure.ts   run the agent once: turns, calls, errors, tokens, cost, and a trace. Any model, the API by default
   ollama/      local models behind the Model seam via Ollama's /v1/messages endpoint (lesson 08)
     compat.ts    MidSystemPolicy, knownMidSystemPolicy, inspectRequestCompat, inspectResponseCompat
