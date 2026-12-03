@@ -6,7 +6,7 @@
 // naming the incident it's for, and to "remove each part in turn to see which
 // ones were pulling their weight". Anthropic reports parts that helped an
 // older model becoming dead weight on a newer one. This is that check, on
-// Haiku 5.5. The arms (eval.ts, variants.ts):
+// Haiku 5.5. The arms (designs.ts, variants.ts):
 //
 //   narrow-no-system     no system prompt ("a support desk with 40 tickets, using your tools")
 //   narrow-bare          no tool descriptions (stage 2's arm, run again here beside the others)
@@ -27,8 +27,10 @@ import { main } from "../../kit/anthropic/client.ts";
 import { cyan, dim, table } from "../../kit/term.ts";
 import { loadAllCases, pickCases } from "./cases.ts";
 import { armRows, compareArms } from "./compare.ts";
-import { DESIGNS, regrade, type Result, runSweep, tracedRuns } from "./eval.ts";
+import { DESIGNS } from "./designs.ts";
+import { type Result, runSweep } from "./eval.ts";
 import { mean } from "./stats.ts";
+import { regrade, tracedRuns } from "./traced.ts";
 
 const ARMS = "narrow-no-system,narrow-bare,narrow-no-count,narrow-bare-errors,narrow-unstrict,narrow-no-thinking";
 

@@ -31,7 +31,10 @@ a way out, tool count, and taking the harness apart.
 | `variants.ts` | The arms, one change each: fuzzy search and the counting tools (stage 2), the way out (`g`), and the ablations (`i`). |
 | `decoys.ts` | 37 read-only decoy tools for `h`, the hand-written `find_tools`, and the masked executor. |
 | `cases.ts` | Loads the case sets, builds each prompt, and grades the ANSWER line (`ids`, `number`, `text`, `cannot`). |
-| `eval.ts` | The runner: every design, a sweep of runs, the summary tables, and reading a sweep back out of its traces. |
+| `designs.ts` | The harnesses under test: each design's system prompt, tools and how their calls run, from `04c`'s three to the arms of stage 2, `g`, `h` and `i`. |
+| `eval.ts` | The runner: one case with one design, and a sweep of every case with every design, interleaved and saved as it goes. |
+| `report.ts` | The summary tables: a sweep's results by case, by design and by tag. |
+| `traced.ts` | Reading a sweep back out of its traces: the runs, re-graded with today's graders, and a run's transcript. |
 | `stats.ts` | pass@k, pass^k, the A-vs-A test, the permutation test for an arm's gap, and the bands `f` sorts cases into. Pure functions. |
 | `variants.test.ts` | The fuzzy search tested both ways (what it must find, and "hang" inside "change", which it mustn't), each arm checked to change only one thing, and the decoys and `find_tools`. |
 | `notes.ts` | Your notes on failed runs, kept in `evals/desk-notes.jsonl`. |
@@ -800,7 +803,7 @@ Stage 3 closed the lesson's list. What it opened, and where each goes:
 4. **c:** Make the `text` grader match substrings instead of whole words, by
    deleting the lookarounds in `mentions` in `cases.ts`. Run
    `c --sweep <a b sweep>`. Which verdicts flip, and which way?
-5. **c:** Change the system prompt in `eval.ts` by one word, then run
+5. **c:** Change the system prompt in `designs.ts` by one word, then run
    `c --replay`. How many runs still apply?
 6. **d:** Read the failures, note at least 10, and run `--summary`. How many
    categories did you need?
@@ -886,7 +889,7 @@ Stage 3 closed the lesson's list. What it opened, and where each goes:
   models, and any later script built on `measure` can be tested the same
   way.
 - **Not graduated: the runner, the graders and the stats** (`eval.ts`,
-  `cases.ts`, `stats.ts`). They've been written once. Lesson 08 is their
+  `report.ts`, `traced.ts`, `cases.ts`, `stats.ts`). They've been written once. Lesson 08 is their
   second user (the same set, run once per model), and then the stats and the
   sweep runner, which aren't about tickets, can move to the kit. The desk's
   graders would move to `envs/desk/`.

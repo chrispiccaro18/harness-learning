@@ -1,5 +1,5 @@
 // origin: lessons/04-tool-design/shell.ts@4a5d3bb
-// users: lessons/04-tool-design/c-one-vs-many.ts, lessons/06-control/e-sandbox.ts, lessons/07-evals/eval.ts
+// users: lessons/04-tool-design/c-one-vs-many.ts, lessons/06-control/e-sandbox.ts, lessons/07-evals/designs.ts
 //
 // A fake bash for the `bash` tool: a small interpreter over in-memory files.
 //

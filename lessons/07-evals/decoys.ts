@@ -14,7 +14,7 @@
 // decoys are the most confusable (a second search, a ticket's history), so
 // even the smallest set has a near neighbour in it.
 //
-// Three ways to load the 40 (eval.ts):
+// Three ways to load the 40 (designs.ts):
 //
 //   up front    every definition in the prompt, as usual
 //   deferred    every definition sent with defer_loading, and one search tool

@@ -6,7 +6,7 @@
 // 19. Anthropic's tool search loads only what a search finds, and reports
 // better accuracy and far fewer tokens on its own large MCP evals.
 //
-// The arms (eval.ts, decoys.ts): the narrow tools plus 2, 12 or 37 plausible
+// The arms (designs.ts, decoys.ts): the narrow tools plus 2, 12 or 37 plausible
 // decoys, and three ways of loading the 40. Every arm, the control included,
 // asks the API to cache the prompt, so the cost column is what a real
 // harness would pay.
@@ -32,8 +32,11 @@ import { cyan, dim, table } from "../../kit/term.ts";
 import { loadAllCases, pickCases } from "./cases.ts";
 import { armRows, compareArms } from "./compare.ts";
 import { isDecoy } from "./decoys.ts";
-import { DESIGNS, groupBy, regrade, type Result, runSweep, type TracedRun, tracedRuns } from "./eval.ts";
+import { DESIGNS } from "./designs.ts";
+import { type Result, runSweep } from "./eval.ts";
+import { groupBy } from "./report.ts";
 import { mean, median } from "./stats.ts";
+import { regrade, type TracedRun, tracedRuns } from "./traced.ts";
 
 const ARMS = "tools-5,tools-15,tools-40,tools-40-find,tools-40-bm25,tools-40-masked";
 

@@ -9,7 +9,8 @@ import { createDesk, findIds } from "../../envs/desk/desk.ts";
 import { narrowExecute } from "../../envs/desk/tools.ts";
 import { reply, scripted } from "../../kit/anthropic/fakes.ts";
 import { DECOYS, decoyExecute, findTools } from "./decoys.ts";
-import { DESIGNS, runOne } from "./eval.ts";
+import { DESIGNS } from "./designs.ts";
+import { runOne } from "./eval.ts";
 import { grade, loadCases } from "./cases.ts";
 import { CANNOT_ANSWER, fuzzyExecute, matchesForms, missingOf, stem, WAY_OUT_LINE, wayOutAnswer } from "./variants.ts";
 

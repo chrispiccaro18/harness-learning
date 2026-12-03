@@ -27,8 +27,11 @@ import { parseArgs } from "node:util";
 import { main } from "../../kit/anthropic/client.ts";
 import { cyan, dim, table } from "../../kit/term.ts";
 import { loadAllCases, pickCases } from "./cases.ts";
-import { DESIGNS, groupBy, outcomesByCase, regrade, type Result, runSweep, tally, tracedRuns } from "./eval.ts";
+import { DESIGNS } from "./designs.ts";
+import { type Result, runSweep } from "./eval.ts";
+import { groupBy, outcomesByCase, tally } from "./report.ts";
 import { aVsA, type Band, bandOf, mean, median } from "./stats.ts";
+import { regrade, tracedRuns } from "./traced.ts";
 
 main(async () => {
   const { values } = parseArgs({

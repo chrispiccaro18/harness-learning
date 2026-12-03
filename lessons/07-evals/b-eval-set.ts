@@ -27,7 +27,10 @@ import { parseArgs } from "node:util";
 import { main } from "../../kit/anthropic/client.ts";
 import { cyan, dim, table } from "../../kit/term.ts";
 import { CASE_SETS, pickCases } from "./cases.ts";
-import { caseRows, countLook, DESIGNS, designRows, runSweep, STATE_DIR, tagRows } from "./eval.ts";
+import { DESIGNS } from "./designs.ts";
+import { runSweep, STATE_DIR } from "./eval.ts";
+import { caseRows, designRows, tagRows } from "./report.ts";
+import { countLook } from "./traced.ts";
 
 main(async () => {
   const { values } = parseArgs({

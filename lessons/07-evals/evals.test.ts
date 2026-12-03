@@ -14,9 +14,11 @@ import { createDesk, type Desk, type Ticket } from "../../envs/desk/desk.ts";
 import { MODEL } from "../../kit/anthropic/client.ts";
 import { type Model, recording, reply, replay, ReplayError, type Request, scripted } from "../../kit/anthropic/fakes.ts";
 import { type Case, grade, loadAllCases, loadCases, loadSet, promptFor } from "./cases.ts";
-import { DESIGNS, type EvalEnv, regrade, runOne, runSweep, systemFor, tracedRuns, transcript } from "./eval.ts";
+import { DESIGNS, systemFor } from "./designs.ts";
+import { type EvalEnv, runOne, runSweep } from "./eval.ts";
 import { loadNotes, type Note, noteSummary, tagOf } from "./notes.ts";
 import { aVsA, choose, gapFloor, passAt, passHat, seeded } from "./stats.ts";
+import { regrade, tracedRuns, transcript } from "./traced.ts";
 
 const desk = createDesk();
 const cases = loadCases();
