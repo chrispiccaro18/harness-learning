@@ -1,3 +1,6 @@
+// origin: lessons/03-fake-model/shared.ts@aa473b1
+// users: field/customer-ops/orchestrator.ts, lessons/01-raw-calls/c-chat.ts, field/customer-ops/reviewer.ts
+//
 // Traces: one JSON line per API call, in traces/raw/ (gitignored).
 //
 // The request is exactly what you sent and the response is exactly what came

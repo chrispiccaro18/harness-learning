@@ -1,3 +1,6 @@
+// origin: lessons/03-fake-model/models.ts@aa473b1
+// users: field/customer-ops/agents.ts, lessons/03-fake-model/b-record-replay.ts, field/customer-ops/compare-knowledge.ts
+//
 // To a harness, a model is just a function: request in, message out.
 //
 // Make the harness take that function as a parameter and you can swap the
@@ -31,7 +34,7 @@ export const realModel =
  * byte-length placeholder so multi-turn vision traces stay small without
  * mutating the live request sent to the model.
  */
-export function redactBase64Images(request: Request): Request {
+function redactBase64Images(request: Request): Request {
   const redactBlock = (block: unknown): unknown => {
     if (!block || typeof block !== "object") return block;
     const b = block as Record<string, unknown>;

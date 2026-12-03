@@ -16,7 +16,7 @@ kit/
   term.ts      terminal colors, and table() for aligned results
   jsonl.ts     append and read JSON Lines
   diff.ts      firstDifference: where two JSON values first differ
-  glossary.ts  scoped vocabulary lookup, resolution, contract checks, and proposal conflict gating (lessons 05a, Phase 3)
+  glossary.ts  lookup, resolve, contractProblems: a glossary's words and the data they map to (lesson 05)
   shell.ts     a fake bash over in-memory files, for the `bash` tool (lessons 04c, 06e)
   anthropic/   everything shaped by the Anthropic API, built on @anthropic-ai/sdk
     client.ts    MODEL, client, main()
@@ -49,6 +49,15 @@ a guess, since a second provider's needs aren't known yet. When the lesson on
 swapping providers arrives, add `kit/<provider>/` next to `anthropic/`, build
 on the `Model` seam in `fakes.ts`, and let the two concrete providers show
 what (if anything) should become neutral. See `docs/dependency-layers.md`.
+
+## Where each module came from
+
+Each module starts with an `// origin:` line, the file it graduated from
+pinned to a commit that still holds it (or `none`, with the reason), and a
+`// users:` line naming some of the files that import it. W8 checks both
+([docs/walls.md](../docs/walls.md)): the origin must exist at that commit,
+and each named user must import the module. Model-visible text that differs
+from its origin's needs a `// measured:` line naming the run behind it (W7).
 
 ## Still waiting to graduate
 

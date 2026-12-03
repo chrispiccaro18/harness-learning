@@ -1,3 +1,6 @@
+// origin: lessons/03-fake-model/loop.ts@f2f6b1e
+// users: envs/desk/tools.ts, lessons/03-fake-model/b-record-replay.ts, envs/spygame/tools.ts
+//
 // The agent loop: call the model, run the tools it asks for, append the
 // results, repeat until it stops asking.
 //

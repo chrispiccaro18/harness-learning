@@ -1,3 +1,6 @@
+// origin: lessons/02-agent-loop/shared.ts@aa473b1
+// users: field/customer-ops/orchestrator.ts, lessons/01-raw-calls/a-stateless.ts, field/spygame/monitor.ts
+//
 // Reading Anthropic content blocks: printing them, finding tool calls, and
 // pulling out the visible text.
 import type Anthropic from "@anthropic-ai/sdk";

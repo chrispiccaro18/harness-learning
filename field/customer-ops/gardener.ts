@@ -13,12 +13,8 @@ import {
   glossaryValues,
   worldCorpus,
 } from "../../envs/customer-ops/world.ts";
-import {
-  checkProposal,
-  describeTerm,
-  type Glossary,
-  type Term,
-} from "../../kit/glossary.ts";
+import { checkProposal, describeTerm } from "../../envs/customer-ops/glossary.ts";
+import type { Glossary, Term } from "../../kit/glossary.ts";
 import {
   autoApproveHuman,
   type HumanReviewer,

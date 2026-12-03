@@ -1,3 +1,6 @@
+// origin: none (the Ollama adapter, first written here with lesson 08; CLAUDE.md allows kit/<provider>/ once a second provider is in use)
+// users: lessons/08-providers/a-probe.ts, lessons/08-providers/b-compat.ts
+//
 // What Ollama's Anthropic-compatible endpoint (/v1/messages) drops, ignores,
 // or changes, and which mid-conversation `role: "system"` policy each model
 // family's renderer needs.

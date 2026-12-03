@@ -38,23 +38,7 @@
     "kit/shell.ts: desk"
   ],
   "W7": [],
-  "W8": [
-    "kit/anthropic/blocks.ts: no header",
-    "kit/anthropic/client.ts: no header",
-    "kit/anthropic/fakes.ts: no header",
-    "kit/anthropic/gated.ts: no header",
-    "kit/anthropic/loop.ts: no header",
-    "kit/anthropic/measure.ts: no header",
-    "kit/anthropic/trace.ts: no header",
-    "kit/anthropic/usage.ts: no header",
-    "kit/diff.ts: no header",
-    "kit/glossary.ts: no header",
-    "kit/jsonl.ts: no header",
-    "kit/ollama/compat.ts: no header",
-    "kit/ollama/model.ts: no header",
-    "kit/shell.ts: no header",
-    "kit/term.ts: no header"
-  ],
+  "W8": [],
   "W9": [],
   "W10": []
 }

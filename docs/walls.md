@@ -1,7 +1,7 @@
 # Walls: rules the repo enforces, not just states
 
-*Status (2026-12-02): step 0 built, and step 1a (the `cannot_answer`
-factory, which turns W7 on). The static walls are in
+*Status (2026-12-02): steps 0 and 1 built: the walls, then the kit (W7 on,
+and every kit module with a W8 header). The static walls are in
 `scripts/walls/`, run by `npm test` and `npm run walls`, with today's
 violations in `scripts/walls/allow.json`. CI runs them on every PR
 (`walls`), and `walls-gate` checks the diff and labels. The `master` ruleset
@@ -210,8 +210,11 @@ Type-only imports from the kit are fine.
   list: customer, ticket, tenant.
 - *Comments are exempt.* Provenance comments ("graduated when customer-ops
   needed it") are legitimate, and a few already exist.
-- *Today:* `kit/anthropic/subagent.ts:56-57` ("the customer's core question",
-  "legal contract redlines").
+- *Today:* `kit/shell.ts` shows the model a `/desk` root (`pwd`, absolute
+  paths), the word lesson 04's runs saw. Taking it out means the lessons
+  pass their root to `createShell`, which no step has taken on yet.
+  `subagent.ts`'s entry ("the customer's core question", "legal contract
+  redlines") went in 1a.
 - *Cost:* the string-literal scan is a regex, not a parser, so expect a
   false positive now and then. Fix them in the vocabulary list, which W8's
   label covers, not with an inline escape hatch.
@@ -284,7 +287,7 @@ measured the new text (`measured: <run id or q-NNN>`).
     excluded"), 3 of its 5 hits on 2026-12-02 were false positives: an
     import between kit modules, and two exports used only by tests. The
     narrower check finds the 2 real ones, `OLLAMA_MODEL` and
-    `redactBase64Images`, which step 1 removes.
+    `redactBase64Images`, which step 1b removed.
 - *Label:* a PR that changes `kit/` needs the `kit-reviewed` label (CI). Whether
   code was "written once and needed again" is a judgment, so it stays with a
   person. The wall only makes sure a person looked.
@@ -298,6 +301,23 @@ measured the new text (`measured: <run id or q-NNN>`).
     allows `kit/<provider>/` once a second provider is in use. The adapter's
     `model.ts` imports it, and lessons 08 and 09 both use the adapter, so it
     stays.
+- *Built in 1b:* all 16 modules have a header, so W8's list is empty.
+  - Most came out of the `shared.ts` files of lessons 01–03 in `537930c`,
+    where each lesson kept its own copy. The header names the fullest copy,
+    pinned to the commit before the move.
+  - The scoped functions moved to `envs/customer-ops/glossary.ts`, and
+    `describeTerm` went with them: it's prompt text in wording lesson 05
+    never measured, and only customer-ops uses it. The kit keeps the
+    glossary logic the model never sees (`lookup`, `resolve`,
+    `contractProblems`).
+  - On customer-ops' seeded world, the moved functions give the same output
+    as the kit's copy did: 221 comparisons, 0 differences (version
+    `fa2a4bb88920`).
+  - Both dead exports are gone.
+- *What the tripwire missed:* the kit's `renderGlossary` had no importer at
+  all, but lesson 05 has its own function of that name, and the tripwire
+  matches names, so it counted it as used. 1b removed it. Matching imports
+  instead of names would catch this kind; that isn't built.
 
 **W9 · Durable files cite experiments only through pinned links.**
 Experiments stay disposable, even when a guide cites one (decided 2026-12-02:
@@ -543,8 +563,9 @@ This follows Tan's order: walls first, then the old examples, then scale.
    - *(1a, built)* put 09a's `cannot_answer` wording back in the kit behind a factory,
      with customer-ops passing its own (a new customer-ops version, with
      its line in `versions.jsonl`), and add W7's origin check;
-   - move the scoped glossary functions to `envs/customer-ops/`, their only
-     user.
+   - *(1b, built)* move the scoped glossary functions to `envs/customer-ops/`, their only
+     user. 1b also gave the other kit modules their W8 headers and removed
+     the two dead exports.
 2. **Spygame split:** mostly done in #33. The bridge, protocol, format,
    events, fake and tool definitions stay in `envs/spygame/`, and the player,
    monitor, CLI and prompts moved to `field/spygame/`. Left:

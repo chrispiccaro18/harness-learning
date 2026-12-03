@@ -1,3 +1,6 @@
+// origin: lessons/06-control/gated.ts@e8201b6
+// users: field/customer-ops/agents.ts, field/customer-ops/compare-knowledge.ts, field/customer-ops/orchestrator.ts
+//
 // The gated agent loop: sequential tool execution with before/after/check hooks,
 // `afterDeny: "skip"` by default (lesson 06a), `stopWhen` output-channel support,
 // and single-source paired prose + code rules (`RuleSpec`, lesson 06f + 07i).

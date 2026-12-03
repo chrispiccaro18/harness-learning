@@ -1,3 +1,6 @@
+// origin: none (the Ollama adapter, first written here with lesson 08; CLAUDE.md allows kit/<provider>/ once a second provider is in use)
+// users: lessons/08-providers/a-probe.ts, lessons/08-providers/c-guardrails.ts, lessons/09-composition/d-mixed-models.ts
+//
 // Ollama behind the `Model` seam (kit/anthropic/fakes.ts).
 //
 // Ollama v0.40+ exposes an Anthropic-compatible endpoint at `/v1/messages`, so
@@ -24,9 +27,6 @@ import {
 
 /** Default local Ollama server URL. Override with OLLAMA_HOST. */
 export const OLLAMA_HOST = (process.env.OLLAMA_HOST ?? "http://localhost:11434").replace(/\/+$/, "");
-
-/** Optional default Ollama model name from the environment. */
-export const OLLAMA_MODEL = process.env.OLLAMA_MODEL ?? "";
 
 export type OllamaModelOptions = {
   /** Model tag to send to Ollama (overrides `request.model` when set). */
