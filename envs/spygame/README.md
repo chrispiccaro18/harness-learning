@@ -1,6 +1,6 @@
 # PATH//HACK (`envs/spygame/`)
 
-The domain for the spygame field harness: `~/projects/love/spygame` driven across three surfaces behind one JSONL `SpygameBridge` protocol (`protocol.ts`), the tools onto it (`tools.ts`), the event stream and deterministic `codeMonitor` (`events.ts`), and an offline fake bridge (`fake.ts`). The harness that plays it, the Player and the LLM Monitor, is in [`field/spygame/`](../../field/spygame/README.md), along with what its runs found.
+The domain for the spygame field harness: `~/projects/love/spygame` driven across three surfaces behind one JSONL `SpygameBridge` protocol (`protocol.ts`), the tools onto it (`tools.ts`) and the session that runs them (`session.ts`), the event stream and deterministic `codeMonitor` (`events.ts`), and an offline fake bridge (`fake.ts`). The harness that plays it, the Player and the LLM Monitor, is in [`field/spygame/`](../../field/spygame/README.md), along with what its runs found.
 
 ## Surfaces
 
@@ -12,7 +12,7 @@ The domain for the spygame field harness: `~/projects/love/spygame` driven acros
 
 ## Animation-visibility arms
 
-`tools.ts` implements four arms for Surface C (`baseline`, `keyframes`, `what-happened`, `motion-cue`), and `keyframes.ts` builds the keyframe strips. What each arm did in the Player's runs is in [`field/spygame/README.md`](../../field/spygame/README.md).
+`session.ts` implements four arms for Surface C (`baseline`, `keyframes`, `what-happened`, `motion-cue`), and `keyframes.ts` builds the keyframe strips. What each arm did in the Player's runs is in [`field/spygame/README.md`](../../field/spygame/README.md).
 
 ## Bridge fixes
 

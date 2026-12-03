@@ -161,7 +161,11 @@ on Haiku 5.5, plus local `gemma4:e2b`.
     `fa2a4bb88920`) in which the model sees the same text.
   - Found in 1b: the dead-export tripwire matches names, so a kit export
     whose name a lesson reuses looks used. `renderGlossary` was one.
+  - Step 2, the spygame split: `envs/spygame/tools.ts` became the tool
+    definitions (`tools.ts`) and the session executor (`session.ts`). On
+    99 scripted sessions over the fake bridge, the model's view is
+    byte-identical to before. Step 3 was already done in #33.
 - **Needs you:**
-  - The walls plan's step 2, the spygame split, is next.
+  - The walls plan's step 4, lessons 10 and 11, is next.
   - Optional: the `walls-change` label's description still says it
     "grows allow.json", which no label does since decision 8.

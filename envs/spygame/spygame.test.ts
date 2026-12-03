@@ -351,7 +351,7 @@ describe("animation visibility arms (offline)", () => {
 
 describe("envs/spygame dependency boundaries", () => {
   it("keeps pure domain/bridge files free of SDK and cross-env imports", () => {
-    for (const file of ["protocol.ts", "fake.ts", "headless.ts", "love.ts", "events.ts", "format.ts", "keyframes.ts"]) {
+    for (const file of ["protocol.ts", "fake.ts", "headless.ts", "love.ts", "events.ts", "format.ts", "keyframes.ts", "session.ts"]) {
       const src = readFileSync(join(THIS_DIR, file), "utf8");
       assert.doesNotMatch(src, /@anthropic-ai\/sdk/, `${file} must not import @anthropic-ai/sdk`);
       assert.doesNotMatch(src, /envs\/desk/, `${file} must not import envs/desk`);
@@ -359,7 +359,7 @@ describe("envs/spygame dependency boundaries", () => {
   });
 
   it("never imports the harness that plays it (field/spygame/)", () => {
-    for (const file of ["protocol.ts", "fake.ts", "headless.ts", "love.ts", "events.ts", "format.ts", "keyframes.ts", "tools.ts"]) {
+    for (const file of ["protocol.ts", "fake.ts", "headless.ts", "love.ts", "events.ts", "format.ts", "keyframes.ts", "tools.ts", "session.ts"]) {
       const src = readFileSync(join(THIS_DIR, file), "utf8");
       assert.doesNotMatch(src, /from "(\.\.\/)+field\//, `${file} imports from field/`);
       assert.doesNotMatch(src, /from "\.\/(player|monitor|play)\.ts"/, `${file} imports harness code`);

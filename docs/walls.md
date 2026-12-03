@@ -1,7 +1,8 @@
 # Walls: rules the repo enforces, not just states
 
-*Status (2026-12-02): steps 0 and 1 built: the walls, then the kit (W7 on,
-and every kit module with a W8 header). The static walls are in
+*Status (2026-12-02): steps 0 to 3 built: the walls, the kit (W7 on, and
+every kit module with a W8 header), the spygame split, and the experiment
+links (#33). Step 4, lessons 10 and 11, is next. The static walls are in
 `scripts/walls/`, run by `npm test` and `npm run walls`, with today's
 violations in `scripts/walls/allow.json`. CI runs them on every PR
 (`walls`), and `walls-gate` checks the diff and labels. The `master` ruleset
@@ -566,11 +567,24 @@ This follows Tan's order: walls first, then the old examples, then scale.
    - *(1b, built)* move the scoped glossary functions to `envs/customer-ops/`, their only
      user. 1b also gave the other kit modules their W8 headers and removed
      the two dead exports.
-2. **Spygame split:** mostly done in #33. The bridge, protocol, format,
-   events, fake and tool definitions stay in `envs/spygame/`, and the player,
-   monitor, CLI and prompts moved to `field/spygame/`. Left:
-   `envs/spygame/tools.ts` (694 lines) splits into the SDK-typed tool
-   definitions and the session executor (`createSpygameSession`).
+2. **Spygame split (built):** mostly done in #33. The bridge, protocol,
+   format, events, fake and tool definitions stay in `envs/spygame/`, and the
+   player, monitor, CLI and prompts moved to `field/spygame/`. Step 2 split
+   `envs/spygame/tools.ts` (694 lines) in two:
+   - `tools.ts` (276) keeps the tool definitions, the lists for each surface,
+     and `toolCallToAction`, which turns a call into a game action, so a
+     tool's schema and what it does sit together;
+   - `session.ts` (444) holds the session executor (`createSpygameSession`).
+     W5 keeps the env's SDK types in `tools.ts`, so the session imports its
+     three block types from there, and the env's own test now lists
+     `session.ts` among its SDK-free files.
+
+   The model sees the same thing. Master's copy and the split copy, run
+   through the same 99 scripted sessions (every surface, arm and option,
+   19 tool calls each, on the fake bridge) and all 28 tool lists, give
+   byte-identical output: 2,277 tool results and views, 1,683 events and
+   983 image blocks. The comparison caught a one-character change in either
+   file.
 3. **Experiment links:** pin them to a commit. Done in #33, which pinned
    the 14 citations of experiments 01 and 02.
 4. **Lessons 10 and 11**, the newest and so the likeliest models for lesson 12:

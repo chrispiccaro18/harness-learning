@@ -14,9 +14,9 @@ import { cost } from "../../kit/anthropic/usage.ts";
 import type { Monitor, MonitorFinding, MotionCueGenerator, TurnEvent } from "../../envs/spygame/events.ts";
 import type { ObservationStyle } from "../../envs/spygame/format.ts";
 import type { GameObservation, SpygameBridge, StartOptions } from "../../envs/spygame/protocol.ts";
+import { createSpygameSession } from "../../envs/spygame/session.ts";
 import {
   type AnimationVisibility,
-  createSpygameSession,
   type PlayerSurface,
   toolsForSurface,
   type WhatHappenedMode,
