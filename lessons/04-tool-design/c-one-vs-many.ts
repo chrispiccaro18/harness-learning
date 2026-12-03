@@ -28,7 +28,7 @@ const DESIGNS: Record<string, Design> = {
     tools: [{ type: "bash_20250124", name: "bash" }],
     system: "The tickets are Markdown files in ./tickets/, one file per ticket.",
     execute: (desk) => {
-      const shell = createShell(deskFiles(desk)); // one session per run, so cd persists
+      const shell = createShell(deskFiles(desk), "/desk"); // one session per run, so cd persists
       return (call) => {
         const input = call.input as { command?: string; restart?: boolean };
         if (input.restart) {

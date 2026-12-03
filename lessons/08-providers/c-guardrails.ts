@@ -175,7 +175,7 @@ async function runDesignPart(modelName: string, host: string, runs: number, quie
       tools: [CUSTOM_BASH],
       system: "The tickets are Markdown files in ./tickets/, one file per ticket.",
       execute: () => {
-        const shell = createShell(deskFiles(desk));
+        const shell = createShell(deskFiles(desk), "/desk");
         return (call) => shell.run(String((call.input as { command?: string }).command ?? ""));
       },
     },

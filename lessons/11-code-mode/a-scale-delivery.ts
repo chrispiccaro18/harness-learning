@@ -197,7 +197,7 @@ export async function runScaleArm(opts: {
   const systemBlocks: Anthropic.TextBlockParam[] = [{ type: "text", text: systemText, cache_control: EPHEMERAL }];
 
   const dynamicallySelected = new Map<string, Anthropic.Tool>();
-  const shell = arm === "bash-files" ? createShell(createOpsFiles(world)) : null;
+  const shell = arm === "bash-files" ? createShell(createOpsFiles(world), "/desk") : null;
   const sandbox = arm === "code-mode" ? createHardenedSandbox() : null;
 
   let slowEvalSeconds = 0;

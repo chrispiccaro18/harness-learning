@@ -33,7 +33,7 @@ test("it's a session for the working directory, like the fake shell", { skip }, 
 });
 
 test("its results have the fake shell's shape, so the two compare like for like", { skip }, () => {
-  const fake = createShell(deskFiles(createDesk()));
+  const fake = createShell(deskFiles(createDesk()), "/desk");
   withSandbox((sb) => {
     assert.equal(sb.run("ls tickets | wc -l"), fake.run("ls tickets | wc -l"));
     assert.equal(sb.run("true"), "(no output, exit code 0)");

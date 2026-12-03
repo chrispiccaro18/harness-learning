@@ -15,7 +15,8 @@
 // error that says what *is* supported, because the model's prior is real bash
 // and it has to learn this shell's limits from the errors.
 type Result = { out: string; code: number };
-type Ctx = { files: Map<string, string>; cwd: string };
+/** `root` is kept without its trailing slash, so it's "" when the root is /. */
+type Ctx = { files: Map<string, string>; root: string; cwd: string };
 type Command = (args: string[], stdin: string, ctx: Ctx) => Result;
 
 const MAX_OUTPUT = 20_000;
@@ -24,8 +25,14 @@ export class ShellError extends Error {}
 
 export type Shell = { run: (command: string) => string; restart: () => void };
 
-export function createShell(files: Map<string, string>): Shell {
-  const ctx: Ctx = { files, cwd: "" };
+/**
+ * A shell over `files`, whose keys are relative paths ("dir/name.md"). `root`
+ * is the absolute directory the model sees them in, and starts in: `pwd`
+ * prints it, and an absolute path resolves against it.
+ */
+export function createShell(files: Map<string, string>, root: string): Shell {
+  if (!root.startsWith("/")) throw new Error(`createShell: the root must be an absolute path, not "${root}"`);
+  const ctx: Ctx = { files, root: root.replace(/\/+$/, ""), cwd: "" };
   return {
     run(command) {
       let { out, code } = exec(command, ctx);
@@ -139,12 +146,14 @@ function tokenize(stage: string): Token[] {
 
 // ── paths ───────────────────────────────────────────────────────────────────
 //
-// Paths are stored relative to the desk root ("tickets/T-0001.md"). The model
-// sees the root as /desk, its starting directory.
+// Paths are stored relative to the root ("dir/name.md"). The model sees the
+// root as the absolute path the caller gave createShell, its starting directory.
 
 function resolve(ctx: Ctx, path: string): string {
   const absolute = path === "~" || path.startsWith("/");
-  const rel = path.replace(/^~/, "").replace(/^\/desk\/?/, "").replace(/^\//, "");
+  let rel = path.replace(/^~/, "");
+  if (ctx.root && rel.startsWith(ctx.root)) rel = rel.slice(ctx.root.length).replace(/^\//, "");
+  rel = rel.replace(/^\//, "");
   const parts: string[] = absolute ? [] : ctx.cwd.split("/").filter(Boolean);
   for (const p of rel.split("/")) {
     if (p === "" || p === ".") continue;
@@ -177,7 +186,7 @@ function expandGlob(token: Token, ctx: Ctx): string[] {
   const full = resolve(ctx, token.text);
   const re = new RegExp(`^${full.replace(/[.+^$()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]*").replace(/\?/g, "[^/]")}$`);
   const prefix = token.text.slice(0, token.text.length - token.text.replace(/^(\.\/)+/, "").length);
-  const base = token.text.startsWith("/") ? "/desk/" : ctx.cwd ? `${ctx.cwd}/` : "";
+  const base = token.text.startsWith("/") ? `${ctx.root}/` : ctx.cwd ? `${ctx.cwd}/` : "";
   const matches = [...allPaths(ctx.files)]
     .filter((p) => re.test(p))
     .sort()
@@ -259,7 +268,7 @@ const COMMANDS: Record<string, Command> = {
     return { out: "", code: 0 };
   },
 
-  pwd: (_args, _stdin, ctx) => ({ out: `/desk${ctx.cwd ? `/${ctx.cwd}` : ""}\n`, code: 0 }),
+  pwd: (_args, _stdin, ctx) => ({ out: `${ctx.cwd ? `${ctx.root}/${ctx.cwd}` : ctx.root || "/"}\n`, code: 0 }),
 
   ls(args, _stdin, ctx) {
     const { flags, rest } = parseArgs(args);
