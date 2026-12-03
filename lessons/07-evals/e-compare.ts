@@ -1,7 +1,7 @@
 // Did the change help? A control against one or more arms, case by case,
 // each gap measured against the noise floor.
 //
-// An arm is a design from eval.ts: a control with one thing changed
+// An arm is a design from designs.ts: a control with one thing changed
 // (variants.ts). Every arm runs in the same sweep as its control,
 // interleaved run by run, so anything that drifts during the sweep hits
 // both. Then, for each case (compare.ts):
@@ -30,7 +30,9 @@ import { main } from "../../kit/anthropic/client.ts";
 import { cyan, dim, table } from "../../kit/term.ts";
 import { loadAllCases, pickCases } from "./cases.ts";
 import { armRows, compareArms } from "./compare.ts";
-import { DESIGNS, regrade, type Result, runSweep, tracedRuns } from "./eval.ts";
+import { DESIGNS } from "./designs.ts";
+import { type Result, runSweep } from "./eval.ts";
+import { regrade, tracedRuns } from "./traced.ts";
 
 main(async () => {
   const { values } = parseArgs({

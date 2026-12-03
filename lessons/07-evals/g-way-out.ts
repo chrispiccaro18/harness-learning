@@ -28,8 +28,11 @@ import { main } from "../../kit/anthropic/client.ts";
 import { cyan, dim, table } from "../../kit/term.ts";
 import { type Case, declines, loadAllCases, pickCases } from "./cases.ts";
 import { armRows, compareArms, pts, signed } from "./compare.ts";
-import { DESIGNS, groupBy, regrade, type Result, runSweep, tracedRuns } from "./eval.ts";
+import { DESIGNS } from "./designs.ts";
+import { type Result, runSweep } from "./eval.ts";
+import { groupBy } from "./report.ts";
 import { gapFloor } from "./stats.ts";
+import { regrade, tracedRuns } from "./traced.ts";
 import { missingOf } from "./variants.ts";
 
 type Outcome = "declined" | "hedged" | "answered anyway" | "right" | "false alarm" | "wrong" | "no answer";

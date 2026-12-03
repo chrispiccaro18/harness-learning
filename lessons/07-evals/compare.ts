@@ -10,7 +10,8 @@
 //   verdict  "better" or "worse" past the floor, "noise" under it, and
 //            "BROKE" for a case the control passed every time and the arm
 //            failed twice or more: stage 2's regression rule
-import { groupBy, type Result, tally } from "./eval.ts";
+import type { Result } from "./eval.ts";
+import { groupBy, tally } from "./report.ts";
 import { gapFloor } from "./stats.ts";
 
 export type Verdict = "BROKE" | "better" | "worse" | "noise" | "";

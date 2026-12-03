@@ -40,8 +40,9 @@ import { parseArgs } from "node:util";
 import { main, MODEL } from "../../kit/anthropic/client.ts";
 import { cyan, dim, table } from "../../kit/term.ts";
 import { loadAllCases, promptFor } from "./cases.ts";
-import { latestSweep, regrade, TRACE_DIR, tracedRuns, transcript } from "./eval.ts";
+import { TRACE_DIR } from "./eval.ts";
 import { addNote, loadNotes, noteSummary, tagOf } from "./notes.ts";
+import { latestSweep, regrade, tracedRuns, transcript } from "./traced.ts";
 
 main(async () => {
   const { values, positionals } = parseArgs({

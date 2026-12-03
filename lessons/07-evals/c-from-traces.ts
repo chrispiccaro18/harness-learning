@@ -27,7 +27,9 @@ import { main } from "../../kit/anthropic/client.ts";
 import { replay, ReplayError } from "../../kit/anthropic/fakes.ts";
 import { cyan, dim, table } from "../../kit/term.ts";
 import { loadAllCases } from "./cases.ts";
-import { caseRows, designRows, latestSweep, readResults, regrade, type Result, runOne, TRACE_DIR, tracedRuns } from "./eval.ts";
+import { type Result, runOne, TRACE_DIR } from "./eval.ts";
+import { caseRows, designRows } from "./report.ts";
+import { latestSweep, readResults, regrade, tracedRuns } from "./traced.ts";
 
 main(async () => {
   const { values } = parseArgs({

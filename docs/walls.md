@@ -9,7 +9,7 @@ of the three lessons got its Graduate it. In step 5, `docs/sources.md`'s
 line references moved to `notes/`, and the entries that held them were
 trimmed to who claims what, on what evidence, and our status. Step 6
 takes on three of the four `allow.json` leftovers that no step covered:
-6a the lesson README gaps (built), 6b lesson 07's `eval.ts`, and 6c
+6a the lesson README gaps (built), 6b lesson 07's `eval.ts` (built), and 6c
 `kit/shell.ts`'s `/desk`. Lessons 10 and 11's lettered scripts stay on
 the ratchet.
 The static walls are in `scripts/walls/`, run by `npm test` and `npm run
@@ -124,8 +124,9 @@ reason.
 `lessons/`) is at most 300 lines.
 
 - *Why 300:* lessons 01–07 have 65 scripts, with a median of 116 lines and a
-  90th percentile of 207 (nearest rank, at `fbdd3eb`). Only one (`07-evals/eval.ts`, 587) is over 300. Now
-  16 are.
+  90th percentile of 207 (nearest rank, at `fbdd3eb`). Only one (`07-evals/eval.ts`, 587) was over 300.
+  Sixteen were when the walls went in. Seven are now, all lettered scripts in
+  lessons 10 and 11, which stay on the ratchet (decision 9).
 - *Ratchet:* `scripts/walls/allow.json` lists today's violators with their
   current length. A listed file may shrink but not grow. A file that gets
   under the cap drops off the list. A new violator fails. CI also fails if
@@ -712,7 +713,11 @@ This follows Tan's order: walls first, then the old examples, then scale.
      in `kit/ollama/` from the start. Lessons 04, 05, 07 and 08 end with
      "Sources tested here", listing each sources row that points at them,
      with the run and what it found;
-   - *(6b)* lesson 07's `eval.ts` (587 lines) split by mechanism;
+   - *(6b, built)* lesson 07's `eval.ts` (587 lines), split by its four
+     sections: `designs.ts` (the harnesses under test), `eval.ts` (one run
+     and a sweep), `report.ts` (the summary tables) and `traced.ts` (reading
+     sweeps back). The code moved unchanged. `kit/shell.ts`'s `users:` line
+     now names `designs.ts`, which needed the `kit` label;
    - *(6c)* `kit/shell.ts` takes its root from the caller, so the kit's
      text no longer says `desk` (W6). It needs the `kit` label.
 
