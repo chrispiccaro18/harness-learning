@@ -4,9 +4,9 @@
 `scripts/walls/`, run by `npm test` and `npm run walls`, with today's
 violations in `scripts/walls/allow.json`. CI runs them on every PR
 (`walls`), and `walls-gate` checks the diff and labels. The `master` ruleset
-that requires both goes on once both have reported on a PR. Guard hooks in
-both agent harnesses deny the ways around them, and a pre-push hook runs
-them locally once `core.hooksPath` is set. Decisions made 2026-12-02. As the
+requires both, with no bypass (applied 2026-12-02). Guard hooks in both
+agent harnesses deny the ways around them, and a pre-push hook runs them
+before each push. Decisions made 2026-12-02. As the
 walls go up, this file becomes the list of which rule is enforced where.*
 
 ## Why
@@ -441,6 +441,17 @@ run: there was no CI, and `master` had no protection.
    was moving `walls-gate` to `pull_request`, which needs no policy but
    runs the PR's own copy of the gate, so a PR could rewrite the check
    that judges it.
+
+   *Applied 2026-12-02,* both by you: the policy (ID 19636), then the
+   ruleset (ID 28617383), after both checks had reported on #42. The gate
+   failed #42 without `walls-change` and passed it with the label. When
+   the agent tried to apply the ruleset itself, the Claude Code guard
+   denied it. GitHub filled in defaults the file didn't set, now copied
+   into `master.json` so it matches what's live:
+   `require_extra_approval_for_unattributed_changes: true`,
+   `allowed_merge_methods` (all three), `required_reviewers: []` and
+   `do_not_enforce_on_create: false`. What the first one does isn't in
+   the docs read so far; it didn't block #42.
 4. **In the agent harnesses:** extend `.agents/scripts/guard-command.mjs`,
    which already blocks `gh pr merge` and pushes to `master`, to also deny:
    - `--no-verify`;

@@ -95,7 +95,18 @@ on Haiku 5.5, plus local `gemma4:e2b`.
     `master`, a ruleset with no bypass, guard hooks), and the order of work.
     Step 0 was built the same day: the static walls (0a, #39), CI, labels
     and the ruleset (0b, #41), and guard hooks in both agent harnesses
-    with a pre-push hook (0c).
+    with a pre-push hook (0c, #42). You applied the `master` ruleset and an
+    Actions policy, and set `core.hooksPath`.
+    - Found on the way: GitHub began blocking `pull_request_target` in
+      public repos on 2026-12-02. `walls-gate` failed before starting, and
+      #42 showed no gate check at all, so it looked clean to merge. The
+      policy ([walls.md](walls.md#where-the-walls-run)) allows the event
+      for `walls-gate.yml` only.
+    - The guard's tests had never run (`node --test` skips dot-folders),
+      and CI ran `npm test`, which a PR could redefine without your label.
+      Both fixed in #42.
+    - The Claude Code guard denied the agent's own attempt to apply the
+      ruleset, in a live session.
 - **Seams:** five logged in [ecosystem.md](ecosystem.md#seam-log): evidence
   in a disposable folder, three formats for a thing to test, two layouts for
   a field harness, a harness that changes itself outside the loop, and
@@ -139,6 +150,11 @@ on Haiku 5.5, plus local `gemma4:e2b`.
   - Step 0a of the walls plan: W8's dead-export check and W4's rule for
     `docs/guides/` start as warnings, with no incident behind either yet,
     and block once a person confirms a hit as real drift.
+- **Walls:** overrides counted from `walls-gate`'s log: 1 `walls-change`
+  (#42, which changed the walls). No `big-slice` or `kit-reviewed` yet.
+  #39–#41 merged before the gate ran. The two tripwires still report
+  `OLLAMA_MODEL` and `redactBase64Images`, which step 1 removes.
 - **Needs you:**
-  - Review step 0a, the static walls (PR #39).
-  - Review `q-003`'s change to the vocabulary guide, in its PR.
+  - The walls plan's step 1, the kit, is next.
+  - Optional: the `walls-change` label's description still says it
+    "grows allow.json", which no label does since decision 8.
