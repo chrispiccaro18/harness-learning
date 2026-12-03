@@ -48,6 +48,13 @@ arm, on 22 answerable questions, 5 runs each (07h):
   found instead.
 - **At most 20 tools can be `strict`** in one request. Past that, pick the
   ones whose inputs matter most (the desk's three kept it).
+- **Sharing one `tools` list across specialist roles trades warm schema tokens
+  for cold cache reuse (`q-005`).** Giving 3 specialist roles one 9-tool union
+  list + a `before`-hook role gate (`shared-tools-gated`) caused `0/260`
+  out-of-role tool calls on Haiku 5.5, cut cold Batch 1 cache writes `2.86×`
+  (`-26.9%`), and saved `7.1%` over 10 batches against per-role tool lists —
+  while costing `+4.5%` per warm non-retry run (`~65–75` warm runs/TTL
+  crossover).
 
 ## If cost doesn't matter
 
@@ -171,6 +178,10 @@ trap, the limit, and what to use instead, and leave the rest out.
   (`upfront-120`, `dynamic-bind-120`, `inline-disclose-120`, `bash-files`,
   `code-mode`, seen in 4 of 4 each), plus `"JSON-as-text"` bridge normalization
   (seen in 2 of 2, `11b`).
+- [`q-005` · Shared vs. per-role specialist `tools` lists](../../field/customer-ops/runs/q-005.md) `[strength: mechanism + cost + behavior: confirmed · n=10/scenario (60/arm, 180 runs) · 1 session · claude-haiku-5-5]`:
+  9-tool union list + `before`-hook role subsets (`59/60`, `0/260` out-of-role
+  calls, `-26.9%` cold / `-7.1%` 10-batch cost) vs. per-role `tools` (`60/60`)
+  and `fts5-claims` (`60/60`, `-21.3%`).
 
 **Revisit when:** running a tool twice safely (lesson 06d), and in the
 spygame, where a fake shell may be the right tool. *Updated after 06a:* tools

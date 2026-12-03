@@ -79,6 +79,24 @@ schema, `cannot_answer`, and a hard `maxDepth` cap in code.
   loose prototype to a gated production agent, transfer the deterministic
   checks and eval suite (`HandoffBundle`, `09e`).
 
+- **Scope worker `cannot_answer` to the worker's slice, and only halt via
+  `stopWhen` when `cannot_answer` is called alone.** A specialist declining its
+  slice (e.g. `bug-report` lacking billing-ledger access on `TH-09`) should
+  return a structured handoff to the orchestrator rather than locking out sibling
+  specialists. Inside the worker loop (`q-004`, `180` runs on Haiku 5.5),
+  halting unconditionally on `cannot_answer` dropped co-batched
+  `draft_customer_reply` calls even after prior turns had committed credits
+  (`4/10` on mixed-intent asks under `09a` wording; `2/10` dummy `"Not
+  applicable"` co-calls under strict prose); restricting `stopWhen` to sole-call
+  `cannot_answer` turns recovered `5/6` co-batches (`59/60`).
+- **Keep local-model workers on self-contained structured tools, or pre-retrieve
+  jargon in code (`q-006`).** In Customer-ops Slice 3 (`80` runs, Haiku lead +
+  `gemma4:e2b` `thinking: disabled` workers), local workers passed `10/10` on
+  structured billing/telemetry threads at `3.2×` lower Anthropic API cost
+  (`$0.0249` vs. `$0.0801`), skipped optional `search_knowledge` in `25/25`
+  invocations (`1/10` on glossary/collision traps), and thrashed on
+  `retrieve-gate` `before`-hook denials (`5.75` denials/run, `8/20` vs. `11/20`).
+
 ## Evidence
 
 - [09 · Composition](../../lessons/09-composition/README.md) `[strength: mechanism + cost: preliminary + behavior: preliminary · n=1–2/arm · 1 session · claude-haiku-5-5, gemma4:e2b]`:
@@ -87,6 +105,12 @@ schema, `cannot_answer`, and a hard `maxDepth` cap in code.
   subagents, `n = 1` batch of 3), `d` (Claude lead + Ollama `gemma4:e2b`
   workers at `n = 2`/arm), and `e` (trace mining + between-sessions eval gate,
   `n = 1` sweep of 4 cases).
+- [`q-004` · `cannot_answer` wording & co-call guard](../../field/customer-ops/runs/q-004.md) `[strength: mechanism + cost + behavior: confirmed · n=10/scenario (60/arm, 180 runs) · 1 session · claude-haiku-5-5]`:
+  `strict-prose` (`58/60`), `kit-09a` (`53/60`), and `kit-09a+co-call-guard`
+  (`59/60`) across 2 unanswerable and 4 answerable near-miss/mixed briefs.
+- [`q-006` · Customer-ops Slice 3 mixed-model check](../../field/customer-ops/runs/q-006.md) `[strength: cost + behavior: screened · n=5/scenario (20/arm, 80 runs) · 1 session · claude-haiku-5-5, gemma4:e2b]`:
+  all-Haiku (`20/20`) vs. Haiku lead + `gemma4:e2b` workers under `fts5-claims`
+  (`11/20`, `$0.0012`/run API) and `retrieve-gate` (`8/20`, `5.75` denials/run).
 
 **Revisit when:** sample sizes grow beyond `n = 2`/arm, tasks exceed a single
 model's context window (making `readers-writer` outperform `single` on accuracy, not

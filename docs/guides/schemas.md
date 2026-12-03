@@ -47,6 +47,21 @@ with more context, or with a bigger model.
   for "which issue has the most tickets" with the way out in place, because
   it didn't know tickets have titles. The fix there is the tool saying what
   it can't do ([tool design](tool-design.md)).
+- **Guard `stopWhen` so a co-batched `cannot_answer` never drops sibling tool
+  calls (`q-004`).** When `cannot_answer` halts the loop via `stopWhen` before
+  tools execute, any sibling tool calls in the same turn are silently discarded.
+  Across 180 Haiku 5.5 runs (`q-004`), all `15/15` false declines were
+  `[draft_customer_reply, cannot_answer]` co-batches — including multi-part
+  threads where `issue_credit` had already committed on Turn 2 before `stopWhen`
+  dropped the reply on Turn 3 (`4/10` under `09a`'s general wording vs. `0/10`
+  under core-question wording), and `2/10` runs where Haiku ignored `"Never call
+  cannot_answer alongside other tools"` to emit a dummy `"Not applicable"`
+  `cannot_answer` block (`1/60` in `q-005` did the same). Only halting via
+  `stopWhen` when `cannot_answer` is the **sole** tool call in the turn (running
+  sibling calls and returning `is_error` on bundled `cannot_answer`) recovered
+  `5/6` co-batched runs (`59/60` pass). Use prose to define *policy* (whether an
+  unanswered side question is a decline or a note in the reply) and code to
+  enforce *sole-call halting*.
 - **Required and nullable, not optional.** With `strict`, properties come
   out in schema order. An optional field the model thinks of "too late" gets
   dropped, and a field nobody asked for can appear in its place. Use
@@ -77,6 +92,11 @@ with more context, or with a bigger model.
 - [08c–d · Local provider `strict` & enum probes](../../lessons/08-providers/README.md#c--do-guardrails-let-a-cheaper-model-do-the-job) `[strength: mechanism + behavior: preliminary · n=1 run of 6 items (08c) & n=2/case (08d) · 1 session · gemma4:e2b]`:
   Ollama `/v1/messages` ignoring `strict`, plus enum leaks seen in 1 run of 6
   inbox messages and thinking-off capitalization in `08d`.
+- [`q-004` · `cannot_answer` wording & co-call guard](../../field/customer-ops/runs/q-004.md) `[strength: mechanism + cost + behavior: confirmed · n=10/scenario (60/arm, 180 runs) · 1 session · claude-haiku-5-5]`:
+  core-question wording (`58/60`) vs. `09a` wording (`53/60`, `p = 0.165`) vs.
+  sole-call `stopWhen` code guard (`59/60`), showing all `15/15` false declines
+  were co-batched `[draft_customer_reply, cannot_answer]` turns (`20/20` true
+  declines on every arm).
 
 **Revisit when:** weaker models (lesson 08), where `strict` should matter
 more, and the gated agent (lesson 06), where an answer can be an action.

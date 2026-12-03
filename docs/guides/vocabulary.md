@@ -17,8 +17,8 @@ right answer (formats).
 | **Glossary in the prompt** | It's small, or it describes how your data words things. Best accuracy and fewest turns. | It's big and uncached: every token is sent on every turn. | grows with its size × turns. Uncached, it stops being cheapest at roughly 1,600 tokens (an estimate from two batches). Cache it (see [caching](caching.md)). |
 | **Lookup tool** | It's big, and its entries look unfamiliar (product names, account codes, jargon), so the model knows to look them up. | The term looks like plain English. The model never looked up "timing out", and missed "times out". | flat, whatever the glossary's size |
 | **Forgiving tools** (take people's words and say how they read them) | The mapping has one right answer that code can compute: ID formats, field values, every wording of a phrase. | You can't say how you read the input. A silent guess is worse than an error. | none extra, but a word only resolves in the field it's given |
-| **Hard retrieve-before-use gate** (`retrieve_knowledge` required by a `before` hook before domain tools run) | Many specialist roles share a large (`300+` entry) glossary, or models skip optional lookup tools. Startup prompt stays small (`~2.3k` vs. `~19.9k` tokens) and lookup is guaranteed in code. | Single-turn tasks that never needed the glossary: every run pays the retrieval step. | flat per run: 14% less than a cached 346-term prompt across 3 roles (`q-003`) |
-| **Ephemeral FTS5 + Claim-hash stamps** (`node:sqlite` `porter unicode61` index per call + scoped collision tags) | Large multi-tenant glossaries and customer notes where roles differ in `tools` and notes can drift from live state. Stemming catches word forms (`"freeze"` → `"freezing up"`). | Models that ignore optional search tools on everyday-looking words (*revisit on small local models*). | lowest measured: 15% less than a cached 346-term prompt across 3 roles (`q-003`) |
+| **Hard retrieve-before-use gate** (`retrieve_knowledge` required by a `before` hook before domain tools run) | Many specialist roles share a large (`300+` entry) glossary on a model that reliably self-corrects from hook denials (`Haiku 5.5`: `25/25`). Startup prompt stays small (`~2.3k` vs. `~19.9k` tokens) and lookup is guaranteed in code. | Single-turn tasks that never needed the glossary, or **small non-thinking local models** (`gemma4:e2b` in `q-006`: `44%` compliance, `5.75` denials/run, `8/20` pass vs. `11/20` un-gated) that thrash on hook denials instead of calling `retrieve_knowledge`. | flat per run on Haiku: 14% less than a cached 346-term prompt across 3 roles (`q-003`) |
+| **Ephemeral FTS5 + Claim-hash stamps** (`node:sqlite` `porter unicode61` index per call + scoped collision tags) | Large multi-tenant glossaries and customer notes on models that call optional search (`Haiku 5.5`: `26/26` in `q-006`), where roles differ in `tools` and notes can drift from live state. Stemming catches word forms (`"freeze"` → `"freezing up"`). | Small local models without pre-turn harness retrieval: `gemma4:e2b` (`thinking: disabled`) called optional `search_knowledge` `0/25` times in `q-006` (`10/10` on self-contained structured tasks, `1/10` on jargon/collision traps). | lowest measured: 15–21% less than a cached 346-term per-role prompt (`q-003`, `q-005`), 15% less than a shared-tools cached prompt (`q-005`) |
 
 ## If cost doesn't matter
 
@@ -75,10 +75,19 @@ cost about the same.
   cache split + `ks-06` retry loop).
 - [Slice 1 rerun, `q-003`](../../field/customer-ops/README.md#rerun-at-10-batches-q-003) `[strength: cost + behavior: confirmed · n=10/scenario (60/arm, 240 runs) · 2 sessions with q-002 · claude-haiku-5-5]`:
   the same comparison at 10 batches (`12292d0119ee`, 2026-12-02).
+- [`q-005` · Shared `tools` prefix vs. retrieval](../../field/customer-ops/runs/q-005.md) `[strength: mechanism + cost + behavior: confirmed · n=10/scenario (60/arm, 180 runs) · 1 session · claude-haiku-5-5]`:
+  unifying `tools` across 3 roles saved `7.1%` vs. per-role cached prompts
+  (`-26.9%` cold, `+4.5%` warm non-retry), while `fts5-claims` stayed `15.3%`
+  cheaper than shared-tools and `21.3%` cheaper than per-role (`b586fe560279`,
+  2026-12-03).
+- [`q-006` · Slice 3 `gemma4:e2b` model check](../../field/customer-ops/runs/q-006.md) `[strength: cost + behavior: screened · n=5/scenario (20/arm, 80 runs) · 1 session · claude-haiku-5-5, gemma4:e2b]`:
+  Haiku called optional `search_knowledge` `26/26` (`20/20` pass), whereas
+  `gemma4:e2b` (`thinking: disabled`) called it `0/25` (`11/20` pass: `10/10`
+  structured, `1/10` jargon traps) and thrashed under `retrieve-gate`'s `before`
+  denial (`5.75` denials/run, `8/20` pass).
 
-**Revisit when:** running `fts5-claims` vs. `retrieve-gate` on a small local
-model (`gemma4:e2b`, lesson 08) where optional `search_knowledge` compliance may
-drop without `retrieve-gate`'s hard `before` hook, or when stale notes describe
-un-instrumented facts that no live tool call contradicts, when the scenarios
-get harder (every `q-003` run passed), or when caches go cold much more or
+**Revisit when:** testing deterministic harness-side pre-retrieval before Turn 1
+on small non-thinking local models (`gemma4:e2b`), running `gemma4:e2b` with
+thinking enabled on `retrieve-gate`, when stale notes describe un-instrumented
+facts that no live tool call contradicts, or when caches go cold much more or
 less often than in 1 batch of 10.

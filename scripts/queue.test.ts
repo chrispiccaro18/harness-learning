@@ -424,20 +424,21 @@ describe("field versions.jsonl claim intake (without mutating versions.jsonl)", 
     const empty = deriveQueue([], "2026-12-02");
     const liveOpen = scanFieldPlanOpenItems(ROOT, empty.items);
     assert.equal(liveOpen.length >= 1, true);
-    assert.match(liveOpen[0]!.title, /cannot_answer/);
+    const first = liveOpen[0]!;
+    const plainTitle = first.title.replace(/`/g, "");
 
     const queued = prepareOpenEvent(
       empty,
       sampleLabOpen({
-        source: { kind: "field", ref: "field/customer-ops/PLAN.md#open" },
-        claim: "The cannot_answer text has no run behind it: compare with 09a.",
+        source: { kind: "field", ref: first.path },
+        claim: `${plainTitle}: verify on dev cases.`,
         data: "field/customer-ops/agents.ts",
       }),
       "2026-12-02",
     );
     const afterQueue = scanFieldPlanOpenItems(ROOT, deriveQueue([queued], "2026-12-02").items);
     assert.equal(
-      afterQueue.some((i) => i.title.includes("cannot_answer")),
+      afterQueue.some((i) => i.title === first.title),
       false,
     );
   });

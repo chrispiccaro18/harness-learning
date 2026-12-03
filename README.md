@@ -45,7 +45,7 @@ Harness *code* is cheap. Rewrite it and throw it away often. *Data* and
 | `kit/` | durable | Shared, domain-agnostic code (the loop, traces, fakes, measuring), but only code that was written once and then needed again. |
 | `envs/` | durable | Domains the agents act in: the support desk, the spygame (`envs/spygame/`), and customer-ops (`envs/customer-ops/`). Data, tools and graded questions, never the harness that acts in them. Same bar as the kit. |
 | `replications/` | durable | Re-creations of other projects, each testing a claim in `docs/sources.md`, with its upstream commit and what it leaves out. Lessons link to them and never import them ([walls plan](docs/walls.md), W10). |
-| `templates/` | durable | Whole harness shapes to fork, each with its tradeoffs written up. The first is [`tool-loop`](templates/tool-loop/README.md). Candidates are in `templates/CANDIDATES.md`. |
+| `templates/` | durable | Whole harness shapes to fork, each with its tradeoffs written up: [`tool-loop`](templates/tool-loop/README.md), [`gated-agent`](templates/gated-agent/README.md), and [`orchestrator`](templates/orchestrator/README.md). Remaining candidates are in `templates/CANDIDATES.md`. |
 | `field/` | durable | Harnesses that do real work in a domain: [`spygame`](field/spygame/README.md) and [`customer-ops`](field/customer-ops/README.md). Each folder holds the harness's code, its `PLAN.md` and its tests. The domain stays in `envs/`. |
 | `docs/` | durable | Ideas that span lessons, e.g. [dependency layers](docs/dependency-layers.md): what to own vs. pin, from your harness down to the model. |
 | `docs/guides/` | durable | [Practical guides](docs/guides/README.md): what the lessons found, as decisions. Which option to pick when you care about what, with links to the runs behind it. |
@@ -99,4 +99,5 @@ bug findings that future agents building the game can use.
 [code](field/customer-ops/README.md)). A toy version of a multi-layer
 harness: a top-level orchestrator, per-customer knowledge, a shared glossary,
 and a reviewer that improves future agents. All five layers run end to end,
-and the first of five comparison slices is done.
+Slices 1 and 3 (plus `q-004`–`q-006`) are done, and `gated-agent` and
+`orchestrator` are promoted to `templates/`.

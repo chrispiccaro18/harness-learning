@@ -243,6 +243,14 @@ Guide: [schemas](guides/schemas.md).
   never noticed what was missing.
 - `09a`: `cannot_answer` gave machine-readable declines (2/2, with 0/2 false
   declines) where `no-way-out` only refused in prose.
+- `q-004` ([results](../field/customer-ops/runs/q-004.md)), Haiku 5.5, 10 runs
+  per scenario (`180` runs): customer-ops' core-question `cannot_answer` wording
+  (`58/60`) vs. `09a`'s wording (`53/60`, `p = 0.165`) vs. a sole-call
+  `stopWhen` code guard (`59/60`). All three declined `20/20` true
+  unanswerables, and all `15/15` false declines were co-batched
+  `[draft_customer_reply, cannot_answer]` turns (including partial commits after
+  Turn-2 `issue_credit` and `2/10` dummy `"Not applicable"` co-calls); only
+  halting when `cannot_answer` is called alone recovered `5/6` co-batches.
 
 **Open:**
 - Routing way-out reports to a person:
@@ -257,21 +265,30 @@ People's words don't match the data's. Guide: [vocabulary](guides/vocabulary.md)
 - `05a`: a glossary of aliases in three places: in the prompt, behind a
   resolve tool that returns candidates, and inside forgiving tools. Aliases
   are data anyone can add to, and renaming a stored value is a migration.
-- Customer-ops Slice 1: a 346-term glossary shared by three specialist
-  agents, 4 designs, 6 scenarios × 2 runs each on Haiku 5.5. Pass rates were
-  11/12 to 12/12, within noise. Two retrieval designs (a hard
-  retrieve-before-use gate, and per-call full-text search with stale-note
-  flags) started at about 2.4k prompt tokens instead of 19.8k and cost
-  $0.019 against $0.028 for 12 runs. A stale dossier note did no harm in any
-  arm, because a rule made the agent read live telemetry first (as in `06c`).
-  Code now settles which scope wins (`kit/glossary.ts`).
+- Customer-ops Slice 1 & `q-003` (`240` runs at `n = 10`/scenario on Haiku
+  5.5): a 346-term glossary shared by three specialist agents, 4 designs. Pass
+  rates were `60/60` on every arm in `q-003`. `retrieve-gate` and `fts5-claims`
+  started at about 2.4k prompt tokens instead of 19.8k and cost 14.0% and 15.4%
+  less per run than `scoped-prompt` (`2.9%` apart once caches were warm and
+  `ks-06` retries excluded). A stale dossier note did no harm in any arm,
+  because a rule made the agent read live telemetry first (as in `06c`).
+- `q-006` / Customer-ops Slice 3 ([results](../field/customer-ops/runs/q-006.md)),
+  `n = 5`/scenario (`80` runs, Haiku 5.5 + local `gemma4:e2b` `thinking:
+  disabled`): Haiku workers called optional `search_knowledge` `26/26` (`20/20`
+  pass on both `fts5-claims` and `retrieve-gate`), whereas `gemma4:e2b` skipped
+  optional search `25/25` (`11/20` pass: `10/10` structured billing/telemetry at
+  `3.2×` lower API spend, `1/10` jargon/collision traps) and thrashed against
+  `retrieve-gate`'s `before` denial (`5.75` denials/run, `44%` compliance, `8/20`
+  pass).
 
 **Open:**
 - A shared glossary's upkeep: [customer-ops](../field/customer-ops/PLAN.md),
   slices 4 and 5.
-- **Retrieval on a smaller model.** Does a local model skip an optional
-  search tool, so that only the hard gate holds? Planned as customer-ops
-  slice 3.
+- **Deterministic pre-turn retrieval on a small local model.** `q-006` showed
+  non-thinking `gemma4:e2b` skips optional `search_knowledge` (`0/25`) and
+  thrashes on `retrieve-gate` hook denials (`5.75` denials/run). Does running
+  FTS5 retrieval as a harness step before Turn 1 recover the `1/10` jargon traps
+  without losing the `3.2×` API cost saving?
 
 ### Caching and cost
 
@@ -295,12 +312,16 @@ Guide: [caching](guides/caching.md).
   Three specialist roles with three different tool lists each paid the
   19.8k-token glossary's cache write once, even though the glossary block was
   byte-identical. That's part of why the retrieval designs cost less.
+- `q-005` ([results](../field/customer-ops/runs/q-005.md)), Haiku 5.5, 10 runs
+  per scenario (`180` runs): giving all three specialists one 9-tool union list
+  and enforcing role subsets in a `before` hook caused `0/260` out-of-role
+  calls, cut cold Batch 1 cache writes `2.86×` (`-26.9%`), and cost `7.1%` less
+  over 10 batches than per-role tool lists (`59/60` vs. `60/60`), while costing
+  `+4.5%` per warm non-retry run (`~65–75` warm runs/TTL crossover).
+  `fts5-claims` (`60/60`) stayed `21.3%` cheaper than per-role and `15.3%`
+  cheaper than shared-tools.
 
 **Open:**
-- *(from customer-ops)* **One tool list across roles.** Give every
-  specialist the same `tools` list and enforce each role's subset in a
-  before-hook. Does the shared prefix then cache once, and what does the
-  model do with tools it may not use?
 - A cache item is in the memory follow-up under
   [Long sessions and memory](#long-sessions-and-memory).
 

@@ -43,6 +43,17 @@ prompt practical ([vocabulary](vocabulary.md)). Use both markers, and the
   grows, catches both invalidators for free (`lessons/05-context/context.test.ts`).
 - **When reads drop, diff consecutive requests** in render order (tools,
   system, messages). The first difference is the invalidator.
+- **Across multiple specialist roles, `tools` splits a shared `system` cache
+  (`q-002`, `q-005`).** Because the cache prefix starts at `tools` before
+  `system`, giving three specialist roles three different `tools` lists wrote a
+  shared 19.8k-token `system` glossary to cache three times (`56,785` cold
+  `cacheWrite` tokens in `q-005`). Giving all roles one union `tools` list and
+  enforcing role subsets in a `before` hook cut cold `cacheWrite` `2.86×`
+  (`19,869` tokens, `-26.9%` cold Batch 1 spend, `0/260` out-of-role calls, and
+  `-7.1%` over 10 batches), while adding `~1,045` extra schema/scope tokens per
+  turn (`+4.5%` on warm 3-turn runs, crossing over around `~65–75` warm runs per
+  5-minute TTL). Moving the large glossary behind on-demand retrieval
+  (`fts5-claims`) beat both (`-21.3%` vs. per-role, `-15.3%` vs. shared-tools).
 - **Read the usage fields.** Total prompt = `input_tokens` +
   `cache_creation_input_tokens` + `cache_read_input_tokens`. `input_tokens`
   alone is only the uncached part.
@@ -57,6 +68,10 @@ prompt practical ([vocabulary](vocabulary.md)). Use both markers, and the
 - [09c · Is a fork free?](../../lessons/09-composition/README.md#c--is-a-fork-free-n--1-batch-of-3-parallel-workers) `[strength: mechanism + cost: preliminary · n=1 batch of 3 parallel workers · 1 session · claude-haiku-5-5]`:
   cached-prefix forks vs. fresh subagents (96.8% cache reads, output-token share
   of the bill).
+- [`q-005` · Shared `tools` prefix across specialist roles](../../field/customer-ops/runs/q-005.md) `[strength: mechanism + cost + behavior: confirmed · n=10/scenario (60/arm, 180 runs) · 1 session · claude-haiku-5-5]`:
+  `per-role-tools` (`60/60`, `$0.1181`) vs. `shared-tools-gated` (`59/60`,
+  `$0.1097`, `-26.9%` cold, `+4.5%` warm non-retry, `0/260` out-of-role calls)
+  vs. `fts5-claims` (`60/60`, `$0.0930`) on a 346-term glossary.
 
 **Revisit when:** conversations get long (lesson 05's window-filling script),
 or a second cloud provider with different caching semantics enters the picture.

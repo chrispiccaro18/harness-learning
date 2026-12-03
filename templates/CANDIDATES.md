@@ -179,13 +179,17 @@ These need lessons that haven't happened yet.
   using `history`). The measured tradeoffs are in
   `docs/guides/long-sessions.md`. The second build should be the spygame
   player, whose sessions will outgrow the window.
-- **Gated agent (lesson 06).** Approval gates, budgets, interrupts, tools that
+- **Gated agent (promoted 2026-12-03: [`templates/gated-agent/`](gated-agent/README.md)).**
+  Approval gates, budgets, interrupts, tools that
   are safe to run twice, and recording tool results as soon as they exist.
-  First build in progress: `lessons/06-control/gated.ts`, the kit's loop with
+  First build: `lessons/06-control/gated.ts` (`kit/anthropic/gated.ts`), the kit's loop with
   `before`, `after` and `check` hooks, plus `signal` (stop between calls,
   answering the skipped ones "Not run") and `remind` (a mid-conversation
   system note after a turn). Calls run one at a time, since a gate can
-  depend on what an earlier call in the same turn did.
+  depend on what an earlier call in the same turn did. Second build:
+  `field/customer-ops/agents.ts`. Promoted alongside `q-006` (`081eda1`); fork
+  with `npm run new -- my-agent --from gated-agent`. The notes below are the
+  candidate's history.
   - **Budgets, from 06d:** a hard turn limit stopped the agent between
     "reply" and "close" in 5 of 5 runs, with no answer. A warning the turn
     before made it stop acting and report instead (5 of 5).
@@ -227,10 +231,14 @@ These need lessons that haven't happened yet.
     shape. The second build is Phase 3's task agents. Promote it then, in
     the template structure the tool loop uses: a type-only core, a provider
     adapter, and examples in their own folder.
-- **Orchestrator + workers (lesson 09).** The Phase 3 shape: an orchestrator
+- **Orchestrator + workers (promoted 2026-12-03: [`templates/orchestrator/`](orchestrator/README.md)).**
+  The Phase 3 shape: an orchestrator
   delegating bounded subtasks to subagents with isolated contexts, a single
   writer enforcing shared invariants, optional mixed-model workers (Claude +
-  Ollama), and a between-sessions trace-mining eval gate.
+  Ollama), and a between-sessions trace-mining eval gate. Second build:
+  `field/customer-ops/orchestrator.ts`. Promoted alongside `q-006` (`081eda1`);
+  fork with `npm run new -- my-orchestrator --from orchestrator`. The notes
+  below are the candidate's history.
   - **Built once, in `lessons/09-composition/`:** `orchestrator.ts`
     (`runSubagent` with `maxDepth` code cap, `CANNOT_ANSWER_TOOL`,
     `stripUnsignedThinking`, `sumUsage`) plus `a`–`e` and offline fake-model
