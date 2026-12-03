@@ -1,0 +1,19 @@
+{
+  "id": "q-005",
+  "ts": "2026-12-03",
+  "spent_usd": 0.3207,
+  "runs": "field/customer-ops/runs/q-005.md",
+  "model": "claude-haiku-5-5",
+  "harness": "b586fe560279",
+  "n": 10,
+  "result": "180 runs (3 arms x 6 Slice 1 scenarios x 10 interleaved batches on 346-term glossary). Pass rates: per-role-tools 60/60, shared-tools-gated 59/60 (07e permutation p = 1.000; 1 co-batched cannot_answer + draft_customer_reply on ks-01 b=07), fts5-claims 60/60 (p = 1.000). Zero cross-role tool attempts or executions (0/260 calls). Batch 1 cold cacheWrite dropped 2.86x (56,785 -> 19,869 tokens; Batch 1 spend $0.0180 -> $0.0131, -26.9%). Across all 10 batches, shared-tools-gated cost $0.1097 ($0.00183/run, -7.1% vs. per-role-tools $0.1181 / $0.00197/run, clearing the 2% falsifier), while fts5-claims cost $0.0930 ($0.00155/run, -21.3%). In warm Batches 2-10, shared-tools-gated was -3.6% overall ($0.0966 vs. $0.1001) due to fewer ks-06 empty-search retries (4.6 vs. 6.6 turns, -20.5%), but +4.5% costlier on fixed 3-turn scenarios ks-01..ks-05 ($0.0735 vs. $0.0703) from +1,045 extra union-tool/scope tokens per request (~20-25 warm runs/role breakeven).",
+  "proposed_close": {
+    "outcome": "guide-changed",
+    "changed": [
+      "docs/guides/caching.md",
+      "docs/guides/tool-design.md",
+      "docs/guides/vocabulary.md",
+      "field/customer-ops/DECISIONS.md"
+    ]
+  }
+}
