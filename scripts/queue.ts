@@ -2,7 +2,8 @@
 //
 // Derives open items, spend and age from append-only docs/queue.jsonl, enforces
 // limits and Ground Rule 8 (pre-registered `expect` + `falsified_if` + `control`)
-// at write time, ingests runner receipts (`experiments/*/receipt.json`), and
+// at write time, ingests runner receipts (`experiments/*/receipt.json` and
+// `field/*/runs/*.receipt.json`), and
 // builds a single keeper digest across queue state, field claims, watch picks,
 // git deltas and wall telemetry.
 //
@@ -610,18 +611,44 @@ export function unloggedReceiptBlocker(root: string, expRel: string, queueFile =
   );
 }
 
-export function scanPendingReceipts(root: string, derived: DerivedQueue): PendingReceiptEntry[] {
+function collectReceiptPaths(root: string): string[] {
+  const relPaths: string[] = [];
   const expDir = join(root, "experiments");
-  if (!existsSync(expDir)) return [];
+  if (existsSync(expDir)) {
+    const dirs = readdirSync(expDir, { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => d.name)
+      .sort();
+    for (const d of dirs) {
+      const rel = posix.join("experiments", d, "receipt.json");
+      if (existsSync(join(root, rel))) relPaths.push(rel);
+    }
+  }
+  const fieldDir = join(root, "field");
+  if (existsSync(fieldDir)) {
+    const harnesses = readdirSync(fieldDir, { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => d.name)
+      .sort();
+    for (const h of harnesses) {
+      const runsDir = join(fieldDir, h, "runs");
+      if (!existsSync(runsDir)) continue;
+      const files = readdirSync(runsDir, { withFileTypes: true })
+        .filter((f) => f.isFile() && f.name.endsWith(".receipt.json"))
+        .map((f) => f.name)
+        .sort();
+      for (const f of files) {
+        relPaths.push(posix.join("field", h, "runs", f));
+      }
+    }
+  }
+  return relPaths;
+}
+
+export function scanPendingReceipts(root: string, derived: DerivedQueue): PendingReceiptEntry[] {
   const pending: PendingReceiptEntry[] = [];
-  const dirs = readdirSync(expDir, { withFileTypes: true })
-    .filter((d) => d.isDirectory())
-    .map((d) => d.name)
-    .sort();
-  for (const d of dirs) {
-    const relPath = posix.join("experiments", d, "receipt.json");
+  for (const relPath of collectReceiptPaths(root)) {
     const absPath = join(root, relPath);
-    if (!existsSync(absPath)) continue;
     let raw: unknown;
     try {
       raw = JSON.parse(readFileSync(absPath, "utf8"));
@@ -1212,9 +1239,9 @@ export function renderDigestMarkdown(d: KeeperDigest): string {
     out.push(`- **Events since ${d.since ?? "start"}:** ${d.queue.recent_events.map((e) => `\`${e.id}:${e.event}\` (${e.ts})`).join(", ")}`);
   }
 
-  out.push("", `## 2. Pending Experiment Receipts (${d.pending_receipts.length})`);
+  out.push("", `## 2. Pending Runner Receipts (${d.pending_receipts.length})`);
   if (d.pending_receipts.length === 0) {
-    out.push("- None waiting in `experiments/*/receipt.json`.");
+    out.push("- None waiting in `experiments/*/receipt.json` or `field/*/runs/*.receipt.json`.");
   } else {
     for (const p of d.pending_receipts) {
       if (p.problems.length > 0) {

@@ -21,6 +21,7 @@ import {
   prepareDropEvent,
   prepareOpenEvent,
   prepareRanEvent,
+  type QueueReceipt,
   readFieldHarnesses,
   readQueueEvents,
   renderDigestMarkdown,
@@ -263,6 +264,42 @@ describe("experiment receipt.json handoff and retire guard", () => {
       assert.equal(isReceiptLogged(after, receiptObj), true);
       assert.equal(scanPendingReceipts(dir, after).length, 0);
       assert.equal(unloggedReceiptBlocker(dir, "experiments/03-empty-search", queueFile), null);
+
+      // Field harness run receipts (`field/*/runs/*.receipt.json`) are scanned and cleared once ingested too.
+      const qField = prepareOpenEvent(
+        after,
+        sampleLabOpen({
+          source: { kind: "field", ref: "field/customer-ops/DECISIONS.md D-06" },
+          data: "field/customer-ops/compare-cannot-answer.ts",
+        }),
+        "2026-12-03",
+      );
+      appendQueueEvent(queueFile, qField);
+
+      const fieldRunsDir = join(dir, "field", "customer-ops", "runs");
+      mkdirSync(fieldRunsDir, { recursive: true });
+      const fieldReceipt: QueueReceipt = {
+        id: qField.id,
+        spent_usd: 0.24,
+        runs: "field/customer-ops/README.md#cannot-answer-wording-q-004",
+        model: "claude-haiku-5-5",
+        harness: "fa2a4bb88920",
+        n: 10,
+        result: "strict-prose and kit-09a compared across 6 scenarios x 10 batches.",
+      };
+      writeFileSync(join(fieldRunsDir, `${qField.id}.receipt.json`), JSON.stringify(fieldReceipt, null, 2));
+
+      const beforeField = deriveQueue(readQueueEvents(queueFile), "2026-12-03");
+      const pendingField = scanPendingReceipts(dir, beforeField);
+      assert.equal(pendingField.length, 1);
+      assert.equal(pendingField[0]?.path, `field/customer-ops/runs/${qField.id}.receipt.json`);
+
+      const { event: fieldRanEv } = prepareRanEvent(beforeField, fieldReceipt, "2026-12-03");
+      assert.equal(fieldRanEv.harness, "fa2a4bb88920");
+      appendQueueEvent(queueFile, fieldRanEv);
+
+      const afterField = deriveQueue(readQueueEvents(queueFile), "2026-12-03");
+      assert.equal(scanPendingReceipts(dir, afterField).length, 0);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
