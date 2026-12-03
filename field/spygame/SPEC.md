@@ -1,0 +1,68 @@
+# Situation Spec: PATH//HACK Verification Player (`field/spygame/`)
+
+This spec states **only the domain situation and constraints** for `spygame` (no presupposed harness architecture), walks those constraints across the lab's [13 practical guides](../../docs/guides/README.md) and [3 promoted templates](../../templates/), and derives the contending harness shapes evaluated in `q-008` before locking in Stage 1 version/counter plumbing ([ecosystem.md](../../docs/ecosystem.md#roadmap)).
+
+---
+
+## 1. Situation & Constraints (Domain Only)
+
+| Dimension | Situation in `envs/spygame/` (`~/projects/love/spygame`) |
+|---|---|
+| **`job`** | Act as an automated **verification player** for the deckbuilding tactics game PATH//HACK so neither humans nor game-authoring agents must play manually after every change. Complete seeded fights and fresh-profile tutorials while emitting structured findings that separate **domain issues** (`game_bug`, `ux_mismatch`) from **agent/harness issues** (`perception_error`, `harness_error`). |
+| **`modality`** | **Choice of multimodal or text surfaces** over the same deterministic seeded Lua engine (`envs/spygame/`): (A) structured player-visible text state, (B) rendered `1280×800` PNG screens + HUD card UIDs, or (C) rendered `1280×800` PNGs + `60fps` animations + raw pixel/keyboard input. |
+| **`world_and_tools`** | **Stateful external OS child process** (`luajit` stdio bridge or live rendered `love` TCP bridge) mutating turn-by-turn game state in disposable profile slot 0. **6–8 actions** per surface (`play_card`, `discard_card`, `end_turn`, `pick_node`, `pick_option` vs. `click`, `drag`, `press_key`, `wait_frames`, plus `report_surprise`). Every game action mutates RNG/board/animation queues sequentially. |
+| **`scale_and_horizon`** | Single seeded fight (`mode: "fight"`): **8–30 steps** (`~5k–45k` prompt tokens/request). Full fresh tutorial (`mode: "fresh"`, cold open + 3 fights + map intro): **40–80 steps** (`116K–245K` cumulative cache writes, approaching Haiku's **`100K` single-request pricing tier** on multi-image transcripts). Full multi-act campaign (`PLAN.md` Step 4): **150+ steps** (guaranteed to exceed one context window). Zero external glossary (`0` domain terms to look up; rules are learned from screen/HUD). |
+| **`trust_and_blast_radius`** | **Trusted deterministic input, near-zero blast radius.** All observations come from our own local Lua game engine under a fixed RNG seed in scratch save slot 0. No untrusted external text, credentials, or irreversible real-world writes; worst-case failure is a wasted run (`~$0.01–$0.50`) or noisy false-positive findings. |
+| **`human_in_the_loop`** | **Unattended batch runs.** No human is present mid-fight; a developer or coding agent reads the structured `MonitorFinding` list, distilled mental-model Markdown, and reproducible seed/step trace afterward. |
+| **`model_and_budget`** | Default `claude-haiku-5-5` Player + `claude-haiku-5-5` Monitor (`< $0.15`/fight on vision, `< $0.02`/fight on text; `< $1.00` full tutorial). Optional high-capability check: `claude-opus-5-5` Player (`~$2.13` tutorial) for subtle visual UX review. |
+| **`grading_and_success`** | Seeded reproducibility across `n >= 5` seeds: (1) fight/tutorial completion rate (`win` / `tutorial_complete` vs. `halted` / `step_limit`), (2) invalid action & no-op drag rate, (3) engine save-oracle & queue-settle health (`codeMonitor`), (4) domain signal vs. harness/perception noise in `MonitorFinding`s, and (5) API cost + wall time per encounter. |
+
+---
+
+## 2. Guide-by-Guide Tradeoff Walkthrough
+
+Walking Section 1's constraints through [`docs/guides/`](../../docs/guides/README.md) separates **settled picks**, **contested use-case tradeoffs**, and **unmeasured gaps**:
+
+| Guide | Status for this spec | Options & why this situation picks (or contests) them | Backing & `[strength]` |
+|---|---|---|---|
+| [tool-design](../../docs/guides/tool-design.md) | **Contested tradeoff** | **Core surface fork (`headless` vs. `vision-semantic` vs. `vision-raw`):** Tool count (`6–8`) is tiny (`<= 40` in `07h`), and always-on `keyframes` beat optional `what_happened` (`0` calls across Haiku & Opus, matching `05a`/`07g`). However, `tool-design.md` favors **narrow typed semantic tools** (`play_card(uid)`) when an operation has structured parameters, whereas human-like spatial UX testing (`y ≈ 510` queue drop zones) requires raw `click`/`drag` coordinates (`23%` no-op drags on Haiku `seed=42`). Never compared across `n >= 5` seeds! | `04b`–`d`, `07h` (`screened`), `S-01`/`S-02` (`preliminary`, `n = 1` seed) |
+| [code-mode](../../docs/guides/code-mode.md) | **Not triggered** *(now)* | **Keep direct 6–8 tool schemas.** One action per rendered/settled turn means multi-step JS loops don't fit normal play (a debug-DSL state-jump tool belongs to `PLAN.md` Step 3's feature map, not combat play). | `07h` (`screened`), `11a` (`cost`) |
+| [schemas](../../docs/guides/schemas.md) | **Settled pick** | **Use `strict: true` required+nullable fields (`expectation: string | null`) on Claude Player & Monitor tools.** Dec 1 `spygame` left Player tools non-`strict` with optional `expectation` (`DECISIONS.md` `S-04`); `04e` recommends `strict` + explicit nullable fields on Claude (dropping `strict` only when swapping to Ollama, `08c`). No `cannot_answer` tool needed (every legal fight state has `end_turn` or a playable card). | `04e` (`mechanism`), `08c` (`preliminary`) |
+| [vocabulary](../../docs/guides/vocabulary.md) | **Not triggered** | **No glossary prompt or FTS5 tool.** In `fresh` mode the player intentionally starts with zero game jargon to test onboarding legibility; in `fight` mode, 4 line-item rule bullets fit in `< 150` system tokens. | `05a` (`preliminary`), `q-003` (`confirmed`) |
+| [caching](../../docs/guides/caching.md) | **Settled pick** | **Ephemeral cache markers on `tools`, `system`, and rolling latest `user` message (`withEphemeralCache`).** Achieved `95.0%–97.5%` cache reads across `39–79` multimodal steps without mutating earlier turns (`01d`, `05b`). | `01d` (`mechanism`), `05b` (`mechanism` + `cost`), `S-06` |
+| [long-sessions](../../docs/guides/long-sessions.md) | **Settled** *(1 fight)* / **Gap** *(full run)* | **Single fights (`8–30` steps) fit comfortably in RAM (`keep-all`); multi-fight runs (`69+` vision steps) approach Haiku's `100K` single-request cliff (`S-08`).** Compaction over base64 screenshot transcripts (`PLAN.md` Step 4) is outside `05d`'s text-only runs. | `05d` (`mechanism` + `preliminary`) |
+| [memory](../../docs/guides/memory.md) | **Settled pick** *(distill)* / **Gap** *(store)* | **End-of-session harness-written mental-model file (`distillMentalModel`, `05e`) for experienced-player runs; structured `findings` log for game bugs.** Cross-run finding deduplication (`PLAN.md` Step 5) is not built yet. | `05e` (`preliminary`), `05f` (`mechanism`) |
+| [control](../../docs/guides/control.md) | **Contested tradeoff** | **Sequential execution + `$0` `codeMonitor` (`oracle` + `settled` invariants) are settled; Player `before`-hook preconditions (`templates/gated-agent/`) vs. raw engine errors are untested.** On semantic surfaces, a `RuleSpec` `before` gate can check `lastState.fight.hand` (`uid` present and `affordable === true`) and return an actionable hint (`04d`, `06a`) *before* burning a failed engine step that increments `codeMonitor`'s 3-error halt counter. On `vision-raw`, pixel drags intentionally test raw UI affordances. | `02c`, `06a`–`b` (`screened`–`confirmed`), `06f` (`screened`) |
+| [recovery](../../docs/guides/recovery.md) | **Settled** *(in-fight)* / **Gap** *(crash)* | **Add `turnWarningRemind` (`06d`) + `repeatGuard` (`templates/gated-agent/`) for bounded fights.** Crash resume across external LÖVE child-process restarts requires replaying the engine's deterministic `script_lines` seed log (`PLAN.md` Step 4, outside `10a`'s pure message-log resume). | `06d` (`screened`), `10a` (`mechanism`) |
+| [evals](../../docs/guides/evals.md) | **Settled pick** | **Compare arms across `n >= 5` matched RNG seeds (`42..46`) in the same sweep, tracking completion, invalid/no-op actions, cost range (`n >= 3`), and Monitor finding categories.** Replaces `seed=42` (`n = 1`) single-seed anecdotes (`07e`). | `07a`–`e` (`screened`–`confirmed`) |
+| [providers](../../docs/guides/providers.md) | **Settled** *(Haiku)* / **Gap** *(Opus & VLM)* | **Run `claude-haiku-5-5` for both Player and `triggered` Monitor.** `claude-opus-5-5` (`n = 1` on `seed=42`) and local Ollama vision models have `0` `n >= 5` lab model-check sweeps (`DECISIONS.md` `S-07`). | `08a`–`d`, `S-07` (`preliminary`, `n = 1`) |
+| [composition](../../docs/guides/composition.md) | **Settled pick** | **Single-writer Player + read-only observers (`$0` `codeMonitor` + `triggered` `llmMonitor` with `strict` `record_monitor_verdict`).** Matches `09b`'s single-writer rule over stateful environments (`1` mutating actor on the bridge; omniscient read-only monitors inspect `TurnEvent`s without polluting Player context). | `09b` (`preliminary` + `mechanism`), `S-05` |
+| [durability](../../docs/guides/durability.md) | **Gap** *(Step 4)* | **Append-only `TurnEvent` JSONL + `redactImages` raw traces today.** Full-campaign checkpointing (`DeltaChannel` + Lua seed/action script replay + content-addressed PNG store) belongs to `PLAN.md` Step 4/5. | `10a` (`mechanism`), `S-06`, `S-08` |
+
+---
+
+## 3. Contending Harness Shapes (`q-008` Use-Case Eval)
+
+Unlike `customer-ops` (where composition is contested), `spygame`'s composition is settled (`1` Player writer + read-only Monitors), while **its perception/action surface and precondition gating (`S-01`, `S-04`, `S-05`) pull in three distinct directions** depending on whether the verification job targets rules/balance, visual card/HUD inspection, or raw pointer UX.
+
+We benchmark three runnable harness shapes head-to-head across **`5` matched RNG seeds (`42, 43, 44, 45, 46`)** in `mode: "fight"` (`row: 1`, `maxSteps: 30`, `claude-haiku-5-5` Player + `claude-haiku-5-5` `triggered` `llmMonitor` + `$0` `codeMonitor` = `15` live fights):
+
+1. **`vision-raw-keyframes` (Control — Dec 1 `runSpygamePlayer` on Surface C)**
+   - **Shape:** `LoveSpygameBridge` (`1280×800` settled PNG + `1280×270` `keyframes` motion strip), `6` non-`strict` pointer/key tools (`click`, `drag`, `press_key`, `wait_frames`, `observe_screen`, `report_surprise`), ungated player loop with rolling ephemeral cache + `codeMonitor` + `llmMonitor("triggered")`.
+   - **Expected wins:** Only shape capable of surfacing **spatial pointer & animation UX mismatches** (e.g. `y ≈ 510` queue vs. play drop zones, unclickable/uninspected draw piles, button hitboxes) exactly as a human mouse user experiences them.
+   - **Expected cost:** Highest image token footprint (`2` PNGs/animated action), slowest wall time, and highest `perception_error` / no-op drag overhead (`8/35` drags on `seed=42`).
+
+2. **`vision-semantic-gated` (Shape A — built from [`templates/gated-agent/`](../../templates/gated-agent/README.md) on Surface B)**
+   - **Shape:** `LoveSpygameBridge` (`1280×800` settled PNG + compact HUD card UIDs), `7` `strict` semantic tools (`play_card`, `discard_card`, `end_turn`, `pick_node`, `pick_option`, `observe_screen`, `report_surprise` with required nullable `expectation`, `04e`), wrapped in `createGatedAgent` (`templates/gated-agent/`) with paired `RuleSpec` `before` precondition gates (verifying `uid` is in `lastState.fight.hand` and `affordable === true` before `play_card`, returning current energy + affordable UIDs on denial instead of hitting the bridge), `turnWarningRemind` (`warnBeforeLimit: 2`), and `repeatGuard`, observed by `codeMonitor` + screenshot-enabled `llmMonitor("triggered")`.
+   - **Expected wins:** Eliminates spatial drag misses and bridge-level affordability errors while keeping **visual rendered screens** in view for both Player and Monitor (catching card-art vs. text discrepancies and layout bugs at `~2×` lower cost than `vision-raw-keyframes`).
+   - **Expected cost:** Still pays rendered LÖVE startup + `1280×800` PNG input tokens per turn, and bypasses raw pointer hitbox/drag-zone UX testing.
+
+3. **`headless-gated` (Shape B — built from [`templates/gated-agent/`](../../templates/gated-agent/README.md) on Surface A)**
+   - **Shape:** `HeadlessSpygameBridge` (fast LuaJIT stdio, compact player-visible text, `0` screenshots), `6` `strict` semantic tools (`04e`), wrapped in the exact same `createGatedAgent` (`RuleSpec` hand/affordability preconditions + `turnWarningRemind` + `repeatGuard`) + `codeMonitor` + text `llmMonitor("triggered")`.
+   - **Expected wins:** **`>= 5×` cheaper and fastest wall-clock throughput** for regression-testing combat rules, card/enemy balance, and engine save-oracle/queue invariants across many seeds (`PLAN.md` Step 7).
+   - **Expected cost:** Completely blind to visual rendering, card-art pips, overlapping UI panels, and pointer drop zones.
+
+### Unmeasured Gaps Remaining After `q-008`
+
+- **Multi-fight image-window compaction & crash replay (`PLAN.md` Step 4, `DECISIONS.md` `S-08`):** Full multi-act runs (`150+` steps) need staged screenshot eviction/summarization (balancing `05d` against `05b` rolling cache hits) plus deterministic `script_lines` replay if LÖVE exits mid-run.
+- **`triggered` vs. `always` Monitor recall & Opus 5.5 / local VLM model checks (`DECISIONS.md` `S-05`, `S-07`):** `q-008` logs Monitor findings by category across all 3 shapes (`ecosystem.md` investigation item); comparing `triggered` against `always` on missed silent bugs and running `n = 5` Opus 5.5 deciding cells remain open follow-ups.
