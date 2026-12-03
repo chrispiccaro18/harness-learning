@@ -39,26 +39,24 @@ agents) and the orchestrator. Lesson items it also takes on: routing way-out
 reports to a person ([lab](../../docs/lab.md#schemas-and-answers)), and a shared
 glossary ([lab](../../docs/lab.md#vocabulary)).
 
+## Closed
+
+- **The `cannot_answer` text now has a sweep behind it** (found 2026-12-02,
+  measured 2026-12-03 in [`q-004`](runs/q-004.md)). Version `6a08b441fe1a` put
+  `09a`'s text back in `kit/anthropic/subagent.ts` behind `cannotAnswerTool` and
+  passed `customer-ops`'s wording from `agents.ts`. `q-004` (`180` Haiku 5.5
+  runs, `n = 10`/scenario on `b586fe560279`) compared `agents.ts`'s
+  `strict-prose` (`58/60`) against `09a`'s `kit-09a` (`53/60`) and a sole-call
+  `stopWhen` guard (`kit-09a+co-call-guard`, `59/60`): neither wording
+  suppressed true declines (`20/20`), and all `15/15` false declines were
+  co-batched `[draft_customer_reply, cannot_answer]` turns aborted by
+  unconditional `stopWhen` (`5/6` recovered by the sole-call code guard).
+
 ## Open
 
-- **The `cannot_answer` text has no run behind it** (found 2026-12-02). The
-  task agents used the kit's `CANNOT_ANSWER_TOOL`. `agents.ts` cited `07g`
-  and `09a` for it, and the README `07g`. Neither run tested this text: 07g
-  measured its own copy (`lessons/07-evals/variants.ts`), and 09a measured
-  lesson 09's (`lessons/09-composition/orchestrator.ts`). The kit's text
-  already differed from 09a's when it moved into the kit (`b87ebc8`), and
-  `94bb891` rewrote it for customer-ops ("ONLY when the customer's core
-  question cannot be answered at all…", "Never call cannot_answer alongside
-  other tools…"). That version's line (`db96cc829640`) doesn't mention the
-  rewrite, and the log never edits an earlier line, so it's recorded here.
-  Two ways to close it, which can be combined:
-  - put 09a's text back in the kit behind a factory, and pass customer-ops'
-    text from `agents.ts`. That makes a new version with its own line
-    ([decided 2026-12-02](../../docs/ecosystem.md#changes-made-in-the-field)).
-    *Done in version `6a08b441fe1a`:* the kit's `cannotAnswerTool`
-    defaults to 09a's text, and `agents.ts` passes this harness's wording.
-    The tool the agents see is byte-identical to before, and the citations
-    now say the mechanism is 07g's and 09a's and the wording is this
-    harness's own;
-  - measure customer-ops' text against 09a's on the dev cases, in one sweep,
-    so the text it uses has a run behind it. *Still open.*
+- **Upgrade `stopWhen` to sole-call `cannot_answer` halting** (from
+  [`q-004`](runs/q-004.md) and [`q-005`](runs/q-005.md)): `agents.ts` still uses
+  `runSubagent`'s unconditional `stopWhen`, which dropped valid co-batched
+  `draft_customer_reply` calls on `"Not applicable"` `cannot_answer` blocks
+  (`2/10` on `ca-03` in `q-004`, `1/60` on `ks-01` in `q-005`). Applying the
+  sole-call `stopWhen` guard in a logged `lab-upgrade` version closes that leak.

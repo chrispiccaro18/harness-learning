@@ -84,6 +84,13 @@ seen in 3 of 3 on `gemma4:e2b`).
 - [09d · Mixing models](../../lessons/09-composition/README.md#d--mixing-models-claude-lead--local-ollama-worker-n--2arm) `[strength: cost: preliminary + behavior: preliminary · n=2/arm · 1 session · claude-haiku-5-5, gemma4:e2b]`:
   Claude Haiku 5.5 lead + local `gemma4:e2b` workers (seen in 2 of 2, 3.3× API
   cost reduction).
+- [`q-006` · Customer-ops Slice 3 `gemma4:e2b` model check](../../field/customer-ops/runs/q-006.md) `[strength: cost + behavior: screened · n=5/scenario (20/arm, 80 runs) · 1 session · claude-haiku-5-5, gemma4:e2b]`:
+  Haiku lead + `gemma4:e2b` (`thinking: disabled`) workers passed `10/10` on
+  self-contained ledger/telemetry threads at `3.2×` lower API spend (`$0.0249`
+  vs. `$0.0801`), skipped optional `search_knowledge` `25/25` times (`1/10` on
+  jargon traps), and incurred `5.75` denials/run under `retrieve-gate` (`8/20`
+  vs. `11/20`), confirming `08c`'s rule to pre-compute or forgive in code rather
+  than relying on error-driven recovery on small non-thinking models.
 
 **Revisit when:** sample sizes grow beyond 2–3 runs/arm (current numbers catch
 large directional shifts like 0/3 vs. 3/3 and 0/8 vs. 4/8, not small gaps), a

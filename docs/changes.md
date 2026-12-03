@@ -40,6 +40,32 @@ on Haiku 5.5, plus local `gemma4:e2b`.
     on customer-ops version `12292d0119ee`
     ([results](../field/customer-ops/README.md#rerun-at-10-batches-q-003)).
     Came out as expected. Closed: guide changed.
+  - `q-004`, from the field (2026-12-03, `DECISIONS.md` `D-06` / `PLAN.md#open`):
+    customer-ops' core-question `cannot_answer` wording vs. `09a`'s kit default
+    vs. a sole-call `stopWhen` code guard. $0.2335, 180 runs (`n = 10`/cell) on
+    version `b586fe560279` ([results](../field/customer-ops/runs/q-004.md),
+    `2d36177`). All three declined `20/20` true unanswerables; all `15/15` false
+    declines were co-batched `[draft_customer_reply, cannot_answer]` turns
+    aborted by `stopWhen` (`5/6` recovered by the sole-call code guard). Closed:
+    guides changed.
+  - `q-005`, from the field (2026-12-03, `DECISIONS.md` `D-04`): one 9-tool
+    union `tools` list across all three specialists + a `before`-hook role gate
+    vs. per-role `tools` lists on the 346-term cached glossary. $0.3207, 180
+    runs (`n = 10`/cell) on version `b586fe560279`
+    ([results](../field/customer-ops/runs/q-005.md), `177bbef`). Zero cross-role
+    tool calls (`0/260`), `2.86×` fewer cold Batch 1 cache writes (`-26.9%`),
+    and `-7.1%` over 10 batches (`+4.5%` on warm non-retry 3-turn runs;
+    `fts5-claims` stayed `-21.3%` below per-role). Closed: guides changed.
+  - `q-006`, from the field (2026-12-03, Slice 3 `gemma4:e2b` model check,
+    `DECISIONS.md` `D-01`): all-Haiku vs. Haiku orchestrator + local
+    `gemma4:e2b` (`thinking: disabled`) workers under `fts5-claims` vs.
+    `retrieve-gate`. $0.2175 API spend (40 local worker runs free), 80 runs
+    (`n = 5`/cell) on version `b586fe560279`
+    ([results](../field/customer-ops/runs/q-006.md), `c414736`). Pre-registered
+    falsifier met: `gemma4+fts5-claims` passed `11/20` (`10/10` structured
+    tasks at `3.2×` lower API spend, `0/25` search calls -> `1/10` jargon traps)
+    and beat `gemma4+retrieve-gate` (`8/20`, `5.75` gate denials/run). Closed:
+    guides and template candidates changed.
 - **Moved:** guides and source statuses, with the run behind each.
   - New [durability](guides/durability.md) guide (lesson 10, `28f3876`, 2
     live runs per arm): a delta log with periodic snapshots and `"sync"`
@@ -78,7 +104,20 @@ on Haiku 5.5, plus local `gemma4:e2b`.
   - [Template candidates](../templates/CANDIDATES.md): lesson 10 extends the
     resumable agent, and `q-001` adds notes to the gated agent and
     orchestrator. Customer-ops is the second build of both, and moved
-    `gated.ts`, `subagent.ts` and `glossary.ts` into the kit.
+    `gated.ts`, `subagent.ts` and `glossary.ts` into the kit. On 2026-12-03
+    (`c414736`), [`gated-agent`](../templates/gated-agent/README.md) and
+    [`orchestrator`](../templates/orchestrator/README.md) were promoted to
+    `templates/` with type-only cores and offline scripted tests.
+  - **2026-12-03 guide & Stage 0 updates:** all 13 guides gained `[strength: …]`
+    tags checked by `docs/guides/guides.test.ts`, and both field harnesses gained
+    `DECISIONS.md` (`bd47338`). From `q-004`–`q-006`:
+    [schemas](guides/schemas.md) and [composition](guides/composition.md) add the
+    sole-call `stopWhen` rule for `cannot_answer`; [caching](guides/caching.md)
+    and [tool design](guides/tool-design.md) record the cold-vs.-warm crossover
+    of sharing one `tools` list across specialist roles; and
+    [vocabulary](guides/vocabulary.md), [providers](guides/providers.md) and
+    [composition](guides/composition.md) record `q-006`'s `gemma4:e2b` model
+    check (`0/25` optional search calls, `5.75` denials/run on `retrieve-gate`).
 - **Structure:**
   - The draft spec [ecosystem.md](ecosystem.md). `CLAUDE.md` and the README
     now say the repo is a lab that agents run.
@@ -113,10 +152,12 @@ on Haiku 5.5, plus local `gemma4:e2b`.
     parallel read on the unmerged `sources/opencode` branch said `eval`
     alone fails closed. The code shows it doesn't, so that claim was
     left out.
-- **Seams:** five logged in [ecosystem.md](ecosystem.md#seam-log): evidence
+- **Seams:** six logged in [ecosystem.md](ecosystem.md#seam-log): evidence
   in a disposable folder, three formats for a thing to test, two layouts for
-  a field harness, a harness that changes itself outside the loop, and
-  (2026-12-02) re-creations of other projects inside lessons.
+  a field harness, a harness that changes itself outside the loop,
+  (2026-12-02) re-creations of other projects inside lessons, and
+  (2026-12-03) `field/*/runs/*.receipt.json` so field sweeps hand off to the
+  single-writer keeper without editing `queue.jsonl` (`79eebb9`).
 - **Decided 2026-12-02** ([ecosystem.md](ecosystem.md#decisions-for-you)):
   - Run sizes, and the model check. The keeper opened `q-003` to rerun the
     vocabulary guide's comparison at 10 runs per cell. It ran the same day
@@ -156,10 +197,11 @@ on Haiku 5.5, plus local `gemma4:e2b`.
   - Step 0a of the walls plan: W8's dead-export check and W4's rule for
     `docs/guides/` start as warnings, with no incident behind either yet,
     and block once a person confirms a hit as real drift.
-- **Walls:** overrides counted from `walls-gate`'s log, for merged PRs:
-  3 `walls-change` (#42, #43, #45, each of which changed the walls) and
-  1 `kit-reviewed` (#45). No `big-slice` yet. #39–#41 merged before the
-  gate ran.
+- **Walls:** overrides counted from merged PRs through 2026-12-03:
+  6 `walls-change` (#42, #43, #45, #46, #51, #57) and 5 `kit-reviewed` (#45,
+  #46, #48, #61, #62). 0 `big-slice`, and 0 tripwire warnings. PRs #63–#67
+  (Stage 0, Keeper Pass 1, and parallel runners `q-004`–`q-006`) merged with 0
+  overrides.
   - Step 1, the kit: 1a (#45) put 09a's `cannot_answer` wording back
     behind a factory and turned W7 on. 1b gave every kit module its
     provenance header and moved the scoped glossary to
@@ -200,12 +242,20 @@ on Haiku 5.5, plus local `gemma4:e2b`.
     lesson 09 got its Graduate it: `orchestrator.ts` graduated into the kit
     in `b87ebc8`, and the lesson keeps the copies its results ran on. What
     the model sees is byte-identical. Step 4 is done.
+  - Step 5 (2026-12-03, `739d09b`): `docs/sources.md`'s 232 line references
+    moved into `notes/`, and the 40 entries were trimmed to claims, evidence and
+    our status.
+  - Step 6 (2026-12-03, #60–#62): 6a closed W3's remaining lesson README gaps,
+    6b split lesson 07's `eval.ts` into four files, and 6c parameterized
+    `kit/shell.ts`'s `/desk` root (`W6`). Only lessons 10 and 11's seven
+    lettered scripts remain on `W1`'s ratchet (`allow.json`).
+  - Ecosystem Stage 0 completed (`bd47338`), `npm run new` now records
+    transitive `kit/` SHA-256 hashes, and `.agents/skills/queue-keeper/SKILL.md`
+    codifies the two-pass Keeper → Parallel Runners → Keeper loop.
 - **Needs you:**
-  - Step 4 is done, and the plan resumes parallel agent work after it. Walls
-    step 5, moving `docs/sources.md`'s 232 line references into `notes/`, is
-    next.
-  - No step covers the rest of `allow.json`: W1 `lessons/07-evals/eval.ts`
-    (587 lines), W3 for lessons 01, 03, 04, 05, 07 and 08, and W6
-    `kit/shell.ts`'s desk. Say if you want any of them taken on.
+  - Review the `q-004`–`q-006` guide updates and decide whether to apply the
+    sole-call `stopWhen` fix to `field/customer-ops/` (`PLAN.md#open`) or move
+    straight into Ecosystem Stage 1 (`spygame` version stamps + shared
+    trace-derived counters).
   - Optional: the `walls-change` label's description still says it
     "grows allow.json", which no label does since decision 8.

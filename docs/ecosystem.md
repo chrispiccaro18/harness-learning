@@ -490,9 +490,9 @@ before Stage 0 was done. The stages below are updated for that.
 - The lab's map ([lab.md](lab.md)) replaces the syllabus, the field
   harnesses' plans move to `field/`, and the queue
   ([queue.jsonl](queue.jsonl)) starts with one writer. Done on 2026-12-01.
-- The queue keeper's first runs happen by hand. The first, on 2026-12-01,
-  logged `q-001` and `q-002` after the fact and wrote the weekly entry.
-  Write its skill after a few more.
+- The queue keeper's first runs happened by hand (`q-001`–`q-003` and the
+  two-pass `q-004`–`q-006` cycle on 2026-12-03), and its reusable skill is now
+  in `.agents/skills/queue-keeper/SKILL.md`.
 - *Moved on 2026-12-03:* both decision logs exist and all 13 guides use the
   strength convention.
 
@@ -638,8 +638,11 @@ before Stage 0 was done. The stages below are updated for that.
   format, pre-registered expectations and limits (open count, spend, age) on
   writes, `scripts/queue.test.ts` tests them, and `wQueueLimits` in
   `scripts/walls/checks.ts` runs as a tripwire in `npm run walls`.
-- [ ] **The keeper's skill.** Write it after the first keeper runs by hand,
-  from what they actually did.
+- [x] **The keeper's skill** (2026-12-03): `.agents/skills/queue-keeper/SKILL.md`
+  codifies the two-pass single-writer workflow (Keeper Pass 1 pre-registration,
+  worktree-isolated runners dropping `experiments/*/receipt.json` or
+  `field/*/runs/*.receipt.json`, and Keeper Pass 2 ingestion, guide updates, and
+  `docs/changes.md` logging).
 
 ### Reconciling
 
