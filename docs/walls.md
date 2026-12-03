@@ -8,10 +8,10 @@ lessons' helpers and lesson 09's long scripts split by mechanism, and each
 of the three lessons got its Graduate it. In step 5, `docs/sources.md`'s
 line references moved to `notes/`, and the entries that held them were
 trimmed to who claims what, on what evidence, and our status. Step 6
-takes on three of the four `allow.json` leftovers that no step covered:
-6a the lesson README gaps (built), 6b lesson 07's `eval.ts` (built), and 6c
-`kit/shell.ts`'s `/desk`. Lessons 10 and 11's lettered scripts stay on
-the ratchet.
+took on three of the four `allow.json` leftovers that no step covered, all
+built: 6a the lesson README gaps, 6b lesson 07's `eval.ts`, and 6c
+`kit/shell.ts`'s `/desk`. What's left in `allow.json` is the fourth: lessons
+10 and 11's seven lettered scripts, which stay on the ratchet.
 The static walls are in `scripts/walls/`, run by `npm test` and `npm run
 walls`, with today's
 violations in `scripts/walls/allow.json`. CI runs them on every PR
@@ -222,10 +222,9 @@ Type-only imports from the kit are fine.
   list: customer, ticket, tenant.
 - *Comments are exempt.* Provenance comments ("graduated when customer-ops
   needed it") are legitimate, and a few already exist.
-- *Today:* `kit/shell.ts` shows the model a `/desk` root (`pwd`, absolute
-  paths), the word lesson 04's runs saw. Taking it out means the lessons
-  pass their root to `createShell`, which no step has taken on yet.
-  `subagent.ts`'s entry ("the customer's core question", "legal contract
+- *Today:* none. `kit/shell.ts` showed the model a `/desk` root (`pwd`,
+  absolute paths), the word lesson 04's runs saw. Since 6c, each caller
+  passes its root to `createShell`. `subagent.ts`'s entry ("the customer's core question", "legal contract
   redlines") went in 1a.
 - *Cost:* the string-literal scan is a regex, not a parser, so expect a
   false positive now and then. Fix them in the vocabulary list, which W8's
@@ -717,9 +716,11 @@ This follows Tan's order: walls first, then the old examples, then scale.
      sections: `designs.ts` (the harnesses under test), `eval.ts` (one run
      and a sweep), `report.ts` (the summary tables) and `traced.ts` (reading
      sweeps back). The code moved unchanged. `kit/shell.ts`'s `users:` line
-     now names `designs.ts`, which needed the `kit` label;
-   - *(6c)* `kit/shell.ts` takes its root from the caller, so the kit's
-     text no longer says `desk` (W6). It needs the `kit` label.
+     now names `designs.ts`, which needed the `kit-reviewed` label;
+   - *(6c, built)* `kit/shell.ts` takes its root from the caller,
+     `createShell(files, root)`, so the kit's text no longer says `desk`
+     (W6). Every caller passes `/desk`, the root its model has always seen,
+     lesson 11's ops files included. It needed the `kit-reviewed` label.
 
 Each step is its own PR and removes its entries from `allow.json`. Resume
 parallel agent work after step 4. The first lesson built after that tests

@@ -26,6 +26,7 @@ import { appendTrace, readTrace } from "./anthropic/trace.ts";
 import { firstDifference } from "./diff.ts";
 import { contractProblems, type Glossary, lookup, resolve } from "./glossary.ts";
 import { appendJsonl, readJsonl } from "./jsonl.ts";
+import { createShell } from "./shell.ts";
 
 const KIT = fileURLToPath(new URL(".", import.meta.url));
 
@@ -315,4 +316,19 @@ test("runSubagent enforces maxDepth, captures cannot_answer, and checks tool sta
     ]).stable,
     false,
   );
+});
+
+test("the fake shell shows the root its caller gives it, / included", () => {
+  const files = new Map([["notes/a.md", "alpha\n"], ["notes/b.md", "beta\n"]]);
+  for (const [root, shown] of [["/work", "/work"], ["/work/", "/work"], ["/", ""]] as const) {
+    const sh = createShell(files, root);
+    assert.equal(sh.run("pwd"), `${shown || "/"}\n`);
+    assert.equal(sh.run(`cat ${shown}/notes/b.md`), "beta\n");
+    assert.equal(sh.run(`ls ${shown}/notes/*.md`), `${shown}/notes/a.md\n${shown}/notes/b.md\n`);
+    sh.run("cd notes");
+    assert.equal(sh.run("pwd"), `${shown}/notes\n`);
+    sh.run("cd ~");
+    assert.equal(sh.run("pwd"), `${shown || "/"}\n`);
+  }
+  assert.throws(() => createShell(files, "work"), /must be an absolute path/);
 });

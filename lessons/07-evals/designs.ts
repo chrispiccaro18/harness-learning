@@ -71,7 +71,7 @@ export const DESIGNS: Record<string, Design> = {
     tools: [{ type: "bash_20250124", name: "bash" }],
     system: `${SYSTEM} The tickets are Markdown files in ./tickets/, one file per ticket.`,
     execute: (desk) => {
-      const shell = createShell(deskFiles(desk));
+      const shell = createShell(deskFiles(desk), "/desk");
       return (call) => {
         const input = call.input as { command?: string; restart?: boolean };
         if (input.restart) {

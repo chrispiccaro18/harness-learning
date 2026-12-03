@@ -99,7 +99,7 @@ async function ask(which: string, shells: string[], runs: number, quiet: boolean
       for (let run = 1; run <= runs; run++) {
         console.log(dim(`\n── ${shell} shell, ${q}, run ${run}`));
         const files = deskFiles(desk);
-        const session = shell === "fake" ? createShell(files) : createSandbox(files, sandboxDir(`${q}-${run}`));
+        const session = shell === "fake" ? createShell(files, "/desk") : createSandbox(files, sandboxDir(`${q}-${run}`));
         const stats = await measure({
           label: `sandbox-${shell}-${q}`,
           env: { kind: "desk", size: desk.tickets.length, shell, question: q, limits: shell === "real" && limitsAvailable() },

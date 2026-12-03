@@ -29,13 +29,13 @@ test("questions grade only the ANSWER line", () => {
 });
 
 test("the fake shell answers the bugs question the way bash would", () => {
-  const sh = createShell(deskFiles(desk));
+  const sh = createShell(deskFiles(desk), "/desk");
   const out = sh.run('grep -l "status: open" tickets/*.md | xargs grep -l "kind: bug" | xargs grep -h "customer:" | sort | uniq -c | sort -rn | head -1');
   assert.match(out, /^\s+5 customer: Corvid Labs\n$/);
 });
 
 test("the shell is a session: cd persists until restart", () => {
-  const sh = createShell(deskFiles(desk));
+  const sh = createShell(deskFiles(desk), "/desk");
   sh.run("cd tickets");
   assert.equal(sh.run("pwd"), "/desk/tickets\n");
   assert.match(sh.run("cd tickets"), /No such file or directory/); // already there
@@ -44,7 +44,7 @@ test("the shell is a session: cd persists until restart", () => {
 });
 
 test("the shell's errors say what it does support", () => {
-  const sh = createShell(deskFiles(desk));
+  const sh = createShell(deskFiles(desk), "/desk");
   assert.throws(() => sh.run("awk '{print $1}' tickets/T-0001.md"), (e) => e instanceof ShellError && /awk: command not found\. Supported: /.test(e.message));
   assert.throws(() => sh.run("echo hi > notes.txt"), /doesn't support ">"/);
   assert.throws(() => sh.run("grep -P x tickets/T-0001.md"), /option -P isn't supported here \(supported: /);
@@ -86,7 +86,7 @@ test("a scripted model recovers from the helpful error in one extra turn", async
 });
 
 test("$(...) runs when its command runs, after an earlier cd", () => {
-  const sh = createShell(deskFiles(desk));
+  const sh = createShell(deskFiles(desk), "/desk");
   assert.equal(sh.run("cd tickets && head -n 1 $(ls | head -1)"), "id: T-0001\n");
 });
 
