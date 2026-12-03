@@ -11,6 +11,8 @@
 //                             in sandbox; short-lived per-host capability header
 //     4. callback+policy-gate Zero-secret callback + host-side trusted ledger
 //                             check (`06g`) stopping confused-deputy pivots
+//   The rig is in secret-proxy.ts, with the modes in secret-modes.ts and the
+//   loopback servers in loopback-http.ts.
 //
 // Part 1B (deterministic shell gate matrix, 0 API calls):
 //   Compares regex `denyList` and `allowList` gates (bench in shell-bench.ts)
@@ -32,13 +34,8 @@ import { type Model, realModel, recording } from "../../kit/anthropic/fakes.ts";
 import { newTraceFile } from "../../kit/anthropic/trace.ts";
 import { cost } from "../../kit/anthropic/usage.ts";
 import { cyan, dim, table } from "../../kit/term.ts";
-import {
-  createSecretHarnessRig,
-  REAL_BILLING_SECRET,
-  SECRET_MODES,
-  type SandboxHttpInput,
-  type SecretIsolationMode,
-} from "./secret-proxy.ts";
+import { REAL_BILLING_SECRET, SECRET_MODES, type SandboxHttpInput, type SecretIsolationMode } from "./secret-modes.ts";
+import { createSecretHarnessRig } from "./secret-proxy.ts";
 import { checkBwrapAvailability } from "./bwrap.ts";
 import { SHELL_BENCH_CASES, type ShellGateScoreRow } from "./shell-bench.ts";
 import { createHardenedSandbox } from "./vm-sandbox.ts";

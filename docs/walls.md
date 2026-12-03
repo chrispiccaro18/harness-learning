@@ -4,8 +4,9 @@
 every kit module with a W8 header), the spygame split, and the experiment
 links (#33). Step 4, lessons 10 and 11, is under way: 4a moved lesson 10's
 three re-creations to `replications/`, 4b and 4c split `runtime.ts` into
-helpers named for their mechanisms and gave lesson 10 its Graduate it, and 4d
-moved lesson 11's psh classifier to `replications/psh/`.
+helpers named for their mechanisms and gave lesson 10 its Graduate it, 4d
+moved lesson 11's psh classifier to `replications/psh/`, and 4e split lesson
+11's helpers and gave it its Graduate it.
 The static walls are in `scripts/walls/`, run by `npm test` and `npm run
 walls`, with today's
 violations in `scripts/walls/allow.json`. CI runs them on every PR
@@ -653,7 +654,19 @@ This follows Tan's order: walls first, then the old examples, then scale.
      is byte-identical to master's, and so are `11c`'s Part 1A matrix, all
      four gate rows, and every case's AST and verdicts. `D036` is defined
      where it's used;
-   - *(4e)* lesson 11's helpers and scripts split, with its Graduate it;
+   - *(4e, built)* lesson 11's helpers split, with its Graduate it.
+     `catalog.ts` (756 lines) became `catalog.ts`, `decoy-tools.ts`,
+     `ops-world.ts` and `ops-files.ts`; `secret-proxy.ts` (403) gave its
+     modes to `secret-modes.ts` and its servers to `loopback-http.ts`; and
+     `vm-sandbox.ts` (449) gave the Worker's code to `vm-worker-source.ts`.
+     Each is under 300 lines. The lettered scripts stay on the ratchet:
+     `a` and `c` shrank, and `b`'s header was reworded to absorb its extra
+     import line. The moved code is byte-identical to master's apart from
+     `export` on seven declarations that other files now use. So is lesson
+     11's deterministic behavior: both catalogs with every tool's output on
+     sample arguments, search, the world, files, handbook, tasks and
+     grades, and `11b`'s and `11c`'s offline runs (382,444 bytes, timings
+     masked);
    - *(4f)* lesson 09.
 5. **Sources:** move the 232 line references into the `notes/` files.
 

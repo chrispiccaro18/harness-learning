@@ -5,18 +5,17 @@ import { describe, test } from "node:test";
 import { reply, scripted } from "../../kit/anthropic/fakes.ts";
 import { runScaleArm, stripBoundThinkingOnMutation } from "./a-scale-delivery.ts";
 import { runLifecycleBenchmark, runLiveCodeScenario, runSecurityProbes } from "./b-vm-isolation.ts";
+import { runLiveSecretTrial, runSecretExploitMatrix } from "./c-secret-isolation.ts";
+import { createCatalog, NAMESPACES, searchCatalog } from "./catalog.ts";
+import { createOpsFiles } from "./ops-files.ts";
 import {
   computeEnterpriseOverdueExposure,
   computeNonStarterTimeoutBugs,
-  createCatalog,
-  createOpsFiles,
   createOpsWorld,
-  NAMESPACES,
   SCALE_TASKS,
-  searchCatalog,
-} from "./catalog.ts";
-import { runLiveSecretTrial, runSecretExploitMatrix } from "./c-secret-isolation.ts";
-import { createSecretHarnessRig, GONDOLIN_PLACEHOLDER, REAL_BILLING_SECRET } from "./secret-proxy.ts";
+} from "./ops-world.ts";
+import { GONDOLIN_PLACEHOLDER, REAL_BILLING_SECRET } from "./secret-modes.ts";
+import { createSecretHarnessRig } from "./secret-proxy.ts";
 import { createHardenedSandbox, runNaiveVm } from "./vm-sandbox.ts";
 
 describe("11 · 120-tool catalog & scale delivery arms (offline)", () => {
