@@ -1,0 +1,19 @@
+{
+  "id": "q-004",
+  "ts": "2026-12-03",
+  "spent_usd": 0.2335,
+  "runs": "field/customer-ops/runs/q-004.md",
+  "model": "claude-haiku-5-5",
+  "harness": "b586fe560279",
+  "n": 10,
+  "result": "Across 180 interleaved runs on claude-haiku-5-5 (3 arms x 6 scenarios x 10 batches, $0.2335), all three arms declined 20/20 true unanswerables (ca-01, ca-02; 0 suppressions). On the 40 answerable near-miss/mixed runs, false declines were 2/40 under strict-prose (58/60 overall, $0.0795), 7/40 under kit-09a (53/60 overall, $0.0751; 4/10 on ca-06 mixed roadmap side-ask vs 0/10 in strict-prose), and 1/40 under kit-09a+co-call-guard (59/60 overall, $0.0789). Mechanism finding: 15/15 false-decline attempts across all arms were co-batched [draft_customer_reply, cannot_answer] turns (including 2/10 dummy 'Not applicable' co-calls in strict-prose on ca-03, and 4/10 partial-commit runs in kit-09a on ca-06 where stopWhen dropped draft_customer_reply after issue_credit($150) had already committed); the sole-call stopWhen code guard recovered 5/6 co-batched runs. At n=10/cell, two-sided 07e permutation p-values for kit-09a vs strict-prose were p=0.165 overall, p=0.147 on answerables, and p=0.089 on ca-06 (kit-09a+co-call-guard vs kit-09a: p=0.064 overall, p=0.055 answerables), so the prose-only rate gap did not clear p<0.05.",
+  "proposed_close": {
+    "outcome": "guide-changed",
+    "changed": [
+      "docs/guides/composition.md",
+      "docs/guides/schemas.md",
+      "field/customer-ops/DECISIONS.md",
+      "field/customer-ops/PLAN.md"
+    ]
+  }
+}
