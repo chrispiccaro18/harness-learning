@@ -103,11 +103,12 @@ and `result`. A line written after the fact carries `"backfilled": true`.
 IDs are `q-NNN` and never reused. `npm run queue` (`scripts/queue.ts`) derives
 open slots, spend and age, enforces the envelope and limits on writes (`open`,
 `ran`, `close`, `drop`), and builds the keeper's triage + weekly packet
-(`npm run queue -- digest`). An agent running an experiment in `experiments/`
-drops a `receipt.json` (`{ id, spent_usd, runs, model, n, result,
-proposed_close? }`) in its folder instead of editing `queue.jsonl` directly;
-the keeper ingests it with `npm run queue -- ran --from-receipt <path>`, and
-`npm run retire` refuses to delete a folder whose receipt hasn't been logged.
+(`npm run queue -- digest`). An agent running a queue item drops a receipt
+(`experiments/<NN-name>/receipt.json` or `field/<name>/runs/<id>.receipt.json`:
+`{ id, spent_usd, runs, model, harness?, n, result, proposed_close? }`) instead
+of editing `queue.jsonl` directly; the keeper ingests it with
+`npm run queue -- ran --from-receipt <path>`, and `npm run retire` refuses to
+delete an experiment folder whose receipt hasn't been logged.
 This is a starting shape. Change it when it strains, and log the seam in
 [ecosystem.md](ecosystem.md#seam-log).
 
