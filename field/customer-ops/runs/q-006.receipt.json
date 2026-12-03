@@ -1,0 +1,24 @@
+{
+  "id": "q-006",
+  "ts": "2026-12-03",
+  "spent_usd": 0.2175,
+  "spent_note": "$0.2157 across the 80-run n=5 interleaved sweep (40 all-Haiku control runs + 40 Haiku-lead / local gemma4:e2b-worker runs) plus $0.0018 on a 1-run connectivity preflight; all local Ollama gemma4:e2b worker turns ran locally at $0.0000 API spend.",
+  "runs": "field/customer-ops/runs/q-006.md",
+  "model": [
+    "claude-haiku-5-5",
+    "gemma4:e2b"
+  ],
+  "harness": "b586fe560279",
+  "n": 5,
+  "result": "Pre-registered falsifier met on the 80-run Slice 3 model check (4 arms x 4 scenarios x 5 batches, 346-term glossary): gemma4+fts5-claims passed 11/20 (55%) vs. gemma4+retrieve-gate 8/20 (40%, 07e permutation diff -15.0pp, p = 0.5308), while both all-Haiku controls passed 20/20 (100%, p = 1.0000; vs. gemma4 arms p = 0.0013 and p < 0.0001). Haiku workers called optional search_knowledge in 26/26 (100%) invocations; gemma4:e2b skipped optional search_knowledge in 25/25 (0%) invocations (passing 10/10 on structured telemetry/ledger threads mm-03 and mm-04 at 3.22x lower API spend, $0.0249 vs. $0.0801, but 1/10 on glossary/dossier traps mm-01 and mm-02). Forcing retrieve_knowledge via a before-hook raised gemma4 lookup compliance to 16/36 (44%) but triggered 5.75 gate denials/run when non-thinking gemma4:e2b cycled through domain tools instead of recovering from the denial error (67.3s vs. 27.2s wall time, $0.0316 API spend from lead re-delegations). Also promoted templates/gated-agent/ and templates/orchestrator/ with type-only cores and offline scripted tests.",
+  "proposed_close": {
+    "outcome": "guide-changed",
+    "changed": [
+      "docs/guides/vocabulary.md",
+      "docs/guides/providers.md",
+      "docs/guides/composition.md",
+      "field/customer-ops/DECISIONS.md",
+      "templates/CANDIDATES.md"
+    ]
+  }
+}
