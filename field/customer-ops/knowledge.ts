@@ -27,6 +27,7 @@ export const KNOWLEDGE_MODES = [
   "auto",
   "scoped-prompt",
   "fts5-claims",
+  "fts5-prefetch",
   "retrieve-gate",
 ] as const;
 export type KnowledgeMode = (typeof KNOWLEDGE_MODES)[number];

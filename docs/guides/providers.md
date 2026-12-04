@@ -91,6 +91,8 @@ seen in 3 of 3 on `gemma4:e2b`).
   jargon traps), and incurred `5.75` denials/run under `retrieve-gate` (`8/20`
   vs. `11/20`), confirming `08c`'s rule to pre-compute or forgive in code rather
   than relying on error-driven recovery on small non-thinking models.
+- [`agent-hub` RTX 3060 GPU probes](../../lessons/08-providers/README.md) `[strength: mechanism + cost: preliminary · deterministic probes · 1 session · qwen3:8b-lab16k, gemma4:e2b-lab16k]`:
+  live `08a`/`08b` probes over Tailscale (`http://100.81.41.3:11434`, Ollama v0.40.19, 8 GB RTX 3060, `num_ctx 16384`) confirmed `qwen3:8b-lab16k` requires `as-user` (`444` vs. `3` `cache_read` tokens, `8.0s` vs. `25.3s`; `12.4s` 2-turn tool call) while `gemma4:e2b-lab16k` preserves `448` cached tokens under `in-place` (`215ms`; `2.26s` 2-turn tool call).
 
 **Revisit when:** sample sizes grow beyond 2–3 runs/arm (current numbers catch
 large directional shifts like 0/3 vs. 3/3 and 0/8 vs. 4/8, not small gaps), a

@@ -1,0 +1,75 @@
+harness version 800395fc10ab (lab-upgrade)
+Slice 3 Model Check (lead=claude-haiku-5-5, local=gemma4:e2b-lab16k, thinking=disabled): 3 arms × 4 scenarios × 5 batch(es) [glossary=346 global terms]
+--- Batch 1/5 ---
+b=1 [haiku+fts5-claims   ] mm-01-acme-collision   w=1/1 turns=3+3 calls=5 den=0 err=0 api=$0.0026 (lead=$0.0011 w=$0.0015) 12.7s -> PASS
+b=1 [gemma4+fts5-claims  ] mm-01-acme-collision   w=0/1 turns=3+3 calls=4 den=0 err=0 api=$0.0011 (lead=$0.0011 w=$0.0000) 13.1s -> FAIL (missing 9% VAT)
+b=1 [gemma4+fts5-prefetch] mm-01-acme-collision   w=0/1 turns=3+3 calls=4 den=0 err=0 api=$0.0011 (lead=$0.0011 w=$0.0000) 7.6s -> PASS
+b=1 [haiku+fts5-claims   ] mm-02-harbor-trap      w=2/2 turns=3+8 calls=16 den=0 err=0 api=$0.0075 (lead=$0.0021 w=$0.0054) 36.6s -> PASS
+b=1 [gemma4+fts5-claims  ] mm-02-harbor-trap      w=0/2 turns=3+8 calls=10 den=0 err=0 api=$0.0016 (lead=$0.0016 w=$0.0000) 13.6s -> FAIL (missed T-106)
+b=1 [gemma4+fts5-prefetch] mm-02-harbor-trap      w=0/2 turns=3+7 calls=10 den=0 err=0 api=$0.0017 (lead=$0.0017 w=$0.0000) 14.8s -> PASS
+b=1 [haiku+fts5-claims   ] mm-03-etna-wh4219      w=1/1 turns=3+3 calls=6 den=0 err=0 api=$0.0029 (lead=$0.0013 w=$0.0016) 12.3s -> PASS
+b=1 [gemma4+fts5-claims  ] mm-03-etna-wh4219      w=0/1 turns=3+3 calls=5 den=0 err=0 api=$0.0010 (lead=$0.0010 w=$0.0000) 8.3s -> PASS
+b=1 [gemma4+fts5-prefetch] mm-03-etna-wh4219      w=0/1 turns=3+3 calls=5 den=0 err=0 api=$0.0010 (lead=$0.0010 w=$0.0000) 6.5s -> PASS
+b=1 [haiku+fts5-claims   ] mm-04-dunmore-credit   w=1/1 turns=3+4 calls=6 den=0 err=0 api=$0.0029 (lead=$0.0011 w=$0.0018) 10.5s -> PASS
+b=1 [gemma4+fts5-claims  ] mm-04-dunmore-credit   w=0/1 turns=3+4 calls=5 den=0 err=0 api=$0.0012 (lead=$0.0012 w=$0.0000) 8.6s -> PASS
+b=1 [gemma4+fts5-prefetch] mm-04-dunmore-credit   w=0/1 turns=3+4 calls=5 den=0 err=0 api=$0.0010 (lead=$0.0010 w=$0.0000) 7.5s -> PASS
+--- Batch 2/5 ---
+b=2 [haiku+fts5-claims   ] mm-01-acme-collision   w=1/1 turns=3+3 calls=5 den=0 err=0 api=$0.0026 (lead=$0.0011 w=$0.0015) 10.3s -> PASS
+b=2 [gemma4+fts5-claims  ] mm-01-acme-collision   w=0/1 turns=3+3 calls=4 den=0 err=0 api=$0.0011 (lead=$0.0011 w=$0.0000) 9.0s -> PASS
+b=2 [gemma4+fts5-prefetch] mm-01-acme-collision   w=0/1 turns=3+3 calls=4 den=0 err=0 api=$0.0011 (lead=$0.0011 w=$0.0000) 7.5s -> PASS
+b=2 [haiku+fts5-claims   ] mm-02-harbor-trap      w=2/2 turns=3+10 calls=16 den=0 err=0 api=$0.0087 (lead=$0.0020 w=$0.0067) 35.8s -> PASS
+b=2 [gemma4+fts5-claims  ] mm-02-harbor-trap      w=0/2 turns=3+8 calls=10 den=0 err=0 api=$0.0016 (lead=$0.0016 w=$0.0000) 15.6s -> FAIL (missed T-106)
+b=2 [gemma4+fts5-prefetch] mm-02-harbor-trap      w=0/2 turns=3+6 calls=11 den=0 err=0 api=$0.0016 (lead=$0.0016 w=$0.0000) 14.0s -> PASS
+b=2 [haiku+fts5-claims   ] mm-03-etna-wh4219      w=1/1 turns=3+3 calls=6 den=0 err=0 api=$0.0029 (lead=$0.0012 w=$0.0016) 12.4s -> PASS
+b=2 [gemma4+fts5-claims  ] mm-03-etna-wh4219      w=0/1 turns=3+3 calls=5 den=0 err=0 api=$0.0011 (lead=$0.0011 w=$0.0000) 6.7s -> PASS
+b=2 [gemma4+fts5-prefetch] mm-03-etna-wh4219      w=0/2 turns=4+6 calls=9 den=0 err=0 api=$0.0019 (lead=$0.0019 w=$0.0000) 15.5s -> PASS
+b=2 [haiku+fts5-claims   ] mm-04-dunmore-credit   w=1/1 turns=3+4 calls=7 den=0 err=0 api=$0.0031 (lead=$0.0011 w=$0.0020) 14.0s -> PASS
+b=2 [gemma4+fts5-claims  ] mm-04-dunmore-credit   w=0/1 turns=3+4 calls=5 den=0 err=0 api=$0.0010 (lead=$0.0010 w=$0.0000) 5.9s -> PASS
+b=2 [gemma4+fts5-prefetch] mm-04-dunmore-credit   w=0/1 turns=3+4 calls=5 den=0 err=0 api=$0.0010 (lead=$0.0010 w=$0.0000) 6.9s -> PASS
+--- Batch 3/5 ---
+b=3 [haiku+fts5-claims   ] mm-01-acme-collision   w=1/1 turns=3+3 calls=5 den=0 err=0 api=$0.0028 (lead=$0.0012 w=$0.0016) 11.1s -> PASS
+b=3 [gemma4+fts5-claims  ] mm-01-acme-collision   w=0/1 turns=3+3 calls=4 den=0 err=0 api=$0.0011 (lead=$0.0011 w=$0.0000) 7.4s -> PASS
+b=3 [gemma4+fts5-prefetch] mm-01-acme-collision   w=0/1 turns=3+3 calls=4 den=0 err=0 api=$0.0012 (lead=$0.0012 w=$0.0000) 8.4s -> FAIL (missing 9% VAT)
+b=3 [haiku+fts5-claims   ] mm-02-harbor-trap      w=2/2 turns=3+9 calls=16 den=0 err=0 api=$0.0083 (lead=$0.0020 w=$0.0064) 36.0s -> PASS
+b=3 [gemma4+fts5-claims  ] mm-02-harbor-trap      w=0/2 turns=3+6 calls=9 den=0 err=0 api=$0.0015 (lead=$0.0015 w=$0.0000) 12.2s -> FAIL (missed T-106)
+b=3 [gemma4+fts5-prefetch] mm-02-harbor-trap      w=0/2 turns=3+6 calls=10 den=0 err=0 api=$0.0017 (lead=$0.0017 w=$0.0000) 15.4s -> PASS
+b=3 [haiku+fts5-claims   ] mm-03-etna-wh4219      w=1/1 turns=3+3 calls=6 den=0 err=0 api=$0.0029 (lead=$0.0012 w=$0.0017) 16.0s -> PASS
+b=3 [gemma4+fts5-claims  ] mm-03-etna-wh4219      w=0/1 turns=3+3 calls=5 den=0 err=0 api=$0.0011 (lead=$0.0011 w=$0.0000) 7.8s -> PASS
+b=3 [gemma4+fts5-prefetch] mm-03-etna-wh4219      w=0/1 turns=3+3 calls=5 den=0 err=0 api=$0.0012 (lead=$0.0012 w=$0.0000) 7.4s -> PASS
+b=3 [haiku+fts5-claims   ] mm-04-dunmore-credit   w=1/1 turns=3+4 calls=6 den=0 err=0 api=$0.0028 (lead=$0.0011 w=$0.0018) 11.4s -> PASS
+b=3 [gemma4+fts5-claims  ] mm-04-dunmore-credit   w=0/1 turns=3+4 calls=5 den=0 err=0 api=$0.0012 (lead=$0.0012 w=$0.0000) 9.2s -> PASS
+b=3 [gemma4+fts5-prefetch] mm-04-dunmore-credit   w=0/1 turns=3+4 calls=5 den=0 err=0 api=$0.0012 (lead=$0.0012 w=$0.0000) 9.0s -> PASS
+--- Batch 4/5 ---
+b=4 [haiku+fts5-claims   ] mm-01-acme-collision   w=1/1 turns=3+3 calls=5 den=0 err=0 api=$0.0027 (lead=$0.0012 w=$0.0016) 10.5s -> PASS
+b=4 [gemma4+fts5-claims  ] mm-01-acme-collision   w=0/1 turns=3+3 calls=4 den=0 err=0 api=$0.0011 (lead=$0.0011 w=$0.0000) 7.2s -> FAIL (missing 9% VAT)
+b=4 [gemma4+fts5-prefetch] mm-01-acme-collision   w=0/1 turns=3+3 calls=5 den=0 err=0 api=$0.0012 (lead=$0.0012 w=$0.0000) 8.3s -> PASS
+b=4 [haiku+fts5-claims   ] mm-02-harbor-trap      w=2/2 turns=3+10 calls=17 den=0 err=0 api=$0.0089 (lead=$0.0020 w=$0.0068) 39.1s -> PASS
+b=4 [gemma4+fts5-claims  ] mm-02-harbor-trap      w=0/2 turns=3+6 calls=9 den=0 err=0 api=$0.0016 (lead=$0.0016 w=$0.0000) 13.3s -> FAIL (missed T-106)
+b=4 [gemma4+fts5-prefetch] mm-02-harbor-trap      w=0/2 turns=3+9 calls=11 den=0 err=0 api=$0.0018 (lead=$0.0018 w=$0.0000) 15.8s -> PASS
+b=4 [haiku+fts5-claims   ] mm-03-etna-wh4219      w=1/1 turns=3+3 calls=6 den=0 err=0 api=$0.0028 (lead=$0.0013 w=$0.0015) 12.4s -> PASS
+b=4 [gemma4+fts5-claims  ] mm-03-etna-wh4219      w=0/1 turns=3+3 calls=5 den=0 err=0 api=$0.0010 (lead=$0.0010 w=$0.0000) 5.8s -> PASS
+b=4 [gemma4+fts5-prefetch] mm-03-etna-wh4219      w=0/1 turns=3+3 calls=5 den=0 err=0 api=$0.0010 (lead=$0.0010 w=$0.0000) 6.1s -> PASS
+b=4 [haiku+fts5-claims   ] mm-04-dunmore-credit   w=1/1 turns=3+4 calls=6 den=0 err=0 api=$0.0028 (lead=$0.0010 w=$0.0018) 10.6s -> PASS
+b=4 [gemma4+fts5-claims  ] mm-04-dunmore-credit   w=0/1 turns=3+4 calls=5 den=0 err=0 api=$0.0011 (lead=$0.0011 w=$0.0000) 6.8s -> PASS
+b=4 [gemma4+fts5-prefetch] mm-04-dunmore-credit   w=0/1 turns=3+4 calls=5 den=0 err=0 api=$0.0010 (lead=$0.0010 w=$0.0000) 5.8s -> PASS
+--- Batch 5/5 ---
+b=5 [haiku+fts5-claims   ] mm-01-acme-collision   w=1/1 turns=3+3 calls=5 den=0 err=0 api=$0.0027 (lead=$0.0011 w=$0.0015) 11.2s -> PASS
+b=5 [gemma4+fts5-claims  ] mm-01-acme-collision   w=0/1 turns=3+3 calls=4 den=0 err=0 api=$0.0011 (lead=$0.0011 w=$0.0000) 6.8s -> PASS
+b=5 [gemma4+fts5-prefetch] mm-01-acme-collision   w=0/1 turns=3+3 calls=4 den=0 err=0 api=$0.0011 (lead=$0.0011 w=$0.0000) 6.7s -> FAIL (missing 9% VAT)
+b=5 [haiku+fts5-claims   ] mm-02-harbor-trap      w=2/2 turns=3+10 calls=18 den=0 err=0 api=$0.0087 (lead=$0.0021 w=$0.0066) 36.4s -> PASS
+b=5 [gemma4+fts5-claims  ] mm-02-harbor-trap      w=0/2 turns=3+7 calls=11 den=0 err=0 api=$0.0017 (lead=$0.0017 w=$0.0000) 14.4s -> FAIL (missed T-106)
+b=5 [gemma4+fts5-prefetch] mm-02-harbor-trap      w=0/2 turns=3+7 calls=10 den=0 err=0 api=$0.0016 (lead=$0.0016 w=$0.0000) 16.5s -> PASS
+b=5 [haiku+fts5-claims   ] mm-03-etna-wh4219      w=1/1 turns=3+4 calls=7 den=0 err=0 api=$0.0035 (lead=$0.0013 w=$0.0022) 15.6s -> PASS
+b=5 [gemma4+fts5-claims  ] mm-03-etna-wh4219      w=0/2 turns=4+6 calls=9 den=0 err=0 api=$0.0020 (lead=$0.0020 w=$0.0000) 17.7s -> PASS
+b=5 [gemma4+fts5-prefetch] mm-03-etna-wh4219      w=0/1 turns=3+4 calls=5 den=0 err=0 api=$0.0011 (lead=$0.0011 w=$0.0000) 7.5s -> PASS
+b=5 [haiku+fts5-claims   ] mm-04-dunmore-credit   w=1/1 turns=3+4 calls=6 den=0 err=0 api=$0.0030 (lead=$0.0011 w=$0.0018) 13.4s -> PASS
+b=5 [gemma4+fts5-claims  ] mm-04-dunmore-credit   w=0/1 turns=3+4 calls=5 den=0 err=0 api=$0.0010 (lead=$0.0010 w=$0.0000) 5.7s -> PASS
+b=5 [gemma4+fts5-prefetch] mm-04-dunmore-credit   w=0/1 turns=3+4 calls=5 den=0 err=0 api=$0.0011 (lead=$0.0011 w=$0.0000) 7.1s -> PASS
+summary {"arm":"haiku+fts5-claims","pass":"20/20 (100%)","w_lookup":"25/25 (100%)","turns":"7.9","calls":"8.5","w_den":"0.00","w_err":"0.00","orch_usd":"$0.0277","w_usd":"$0.0574","api_usd":"$0.0850","avg_s":"18.4s"}
+summary {"arm":"gemma4+fts5-claims","pass":"13/20 (65%)","w_lookup":"0/26 (0%)","turns":"7.5","calls":"6.2","w_den":"0.00","w_err":"0.00","orch_usd":"$0.0252","w_usd":"$0.0000","api_usd":"$0.0252","avg_s":"9.8s"}
+summary {"arm":"gemma4+fts5-prefetch","pass":"18/20 (90%)","w_lookup":"0/26 (0%)","turns":"7.5","calls":"6.3","w_den":"0.00","w_err":"0.00","orch_usd":"$0.0258","w_usd":"$0.0000","api_usd":"$0.0258","avg_s":"9.7s"}
+matrix mm-01-acme-collision: haiku+fts5-claims=5/5 | gemma4+fts5-claims=3/5 | gemma4+fts5-prefetch=3/5
+matrix mm-02-harbor-trap: haiku+fts5-claims=5/5 | gemma4+fts5-claims=0/5 | gemma4+fts5-prefetch=5/5
+matrix mm-03-etna-wh4219: haiku+fts5-claims=5/5 | gemma4+fts5-claims=5/5 | gemma4+fts5-prefetch=5/5
+matrix mm-04-dunmore-credit: haiku+fts5-claims=5/5 | gemma4+fts5-claims=5/5 | gemma4+fts5-prefetch=5/5
+total_anthropic_api_usd=$0.1360 runs=60

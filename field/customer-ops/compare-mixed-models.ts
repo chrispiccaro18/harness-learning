@@ -15,11 +15,11 @@ import type { ReviewQueueItem } from "./human.ts";
 import { runCustomerOpsThread } from "./orchestrator.ts";
 import { harnessStamp, requireRecorded } from "./version.ts";
 
-export const MIXED_ARMS = ["haiku+fts5-claims", "haiku+retrieve-gate", "gemma4+fts5-claims", "gemma4+retrieve-gate"] as const;
+export const MIXED_ARMS = ["haiku+fts5-claims", "haiku+retrieve-gate", "gemma4+fts5-claims", "gemma4+fts5-prefetch", "gemma4+retrieve-gate", "qwen3+fts5-claims", "qwen3+retrieve-gate"] as const;
 export type MixedModelArm = (typeof MIXED_ARMS)[number];
 
 export function parseMixedArm(arm: MixedModelArm) {
-  const [workerKind, knowledgeMode] = arm.split("+") as ["haiku" | "gemma4", "fts5-claims" | "retrieve-gate"];
+  const [workerKind, knowledgeMode] = arm.split("+") as ["haiku" | "gemma4" | "qwen3", "fts5-claims" | "fts5-prefetch" | "retrieve-gate"];
   return { workerKind, knowledgeMode };
 }
 
@@ -50,9 +50,10 @@ export function normalizeLocalToolInput(rawInput: unknown): unknown {
 }
 
 /** Disables CPU thinking (09d), strips unsigned thinking (08a), and normalizes enum/scalar types (08c). */
-export function wrapLocalWorkerModel(base: Model, localTag = "gemma4:e2b"): Model {
+export function wrapLocalWorkerModel(base: Model, localTag = "gemma4:e2b", enableThinking = false): Model {
   return async (req: Request): Promise<Anthropic.Message> => {
-    const res = await base({ ...req, thinking: { type: "disabled" } });
+    const nextReq = enableThinking ? req : { ...req, thinking: { type: "disabled" as const } };
+    const res = await base(nextReq);
     const [cleaned] = stripUnsignedThinking([{ role: "assistant", content: res.content }]);
     const blocks = (Array.isArray(cleaned?.content) ? cleaned.content : res.content) as Anthropic.ContentBlock[];
     return { ...res, model: localTag, content: blocks.map((b) => (b.type === "tool_use" ? { ...b, input: normalizeLocalToolInput(b.input) } : b)) };
@@ -166,7 +167,7 @@ export async function runMixedScenarioArm(opts: {
   haikuModel: Model; localWorkerModel: Model; haikuModelId?: string; localModelId?: string; record?: boolean;
 }): Promise<MixedRunOutcome> {
   const { workerKind, knowledgeMode } = parseMixedArm(opts.arm);
-  const isLocal = workerKind === "gemma4";
+  const isLocal = workerKind === "gemma4" || workerKind === "qwen3";
   const started = Date.now();
   const res = await runCustomerOpsThread({
     world: opts.world, threadId: opts.scenario.threadId,
@@ -220,18 +221,18 @@ export function permutationTest(control: boolean[], arm: boolean[], samples = 40
 if (import.meta.url === `file://${process.argv[1]}`) {
   main(async () => {
     const { values } = parseArgs({
-      options: { runs: { type: "string", default: "5" }, "ollama-model": { type: "string", default: "gemma4:e2b" }, arm: { type: "string" }, scenario: { type: "string" }, log: { type: "string" } },
+      options: { runs: { type: "string", default: "5" }, "ollama-model": { type: "string", default: "gemma4:e2b-lab16k" }, arms: { type: "string" }, arm: { type: "string" }, scenario: { type: "string" }, thinking: { type: "boolean", default: false }, log: { type: "string" } },
     });
     const harness = harnessStamp(createCustomerOpsWorld(), []);
     requireRecorded(harness, "compare-mixed-models.ts");
 
     const runs = Number(values.runs);
     const localTag = values["ollama-model"]!;
-    const arms = values.arm ? [values.arm as MixedModelArm] : MIXED_ARMS;
+    const arms: readonly MixedModelArm[] = values.arms ? (values.arms.split(",").map((s) => s.trim()) as MixedModelArm[]) : values.arm ? [values.arm as MixedModelArm] : ["haiku+fts5-claims", "haiku+retrieve-gate", "gemma4+fts5-claims", "gemma4+retrieve-gate"];
     const { world, anchors, scenarios: all } = buildMixedModelWorld(340);
     const scenarios = values.scenario ? all.filter((s) => s.id === values.scenario) : all;
     const haikuModel = realModel(client);
-    const localWorkerModel = wrapLocalWorkerModel(ollamaModel({ model: localTag }), localTag);
+    const localWorkerModel = wrapLocalWorkerModel(ollamaModel({ model: localTag }), localTag, Boolean(values.thinking));
     if (values.log) writeFileSync(values.log, "", "utf8");
     const emit = (plain: string, colored = plain) => {
       console.log(colored);
@@ -239,7 +240,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     };
 
     emit(`harness version ${harness.id} (${harness.origin})`, dim(`harness version ${harness.id} (${harness.origin})`));
-    const hdr = `Slice 3 Model Check (lead=${MODEL}, local=${localTag}, thinking=disabled): ${arms.length} arms × ${scenarios.length} scenarios × ${runs} batch(es) [glossary=${world.globalGlossary.terms.length} global terms]`;
+    const hdr = `Slice 3 Model Check (lead=${MODEL}, local=${localTag}, thinking=${values.thinking ? "enabled" : "disabled"}): ${arms.length} arms × ${scenarios.length} scenarios × ${runs} batch(es) [glossary=${world.globalGlossary.terms.length} global terms]`;
     emit(hdr, cyan(hdr));
 
     const outcomes: MixedRunOutcome[] = [];

@@ -509,6 +509,28 @@ export async function runTaskAgent(opts: {
             "",
             renderRules(allRules, "Mandatory Task Rules:"),
           ].join("\n")
+        : effectiveKnowledgeMode === "fts5-prefetch"
+          ? [
+              ROLE_DESCRIPTIONS[role],
+              "",
+              securityNotice,
+              "",
+              knowledge.compactCustomerHeaderText,
+              "",
+              "Pre-fetched FTS5 Knowledge & Claim-Checked Dossier Matches (deterministic pre-turn query over thread + brief; live telemetry and billing ledger tools override any `[STALE CLAIM]` note):",
+              "<prefetched_knowledge>",
+              searchEphemeralFts5({
+                globalGlossary: world.globalGlossary,
+                localGlossary,
+                dossierLines: stampedDossierLines,
+                accountId: thread.accountId,
+                query: `${thread.subject} ${thread.message} ${brief}`,
+                limit: 10,
+              }),
+              "</prefetched_knowledge>",
+              "",
+              renderRules(allRules, "Mandatory Task Rules:"),
+            ].join("\n")
         : [
             ROLE_DESCRIPTIONS[role],
             "",

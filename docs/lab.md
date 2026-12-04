@@ -610,6 +610,7 @@ Swap the model behind the `Model` seam and watch what breaks. Guide:
   accuracy tradeoff.
 - `09d`: a Haiku 5.5 lead with local `gemma4:e2b` workers passed 2/2 while
   cutting API cost 3.3× against single Claude.
+- `08` GPU probes (2026-12-03, Ollama v0.40.19, `agent-hub` RTX 3060 8 GB over Tailscale, `num_ctx 16384`): `qwen3:8b-lab16k` preserved `444` cached tokens under `as-user` (`8.0s` vs. `25.3s` `in-place`; `12.4s` 2-turn tool call), and `gemma4:e2b-lab16k` preserved `448` cached tokens under `in-place` (`215ms`; `2.26s` 2-turn tool call).
 
 **Open:**
 - **Comparisons on another Claude model.** Every comparison so far ran on

@@ -28,3 +28,15 @@ Maps each architectural choice in [`field/customer-ops/`](README.md) to the guid
 5. **`field_situation` & `fit` (`inside` | `partial` | `outside`)** — explicit check of whether the harness sits inside the evidence.
 6. **`trust_scope` & `version_introduced`** — needed here because untrusted customer text collides with staff policy (`D-02`, `D-03`) and field fixes (`unhashed-2`, `35b9b6b647a0`, `db96cc829640`) changed the harness between sweeps.
 7. **`gap_or_followup`** — the concrete queue hypothesis, model check, or slice unlocked whenever `fit !== "inside"`.
+
+## D-02 · Local Specialist Worker Routing & Pre-Turn FTS5 Prefetch (`q-007`, `q-008`)
+- **Decision:** Promote deterministic pre-turn `fts5-prefetch` paired with non-thinking `gemma4:e2b-lab16k` (`as-user` mid-system policy, 16k KV cache) for local customer-ops specialist workers; reject thinking-enabled `qwen3:8b-lab16k` for subagent execution.
+- **Evidence (`agent-hub` RTX 3060, Slice 3, $n=5$ interleaved batches):**
+  - `gemma4+fts5-prefetch` (`q-007`): **18/20 (90%)** pass rate, **5/5** on `mm-02-harbor-trap`, **0.00** gate denials/run, **9.7s** avg wall time, **$0.0258** API spend across 20 runs (`3.29×` cheaper and `1.90×` faster than all-Haiku `$0.0850` / `18.4s`). Remaining `2/5` misses on `mm-01-acme-collision` dropped the trailing `9% VAT` clause in `compactCustomerHeaderText` (queued as `q-009`).
+  - `qwen3:8b-lab16k` thinking (`q-008`): **15/20 (75%)** across both `fts5-claims` and `retrieve-gate`, skipping optional `search_knowledge` in **88%** (`23/26`) of `fts5-claims` runs, scoring **0/5** on `mm-02-harbor-trap`, and increasing avg wall time **16–22×** (`156.5s` / `218.8s`).
+
+## D-02 · Local Specialist Worker Routing & Pre-Turn FTS5 Prefetch (`q-007`, `q-008`)
+- **Decision:** Promote deterministic pre-turn `fts5-prefetch` paired with non-thinking `gemma4:e2b-lab16k` (`as-user` mid-system policy, 16k KV cache) for local customer-ops specialist workers; reject thinking-enabled `qwen3:8b-lab16k` for subagent execution.
+- **Evidence (`agent-hub` RTX 3060, Slice 3, $n=5$ interleaved batches):**
+  - `gemma4+fts5-prefetch` (`q-007`): **18/20 (90%)** pass rate, **5/5** on `mm-02-harbor-trap`, **0.00** gate denials/run, **9.7s** avg wall time, **$0.0258** API spend across 20 runs (`3.29×` cheaper and `1.90×` faster than all-Haiku `$0.0850` / `18.4s`). Remaining `2/5` misses on `mm-01-acme-collision` dropped the trailing `9% VAT` clause in `compactCustomerHeaderText` (queued as `q-009`).
+  - `qwen3:8b-lab16k` thinking (`q-008`): **15/20 (75%)** across both `fts5-claims` and `retrieve-gate`, skipping optional `search_knowledge` in **88%** (`23/26`) of `fts5-claims` runs, scoring **0/5** on `mm-02-harbor-trap`, and increasing avg wall time **16–22×** (`156.5s` / `218.8s`).
