@@ -478,6 +478,18 @@ code means two runner PRs per item. If that delay starts to hurt, a
 
 - The file is named `<queue_id>[.<slug>].job.json`, and that name (minus
   `.job.json`) is the job id. A slug lets one item have more than one job.
+- `per_worker` is `"sequential"` or `"parallel"`:
+  - **`"sequential"`** runs one worker at a time in one worktree. Pick it when
+    wall-clock latency comparisons must stay isolated from shared Anthropic API
+    concurrency, or when you want `max_usd` and worker failures to stop before
+    starting the next GPU.
+  - **`"parallel"`** creates one worktree per worker (`worktree-<worker>`) so
+    raw traces stay isolated, acquires each worker's `.sweep.lock`
+    independently, and runs all workers concurrently (halving wall time on 2
+    GPUs). On any worker failure or `max_usd` breach, `rioja` aborts sibling
+    workers immediately. Tradeoff: workers share `spain`'s network and
+    Anthropic API concurrency (possible latency jitter), and two in-flight
+    steps can slightly overshoot `max_usd` before abort lands.
 - `argv` is a list of arguments, never a shell string. It must start with
   `./run` and a script that exists in the repo. Each worker gets one run
   of it, with `{out}` set to that worker's output directory and `{worker}`

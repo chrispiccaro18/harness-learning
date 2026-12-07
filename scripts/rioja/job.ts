@@ -16,8 +16,8 @@ export type RiojaJob = {
   harness: string;
   /** Worker names. rioja resolves each to an Ollama host through spain's .env. */
   workers: string[];
-  /** Only "sequential" for now, so wall times on one worker aren't shared with another. */
-  per_worker: "sequential";
+  /** "sequential" isolates wall times and budget checks; "parallel" runs workers concurrently in separate worktrees. */
+  per_worker: "sequential" | "parallel";
   /** Run once per worker. `{out}` is that worker's output dir, `{worker}` its name. */
   argv: string[];
   /** Run once per worker before the lock is taken. Its results are kept apart, its cost counted. */
@@ -124,7 +124,9 @@ export function validateJob(raw: unknown, relPath: string, ctx: JobContext): { j
     }
     if (new Set(j.workers).size !== j.workers.length) problems.push(`${where}: workers must not repeat`);
   }
-  if (j.per_worker !== "sequential") problems.push(`${where}: per_worker must be "sequential"`);
+  if (j.per_worker !== "sequential" && j.per_worker !== "parallel") {
+    problems.push(`${where}: per_worker must be "sequential" or "parallel"`);
+  }
 
   problems.push(...checkArgv(j.argv, "argv", where, ctx));
   if (j.preflight_argv !== undefined) problems.push(...checkArgv(j.preflight_argv, "preflight_argv", where, ctx));

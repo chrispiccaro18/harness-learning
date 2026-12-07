@@ -112,7 +112,8 @@ describe("validateJob", () => {
     assert.match(msg({ workers: [] }), /workers must be a non-empty list/);
     assert.match(msg({ workers: ["france", "france"] }), /must not repeat/);
     assert.match(msg({ workers: ["http://italy:11434"] }), /lowercase name/);
-    assert.match(msg({ per_worker: "parallel" as "sequential" }), /per_worker must be "sequential"/);
+    assert.match(msg({ per_worker: "round-robin" as "sequential" }), /per_worker must be "sequential" or "parallel"/);
+    assert.deepEqual(validateJob(job({ per_worker: "parallel" }), PATH, c).problems, []);
     assert.match(msg({ estimate_usd: 3, max_usd: 2 }), /estimate_usd exceeds max_usd/);
     assert.match(msg({ timeout_min: 0 }), /timeout_min/);
   });

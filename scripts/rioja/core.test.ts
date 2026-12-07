@@ -249,4 +249,52 @@ describe("rioja failures and recovery", () => {
     await reconcile(h);
     assert.deepEqual(hEvents, ["-:france", "-:italy"]);
   });
+
+  it("runs per_worker: parallel concurrently in isolated worktrees and aborts siblings on failure", async () => {
+    const f = fake("par-ok");
+    f.commits.set("sha1", commit(job({ per_worker: "parallel" })));
+    const active = new Set<string>();
+    let maxConcurrent = 0;
+    const lockEvents: string[] = [];
+    f.workerLock = {
+      acquire: async (w) => void lockEvents.push(`+:${w}`),
+      release: async (w) => void lockEvents.push(`-:${w}`),
+    };
+    const baseStep = f.step;
+    f.step = async (o) => {
+      active.add(o.env.RIOJA_WORKER!);
+      maxConcurrent = Math.max(maxConcurrent, active.size);
+      await new Promise((r) => setTimeout(r, 20));
+      const res = await baseStep(o);
+      active.delete(o.env.RIOJA_WORKER!);
+      return res;
+    };
+    assert.equal(await tick(f), "q-009 attempt 1: done");
+    assert.equal(maxConcurrent, 2, "france and italy ran concurrently");
+    assert.ok(f.calls.some((c) => c.cwd.endsWith("worktree-france")));
+    assert.ok(f.calls.some((c) => c.cwd.endsWith("worktree-italy")));
+    assert.equal(existsSync(join(f.home, "jobs", "q-009", "attempt-1", "worktree-france")), false);
+    assert.equal(existsSync(join(f.home, "jobs", "q-009", "attempt-1", "worktree-italy")), false);
+    assert.equal(lockEvents.filter((e) => e.startsWith("+:")).length, 2);
+    assert.equal(lockEvents.filter((e) => e.startsWith("-:")).length, 2);
+    assert.ok(existsSync(join(f.tracesRoot, "q-009", "q-009", "attempt-1", "france", "main", "france.jsonl")));
+    assert.ok(existsSync(join(f.tracesRoot, "q-009", "q-009", "attempt-1", "italy", "main", "italy.jsonl")));
+
+    // Failure on france aborts italy and reports france's root cause (not italy's cancel).
+    const g = fake("par-fail");
+    g.commits.set("sha1", commit(job({ per_worker: "parallel" })));
+    let italyAborted = false;
+    g.step = (o) => {
+      if (o.env.RIOJA_WORKER === "france") return { exit: 1, stdout: "" };
+      return new Promise((resolve) => {
+        o.signal.addEventListener("abort", () => {
+          italyAborted = true;
+          resolve({ exit: null, aborted: true });
+        }, { once: true });
+      });
+    };
+    assert.match(await tick(g), /attempt 1: failed \(france preflight exited 1/);
+    assert.equal(italyAborted, true);
+    assert.equal(readLock(g.home), null);
+  });
 });

@@ -260,7 +260,7 @@ export async function runJob(deps: RiojaDeps, c: Candidate): Promise<JobStatus> 
   }
 
   const dir = attemptDir(deps.home, id, attempt);
-  const worktree = join(dir, "worktree");
+  const worktrees: string[] = [];
   const tracesDir = join(deps.tracesRoot, job.queue_id, id, `attempt-${attempt}`);
   const deadline = Date.now() + job.timeout_min * 60_000;
   const abort = new AbortController();
@@ -270,17 +270,17 @@ export async function runJob(deps: RiojaDeps, c: Candidate): Promise<JobStatus> 
   let spent = 0;
   const workers: Record<string, { main?: StepRecord; preflight?: StepRecord }> = {};
 
-  const step = async (worker: string, phase: "preflight" | "main", argv: string[]): Promise<void> => {
+  const step = async (worker: string, phase: "preflight" | "main", argv: string[], cwd: string): Promise<void> => {
     const out = phase === "main" ? join(dir, worker) : join(dir, worker, "preflight");
     mkdirSync(out, { recursive: true });
     const timeoutMs = deadline - Date.now();
     if (timeoutMs <= 0) throw new StepFailure("failed", `timed out after ${job.timeout_min} min`);
     const logFile = join(out, "stdout.log");
     const res = await deps.run({
-      argv: fill(argv, out, worker), cwd: worktree, logFile, timeoutMs, signal: abort.signal,
+      argv: fill(argv, out, worker), cwd, logFile, timeoutMs, signal: abort.signal,
       env: { OLLAMA_HOST: urls.get(worker)!, RIOJA_JOB: id, RIOJA_ATTEMPT: String(attempt), RIOJA_WORKER: worker, RIOJA_OUT: out },
     });
-    harvestTraces(worktree, join(tracesDir, worker, phase));
+    harvestTraces(cwd, join(tracesDir, worker, phase));
     const matches = [...res.stdout.matchAll(new RegExp(SPEND_RE.source, "gm"))];
     const stepSpend = matches.length > 0 ? Number(matches.at(-1)![1]) : null;
     if (stepSpend !== null) spent += stepSpend;
@@ -300,29 +300,62 @@ export async function runJob(deps: RiojaDeps, c: Candidate): Promise<JobStatus> 
     if (spent > job.max_usd) throw new StepFailure("failed", `spent $${spent.toFixed(4)}, over max_usd $${job.max_usd}`);
   };
 
+  const runWorker = async (w: string, cwd: string): Promise<void> => {
+    if (abort.signal.aborted) throw new StepFailure("cancelled", `cancelled before ${w}`);
+    let workerLocked = false;
+    if (deps.workerLock) {
+      await deps.workerLock.acquire(w, { job: id, pid: deps.pid, started_at: status.started_at! });
+      workerLocked = true;
+    }
+    try {
+      if (job.preflight_argv) await step(w, "preflight", job.preflight_argv, cwd);
+      await step(w, "main", job.argv, cwd);
+    } finally {
+      if (workerLocked && deps.workerLock) {
+        try {
+          await deps.workerLock.release(w);
+        } catch (err) {
+          deps.log(`${id}: couldn't release worker lock on ${w}: ${(err as Error).message}`);
+        }
+      }
+    }
+  };
+
   try {
     status = { ...status, state: "running" };
     await setStatus(deps, status);
-    await deps.git.addWorktree(c.sha, worktree);
-    await deps.prepare(worktree);
-    for (const w of job.workers) {
-      if (abort.signal.aborted) throw new StepFailure("cancelled", `cancelled before ${w}`);
-      let workerLocked = false;
-      if (deps.workerLock) {
-        await deps.workerLock.acquire(w, { job: id, pid: deps.pid, started_at: status.started_at! });
-        workerLocked = true;
+    if (job.per_worker === "parallel") {
+      // Create and prepare each worker's worktree sequentially to avoid git lock contention,
+      // then run all workers concurrently so traces/raw stay isolated per worker.
+      const workerCwds = new Map<string, string>();
+      for (const w of job.workers) {
+        const wt = join(dir, `worktree-${w}`);
+        worktrees.push(wt);
+        await deps.git.addWorktree(c.sha, wt);
+        await deps.prepare(wt);
+        workerCwds.set(w, wt);
       }
-      try {
-        if (job.preflight_argv) await step(w, "preflight", job.preflight_argv);
-        await step(w, "main", job.argv);
-      } finally {
-        if (workerLocked && deps.workerLock) {
-          try {
-            await deps.workerLock.release(w);
-          } catch (err) {
-            deps.log(`${id}: couldn't release worker lock on ${w}: ${(err as Error).message}`);
-          }
-        }
+      const results = await Promise.allSettled(
+        job.workers.map((w) =>
+          runWorker(w, workerCwds.get(w)!).catch((err) => {
+            // Stop sibling workers immediately: partial sweeps are never kept.
+            abort.abort();
+            throw err;
+          }),
+        ),
+      );
+      const failures = results.filter((r): r is PromiseRejectedResult => r.status === "rejected").map((r) => r.reason);
+      if (failures.length > 0) {
+        const rootCause = failures.find((e) => !(e instanceof StepFailure && e.state === "cancelled")) ?? failures[0];
+        throw rootCause;
+      }
+    } else {
+      const worktree = join(dir, "worktree");
+      worktrees.push(worktree);
+      await deps.git.addWorktree(c.sha, worktree);
+      await deps.prepare(worktree);
+      for (const w of job.workers) {
+        await runWorker(w, worktree);
       }
     }
     const traces = walkFiles(tracesDir).map((f) => ({ path: f, sha256: sha256File(f), bytes: statSync(f).size }));
@@ -338,10 +371,12 @@ export async function runJob(deps: RiojaDeps, c: Candidate): Promise<JobStatus> 
     status = { ...status, state, ended_at: deps.now(), error: (err as Error).message };
   } finally {
     clearInterval(poll);
-    try {
-      await deps.git.removeWorktree(worktree);
-    } catch (err) {
-      deps.log(`${id}: couldn't remove worktree ${worktree}: ${(err as Error).message}`);
+    for (const wt of worktrees) {
+      try {
+        await deps.git.removeWorktree(wt);
+      } catch (err) {
+        deps.log(`${id}: couldn't remove worktree ${wt}: ${(err as Error).message}`);
+      }
     }
     releaseLock(deps.home);
     clearCancel(deps.home, id);
