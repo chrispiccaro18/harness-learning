@@ -40,6 +40,21 @@ and `italy` (RTX 2070 SUPER). Built and deployed `rioja` Slices 1–4 (`#72`–`
     (`7.5s` vs. `15.7s`) than all-Haiku (`79/80`). All `11/11` remaining
     `gemma4+fts5-prefetch` failures were `mm-01-acme-collision` `9% VAT`
     omissions (`9/20` vs. `10/20`, `p = 1.0000`).
+  - `q-010` opened (`2026-12-07`, `#84`), run via `rioja` in parallel
+    (`2026-12-07`, `#85` / `#87`, `19a7fdf`), and **closed (`no-change`)**:
+    `$0.5271` spent against `$5` budget across `240` parallel interleaved runs
+    (`21.7 min` total vs. `41.4 min` sequential in `q-009`, version
+    `b83ea8751f8b`, `run.json` SHA-256
+    `564e337c8d0c2d33de4ba8920b4e25baabb4345e67a9356faeaed4362131e726`,
+    [results](../field/customer-ops/runs/q-010.md)). Pre-registered falsifier
+    met: `gemma4+fts5-prefetch-structured` passed `72/80` (`90.0%`) vs.
+    `gemma4+fts5-prefetch` `71/80` (`88.8%`, `p = 1.0000`), and `12/20` vs.
+    `11/20` on `mm-01` (`p = 1.0000`; `4/10` on `italy`), showing `9% VAT`
+    omissions come from `read_billing_ledger` synthesis rather than header
+    formatting. `mm-02..04` replicated `60/60` on both prefetch arms at `3.42×`
+    lower API spend than all-Haiku (`79/80`). Also validated `rioja` Slices
+    5–6 (`#82` parallel multi-GPU worktrees, `#83` `rioja:running` /
+    `rioja:failed` PR labels).
 - **Moved:**
   - [Providers](guides/providers.md) (`q-009`, `659f87d`, confirmed `n = 10`/GPU):
     added rule and evidence for pre-fetching deterministic retrieval in code on
@@ -59,10 +74,10 @@ and `italy` (RTX 2070 SUPER). Built and deployed `rioja` Slices 1–4 (`#72`–`
     (`scripts/rioja.ts`, `docs/rioja.md`) so local-GPU sweeps run only merged
     job files on `spain` and hand back a hash-linked receipt.
 - **Needs you:**
-  - Review and merge this Pass 2 PR for `q-009`'s guide updates.
-  - Decide whether to open the `mm-01` alias-override header formatting
-    hypothesis (`q-010`) into the newly freed queue slot (or run `q-007` /
-    `q-008` first).
+  - Review and merge this Pass 2 PR closing `q-010` as `no-change` (queue back
+    to `2/3` open: `q-007`, `q-008`, `1` slot free).
+  - Decide what enters the free queue slot next (e.g., deterministic `check`
+    hook for `mm-01` billing-ledger synthesis, or running `q-007` / `q-008`).
 
 ---
 
