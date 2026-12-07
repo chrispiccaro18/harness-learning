@@ -170,7 +170,14 @@ On the **daily driver** (Stage 4, after `rioja` comments `done` on the code PR):
 npm run rioja -- fetch <job>
 # pulls status.json, attempt-N/run.json, and attempt-N/*/*.log from spain:/srv/chorizo/jobs/<job>/
 # into gitignored traces/raw/rioja/<job>/ (raw traces stay on spain under /srv/traces/)
+
+npm run rioja -- report <job>
+# verifies run_sha256 + per-worker log_sha256, runs Lesson 07e permutation tests, and writes:
+#   field/<harness>/runs/<job>-<worker>-<date>.log
+#   field/<harness>/runs/<job>.md
+#   field/<harness>/runs/<job>.receipt.json
 ```
 
-Override the remote host or destination with `--from <ssh-host>` and
-`--out <dir>` if needed.
+Override the remote host, input/output dir, or preview without writing using
+`--from <ssh-host>`, `--out <dir>`, `--in <dir>`, `--attempt <N>`,
+`--date YYYY-MM-DD`, or `--dry-run`.

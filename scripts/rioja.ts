@@ -14,8 +14,9 @@
 //   ./run scripts/rioja.ts unlock [--force]
 //   ./run scripts/rioja.ts reconcile                 # crash cleanup; systemd ExecStopPost
 //
-// Usage (on the daily driver, to pull logs and run.json for a results PR):
+// Usage (on the daily driver, to pull logs and generate Stage 4 report + receipt):
 //   npm run rioja -- fetch <job> [--from spain] [--out traces/raw/rioja/<job>]
+//   npm run rioja -- report <job> [--in traces/raw/rioja/<job>] [--attempt N] [--date YYYY-MM-DD] [--dry-run]
 //
 // Environment:
 //   RIOJA_HOME      job store (default /srv/chorizo)
@@ -40,6 +41,7 @@ import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { cancel, MAX_ATTEMPTS, type RiojaDeps, reconcile, retry, type RunOpts, type RunResult, statusText, tick, unlock } from "./rioja/core.ts";
 import { githubReporter, repoFromRemote } from "./rioja/github.ts";
+import { generateReport } from "./rioja/report.ts";
 import { ACTIVE_STATES, listStatuses, type LockOwner, requestCancel } from "./rioja/store.ts";
 
 const MAX_STDOUT = 5_000_000;
@@ -312,9 +314,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     allowPositionals: true,
     options: {
       force: { type: "boolean", default: false },
+      "dry-run": { type: "boolean", default: false },
       "poll-sec": { type: "string", default: "300" },
       from: { type: "string" },
       out: { type: "string" },
+      in: { type: "string" },
+      attempt: { type: "string" },
+      date: { type: "string" },
     },
   });
   const [cmd = "status", arg] = positionals;
@@ -331,6 +337,24 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       mkdirSync(outDir, { recursive: true });
       await run("rsync", fetchRsyncArgs(job, host, remoteHome, outDir), process.cwd());
       console.log(`fetched ${job} logs and run.json into ${outDir}`);
+    } else if (cmd === "report") {
+      const job = needJob();
+      const fetchedDir = values.in ?? join("traces", "raw", "rioja", job);
+      const res = generateReport({
+        fetchedDir,
+        repoRoot: process.cwd(),
+        job,
+        ...(values.attempt ? { attempt: Number.parseInt(values.attempt, 10) } : {}),
+        ...(values.date ? { date: values.date } : {}),
+        write: !values["dry-run"],
+      });
+      if (values["dry-run"]) {
+        console.log(res.markdown);
+      } else {
+        console.log(`wrote ${res.mdPath}`);
+        console.log(`wrote ${res.receiptPath}`);
+        for (const p of res.logPaths) console.log(`wrote ${p}`);
+      }
     } else {
       const deps = realDeps();
       if (cmd === "daemon") await daemon(deps, Number(values["poll-sec"]));
