@@ -15,11 +15,23 @@ import type { ReviewQueueItem } from "./human.ts";
 import { runCustomerOpsThread } from "./orchestrator.ts";
 import { harnessStamp, requireRecorded } from "./version.ts";
 
-export const MIXED_ARMS = ["haiku+fts5-claims", "haiku+retrieve-gate", "gemma4+fts5-claims", "gemma4+fts5-prefetch", "gemma4+retrieve-gate", "qwen3+fts5-claims", "qwen3+retrieve-gate"] as const;
+export const MIXED_ARMS = [
+  "haiku+fts5-claims",
+  "haiku+retrieve-gate",
+  "gemma4+fts5-claims",
+  "gemma4+fts5-prefetch",
+  "gemma4+fts5-prefetch-structured",
+  "gemma4+retrieve-gate",
+  "qwen3+fts5-claims",
+  "qwen3+retrieve-gate",
+] as const;
 export type MixedModelArm = (typeof MIXED_ARMS)[number];
 
 export function parseMixedArm(arm: MixedModelArm) {
-  const [workerKind, knowledgeMode] = arm.split("+") as ["haiku" | "gemma4" | "qwen3", "fts5-claims" | "fts5-prefetch" | "retrieve-gate"];
+  const [workerKind, knowledgeMode] = arm.split("+") as [
+    "haiku" | "gemma4" | "qwen3",
+    "fts5-claims" | "fts5-prefetch" | "fts5-prefetch-structured" | "retrieve-gate",
+  ];
   return { workerKind, knowledgeMode };
 }
 

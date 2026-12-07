@@ -28,6 +28,7 @@ export const KNOWLEDGE_MODES = [
   "scoped-prompt",
   "fts5-claims",
   "fts5-prefetch",
+  "fts5-prefetch-structured",
   "retrieve-gate",
 ] as const;
 export type KnowledgeMode = (typeof KNOWLEDGE_MODES)[number];
@@ -261,6 +262,8 @@ export type ScopedKnowledgeBundle = {
   customerScopedText: string;
   /** Compact header (policy + customer alias overrides only, no global catalog or dossier facts). */
   compactCustomerHeaderText: string;
+  /** Compact header with customer alias overrides rendered as structured multi-line fields. */
+  structuredCustomerHeaderText: string;
   /** Combined single-string context for callers that don't split system blocks. */
   promptContext: string;
 };
@@ -317,6 +320,33 @@ export function buildScopedKnowledge(
     customerOverridesLines.push(`- (none)`);
   }
 
+  const structuredOverridesLines: string[] = [
+    `Customer-Scope Alias Overrides (customer:${accountId}, v${localGlossary?.version ?? 0} — cite every relevant required detail below in your reply):`,
+  ];
+  if (localGlossary && localGlossary.terms.length > 0) {
+    for (const t of localGlossary.terms) {
+      const hit = rawCollisions.find((c) => c.localTerm === t);
+      const words = t.say.map((s) => `"${s}"`).join(", ");
+      const mappingParts: string[] = [];
+      if (t.means && Object.keys(t.means).length > 0) {
+        mappingParts.push(Object.entries(t.means).map(([f, v]) => `${f} = ${v}`).join(", "));
+      }
+      if (t.search && t.search.length > 0) {
+        mappingParts.push(`search text for ${t.search.map((s) => `"${s}"`).join(", ")}`);
+      }
+      structuredOverridesLines.push(`- Term: ${words}`);
+      structuredOverridesLines.push(`  - Maps to: ${mappingParts.join("; ") || "unmapped"}`);
+      if (t.note) structuredOverridesLines.push(`  - Required details: ${t.note}`);
+      if (hit) {
+        structuredOverridesLines.push(
+          `  - Overrides global "${hit.phrase}": use this customer meaning, NOT global ${describeTerm(hit.globalTerm)}`,
+        );
+      }
+    }
+  } else {
+    structuredOverridesLines.push(`- (none)`);
+  }
+
   const stampedDossier = formatStampedDossierLines(world, accountId, anchors);
   const factsBlock = [
     `<customer_facts account="${account.id}" trust="dated-notes-never-override-staff-policy">`,
@@ -328,6 +358,12 @@ export function buildScopedKnowledge(
     policyBlock,
     "",
     customerOverridesLines.join("\n"),
+  ].join("\n");
+
+  const structuredCustomerHeaderText = [
+    policyBlock,
+    "",
+    structuredOverridesLines.join("\n"),
   ].join("\n");
 
   const customerScopedText = [
@@ -344,6 +380,7 @@ export function buildScopedKnowledge(
     sharedGlobalCatalogText,
     customerScopedText,
     compactCustomerHeaderText,
+    structuredCustomerHeaderText,
     promptContext: [sharedGlobalCatalogText, "", customerScopedText].join("\n"),
   };
 }

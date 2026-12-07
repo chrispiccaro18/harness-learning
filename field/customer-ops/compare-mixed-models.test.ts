@@ -221,3 +221,19 @@ test("permutationTest detects strong pass-rate separation and returns p=1 on tie
   assert.equal(sep.observed, 1);
   assert.ok(sep.p < 0.001);
 });
+
+test("fts5-prefetch-structured parses cleanly and formats customer alias overrides into structured fields", async () => {
+  assert.deepEqual(parseMixedArm("gemma4+fts5-prefetch-structured"), {
+    workerKind: "gemma4",
+    knowledgeMode: "fts5-prefetch-structured",
+  });
+  const { buildScopedKnowledge } = await import("./knowledge.ts");
+  const { world } = buildMixedModelWorld(10);
+  const acme = [...world.accountsById.values()].find((a) => a.name.includes("Acme"))!;
+  const k = buildScopedKnowledge(world, acme.id);
+  assert.match(k.compactCustomerHeaderText, /\[OVERRIDES GLOBAL "board pack"/);
+  assert.match(k.structuredCustomerHeaderText, /- Term: "board pack"/);
+  assert.match(k.structuredCustomerHeaderText, /  - Maps to: /);
+  assert.match(k.structuredCustomerHeaderText, /  - Required details: Acme finance calls their monthly CFO invoice PDF/);
+  assert.match(k.structuredCustomerHeaderText, /  - Overrides global "board pack"/);
+});
