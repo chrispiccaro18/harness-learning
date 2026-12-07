@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { commentBody, githubReporter, parseMarker, repoFromRemote } from "./github.ts";
+import { commentBody, githubReporter, LABEL_FAILED, LABEL_RUNNING, parseMarker, repoFromRemote } from "./github.ts";
 import type { JobStatus } from "./store.ts";
 
 const SHA = "abc1234def5678abc1234def5678abc1234def56";
@@ -37,20 +37,23 @@ function fakeGithub(opts: { fail?: RegExp; pulls?: object[] } = {}) {
 }
 
 describe("rioja GitHub reports", () => {
-  it("sets a commit status and comments on the merged PR that added the job, with a marker", async () => {
+  it("sets a commit status, comments on the merged PR with a marker, and updates labels", async () => {
     const g = fakeGithub();
     await g.send(status());
     assert.deepEqual(g.calls.map((c) => `${c.method} ${c.url.replace("https://api.github.com", "")}`), [
       `POST /repos/o/r/statuses/${SHA}`,
       "GET /repos/o/r/commits/feedc0de/pulls",
       "POST /repos/o/r/issues/42/comments",
+      "POST /repos/o/r/issues/42/labels",
+      `DELETE /repos/o/r/issues/42/labels/${encodeURIComponent(LABEL_FAILED)}`,
     ]);
     assert.deepEqual(g.calls[0]!.body, { state: "pending", context: "rioja/q-009", description: "attempt 1/2 running" });
     const marker = parseMarker(g.calls[2]!.body!.body as string);
     assert.deepEqual(marker, { job: "q-009", queue_id: "q-009", state: "running", attempt: 1, sha: SHA, spent_usd: 0 });
+    assert.deepEqual(g.calls[3]!.body, { labels: [LABEL_RUNNING] });
   });
 
-  it("only sets the commit status for preflight, and looks the PR up once", async () => {
+  it("only sets the commit status for preflight, looks the PR up once, and clears labels on done", async () => {
     const g = fakeGithub();
     await g.send(status({ state: "preflight" }));
     assert.equal(g.calls.length, 1);
@@ -58,10 +61,30 @@ describe("rioja GitHub reports", () => {
     await g.send(status({ state: "done", spent_usd: 0.41, run_sha256: "f".repeat(64) }));
     assert.equal(g.addedInCalls(), 1);
     assert.equal(g.calls.filter((c) => c.url.endsWith("/pulls")).length, 1);
-    const done = g.calls.at(-1)!.body!.body as string;
+    const comments = g.calls.filter((c) => c.url.endsWith("/comments"));
+    const done = comments.at(-1)!.body!.body as string;
     assert.match(done, /attempt 1\/2 done, \$0\.41/);
     assert.equal(parseMarker(done)?.run_sha256, "f".repeat(64));
-    assert.equal(g.calls.at(-2)!.body!.state, "success");
+    const statuses = g.calls.filter((c) => c.url.includes("/statuses/"));
+    assert.equal(statuses.at(-1)!.body!.state, "success");
+    const deletes = g.calls.filter((c) => c.method === "DELETE").map((c) => c.url);
+    assert.ok(deletes.some((u) => u.endsWith(`/labels/${encodeURIComponent(LABEL_RUNNING)}`)));
+  });
+
+  it("swaps rioja:running to rioja:failed on failure and logs without throwing if labels fail", async () => {
+    const g = fakeGithub();
+    await g.send(status({ state: "failed", error: "boom" }));
+    const labelCalls = g.calls.filter((c) => c.url.includes("/labels"));
+    assert.deepEqual(labelCalls.map((c) => `${c.method} ${c.url.split("/issues/42")[1]}`), [
+      `DELETE /labels/${encodeURIComponent(LABEL_RUNNING)}`,
+      "POST /labels",
+    ]);
+    assert.deepEqual(labelCalls[1]!.body, { labels: [LABEL_FAILED] });
+
+    const f = fakeGithub({ fail: /labels/ });
+    await f.send(status({ state: "running" }));
+    assert.match(f.logs.join("\n"), /labels for q-009 failed: POST .* HTTP 500/);
+    assert.ok(f.calls.some((c) => c.url.endsWith("/comments")));
   });
 
   it("tells you to retry, or that the keeper has it after the last attempt", () => {

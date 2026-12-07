@@ -520,6 +520,10 @@ and metadata read. It posts two things:
 - A commit status `rioja/<job>` on the commit it runs, at every state:
   `pending` while queued or running, `success` when done, `failure` when
   failed, and `error` when cancelled.
+- PR labels on the merged code PR (best-effort; requires **Issues: Read and
+  write** on `RIOJA_GITHUB_TOKEN`): adds `rioja:running` while `queued`/
+  `running`, removes it on `done`, and swaps it to `rioja:failed` on `failed`/
+  `cancelled` so active or broken sweeps are easy to filter in GitHub.
 
 The token goes in `RIOJA_GITHUB_TOKEN` in `spain`'s `systemd`
 `EnvironmentFile` (`/etc/rioja/rioja.env`), separate from the job worktree's
