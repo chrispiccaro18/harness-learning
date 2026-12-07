@@ -14,25 +14,66 @@
 //   ./run scripts/rioja.ts unlock [--force]
 //   ./run scripts/rioja.ts reconcile                 # crash cleanup; systemd ExecStopPost
 //
+// Usage (on the daily driver, to pull logs and run.json for a results PR):
+//   npm run rioja -- fetch <job> [--from spain] [--out traces/raw/rioja/<job>]
+//
 // Environment:
-//   RIOJA_HOME      job store (default /srv/chorizo). Needs a clone at $RIOJA_HOME/repo:
-//                   git clone --no-checkout <github url> $RIOJA_HOME/repo
+//   RIOJA_HOME      job store (default /srv/chorizo)
+//   RIOJA_REPO      canonical git clone (default $RIOJA_HOME/repo; on spain: /srv/harness-lab/repo)
 //   RIOJA_TRACES    where traces land (default $HARNESS_TRACES_DIR, else /srv/traces)
-//   RIOJA_ENV_FILE  the .env each job's worktree links to (default $RIOJA_HOME/.env)
-//   OLLAMA_<NAME>_URL  one per worker, e.g. OLLAMA_FRANCE_URL
-//   RIOJA_GITHUB_TOKEN  fine-grained token for this repo only: pull requests write,
-//                       commit statuses write, metadata read. Unset: no GitHub reports.
-//   RIOJA_GITHUB_REPO   owner/name (default: parsed from the clone's origin URL)
+//   RIOJA_ENV_FILE  the .env each job's worktree links to (default $RIOJA_HOME/job.env if it exists,
+//                   else $RIOJA_HOME/.env). Keep RIOJA_GITHUB_TOKEN out of this file.
+//   OLLAMA_<NAME>_URL       one per worker, e.g. OLLAMA_FRANCE_URL
+//   RIOJA_WORKER_SSH_<NAME> optional SSH target for per-worker .sweep.lock, e.g. chris@france
+//   RIOJA_WORKER_LOCK_PATH  lock file on each worker (default /srv/harness-lab/.sweep.lock)
+//   RIOJA_SSH_KEY           optional private key path for worker SSH (e.g. /srv/chorizo/.ssh/id_ed25519)
+//   RIOJA_SSH_KNOWN_HOSTS   optional known_hosts path for worker SSH (e.g. /srv/chorizo/.ssh/known_hosts)
+//   RIOJA_GITHUB_TOKEN      fine-grained token for this repo only: pull requests write,
+//                           commit statuses write, metadata read. Unset: no GitHub reports.
+//   RIOJA_GITHUB_REPO       owner/name (default: parsed from the clone's origin URL)
+//   RIOJA_SSH_HOST          default --from host for `rioja fetch` (default spain)
+//   RIOJA_REMOTE_HOME       remote RIOJA_HOME for `rioja fetch` (default /srv/chorizo)
 
 import { execFileSync, spawn } from "node:child_process";
-import { createWriteStream, existsSync, symlinkSync } from "node:fs";
-import { join } from "node:path";
+import { createWriteStream, existsSync, mkdirSync, symlinkSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { cancel, MAX_ATTEMPTS, type RiojaDeps, reconcile, retry, type RunOpts, type RunResult, statusText, tick, unlock } from "./rioja/core.ts";
 import { githubReporter, repoFromRemote } from "./rioja/github.ts";
-import { ACTIVE_STATES, listStatuses, requestCancel } from "./rioja/store.ts";
+import { ACTIVE_STATES, listStatuses, type LockOwner, requestCancel } from "./rioja/store.ts";
 
 const MAX_STDOUT = 5_000_000;
+const SAFE_LOCK_PATH_RE = /^\/[A-Za-z0-9/_.-]+$/;
+const SAFE_JOB_ID_RE = /^q-\d{3,}(?:\.[a-z0-9-]+)?$/;
+
+function workerEnvKey(prefix: string, name: string): string {
+  return `${prefix}_${name.toUpperCase().replaceAll("-", "_")}`;
+}
+
+/** Build a child step's env: strip daemon-only RIOJA_* vars (including RIOJA_GITHUB_TOKEN), then apply step vars. */
+export function childEnv(base: NodeJS.ProcessEnv, extra: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(base)) {
+    if (v !== undefined && !k.startsWith("RIOJA_")) out[k] = v;
+  }
+  return { ...out, ...extra };
+}
+
+/** Build rsync arguments for `rioja fetch <job>`: pulls status.json, run.json and *.log, never raw traces. */
+export function fetchRsyncArgs(job: string, host: string, remoteHome: string, outDir: string): string[] {
+  if (!SAFE_JOB_ID_RE.test(job)) throw new Error(`invalid job id "${job}"`);
+  const remote = `${host}:${remoteHome.replace(/\/+$/, "")}/jobs/${job}/`;
+  return [
+    "-av",
+    "--include=*/",
+    "--include=status.json",
+    "--include=run.json",
+    "--include=*.log",
+    "--exclude=*",
+    remote,
+    `${outDir.replace(/\/+$/, "")}/`,
+  ];
+}
 
 function git(repo: string, args: string[]): string {
   return execFileSync("git", ["-C", repo, ...args], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
@@ -56,7 +97,7 @@ export function runStep(opts: RunOpts): Promise<RunResult> {
     let aborted = false;
     const child = spawn(opts.argv[0]!, opts.argv.slice(1), {
       cwd: opts.cwd,
-      env: { ...process.env, ...opts.env },
+      env: childEnv(process.env, opts.env),
       detached: true,
       stdio: ["ignore", "pipe", "pipe"],
     });
@@ -108,10 +149,54 @@ function pidAlive(pid: number): boolean {
   }
 }
 
+/** Build ssh arguments for per-worker lock commands, supporting non-login service accounts without $HOME/.ssh. */
+export function sshLockArgs(
+  target: string,
+  remoteCmd: string,
+  opts: { key?: string; knownHosts?: string } = {},
+): string[] {
+  const args = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=10"];
+  if (opts.key) args.push("-i", opts.key, "-o", "IdentitiesOnly=yes");
+  if (opts.knownHosts) args.push("-o", `UserKnownHostsFile=${opts.knownHosts}`);
+  args.push(target, remoteCmd);
+  return args;
+}
+
+function sshWorkerLock(
+  lockPath: string,
+  sshOpts: { key?: string; knownHosts?: string } = {},
+): NonNullable<RiojaDeps["workerLock"]> {
+  if (!SAFE_LOCK_PATH_RE.test(lockPath)) {
+    throw new Error(`unsafe RIOJA_WORKER_LOCK_PATH "${lockPath}"`);
+  }
+  const lockDir = dirname(lockPath);
+  const sshTarget = (worker: string) => process.env[workerEnvKey("RIOJA_WORKER_SSH", worker)];
+  return {
+    async acquire(worker: string, owner: LockOwner) {
+      const target = sshTarget(worker);
+      if (!target) return;
+      const payload = `${JSON.stringify({ ...owner, host: "spain" })}\n`;
+      execFileSync("ssh", sshLockArgs(target, `mkdir -p -- ${lockDir} && cat > ${lockPath}`, sshOpts), {
+        input: payload,
+        stdio: ["pipe", "ignore", "pipe"],
+      });
+    },
+    async release(worker: string) {
+      const target = sshTarget(worker);
+      if (!target) return;
+      execFileSync("ssh", sshLockArgs(target, `rm -f -- ${lockPath}`, sshOpts), {
+        stdio: ["ignore", "ignore", "pipe"],
+      });
+    },
+  };
+}
+
 export function realDeps(): RiojaDeps {
   const home = process.env.RIOJA_HOME ?? "/srv/chorizo";
-  const repo = join(home, "repo");
-  const envFile = process.env.RIOJA_ENV_FILE ?? join(home, ".env");
+  const repo = process.env.RIOJA_REPO ?? join(home, "repo");
+  const defaultJobEnv = existsSync(join(home, "job.env")) ? join(home, "job.env") : join(home, ".env");
+  const envFile = process.env.RIOJA_ENV_FILE ?? defaultJobEnv;
+  const workerLockPath = process.env.RIOJA_WORKER_LOCK_PATH ?? "/srv/harness-lab/.sweep.lock";
   const ensureRepo = () => {
     if (!existsSync(join(repo, ".git"))) {
       throw new Error(`no clone at ${repo}; run: git clone --no-checkout <github url> ${repo}`);
@@ -169,7 +254,7 @@ export function realDeps(): RiojaDeps {
       symlinkSync(envFile, join(worktree, ".env"));
       await run("npm", ["ci", "--no-audit", "--no-fund", "--loglevel=error"], worktree);
     },
-    workerUrl: (name) => process.env[`OLLAMA_${name.toUpperCase().replaceAll("-", "_")}_URL`],
+    workerUrl: (name) => process.env[`${workerEnvKey("OLLAMA", name)}_URL`],
     async checkWorker(url) {
       try {
         const res = await fetch(`${url.replace(/\/+$/, "")}/api/tags`, { signal: AbortSignal.timeout(5_000) });
@@ -178,6 +263,10 @@ export function realDeps(): RiojaDeps {
         return `${url} didn't answer (${(err as Error).message})`;
       }
     },
+    workerLock: sshWorkerLock(workerLockPath, {
+      ...(process.env.RIOJA_SSH_KEY ? { key: process.env.RIOJA_SSH_KEY } : {}),
+      ...(process.env.RIOJA_SSH_KNOWN_HOSTS ? { knownHosts: process.env.RIOJA_SSH_KNOWN_HOSTS } : {}),
+    }),
     run: runStep,
     ...(report ? { onState: report } : {}),
     log,
@@ -216,23 +305,38 @@ async function daemon(deps: RiojaDeps, pollSec: number): Promise<void> {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
-    options: { force: { type: "boolean", default: false }, "poll-sec": { type: "string", default: "300" } },
+    options: {
+      force: { type: "boolean", default: false },
+      "poll-sec": { type: "string", default: "300" },
+      from: { type: "string" },
+      out: { type: "string" },
+    },
   });
   const [cmd = "status", arg] = positionals;
-  const deps = realDeps();
   const needJob = () => {
     if (!arg) throw new Error(`usage: rioja ${cmd} <job>`);
     return arg;
   };
   try {
-    if (cmd === "daemon") await daemon(deps, Number(values["poll-sec"]));
-    else if (cmd === "tick") console.log(await tick(deps));
-    else if (cmd === "status") console.log(statusText(deps));
-    else if (cmd === "retry") console.log(await retry(deps, needJob()));
-    else if (cmd === "cancel") console.log(await cancel(deps, needJob()));
-    else if (cmd === "unlock") console.log(unlock(deps, values.force));
-    else if (cmd === "reconcile") console.log((await reconcile(deps)).join("\n") || "nothing to clean up");
-    else throw new Error(`unknown command ${cmd}; see the header of scripts/rioja.ts`);
+    if (cmd === "fetch") {
+      const job = needJob();
+      const host = values.from ?? process.env.RIOJA_SSH_HOST ?? "spain";
+      const remoteHome = process.env.RIOJA_REMOTE_HOME ?? "/srv/chorizo";
+      const outDir = values.out ?? join("traces", "raw", "rioja", job);
+      mkdirSync(outDir, { recursive: true });
+      await run("rsync", fetchRsyncArgs(job, host, remoteHome, outDir), process.cwd());
+      console.log(`fetched ${job} logs and run.json into ${outDir}`);
+    } else {
+      const deps = realDeps();
+      if (cmd === "daemon") await daemon(deps, Number(values["poll-sec"]));
+      else if (cmd === "tick") console.log(await tick(deps));
+      else if (cmd === "status") console.log(statusText(deps));
+      else if (cmd === "retry") console.log(await retry(deps, needJob()));
+      else if (cmd === "cancel") console.log(await cancel(deps, needJob()));
+      else if (cmd === "unlock") console.log(unlock(deps, values.force));
+      else if (cmd === "reconcile") console.log((await reconcile(deps)).join("\n") || "nothing to clean up");
+      else throw new Error(`unknown command ${cmd}; see the header of scripts/rioja.ts`);
+    }
   } catch (err) {
     console.error(`rioja: ${(err as Error).message}`);
     process.exitCode = 1;

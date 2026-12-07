@@ -216,4 +216,37 @@ describe("rioja failures and recovery", () => {
     assert.equal(readLock(g.home), null);
     assert.equal(g.calls.length, 1);
   });
+
+  it("acquires and releases per-worker locks sequentially, including on failure and reconcile", async () => {
+    const f = fake();
+    const lockEvents: string[] = [];
+    f.workerLock = {
+      acquire: async (w) => void lockEvents.push(`+:${w}`),
+      release: async (w) => void lockEvents.push(`-:${w}`),
+    };
+    assert.equal(await tick(f), "q-009 attempt 1: done");
+    assert.deepEqual(lockEvents, ["+:france", "-:france", "+:italy", "-:italy"]);
+
+    // Failure on france releases france's lock and never locks italy.
+    const g = fake("b");
+    const gEvents: string[] = [];
+    g.workerLock = {
+      acquire: async (w) => void gEvents.push(`+:${w}`),
+      release: async (w) => void gEvents.push(`-:${w}`),
+    };
+    g.step = () => ({ exit: 1, stdout: "" });
+    assert.match(await tick(g), /attempt 1: failed \(france preflight exited 1/);
+    assert.deepEqual(gEvents, ["+:france", "-:france"]);
+
+    // Stale lock reconcile releases locks on all recorded workers.
+    const h = fake("c");
+    const hEvents: string[] = [];
+    h.workerLock = {
+      acquire: async (w) => void hEvents.push(`+:${w}`),
+      release: async (w) => void hEvents.push(`-:${w}`),
+    };
+    acquireLock(h.home, { job: "q-009", pid: DEAD_PID, started_at: "t", workers: ["france", "italy"] });
+    await reconcile(h);
+    assert.deepEqual(hEvents, ["-:france", "-:italy"]);
+  });
 });

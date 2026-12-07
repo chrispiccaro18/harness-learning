@@ -29,7 +29,7 @@ export type JobStatus = {
   run_sha256?: string;
 };
 
-export type LockOwner = { job: string; pid: number; started_at: string };
+export type LockOwner = { job: string; pid: number; started_at: string; workers?: string[] };
 
 export const ACTIVE_STATES: ReadonlySet<JobState> = new Set(["preflight", "running"]);
 

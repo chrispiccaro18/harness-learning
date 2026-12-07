@@ -410,11 +410,12 @@ uses, so it costs less.
 
 ## Runs on local GPUs
 
-Draft, decided 2026-12-06. Built so far: the job file and its check
-(`scripts/rioja/job.ts`), the receipt's `sweep` field, and the runner
-itself (`scripts/rioja.ts`, logic in `scripts/rioja/core.ts`, tested with
-fakes), and its reports to GitHub (`scripts/rioja/github.ts`). Not built
-yet: the systemd setup on spain and its runbook. Sweeps that use local models
+Draft, decided 2026-12-06. Built: the job file and its check
+(`scripts/rioja/job.ts`), the receipt's `sweep` field, the runner
+(`scripts/rioja.ts`, logic in `scripts/rioja/core.ts`, tested with fakes),
+GitHub reporting (`scripts/rioja/github.ts`), per-worker `.sweep.lock` over
+SSH, token isolation (`RIOJA_*` stripped from child steps), `rioja fetch` for
+Stage 4 log pulls, and the `spain` runbook ([docs/rioja.md](rioja.md)). Sweeps that use local models
 run through `rioja`, a deterministic job runner on spain. It isn't an
 agent. This design came out of PR #70: a hub session wrote its own queue
 lines, which collided with the keeper's (see the seam log).
@@ -520,7 +521,10 @@ and metadata read. It posts two things:
   `pending` while queued or running, `success` when done, `failure` when
   failed, and `error` when cancelled.
 
-The token goes in `RIOJA_GITHUB_TOKEN` in spain's `.env`. Without it,
+The token goes in `RIOJA_GITHUB_TOKEN` in `spain`'s `systemd`
+`EnvironmentFile` (`/etc/rioja/rioja.env`), separate from the job worktree's
+`.env` (`/srv/chorizo/job.env`), and `rioja` strips `RIOJA_*` from child
+sweep processes so sweep scripts never inherit the GitHub token. Without it,
 rioja runs and only logs. A failed GitHub call is logged and never stops a
 sweep.
 
@@ -550,6 +554,9 @@ would let spain push code.
   - `rioja cancel <job>`
   - `rioja unlock`: refuses while the owning pid is alive unless you pass
     `--force`
+  - `npm run rioja -- fetch <job>` (from the daily driver): pulls
+    `status.json`, `run.json` and `*.log` from `spain` into gitignored
+    `traces/raw/rioja/<job>/` for Stage 4 without copying raw traces.
 - **After 2 failed attempts** the job stops and goes back to the keeper,
   which can drop the item or re-scope it in a new Pass 1.
 
