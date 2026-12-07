@@ -410,7 +410,8 @@ uses, so it costs less.
 
 ## Runs on local GPUs
 
-Draft, decided 2026-12-06 and not built yet. Sweeps that use local models
+Draft, decided 2026-12-06. Built so far: the job file and its check
+(`scripts/rioja/job.ts`) and the receipt's `sweep` field. Sweeps that use local models
 run through `rioja`, a deterministic job runner on spain. It isn't an
 agent. This design came out of PR #70: a hub session wrote its own queue
 lines, which collided with the keeper's (see the seam log).
@@ -471,10 +472,18 @@ code means two runner PRs per item. If that delay starts to hurt, a
   "estimate_usd": 0.6, "max_usd": 2, "timeout_min": 90 }
 ```
 
-- `argv` is a list of arguments, never a shell string. Worker names resolve
-  to hosts through spain's `.env`, so no addresses go into git.
-- `queue.ts check` validates the file: `queue_id` must be open, `max_usd`
-  must fit the item's remaining budget, and `harness` must be logged.
+- The file is named `<queue_id>[.<slug>].job.json`, and that name (minus
+  `.job.json`) is the job id. A slug lets one item have more than one job.
+- `argv` is a list of arguments, never a shell string. It must start with
+  `./run` and a script that exists in the repo. Each worker gets one run
+  of it, with `{out}` set to that worker's output directory and `{worker}`
+  to its name. Worker names resolve to hosts through spain's `.env`, so no
+  addresses go into git.
+- `npm run queue -- check` validates every job file (built in
+  `scripts/rioja/job.ts`). `queue_id` must exist in the queue, and while
+  the item is open, `max_usd` must fit its remaining budget. `harness` must
+  be logged in that harness's `versions.jsonl`. A job for a closed item
+  stays valid as the record of what ran, and rioja refuses to start it.
 
 On spain, `rioja` alone writes two files:
 - `status.json`: `{ job, queue_id, sha, attempt, state, pid, started_at, ended_at, error?, spent_usd }`.

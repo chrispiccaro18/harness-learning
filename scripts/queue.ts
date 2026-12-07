@@ -11,7 +11,7 @@
 //   npm run queue                              # status summary
 //   npm run queue -- status [--json]
 //   npm run queue -- digest [--since YYYY-MM-DD] [--no-gh] [--json]
-//   npm run queue -- check
+//   npm run queue -- check                    # queue lines + rioja job files
 //   npm run queue -- open --from <envelope.json>
 //   npm run queue -- open --kind <watch|field|lab> --ref <ref> --claim <text> \
 //     --expect <text> --falsified-if <text> --control <text> --lands-in <p1,p2> ...
@@ -26,6 +26,7 @@ import { basename, dirname, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import type { VersionLine } from "../field/customer-ops/version.ts";
+import { checkJobFiles, collectJobPaths } from "./rioja/job.ts";
 import { appendDecision, loadSettledIds } from "./watch/decisions.ts";
 import type { CrossRepoMetaArtifact, MetaTrackBCandidate } from "./watch/meta.ts";
 import type { Watchlist } from "./watch/types.ts";
@@ -87,7 +88,11 @@ export type QueueRanEvent = {
   harness?: string;
   n: number;
   result: string;
+  sweep?: SweepRef;
 };
+
+/** Ties a run to the rioja attempt that produced it (docs/ecosystem.md#runs-on-local-gpus). */
+export type SweepRef = { job: string; attempt: number; run_sha256: string };
 
 export type QueueClosedEvent = {
   ts: string;
@@ -149,6 +154,7 @@ export type QueueReceipt = {
   harness?: string;
   n: number;
   result: string;
+  sweep?: SweepRef;
   proposed_close?: {
     outcome: ClosedOutcome;
     changed: string[];
@@ -389,6 +395,7 @@ export function validateRanEvent(ev: QueueRanEvent, where: string): string[] {
     errs.push(`${where} (${ev.id}): n (runs per cell) must be a positive integer`);
   }
   if (!nonEmptyStr(ev.result)) errs.push(`${where} (${ev.id}): result summary is required`);
+  if (ev.sweep !== undefined) errs.push(...validateSweepRef(ev.sweep, `${where} (${ev.id})`));
   return errs;
 }
 
@@ -541,6 +548,23 @@ export function checkQueueText(text: string, today = todayIso()): string[] {
 
 // ── receipt validation & lookup ──────────────────────────────────────────────
 
+const SWEEP_JOB_RE = /^q-\d{3,}(?:\.[a-z0-9-]+)?$/;
+const SHA256_RE = /^[0-9a-f]{64}$/;
+
+export function validateSweepRef(sweep: unknown, where: string): string[] {
+  const s = sweep as SweepRef | null;
+  if (!s || typeof s !== "object" || Array.isArray(s)) return [`${where}: sweep must be an object { job, attempt, run_sha256 }`];
+  const problems: string[] = [];
+  if (typeof s.job !== "string" || !SWEEP_JOB_RE.test(s.job)) problems.push(`${where}: sweep.job must be a rioja job id like q-009`);
+  if (typeof s.attempt !== "number" || !Number.isInteger(s.attempt) || s.attempt < 1) {
+    problems.push(`${where}: sweep.attempt must be a positive integer`);
+  }
+  if (typeof s.run_sha256 !== "string" || !SHA256_RE.test(s.run_sha256)) {
+    problems.push(`${where}: sweep.run_sha256 must be 64 lowercase hex characters`);
+  }
+  return problems;
+}
+
 export function validateReceipt(receipt: unknown, where = "receipt.json"): { receipt?: QueueReceipt; problems: string[] } {
   if (!receipt || typeof receipt !== "object" || Array.isArray(receipt)) {
     return { problems: [`${where}: receipt must be a JSON object`] };
@@ -560,6 +584,7 @@ export function validateReceipt(receipt: unknown, where = "receipt.json"): { rec
     problems.push(`${where}: n (runs per cell) must be a positive integer`);
   }
   if (!nonEmptyStr(r.result)) problems.push(`${where}: result summary is required`);
+  if (r.sweep !== undefined) problems.push(...validateSweepRef(r.sweep, where));
   if (r.proposed_close !== undefined) {
     if (!r.proposed_close || typeof r.proposed_close !== "object") {
       problems.push(`${where}: proposed_close must be an object`);
@@ -946,6 +971,7 @@ export function prepareRanEvent(
     ...(input.harness ? { harness: input.harness } : {}),
     n: input.n,
     result: input.result,
+    ...(input.sweep ? { sweep: input.sweep } : {}),
   };
   const problems = validateRanEvent(ev, "ran");
   if (ev.ts < item.last_ts) {
@@ -1455,6 +1481,7 @@ async function runCli(argv: readonly string[]): Promise<void> {
   if (cmd === "check") {
     const text = existsSync(queueFile) ? readFileSync(queueFile, "utf8") : "";
     const problems = checkQueueText(text, today);
+    if (problems.length === 0) problems.push(...checkJobFiles(ROOT, deriveQueue(parseQueueText(text).events, today)));
     if (problems.length > 0) {
       for (const p of problems) console.error(`FAIL ${p}`);
       process.exitCode = 1;
@@ -1462,7 +1489,7 @@ async function runCli(argv: readonly string[]): Promise<void> {
     }
     const derived = deriveQueue(parseQueueText(text).events, today);
     console.log(
-      `OK ${relative(ROOT, queueFile)}: ${derived.items.length} hypothesis item(s), ${derived.open.length}/${QUEUE_LIMITS.maxOpen} open.`,
+      `OK ${relative(ROOT, queueFile)}: ${derived.items.length} hypothesis item(s), ${derived.open.length}/${QUEUE_LIMITS.maxOpen} open; ${collectJobPaths(ROOT).length} rioja job file(s).`,
     );
     return;
   }
@@ -1542,6 +1569,7 @@ async function runCli(argv: readonly string[]): Promise<void> {
         ...(receipt.harness ? { harness: receipt.harness } : {}),
         n: receipt.n,
         result: receipt.result,
+        ...(receipt.sweep ? { sweep: receipt.sweep } : {}),
       };
     } else {
       const models = splitCsv(values.model);

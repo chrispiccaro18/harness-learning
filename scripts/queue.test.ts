@@ -513,3 +513,23 @@ describe("field versions.jsonl claim intake (without mutating versions.jsonl)", 
     }
   });
 });
+
+describe("receipt sweep ref (rioja)", () => {
+  const base = { id: "q-001", spent_usd: 0.1, runs: "field/x/runs/q-001.md", model: "m", n: 10, result: "r" };
+  const sweep = { job: "q-001", attempt: 1, run_sha256: "a".repeat(64) };
+
+  it("accepts a well-formed sweep ref and carries it into the ran line", () => {
+    assert.deepEqual(validateReceipt({ ...base, sweep }).problems, []);
+    const derived = deriveQueue([prepareOpenEvent(deriveQueue([], "2026-12-06"), sampleLabOpen(), "2026-12-06")], "2026-12-06");
+    const { event } = prepareRanEvent(derived, { ...base, sweep }, "2026-12-06");
+    assert.deepEqual(event.sweep, sweep);
+    assert.deepEqual(checkQueueText([event].map((e) => JSON.stringify(e)).join("\n")).filter((p) => /sweep/.test(p)), []);
+  });
+
+  it("rejects a malformed sweep ref", () => {
+    const msg = validateReceipt({ ...base, sweep: { job: "sweep-1", attempt: 0, run_sha256: "ABC" } }).problems.join("\n");
+    assert.match(msg, /sweep\.job must be a rioja job id/);
+    assert.match(msg, /sweep\.attempt must be a positive integer/);
+    assert.match(msg, /sweep\.run_sha256 must be 64 lowercase hex/);
+  });
+});
