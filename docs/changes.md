@@ -18,6 +18,54 @@ change was good. That's the reader's call.
 
 ---
 
+## 2026-12-07
+
+First full local-GPU sweep through `rioja` on `spain` across `france` (RTX 3060)
+and `italy` (RTX 2070 SUPER). Built and deployed `rioja` Slices 1–4 (`#72`–`#76`,
+`#78`) and ran `q-009` end-to-end (`#71` → `#77` → `#80` → Pass 2).
+
+- **Queue:** `2/3` open (`q-007` customer-ops shapes, `q-008` spygame semantic
+  tools; `1` slot free).
+  - `q-009` opened (`2026-12-06`, `#71`), run via `rioja` (`2026-12-07`, `#77` /
+    `#80`, `659f87d`), and **closed (`guide-changed`)**: `$0.5219` spent against
+    `$5` budget across `240` interleaved runs (`n = 10`/cell × `2` GPUs,
+    version `800395fc10ab`, `run.json` SHA-256
+    `fd5e3d1efa1ab161a619d424036ef332c0a83679f1b038c24aedce29d3879e53`,
+    [results](../field/customer-ops/runs/q-009.md)). `gemma4+fts5-prefetch`
+    passed `69/80` (`86.3%`; `33/40` `france`, `36/40` `italy`) vs.
+    `gemma4+fts5-claims` `52/80` (`65.0%`; pooled `07e` permutation `+21.3 pp`,
+    `p = 0.0040`), recovering `mm-02-harbor-trap` from `2/20` to `20/20`
+    (`10/10` on both GPUs, `p < 0.0001`) at `0.00` denials/run, `3.34×` lower
+    API spend (`$0.0012` vs. `$0.0041`/run), and `2.09×` faster wall time
+    (`7.5s` vs. `15.7s`) than all-Haiku (`79/80`). All `11/11` remaining
+    `gemma4+fts5-prefetch` failures were `mm-01-acme-collision` `9% VAT`
+    omissions (`9/20` vs. `10/20`, `p = 1.0000`).
+- **Moved:**
+  - [Providers](guides/providers.md) (`q-009`, `659f87d`, confirmed `n = 10`/GPU):
+    added rule and evidence for pre-fetching deterministic retrieval in code on
+    small non-thinking local GPU workers (`20/20` on `mm-02`, `3.34×` cheaper,
+    `2.09×` faster than all-Haiku).
+  - [Vocabulary](guides/vocabulary.md) (`q-009`, `659f87d`, confirmed `n = 10`/GPU):
+    added `fts5-prefetch` option row with tradeoffs alongside `fts5-claims` and
+    `retrieve-gate`, noting dense alias-override salience (`mm-01` `9% VAT`) as
+    a separate bottleneck.
+  - [`field/customer-ops/DECISIONS.md`](../field/customer-ops/DECISIONS.md) &
+    [lab.md](lab.md): updated `D-01` and moved pre-turn retrieval from **Open**
+    to **Run**, opening the alias-override header formatting follow-up.
+- **Seams:**
+  - `2026-12-06` (`docs/ecosystem.md#seam-log`, `#72`): PR `#70` ran unregistered
+    on `france` and edited `docs/queue.jsonl` directly, colliding with `q-007`/
+    `q-008`. Closed `#70` unmerged, re-opened as `q-009`, and built `rioja`
+    (`scripts/rioja.ts`, `docs/rioja.md`) so local-GPU sweeps run only merged
+    job files on `spain` and hand back a hash-linked receipt.
+- **Needs you:**
+  - Review and merge this Pass 2 PR for `q-009`'s guide updates.
+  - Decide whether to open the `mm-01` alias-override header formatting
+    hypothesis (`q-010`) into the newly freed queue slot (or run `q-007` /
+    `q-008` first).
+
+---
+
 ## 2026-12-01
 
 The lab's first week. Master gained lessons 10 and 11, the customer-ops
