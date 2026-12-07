@@ -295,8 +295,13 @@ async function daemon(deps: RiojaDeps, pollSec: number): Promise<void> {
     }
     if (stopping) break;
     await new Promise<void>((resolve) => {
-      wake = resolve;
-      setTimeout(resolve, pollSec * 1000).unref();
+      const done = () => {
+        clearTimeout(timer);
+        wake = undefined;
+        resolve();
+      };
+      wake = done;
+      const timer = setTimeout(done, pollSec * 1000);
     });
   }
   deps.log("rioja stopped");
