@@ -216,6 +216,9 @@ status.
 | Retargeting a local stack across five primitives (model, engine, agent loop, tools/memory, and offline cloud-teacher spec search with per-cluster regression gating) recovers most of the `25–39 pp` drop when swapping small local weights into cloud-tuned harnesses and cuts marginal per-query API spend. | [OpenJarvis](#stanford-hazy-research-openjarvis) | described, from code (`9acb08e`); measured (`arXiv:2605.17172v1`, `n = 5` runs/config across 8 benchmarks / 508 tasks) | 07, 08, 09d | untested. Headline `~800×` lower cost counts marginal web-search API fees only (`~$0.000011` vs. `$0.009` Opus 4.6), excluding `$3.5k–$8.9k` hardware, `10.8–23.2 kJ/query` local electricity (`~4×–19×`), and `$15.6`/benchmark teacher search (`2.5×` pricier over 1 week at 100 queries/day); `9acb08e` ships no `ENGINE`/`LORA_FINETUNE` spec-search appliers and has a multi-edit `before_snap` gate bug. |
 | Pulling durable session state ("the brain") out of per-agent VMs into centralized Postgres (`items` WAL + `runs` leases) turns sandboxes and models into agent-selectable resources (per-command `/proc` load probes, voluntary `runtime` handoffs, and automatic refusal fallback), while bounding multiplayer memory and credentials by scope permissions and ephemeral `scratch`/`jobOnly` sandboxes. | [YC Quartermaster (QM)](#y-combinator-qm-quartermaster-and-yc-paper-club) | described, from code (`23ec1f6`, 1,269 test files + `Wall of shame`) and YC field report (50+ Hermes VMs → QM) | 05e, 06e, 06f, 06g, 08, 10 | untested. Mid-session model switches trade away prompt-cache warmth and signed thinking continuity (`08`); `23ec1f6` candidly logs silent `500`-char truncation on approval cards, an empty default `command-policy`, and model-discretion reliance under `open` sharing. |
 | Enforcing conjunctive minimum effort floors (`minTurns`, `minMs`, `minTokens`, `minUsd`) alongside an independent low-thinking completion/stall governor (`step_back → pause` two-step escalation) stops capable agents from giving up prematurely on multi-hour goals—acting as the dual of ceiling budgets. | [YC Quartermaster (QM)](#y-combinator-qm-quartermaster-and-yc-paper-club) (`goal.ts`) | described, from code (`23ec1f6`) and talk (`[57:29–58:20]`) | 06d, 07 (who checks the work), 10 | untested. Contrasts directly with `06d`/`q-001` maximum turn/effect ceilings; setting `minMs` without `token_cap` risks unbounded spend on impossible tasks, and `minUsd` must be waived when any call lacks price metadata. |
+| Statically analyzing multi-agent workflow scripts with a TypeScript compiler + taint-fixpoint pass before launch closes the set of `world.run` shell commands, subagent model names, artifacts, and handoff/causality graphs for upfront human approval—catching bad orchestration before spending tokens. | [ZCode](#zai-zcode) (`dynamic-workflow`, `dynamic-workflow-runtime`) | described, from code (`82a618d`, 40 workflow test files) | 06, 09, 11 | untested. Contrasts compile-time closed-set approval with runtime-isolated code-mode/subagent execution (`11b`); disallows dynamic command or model-name construction, and callers supplying pre-`lowered` bodies alongside `scriptText` own self-consistency. |
+| Pairing idle-triggered tool-result `microcompact` (60-min idle or token-pressure trigger, preserving errors and requiring ≥256 saved tokens) with proportional (`8%`) output-reserve scaling on >262.5K context windows and persisted `ToolSearch` hydration avoids mid-session cache churn, 1M-window summary truncation, and post-compact tool re-discovery. | [ZCode](#zai-zcode) (`microcompact`, `policy`, `tool-search-hydration`) | described, from code (`82a618d`, 358 core test files) | 05d, 07h, 11a | untested. `microcompact` closely mirrors Claude Code's design rather than an independent counterweight; the 1M-window `8%` reserve fix documents a real production `length`-truncation failure when reasoning and summary competed inside a fixed 20K cap. |
+| Pinning repo-supplied hook trust to `(workspaceIdentity, hookDeclarationDigest)` with fail-closed `stale_digest`/corrupt-store admission—and using a separate fail-closed `cmd.exe` classifier instead of Bash AST parsing on Windows—closes untrusted-workspace hook tampering and cross-shell parser differentials (`type # & python x.py`). | [ZCode](#zai-zcode) (`workspace-hook-trust-evaluation`, `cmd-readonly`) | described, from code (`82a618d`) | 06a, 06b, 06e, 06g | untested. Addresses the untrusted-repo file-loading gap seen in [pi-review](#earendil-works-pi-review) and complements [psh](#earendil-works-psh) on Windows `cmd.exe`, though command classification remains narrower than OS sandboxing. |
 
 ## Where this started
 
@@ -3774,6 +3777,56 @@ primary-source code, `docs/SPEC.md` *Wall of shame*, `SECURITY.md`, and YC's
   the ambient Slack chime-in judge, swallowed non-`agent37` quota refusals, and
   reliance on model discretion after authorized reads under `open` sharing.
 
+### Z.ai: ZCode
+
+[`zai-org/ZCode`](https://github.com/zai-org/ZCode) (`zcode` v`4.2.0`, Apache-2.0;
+outside; **read first-hand `2026-12-07`** at commit `82a618d43999f50b22115cfba5d602ec2c6b9e8b`,
+scoped to `apps/zcode-cli/` and root architecture governance—full walkthrough
+and tradeoffs in [notes/zcode-harness.md](../notes/zcode-harness.md)).
+Evidence: **described** (from code; 358 `*.test.ts` files in `packages/core`
+and 40 in `packages/dynamic-workflow`, plus inline production bugfix comments;
+zero published model-run benchmarks).
+
+- **Compile-time statically analyzed workflows (`dynamic-workflow` + `dynamic-workflow-runtime`):**
+  Before any LLM call runs, `analyzeWorkflowScript` runs a TypeScript compiler
+  pass, site collection, facade-escape check (`collectFacadeMisuse`),
+  taint-fixpoint + temporal walk (`interpret`), and projects four static graphs
+  (`SiteGraph`, `CausalityGraph`, `ControlFlowGraph`, `HandoffGraph`).
+  `world.run` commands, subagent model names, declared artifacts, phase markers,
+  and actor names/budgets must be compile-time closed so the pre-launch
+  confirmation dialog shows the exact execution surface. The app-free
+  `dynamic-workflow-runtime` harness (zero imports from `@zcode/core`) executes
+  the lowered `__host`-only async body in a child Node process over NDJSON
+  stdio, fails closed on omitted `worldRunCommands` or missing `askSpecs`, and
+  exposes a narrow live control binding (`setMaxConcurrency`, `fillHole`).
+- **Two-tier compaction, 1M-window reserve scaling & deferred-tool survival:**
+  Local `microcompact` clears old tool results for a 9-tool allowlist (keeping
+  5 recent groups, preserving tool errors by default, aborting below 256 saved
+  tokens) on either a 60-minute idle trigger (after cache expiry) or token
+  pressure. Auto-compact (`policy`) takes `provider_usage` overrides, enforces
+  a 3-failure `circuit_breaker`, and scales `outputReserveTokens` to
+  `max(21K, 8% of contextWindow)`—fixing a documented production bug where
+  1M-window models hit `length` truncation when reasoning and summary competed
+  inside a fixed 20K cap. `tool-search-hydration` persists and re-hydrates
+  discovered deferred/MCP tools across compaction boundaries.
+- **Workspace hook trust, Windows `cmd.exe` read-only classification & repo governance:**
+  Repo-supplied hooks default to `user_decides`, pin grants to
+  `(workspaceIdentity, hookDeclarationDigest)`, fail closed on corrupt trust
+  stores or unavailable scripts, and flag modified hooks at the same slot as
+  `stale_digest`. `cmd-readonly` guards against Bash-vs-CMD parser differentials
+  (`type # & python x.py`) by verifying `cmd.exe` realpath, rejecting UNC /
+  `\??\` paths and workspace-shadowed binaries, and defaulting to `false`. At
+  the monorepo level, a 2,739-line `architecture-policy.yaml` enforces module
+  boundaries (`pnpm architecture:check --changed`) and builds scoped agent
+  reading packs (`pnpm architecture:context <module-id>`).
+- **Read with care:** No published model-run benchmarks or ablations; several
+  core subsystems (`microcompact`, `dream` memory consolidation with
+  `.consolidate-lock` and 24h/10m throttles, `ToolSearch` hydration) closely
+  mirror Claude Code's conventions rather than forming an independent
+  counterweight; released as periodic source syncs without granular commit
+  history; and `runWorkflowScript` intentionally skips checking that a
+  caller-supplied `lowered` body matches `scriptText`.
+
 ## Code to read
 
 Primary sources rather than descriptions, in TypeScript where possible.
@@ -3831,6 +3884,7 @@ Primary sources rather than descriptions, in TypeScript where possible.
 | [clavia-labs/tardigrade](https://github.com/clavia-labs/tardigrade) | TypeScript (Effect / Bun / DO), MIT | Moore-machine actor runtime (`tardie` `v0.59.0`, `{ view, effects } = f(event log)`): synchronous `durableAtom`/`effectAtom` projections, `StoredModelContext` + resumable SHA-256 `InputDigest` (linear `O(N)` over 10k events), 500-event chunked checkpoints, `generation`-fenced `Scheduler` (`#881`) + `Watchdog`, usage-anchored compaction + WASM SQLite/FTS5 `log` tools, fail-closed `workspaceIdempotency`, ordinal-checked `codeMode`, and 30 Quint + 45 TLA+ specs with required negative models. Read at `593ca91` on 2026-12-02: see [its entry](#arjun-kumar-hatchery-and-tardigrade) and [notes](../notes/tardigrade-harness.md). |
 | [open-jarvis/OpenJarvis](https://github.com/open-jarvis/OpenJarvis) | Python, Rust (PyO3) & TS, Apache-2.0 | 5-primitive local-first `Spec` (`Intelligence`, 13 local `Engine`s incl. native Ollama `num_ctx=16384` + `think=False` + `/no_think` scrubber + Apple `afm`, `Agents` incl. text/native `orchestrator`, `rlm`, and 6 hybrid local+cloud loops, `Tools & Memory` with `frozen_prefix` + `HybridMemory` RRF + `_session_taint`, and offline cloud-teacher `spec_search` + `BenchmarkGate`) + hardware joule counters (`BASIS_SOC` Apple ANE/GPU/CPU/DRAM, NVML, RAPL); note `ENGINE`/`LORA_FINETUNE` applier stubs, multi-edit `before_snap` bug, Rust `LoopGuard` `poll_budget` session cap, and blanket HTTP `400` tool-stripping. Read at `9acb08e` on 2026-12-02: see [its entry](#stanford-hazy-research-openjarvis) and [notes](../notes/openjarvis-harness.md). |
 | [yc-software/qm](https://github.com/yc-software/qm) | TypeScript & Postgres SQL, MIT | Y Combinator's multi-surface Quartermaster atop vendored `pi-coding-agent` (`165` Postgres tables, `1,269` per-file template-DB test suites): single `items` WAL + `FOR UPDATE SKIP LOCKED` `runs` leases + blue-green `handBack`, 11 sandbox backends with per-command `__QM_LOAD__` `/proc` pressure trailers, voluntary `runtime` model swaps + `attemptRefusalFallback`, `goal` `GrindBudget` floors + fresh-context `governGoal` (`step_back → pause`), multiplayer `isolated`/`open` scopes + `scratch`/`jobOnly` credential computers + host-executed approvals + `tree-sitter-bash`, lazy `persona:<id>` skills (`#4231`), `cron.script` `exit 0` pre-checks, Arga Slack digital twins, and 21-lens `Wall of shame` PR gate (note silent `500`-char approval truncation & empty default `command-policy`). Read at `23ec1f6` on 2026-12-03: see [its entry](#y-combinator-qm-quartermaster-and-yc-paper-club) and [notes](../notes/qm-harness.md). |
+| [zai-org/ZCode](https://github.com/zai-org/ZCode) | TypeScript, Apache-2.0 | Z.ai's coding-agent CLI/runtime (`apps/zcode-cli`, v`4.2.0`, 358 `core` + 40 `dynamic-workflow` test files): compile-time statically analyzed multi-agent workflow DSL (`analyzeWorkflowScript` + closed-set `world.run`/model/artifact approval + 4 static graphs + app-free NDJSON child harness with live `setMaxConcurrency`/`fillHole`), two-tier compaction (`microcompact` 60m idle/pressure trigger + 1M-window `8%` output-reserve scaling + `ToolSearch` hydration across compact), digest-pinned fail-closed workspace hook trust (`stale_digest`), fail-closed Windows `cmd.exe` read-only classifier, `dream` memory consolidation, and 2,739-line `architecture-policy.yaml` with `architecture:context` agent reading packs. Read at `82a618d` on 2026-12-07: see [its entry](#zai-zcode) and [notes](../notes/zcode-harness.md). |
 
 ## Leads, not read yet
 
