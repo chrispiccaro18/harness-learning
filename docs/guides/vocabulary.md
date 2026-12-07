@@ -18,7 +18,8 @@ right answer (formats).
 | **Lookup tool** | It's big, and its entries look unfamiliar (product names, account codes, jargon), so the model knows to look them up. | The term looks like plain English. The model never looked up "timing out", and missed "times out". | flat, whatever the glossary's size |
 | **Forgiving tools** (take people's words and say how they read them) | The mapping has one right answer that code can compute: ID formats, field values, every wording of a phrase. | You can't say how you read the input. A silent guess is worse than an error. | none extra, but a word only resolves in the field it's given |
 | **Hard retrieve-before-use gate** (`retrieve_knowledge` required by a `before` hook before domain tools run) | Many specialist roles share a large (`300+` entry) glossary on a model that reliably self-corrects from hook denials (`Haiku 5.5`: `25/25`). Startup prompt stays small (`~2.3k` vs. `~19.9k` tokens) and lookup is guaranteed in code. | Single-turn tasks that never needed the glossary, or **small non-thinking local models** (`gemma4:e2b` in `q-006`: `44%` compliance, `5.75` denials/run, `8/20` pass vs. `11/20` un-gated) that thrash on hook denials instead of calling `retrieve_knowledge`. | flat per run on Haiku: 14% less than a cached 346-term prompt across 3 roles (`q-003`) |
-| **Ephemeral FTS5 + Claim-hash stamps** (`node:sqlite` `porter unicode61` index per call + scoped collision tags) | Large multi-tenant glossaries and customer notes on models that call optional search (`Haiku 5.5`: `26/26` in `q-006`), where roles differ in `tools` and notes can drift from live state. Stemming catches word forms (`"freeze"` → `"freezing up"`). | Small local models without pre-turn harness retrieval: `gemma4:e2b` (`thinking: disabled`) called optional `search_knowledge` `0/25` times in `q-006` (`10/10` on self-contained structured tasks, `1/10` on jargon/collision traps). | lowest measured: 15–21% less than a cached 346-term per-role prompt (`q-003`, `q-005`), 15% less than a shared-tools cached prompt (`q-005`) |
+| **Ephemeral FTS5 + Claim-hash stamps** (`node:sqlite` `porter unicode61` index per call + scoped collision tags) | Large multi-tenant glossaries and customer notes on models that call optional search (`Haiku 5.5`: `96/100` in `q-009`, `26/26` in `q-006`), where roles differ in `tools` and notes can drift from live state. Stemming catches word forms (`"freeze"` → `"freezing up"`). | Small local models without pre-turn harness retrieval: `gemma4:e2b-lab16k` (`thinking: disabled`) skipped optional `search_knowledge` `95/100` times in `q-009` (`2/20` on `mm-02-harbor-trap`). | lowest measured on Haiku: 15–21% less than a cached 346-term per-role prompt (`q-003`, `q-005`), 15% less than a shared-tools cached prompt (`q-005`) |
+| **Deterministic pre-turn FTS5 prefetch** (`fts5-prefetch`: harness runs BM25 over thread + brief before Turn 1 and injects top-10 matches into `<prefetched_knowledge>`) | Small non-thinking local workers (`gemma4:e2b-lab16k`) that skip optional search (`q-006`, `q-009`) and thrash on `retrieve-gate` denials (`q-006`). Recovers `20/20` on `mm-02-harbor-trap` (`69/80` vs. `52/80`, `p = 0.0040`, `q-009`) with `0.00` denials/run. | When dense customer-scoped alias overrides must be reproduced verbatim by a small model (`mm-01` `9% VAT` stayed `9/20` vs. `20/20` on Haiku — header formatting salience is a separate bottleneck), or when the right query only emerges mid-loop after an earlier tool result. | `$0` extra worker API cost on local GPU; `3.34×` lower total API spend than all-Haiku (`$0.0012` vs. `$0.0041`/run, `q-009`) |
 
 ## If cost doesn't matter
 
@@ -85,9 +86,15 @@ cost about the same.
   `gemma4:e2b` (`thinking: disabled`) called it `0/25` (`11/20` pass: `10/10`
   structured, `1/10` jargon traps) and thrashed under `retrieve-gate`'s `before`
   denial (`5.75` denials/run, `8/20` pass).
+- [`q-009` · Slice 3 `fts5-prefetch` GPU sweep (`france` + `italy`)](../../field/customer-ops/runs/q-009.md) `[strength: cost + behavior: confirmed · n=10/scenario per GPU (80/arm, 240 runs) · 1 sweep across 2 GPUs · claude-haiku-5-5, gemma4:e2b-lab16k]`:
+  pre-turn harness FTS5 prefetch lifted `gemma4:e2b-lab16k` from `52/80`
+  (`65.0%`) to `69/80` (`86.3%`, `+21.3 pp`, `p = 0.0040`) and `mm-02-harbor-trap`
+  from `2/20` to `20/20` (`10/10` on both `france` and `italy`, `p < 0.0001`) at
+  `0.00` denials/run and `3.34×` lower API spend than all-Haiku (`79/80`), while
+  `mm-01-acme-collision` (`9% VAT`) remained `9/20` vs. `10/20` (`p = 1.0000`).
 
-**Revisit when:** testing deterministic harness-side pre-retrieval before Turn 1
-on small non-thinking local models (`gemma4:e2b`), running `gemma4:e2b` with
-thinking enabled on `retrieve-gate`, when stale notes describe un-instrumented
-facts that no live tool call contradicts, or when caches go cold much more or
-less often than in 1 batch of 10.
+**Revisit when:** testing structured alias-override header formatting on
+`gemma4:e2b-lab16k` (`mm-01` `9% VAT`), running `gemma4:e2b` with thinking
+enabled on `retrieve-gate`, when stale notes describe un-instrumented facts that
+no live tool call contradicts, or when caches go cold much more or less often
+than in 1 batch of 10.

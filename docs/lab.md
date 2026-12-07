@@ -280,15 +280,25 @@ People's words don't match the data's. Guide: [vocabulary](guides/vocabulary.md)
   `3.2×` lower API spend, `1/10` jargon/collision traps) and thrashed against
   `retrieve-gate`'s `before` denial (`5.75` denials/run, `44%` compliance, `8/20`
   pass).
+- `q-009` / Customer-ops Slice 3 `fts5-prefetch` GPU sweep
+  ([results](../field/customer-ops/runs/q-009.md)), `n = 10`/scenario per GPU
+  (`240` runs across `france` RTX 3060 and `italy` RTX 2070 SUPER, `$0.5219`
+  total, version `800395fc10ab`): deterministic pre-turn FTS5 prefetch lifted
+  `gemma4:e2b-lab16k` (`thinking: disabled`) from `52/80` (`65.0%`) to `69/80`
+  (`86.3%`, `+21.3 pp`, `p = 0.0040`) and `mm-02-harbor-trap` from `2/20` to
+  `20/20` (`10/10` on both GPUs, `p < 0.0001`) at `0.00` denials/run and
+  `3.34×` lower API spend than all-Haiku (`79/80`). All `11/11` remaining
+  prefetch failures were `mm-01-acme-collision` `9% VAT` omissions (`9/20` vs.
+  `10/20`, `p = 1.0000`).
 
 **Open:**
 - A shared glossary's upkeep: [customer-ops](../field/customer-ops/PLAN.md),
   slices 4 and 5.
-- **Deterministic pre-turn retrieval on a small local model.** `q-006` showed
-  non-thinking `gemma4:e2b` skips optional `search_knowledge` (`0/25`) and
-  thrashes on `retrieve-gate` hook denials (`5.75` denials/run). Does running
-  FTS5 retrieval as a harness step before Turn 1 recover the `1/10` jargon traps
-  without losing the `3.2×` API cost saving?
+- **Alias-override header formatting salience on `gemma4:e2b-lab16k`.** `q-009`
+  confirmed `fts5-prefetch` recovers `mm-02` (`20/20`), leaving `mm-01`'s `9%
+  VAT` omission as `11/11` of the remaining failures. Test structured bullet
+  formatting for `Customer-Scope Alias Overrides` in `compactCustomerHeaderText`
+  against `q-009`'s baseline.
 
 ### Caching and cost
 
@@ -610,6 +620,12 @@ Swap the model behind the `Model` seam and watch what breaks. Guide:
   accuracy tradeoff.
 - `09d`: a Haiku 5.5 lead with local `gemma4:e2b` workers passed 2/2 while
   cutting API cost 3.3× against single Claude.
+- `q-009` ([results](../field/customer-ops/runs/q-009.md), `240` runs on
+  `france` RTX 3060 + `italy` RTX 2070 SUPER via `rioja` on `spain`): Haiku 5.5
+  lead + local GPU `gemma4:e2b-lab16k` workers with `fts5-prefetch` passed
+  `69/80` (`86.3%`, `20/20` on `mm-02`, `0.00` denials) at `3.34×` lower API
+  cost and `2.09×` faster wall time (`7.5s` vs. `15.7s`) than all-Haiku
+  (`79/80`).
 
 **Open:**
 - **Comparisons on another Claude model.** Every comparison so far ran on
