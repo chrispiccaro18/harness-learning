@@ -223,6 +223,8 @@ status.
 | Evolving deterministic scaffold code (`deliverable_landing_gate`, `matter_audit_allwork`, `toolcall_json_repair`) around a frozen open model (`DeepSeek-V4-Pro`) lifts held-out Harvey Legal Agent Benchmark scores from `63.4% → 80.1%` pooled and `0% → 5.0%` all-pass (`5/100`), while general OSS harnesses (`Pi` `45.4%`, `Goose` `23.2%`, `mini-swe-agent` `3.5%`) trail even vanilla LAB. | [Joel Niklaus](#joel-niklaus-dont-train-the-model-evolve-the-harness) (HF Space, Jul 2026) | measured (24-task×3-trial dev, 100-task held-out test, 22 iters) | 04b, 06b, 07, 08 | untested. Search explored 14 code-only vs. 4 prompt-only candidates and plateaued near `~83%` dev pooled where substantive legal/tax depth still required base-model capability; a stale cost-λ bug also promoted one dominated harness (`deliverable_finish_guard`). |
 | Deterministic robustness and delivery code (`toolcall_json_repair`, `deliverable_landing_gate`) transfers across model families, whereas prompt playbooks tuned for one model family (`DeepSeek-V4-Pro`) are model-specific and can backfire on another (`Nemotron-3 Ultra`: `+0.4` pts net vs. `+14.4` pts on `DeepSeek V4 Flash`). | [Joel Niklaus](#joel-niklaus-dont-train-the-model-evolve-the-harness) (HF Space, Jul 2026) | measured (100-task held-out test, untouched mid-lineage harness) | 07, 08 | untested. Direct empirical evidence for `08`'s model-check rule: code guards generalize, while prompt tweaks should be re-validated whenever swapping model families. |
 | Rather than keeping weights frozen and hand- or meta-engineering brittle task-specific scaffolds, allocating RL compute to train models to natively decompose tasks over an expressive code-execution scaffold (RLMs) generalizes from simple training settings (`32k` context, 1 needle) to hard long-horizon ones (`1M` context, 8 needles: `~0% → 100%` on `Qwen3-4B-Instruct`). | [Mismanaged Geniuses Hypothesis](#alex-zhang-zhening-li-omar-khattab-the-mismanaged-geniuses-hypothesis) (Zhang, Li, Khattab, Apr 2026) | argued (with one cited RLM MRCRv2 result) | 08, 09, 11 | untested. Direct counterweight to "never train the model, only evolve the harness" ([Meta-Harness](#stanford-iris-lab-meta-harness), [Niklaus](#joel-niklaus-dont-train-the-model-evolve-the-harness)): agrees poor harnessing bottlenecks current models, but argues for training native decomposition instead of growing outer wrappers. |
+| Co-specializing a large-data-room harness (evidence screener + filesystem working memory → workpapers → dossier) with a single-forward-pass 27B decision-model screener (LoRA fine-tuned on 3 non-eval tasks) compounds gains across 6 LLMs (`6.9–31.4% → 75.2–79.8%` criteria passed on 7 Harvey LAB due-diligence tasks), cuts task latency `2.5×–5.5×` vs. LLM-as-screener, and narrows weak-vs-frontier LLM gaps. | [grubel](#grubel-co-specialization-of-model-and-harness) (Dec 2026) | measured (7 LAB due-diligence tasks, 6 LLMs × 5 screeners; closed code/weights) | 05a, 05d, 08, 09 | untested. Reports criteria-passed % only (no all-pass rate), fixes final report writing to `Claude Sonnet 5.5` across all arms, and comes from a legal-AI startup backed by Harvey's co-founders. |
+| MapReduce-style specialized task decomposition over multi-file data rooms stacks with domain-specialized models, reaching `50.0%` all-pass (`Muse 1.2 xhigh`, `$4.77`/task; `GLM-Legal max` `44.2%` at `$0.98`/task) on a quality-checked Harvey LAB subset—`+13.5` pts above Claude Code's best. | [grubel](#grubel-co-specialization-of-model-and-harness) (Nov 2026) | measured (cleaned LAB subset excluding `2.5%` defective criteria; closed code) | 08, 09 | untested. Cleanly frames the third vertex beside pure harness evolution ([Meta-Harness](#stanford-iris-lab-meta-harness), [Niklaus](#joel-niklaus-dont-train-the-model-evolve-the-harness)) and pure model training ([MGH](#alex-zhang-zhening-li-omar-khattab-the-mismanaged-geniuses-hypothesis)), but neither the MapReduce harness nor the cleaned rubric diff is open-sourced. |
 
 ## Where this started
 
@@ -3951,6 +3953,52 @@ Model result).
 - **Read with care:** Conceptual essay citing one synthetic needle-in-a-haystack
   setting (`MRCRv2`); does not test whether RL-trained decomposition beats
   deterministic delivery/format guards on real multi-criterion tasks like LAB.
+
+### grubel: Co-Specialization of Model and Harness
+
+[Co-specialization of model and harness for legal work in large data rooms](https://grubel.ai/notes/co-specialization-of-model-and-harness.html)
+(`2026-12-02`) and companion note
+[The case for special agents in legal work](https://grubel.ai/notes/the-case-for-special-agents-in-legal-work.html)
+(`2026-11-17`, from [grubel](https://grubel.ai/), founded by Moritz Hardt,
+Reinhard Heckel, Vedant Nanda, and Navid Rekabsaz; outside; **read first-hand
+`2026-12-07`**). Evidence: **measured** (published research notes with tables
+and latency/token breakdowns; no open-source harness code or fine-tuned
+screener weights published—only an empty Hugging Face org).
+
+- **Co-specialized harness + 27B decision-model screener (Dec 2026, 7 Harvey
+  LAB due-diligence tasks, 438–789 criteria/task, up to ~2,600 docs / 39.5M
+  tokens):**
+  - *Harness specialization:* Replaces vanilla LAB's `read`/`grep`/`bash` loop
+    with an evidence **screener** plus a filesystem **working memory** outside
+    the agent's context (iterating over `workpapers` and consolidating into a
+    `dossier` before writing the deliverable). Across 6 LLMs (`Nemotron 3.5`,
+    `DeepSeek V4.1 Flash`, `GLM-5.3-FlashX-Legal`, `Muse Wonder`, `GPT-6.1 Sol`,
+    `Claude Opus 5.5`), vanilla LAB passed `6.9%–31.4%` of criteria, whereas
+    the specialized harness lifted every model to `65.8%–75.3%` and compressed
+    the weak-vs-frontier gap (`Nemotron 3.5` `75.5%` vs. `Opus 5.5` `79.8%`
+    with grubel's specialized screener, down from `6.9%` vs. `23.6%`).
+  - *Model specialization:* Fine-tunes `Decision-2.0-Vega-27B` (head +
+    last-4-layer LoRA, 3 epochs) on just **3 non-eval due-diligence tasks** to
+    rate every chunk of a document `0–5` in a single forward pass (keeping `≥4`,
+    cutting data-room volume up to `97%`). Adds `+3.9` to `+8.3` pts over
+    off-the-shelf screeners (`75.2%–79.8%`) while cutting total task latency
+    `2.5×–5.5×` vs. LLM-as-screener (`<3m` screening vs. `40.5m` for
+    `Haiku-as-Screener`, `14×` faster screening, `~0.5–1.1M` vs. `~13M` output
+    tokens). Notably, stronger LLMs spent *fewer* tokens and less time editing
+    working memory (`Muse Wonder` `~179k` / `2.4m`, `Opus 5.5` `~206k` / `4.8m`)
+    than weaker ones (`Nemotron 3.5` `~786k` / `16.2m`).
+- **MapReduce specialized agent (Nov 2026, quality-checked LAB subset
+  excluding `2.5%` defective/hallucinated rubric criteria):** A MapReduce-style
+  decomposition harness achieved `50.0%` all-pass (`Muse 1.2 xhigh`, `$4.77`/task,
+  `+13.5` pts over Claude Code's best) and `44.2%` all-pass with `GLM-Legal
+  (max)` at `$0.98`/task—showing domain-specialized models and harnesses stack.
+- **Read with care:** Someone is selling something—grubel is a commercial
+  legal-AI lab whose pre-seed investors include Harvey's CEO and President, and
+  co-founder Moritz Hardt was methodology partner on LAB. The Dec 2026 note
+  evaluates only **7 due-diligence tasks**, reports criteria-passed % without
+  all-pass rates, grades with `DeepSeek V4.1 Flash`, and fixes final report
+  writing from the dossier to `Claude Sonnet 5.5` across all arms. Neither the
+  specialized harnesses nor the fine-tuned screener weights are open-sourced.
 
 ## Code to read
 
