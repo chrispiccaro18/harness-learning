@@ -21,6 +21,7 @@ export const MIXED_ARMS = [
   "gemma4+fts5-claims",
   "gemma4+fts5-prefetch",
   "gemma4+fts5-prefetch-structured",
+  "gemma4+fts5-prefetch-checked",
   "gemma4+retrieve-gate",
   "qwen3+fts5-claims",
   "qwen3+retrieve-gate",
@@ -30,7 +31,7 @@ export type MixedModelArm = (typeof MIXED_ARMS)[number];
 export function parseMixedArm(arm: MixedModelArm) {
   const [workerKind, knowledgeMode] = arm.split("+") as [
     "haiku" | "gemma4" | "qwen3",
-    "fts5-claims" | "fts5-prefetch" | "fts5-prefetch-structured" | "retrieve-gate",
+    "fts5-claims" | "fts5-prefetch" | "fts5-prefetch-structured" | "fts5-prefetch-checked" | "retrieve-gate",
   ];
   return { workerKind, knowledgeMode };
 }

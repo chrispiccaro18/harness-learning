@@ -33,6 +33,23 @@ sudo chmod 2775 /srv/chorizo /srv/harness-lab /srv/traces
 sudo -u agent-worker git clone https://github.com/chrispiccaro18/harness-learning.git /srv/harness-lab/repo
 ```
 
+### Repo & deploy cadence on `spain`
+
+- **Single canonical clone:** Keep `/srv/harness-lab/repo` as the only clone on
+  `spain` (remove any older second clone such as `/srv/chorizo/repo`). `rioja`
+  only needs `/srv/chorizo/jobs/` and `/srv/chorizo/lock/`.
+- **Fetch cadence (automated):** Keep `rioja`'s `--poll-sec 300` (every 5
+  minutes) `git fetch --quiet --prune origin master`. It is cheap (~100ms,
+  read-only) and every sweep runs in a detached worktree created directly from
+  `origin/master`, so sweeps always get the latest merged code without touching
+  the checked-out working tree.
+- **Pull + daemon restart (manual only):** Do not auto-pull or auto-restart
+  `rioja.service` on a timer. Because `rioja.service` holds
+  `RIOJA_GITHUB_TOKEN` and worker SSH keys, only run
+  `sudo -u agent-worker git -C /srv/harness-lab/repo pull --ff-only && sudo systemctl restart rioja.service`
+  when a merged PR changes the daemon runtime itself (`scripts/rioja/core.ts`,
+  `github.ts`, `store.ts`, `job.ts`, or the daemon loop in `scripts/rioja.ts`).
+
 ## 3. Split environment files (token isolation)
 
 Keep `RIOJA_GITHUB_TOKEN` out of the `.env` file that gets symlinked into job
