@@ -219,6 +219,10 @@ status.
 | Statically analyzing multi-agent workflow scripts with a TypeScript compiler + taint-fixpoint pass before launch closes the set of `world.run` shell commands, subagent model names, artifacts, and handoff/causality graphs for upfront human approval—catching bad orchestration before spending tokens. | [ZCode](#zai-zcode) (`dynamic-workflow`, `dynamic-workflow-runtime`) | described, from code (`82a618d`, 40 workflow test files) | 06, 09, 11 | untested. Contrasts compile-time closed-set approval with runtime-isolated code-mode/subagent execution (`11b`); disallows dynamic command or model-name construction, and callers supplying pre-`lowered` bodies alongside `scriptText` own self-consistency. |
 | Pairing idle-triggered tool-result `microcompact` (60-min idle or token-pressure trigger, preserving errors and requiring ≥256 saved tokens) with proportional (`8%`) output-reserve scaling on >262.5K context windows and persisted `ToolSearch` hydration avoids mid-session cache churn, 1M-window summary truncation, and post-compact tool re-discovery. | [ZCode](#zai-zcode) (`microcompact`, `policy`, `tool-search-hydration`) | described, from code (`82a618d`, 358 core test files) | 05d, 07h, 11a | untested. `microcompact` closely mirrors Claude Code's design rather than an independent counterweight; the 1M-window `8%` reserve fix documents a real production `length`-truncation failure when reasoning and summary competed inside a fixed 20K cap. |
 | Pinning repo-supplied hook trust to `(workspaceIdentity, hookDeclarationDigest)` with fail-closed `stale_digest`/corrupt-store admission—and using a separate fail-closed `cmd.exe` classifier instead of Bash AST parsing on Windows—closes untrusted-workspace hook tampering and cross-shell parser differentials (`type # & python x.py`). | [ZCode](#zai-zcode) (`workspace-hook-trust-evaluation`, `cmd-readonly`) | described, from code (`82a618d`) | 06a, 06b, 06e, 06g | untested. Addresses the untrusted-repo file-loading gap seen in [pi-review](#earendil-works-pi-review) and complements [psh](#earendil-works-psh) on Windows `cmd.exe`, though command classification remains narrower than OS sandboxing. |
+| Giving an outer-loop harness optimizer filesystem access to all prior candidates' source code, scores, and raw execution traces (~10M tokens/iter via `grep`/`cat`) outperforms compressed summaries (`50.0%` median / `56.7%` best vs. `34.9%` / `38.7%`) and discovers code-level harnesses that beat hand-engineered baselines across classification, math retrieval, and TerminalBench-2. | [Meta-Harness](#stanford-iris-lab-meta-harness) (`arXiv:2603.28052`, `4302350`, `57fefdb`) | measured (3 benchmarks + ablation); described, from code | 05d, 07, 11 | untested. All paper runs used Opus 4.6 (`effort="max"`) as proposer, `SKILL.md` edits mattered more than iteration count, TB2 search cost `~$500`/iter on the same 89 tasks with no held-out split, and the published Opus TB2 artifact (`76.4%` vs. `74.7%` KIRA) changed only a single pre-loop `_gather_env_snapshot` probe. |
+| Evolving deterministic scaffold code (`deliverable_landing_gate`, `matter_audit_allwork`, `toolcall_json_repair`) around a frozen open model (`DeepSeek-V4-Pro`) lifts held-out Harvey Legal Agent Benchmark scores from `63.4% → 80.1%` pooled and `0% → 5.0%` all-pass (`5/100`), while general OSS harnesses (`Pi` `45.4%`, `Goose` `23.2%`, `mini-swe-agent` `3.5%`) trail even vanilla LAB. | [Joel Niklaus](#joel-niklaus-dont-train-the-model-evolve-the-harness) (HF Space, Jul 2026) | measured (24-task×3-trial dev, 100-task held-out test, 22 iters) | 04b, 06b, 07, 08 | untested. Search explored 14 code-only vs. 4 prompt-only candidates and plateaued near `~83%` dev pooled where substantive legal/tax depth still required base-model capability; a stale cost-λ bug also promoted one dominated harness (`deliverable_finish_guard`). |
+| Deterministic robustness and delivery code (`toolcall_json_repair`, `deliverable_landing_gate`) transfers across model families, whereas prompt playbooks tuned for one model family (`DeepSeek-V4-Pro`) are model-specific and can backfire on another (`Nemotron-3 Ultra`: `+0.4` pts net vs. `+14.4` pts on `DeepSeek V4 Flash`). | [Joel Niklaus](#joel-niklaus-dont-train-the-model-evolve-the-harness) (HF Space, Jul 2026) | measured (100-task held-out test, untouched mid-lineage harness) | 07, 08 | untested. Direct empirical evidence for `08`'s model-check rule: code guards generalize, while prompt tweaks should be re-validated whenever swapping model families. |
+| Rather than keeping weights frozen and hand- or meta-engineering brittle task-specific scaffolds, allocating RL compute to train models to natively decompose tasks over an expressive code-execution scaffold (RLMs) generalizes from simple training settings (`32k` context, 1 needle) to hard long-horizon ones (`1M` context, 8 needles: `~0% → 100%` on `Qwen3-4B-Instruct`). | [Mismanaged Geniuses Hypothesis](#alex-zhang-zhening-li-omar-khattab-the-mismanaged-geniuses-hypothesis) (Zhang, Li, Khattab, Apr 2026) | argued (with one cited RLM MRCRv2 result) | 08, 09, 11 | untested. Direct counterweight to "never train the model, only evolve the harness" ([Meta-Harness](#stanford-iris-lab-meta-harness), [Niklaus](#joel-niklaus-dont-train-the-model-evolve-the-harness)): agrees poor harnessing bottlenecks current models, but argues for training native decomposition instead of growing outer wrappers. |
 
 ## Where this started
 
@@ -3827,6 +3831,127 @@ zero published model-run benchmarks).
   history; and `runWorkflowScript` intentionally skips checking that a
   caller-supplied `lowered` body matches `scriptText`.
 
+### Stanford IRIS Lab: Meta-Harness
+
+[Meta-Harness: End-to-End Optimization of Model Harnesses](https://arxiv.org/abs/2603.28052)
+(`arXiv:2603.28052v1`, `2026-03-30`, Yoonho Lee, Roshen Nair, Qizheng Zhang,
+Kangwook Lee, Omar Khattab, Chelsea Finn; [project page](https://yoonholee.com/meta-harness/);
+outside; **read first-hand `2026-12-07`** alongside
+[`stanford-iris-lab/meta-harness`](https://github.com/stanford-iris-lab/meta-harness)
+at `430235011563837090d9c608f8ab4a72dc053de4` and
+[`stanford-iris-lab/meta-harness-tbench2-artifact`](https://github.com/stanford-iris-lab/meta-harness-tbench2-artifact)
+at `57fefdb2ff84af3fd81b69d67814acbe69bd0743`—full code walkthrough and
+tradeoffs in [notes/meta-harness.md](../notes/meta-harness.md)). Evidence:
+**measured** (3 benchmarks + controlled filesystem-vs-summary ablation) and
+**described** (from code; 52 unit tests in `meta-harness`, 0 tests / no
+`LICENSE` in `meta-harness-tbench2-artifact`).
+
+- **Filesystem-backed outer loop:** Instead of feeding a harness optimizer
+  scalar scores or compressed summaries (`≤26K` tokens/iter in OPRO, GEPA,
+  AlphaEvolve, TTT-Discover), Meta-Harness stores every prior candidate's
+  source code, scores, and raw execution traces on disk (~`10M` tokens/iter
+  available; Opus 4.6 reads a median `82` files/iter on TB2: `41%` source,
+  `40%` traces). On online text classification (`GPT-OSS-120B`, 40 proposals),
+  full traces hit `50.0%` median / `56.7%` best vs. `34.6%` / `41.3%`
+  (`Scores Only`) and `34.9%` / `38.7%` (`Scores + Summary`), matching the
+  next-best text optimizer's 60-eval score in 4 evals.
+- **Three benchmark results:** (1) Online text classification (`GPT-OSS-120B`):
+  `48.6%` avg test accuracy at `11.4K` context tokens vs. ACE `40.9%` at
+  `50.8K` (`+7.7` pts, `4.5×` fewer tokens), and `73.1%` vs. ACE `70.2%` across
+  9 unseen OOD datasets; (2) Retrieval-augmented math (535K-problem corpus,
+  200 unseen IMO-level problems × 3 samples across 5 models, 4 unseen):
+  BM25 + 4-route lexical router averaged `38.8%` pass@1 (`+4.7` pp over No
+  Retriever, positive on all 5 models); (3) TerminalBench-2 (89 tasks, 5
+  final trials/task): `76.4%` on Opus 4.6 (vs. `74.7%` Terminus-KIRA, `58.0%`
+  Claude Code) and `37.6%` on Haiku 4.5 (vs. `33.7%` KIRA, `27.5%` Claude Code).
+- **What the published TB2 artifact actually changed:** Diffing
+  `meta-harness-tbench2-artifact`'s `agent.py` against `baseline_kira.py`
+  reveals byte-identical prompts and caching, with one substantive behavioral
+  addition—a pre-loop `_gather_env_snapshot()` shell probe (`pwd`, `ls -la /app/`,
+  compiler/runtime versions, package managers, `free -h`, 15s/20s timeout)
+  appended to the first prompt.
+- **Read with care:** All paper runs used Claude Code + Opus 4.6 (`effort="max"`)
+  via `--dangerously-skip-permissions` with stripped `ANTHROPIC_API_KEY`;
+  Appendix D notes `SKILL.md` prompt edits mattered more than iteration count
+  or population size; TB2 search cost `~$500`/iter on the same 89 tasks with
+  no held-out split; the public repo omits the entire math-retrieval code,
+  discovered text-classification harnesses, Haiku 4.5 TB2 artifact, and
+  ablation drivers, and `README.md` warns the released code *"has not been
+  tested beyond verifying that it runs."* Only
+  `experimental/harbor_meta_harness/controller.py` avoids importing untrusted
+  candidate code in the outer process.
+
+### Joel Niklaus: "Don't Train the Model, Evolve the Harness"
+
+[Don't Train the Model, Evolve the Harness](https://huggingface.co/spaces/joelniklaus/harness-optimization)
+(Hugging Face Space, `2026-07-01`, Joel Niklaus; code at
+[`JoelNiklaus/harness-optimization`](https://github.com/JoelNiklaus/harness-optimization/tree/main/legal_agent_bench),
+results/traces at
+[`joelniklaus/LAB-results`](https://huggingface.co/buckets/joelniklaus/LAB-results);
+outside; **read first-hand `2026-12-07`** across all 6 MDX chapters;
+also summarized secondhand in Hugging Face's `2026-12-06` YouTube walkthrough
+[`yZS9o1nhwBw`](https://www.youtube.com/watch?v=yZS9o1nhwBw), which misstates
+the `83.3%` dev pooled rate as `43%`). Evidence: **measured** (22 evaluated
+Meta-Harness iterations on a 24-task × 3-trial dev split and a 100-task
+held-out test split, using `claude-sonnet-4-6` as per-criterion judge at
+`$120–$160`/eval and Opus 4.8 via Claude CLI as proposer).
+
+- **Benchmark context ([Harvey LAB](https://harvey.ai/blog/introducing-harveys-legal-agent-benchmark), May 2026, & [LAB-AA v1.1](https://artificialanalysis.ai/evaluations/harvey-lab-aa)):**
+  1,250 long-horizon legal agent tasks across 24 practice areas with closed-universe
+  client-matter filesystems and 75,000+ atomic binary rubric criteria graded
+  **all-pass** (any single missed criterion scores the task `0`), leaving
+  closed frontier models below `10%` all-pass (`Opus 4.6` `4.2%`, `Sonnet 4.6`
+  `5.4%`, `Opus 4.7` `7.1%`; only pulled `Claude Fable 5` hit `13.3%`).
+- **Frozen open model + evolved code vs. general OSS harnesses:** Optimizing
+  only the harness around frozen `DeepSeek-V4-Pro` with dense
+  `pooled_criterion_rate` (plus `0.5 * all_pass_rate - 0.005 * tokens_per_million`,
+  `min_delta = 1.0` pp) lifted held-out 100-task test scores from `63.4%` pooled
+  / `0%` all-pass to **`80.1%` pooled (`+16.7`) / `5.0%` all-pass (`5/100`)**
+  (dev: `63.1% → 83.3%` pooled, `0% → 4.2%` = `1/24` all-pass). On the same
+  model, judge, and held-out split, general OSS harnesses scored far below
+  vanilla LAB: `Pi` `45.4%` (25/100 timeouts), `Goose` `23.2%` (73/100 timeouts),
+  and `mini-swe-agent` `3.5%` (7/100 expected file types).
+- **Code mechanisms drove gains and transferred; prompt playbooks didn't:**
+  Five of the top six harnesses were deterministic code—`deliverable_landing_gate`
+  (`72.8% → 79.2%` dev pooled at zero extra model tokens by placing deliverables
+  where the judge expects them), `matter_audit_allwork` (catching distractor-matter
+  drafts + small best-of-N vote), and `toolcall_json_repair`. Running mid-lineage
+  `deliverable_landing_gate` untouched on held-out test lifted `DeepSeek V4 Flash`
+  (same family) `+14.4` pts, but `Nemotron-3 Ultra` (different family) only
+  `+0.4` pts net: `toolcall_json_repair` fixed Nemotron's tool crashes while
+  DeepSeek-tuned prompt playbooks *hurt* tasks Nemotron could already finish.
+- **Read with care:** The loop explored 14 code-only vs. 4 prompt-only and 1
+  mixed candidate (not proof prompting is exhausted), hit a `~83%` dev pooled
+  ceiling where substantive tax/legal depth still required base-model capability,
+  had manual objective-weight edits mid-run, and candidly logs a stale cost-λ
+  bug that mistakenly promoted a strictly dominated harness
+  (`deliverable_finish_guard`) plus a turn-0 retry bug that initially made
+  Nemotron score `~1/100`.
+
+### Alex Zhang, Zhening Li, Omar Khattab: "The Mismanaged Geniuses Hypothesis"
+
+[The Mismanaged Geniuses Hypothesis](https://alexzhang13.github.io/blog/2026/mgh/)
+(`2026-04-09`, Alex Zhang, Zhening Li, Omar Khattab; outside; **read first-hand
+`2026-12-07`**). Evidence: **argued** (essay with one cited Recursive Language
+Model result).
+
+- **Thesis & counterweight to pure harness evolution:** Agrees with
+  [Meta-Harness](#stanford-iris-lab-meta-harness) and
+  [Niklaus](#joel-niklaus-dont-train-the-model-evolve-the-harness) that frontier
+  LMs are severely underutilized by brittle, human-engineered scaffolds, but
+  takes the opposite stance on weights: once an expressive decomposition space
+  is defined (specifically code-execution **Recursive Language Models** that can
+  decompose context in `for` loops, rather than fixed API subagent calls),
+  *"the 'bitter-lesson'-pilled allocation of compute would go towards training
+  models to perform the correct decompositions."*
+- **Cited evidence:** Reports that `RLM(Qwen3-4B-Instruct)` goes from `~0%` to
+  `100%` on 1M-context, 8-needle `MRCRv2` after RL training *only* on a much
+  simpler `32k`-context, 1-needle setting—bootstrapping generalizable
+  decomposition from its own rollouts.
+- **Read with care:** Conceptual essay citing one synthetic needle-in-a-haystack
+  setting (`MRCRv2`); does not test whether RL-trained decomposition beats
+  deterministic delivery/format guards on real multi-criterion tasks like LAB.
+
 ## Code to read
 
 Primary sources rather than descriptions, in TypeScript where possible.
@@ -3885,6 +4010,7 @@ Primary sources rather than descriptions, in TypeScript where possible.
 | [open-jarvis/OpenJarvis](https://github.com/open-jarvis/OpenJarvis) | Python, Rust (PyO3) & TS, Apache-2.0 | 5-primitive local-first `Spec` (`Intelligence`, 13 local `Engine`s incl. native Ollama `num_ctx=16384` + `think=False` + `/no_think` scrubber + Apple `afm`, `Agents` incl. text/native `orchestrator`, `rlm`, and 6 hybrid local+cloud loops, `Tools & Memory` with `frozen_prefix` + `HybridMemory` RRF + `_session_taint`, and offline cloud-teacher `spec_search` + `BenchmarkGate`) + hardware joule counters (`BASIS_SOC` Apple ANE/GPU/CPU/DRAM, NVML, RAPL); note `ENGINE`/`LORA_FINETUNE` applier stubs, multi-edit `before_snap` bug, Rust `LoopGuard` `poll_budget` session cap, and blanket HTTP `400` tool-stripping. Read at `9acb08e` on 2026-12-02: see [its entry](#stanford-hazy-research-openjarvis) and [notes](../notes/openjarvis-harness.md). |
 | [yc-software/qm](https://github.com/yc-software/qm) | TypeScript & Postgres SQL, MIT | Y Combinator's multi-surface Quartermaster atop vendored `pi-coding-agent` (`165` Postgres tables, `1,269` per-file template-DB test suites): single `items` WAL + `FOR UPDATE SKIP LOCKED` `runs` leases + blue-green `handBack`, 11 sandbox backends with per-command `__QM_LOAD__` `/proc` pressure trailers, voluntary `runtime` model swaps + `attemptRefusalFallback`, `goal` `GrindBudget` floors + fresh-context `governGoal` (`step_back → pause`), multiplayer `isolated`/`open` scopes + `scratch`/`jobOnly` credential computers + host-executed approvals + `tree-sitter-bash`, lazy `persona:<id>` skills (`#4231`), `cron.script` `exit 0` pre-checks, Arga Slack digital twins, and 21-lens `Wall of shame` PR gate (note silent `500`-char approval truncation & empty default `command-policy`). Read at `23ec1f6` on 2026-12-03: see [its entry](#y-combinator-qm-quartermaster-and-yc-paper-club) and [notes](../notes/qm-harness.md). |
 | [zai-org/ZCode](https://github.com/zai-org/ZCode) | TypeScript, Apache-2.0 | Z.ai's coding-agent CLI/runtime (`apps/zcode-cli`, v`4.2.0`, 358 `core` + 40 `dynamic-workflow` test files): compile-time statically analyzed multi-agent workflow DSL (`analyzeWorkflowScript` + closed-set `world.run`/model/artifact approval + 4 static graphs + app-free NDJSON child harness with live `setMaxConcurrency`/`fillHole`), two-tier compaction (`microcompact` 60m idle/pressure trigger + 1M-window `8%` output-reserve scaling + `ToolSearch` hydration across compact), digest-pinned fail-closed workspace hook trust (`stale_digest`), fail-closed Windows `cmd.exe` read-only classifier, `dream` memory consolidation, and 2,739-line `architecture-policy.yaml` with `architecture:context` agent reading packs. Read at `82a618d` on 2026-12-07: see [its entry](#zai-zcode) and [notes](../notes/zcode-harness.md). |
+| [stanford-iris-lab/meta-harness](https://github.com/stanford-iris-lab/meta-harness) (+ [tbench2-artifact](https://github.com/stanford-iris-lab/meta-harness-tbench2-artifact)) | Python, MIT (artifact: no `LICENSE`) | Outer-loop harness optimizer (`arXiv:2603.28052`, 52 unit tests): filesystem of prior candidates' code, scores, and raw traces (~10M tokens/iter via Claude Code Opus 4.6 proposer), `pending_eval.json` + `--test` `finalized.json` lock, Harbor TB2 smoke-test/trial-dir scoring, and `experimental/harbor_meta_harness/controller.py` AST + subprocess staging boundary; diffing `tbench2-artifact` (`76.4%`) against `baseline_kira.py` (`74.7%`) shows a single additive `_gather_env_snapshot` probe (note omitted math/text-clf/Haiku artifacts and `~$500`/iter TB2 cost). Read at `4302350` & `57fefdb` on 2026-12-07: see [its entry](#stanford-iris-lab-meta-harness) and [notes](../notes/meta-harness.md). |
 
 ## Leads, not read yet
 
