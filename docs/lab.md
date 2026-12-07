@@ -290,15 +290,23 @@ People's words don't match the data's. Guide: [vocabulary](guides/vocabulary.md)
   `3.34×` lower API spend than all-Haiku (`79/80`). All `11/11` remaining
   prefetch failures were `mm-01-acme-collision` `9% VAT` omissions (`9/20` vs.
   `10/20`, `p = 1.0000`).
+- `q-010` / Customer-ops Slice 3 structured alias-override header formatting
+  ([results](../field/customer-ops/runs/q-010.md)), `n = 10`/scenario per GPU
+  (`240` parallel runs across `france` + `italy`, `21.7 min`, `$0.5271`,
+  version `b83ea8751f8b`, closed `no-change`): `fts5-prefetch-structured`
+  scored `72/80` (`90.0%`) vs. `fts5-prefetch` `71/80` (`88.8%`, `p = 1.0000`)
+  and `12/20` vs. `11/20` on `mm-01` (`p = 1.0000`), confirming `mm-01`'s
+  `9% VAT` omission originates in `read_billing_ledger` output rather than the
+  glossary override header; `mm-02..04` replicated `60/60` on both prefetch
+  arms at `3.42×` lower API spend than all-Haiku (`79/80`).
 
 **Open:**
 - A shared glossary's upkeep: [customer-ops](../field/customer-ops/PLAN.md),
   slices 4 and 5.
-- **Alias-override header formatting salience on `gemma4:e2b-lab16k`.** `q-009`
-  confirmed `fts5-prefetch` recovers `mm-02` (`20/20`), leaving `mm-01`'s `9%
-  VAT` omission as `11/11` of the remaining failures. Test structured bullet
-  formatting for `Customer-Scope Alias Overrides` in `compactCustomerHeaderText`
-  against `q-009`'s baseline.
+- **Deterministic `check` hook / structured billing-reply schema for `mm-01`
+  `9% VAT` retention on `gemma4:e2b-lab16k`.** `q-010` ruled out header prose
+  formatting (`p = 1.0000`); test a code `check` or structured reply field for
+  billing-ledger tax/breakdown synthesis (Thread 4).
 
 ### Caching and cost
 
