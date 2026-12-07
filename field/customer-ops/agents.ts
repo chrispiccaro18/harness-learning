@@ -509,13 +509,15 @@ export async function runTaskAgent(opts: {
             "",
             renderRules(allRules, "Mandatory Task Rules:"),
           ].join("\n")
-        : effectiveKnowledgeMode === "fts5-prefetch"
+        : effectiveKnowledgeMode === "fts5-prefetch" || effectiveKnowledgeMode === "fts5-prefetch-structured"
           ? [
               ROLE_DESCRIPTIONS[role],
               "",
               securityNotice,
               "",
-              knowledge.compactCustomerHeaderText,
+              effectiveKnowledgeMode === "fts5-prefetch-structured"
+                ? knowledge.structuredCustomerHeaderText
+                : knowledge.compactCustomerHeaderText,
               "",
               "Pre-fetched FTS5 Knowledge & Claim-Checked Dossier Matches (deterministic pre-turn query over thread + brief; live telemetry and billing ledger tools override any `[STALE CLAIM]` note):",
               "<prefetched_knowledge>",
