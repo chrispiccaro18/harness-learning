@@ -17,6 +17,7 @@
 // Usage (on the daily driver, to pull logs and generate Stage 4 report + receipt):
 //   npm run rioja -- fetch <job> [--from spain] [--out traces/raw/rioja/<job>]
 //   npm run rioja -- report <job> [--in traces/raw/rioja/<job>] [--attempt N] [--date YYYY-MM-DD] [--dry-run]
+//   npm run rioja -- close-done [--dry-run] [--job <job>] [--from spain] [--keeper-cmd "<cmd>"] [--auto-merge-no-change]
 //
 // Environment:
 //   RIOJA_HOME      job store (default /srv/chorizo)
@@ -36,11 +37,13 @@
 //   RIOJA_REMOTE_HOME       remote RIOJA_HOME for `rioja fetch` (default /srv/chorizo)
 
 import { execFileSync, spawn } from "node:child_process";
-import { createWriteStream, existsSync, mkdirSync, symlinkSync } from "node:fs";
+import { createWriteStream, existsSync, mkdirSync, mkdtempSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { cancel, MAX_ATTEMPTS, type RiojaDeps, reconcile, retry, type RunOpts, type RunResult, statusText, tick, unlock } from "./rioja/core.ts";
 import { githubReporter, repoFromRemote } from "./rioja/github.ts";
+import { type IssueComment, type OpenPull, type OrchestrateDeps, orchestrateCloseDone } from "./rioja/orchestrate.ts";
 import { generateReport } from "./rioja/report.ts";
 import { ACTIVE_STATES, listStatuses, type LockOwner, requestCancel } from "./rioja/store.ts";
 
@@ -309,18 +312,112 @@ async function daemon(deps: RiojaDeps, pollSec: number): Promise<void> {
   deps.log("rioja stopped");
 }
 
+function realOrchestrateDeps(opts: { host: string; remoteHome: string; keeperCmd?: string }): OrchestrateDeps {
+  const repoRoot = process.cwd();
+  const ghRepo = process.env.RIOJA_GITHUB_REPO ?? repoFromRemote(git(repoRoot, ["remote", "get-url", "origin"]));
+  if (!ghRepo) throw new Error("can't tell the GitHub repo; set RIOJA_GITHUB_REPO=owner/name");
+  const gh = (args: string[]) => execFileSync("gh", args, { cwd: repoRoot, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
+  return {
+    repoRoot,
+    readMasterQueue() {
+      git(repoRoot, ["fetch", "--quiet", "origin", "master"]);
+      return git(repoRoot, ["show", "origin/master:docs/queue.jsonl"]);
+    },
+    async listRepoComments(): Promise<IssueComment[]> {
+      return JSON.parse(gh(["api", `/repos/${ghRepo}/issues/comments?sort=updated&direction=desc&per_page=100`])) as IssueComment[];
+    },
+    async listOpenPulls(): Promise<OpenPull[]> {
+      const raw = JSON.parse(gh(["api", `/repos/${ghRepo}/pulls?state=open&per_page=100`])) as {
+        number: number;
+        head: { ref: string };
+        body: string | null;
+        html_url: string;
+      }[];
+      return raw.map((p) => ({ number: p.number, headRef: p.head.ref, body: p.body ?? "", html_url: p.html_url }));
+    },
+    async fetchJob(job, outDir) {
+      mkdirSync(outDir, { recursive: true });
+      await run("rsync", fetchRsyncArgs(job, opts.host, opts.remoteHome, outDir), repoRoot);
+    },
+    async createBranchWorktree(branch, dir) {
+      git(repoRoot, ["worktree", "add", "-B", branch, dir, "origin/master"]);
+      const nm = join(repoRoot, "node_modules");
+      if (existsSync(nm) && !existsSync(join(dir, "node_modules"))) {
+        symlinkSync(nm, join(dir, "node_modules"));
+      }
+    },
+    async removeWorktree(dir) {
+      if (existsSync(dir)) git(repoRoot, ["worktree", "remove", "--force", dir]);
+      git(repoRoot, ["worktree", "prune"]);
+    },
+    async logRanFromReceipt(worktree, receiptRelPath) {
+      await run("./run", ["scripts/queue.ts", "ran", "--from-receipt", receiptRelPath], worktree);
+    },
+    ...(opts.keeperCmd
+      ? {
+          async runKeeperPass2(ctx) {
+            await new Promise<void>((resolve, reject) => {
+              const child = spawn("bash", ["-lc", opts.keeperCmd!], {
+                cwd: ctx.worktree,
+                env: {
+                  ...process.env,
+                  RIOJA_JOB: ctx.job,
+                  RIOJA_QUEUE_ID: ctx.queueId,
+                  RIOJA_REPORT_MD: ctx.mdPath,
+                  RIOJA_RECEIPT_JSON: ctx.receiptPath,
+                },
+                stdio: "inherit",
+              });
+              child.on("error", reject);
+              child.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`keeper-cmd exited ${code}`))));
+            });
+          },
+        }
+      : {}),
+    async verifyWorktree(worktree) {
+      await run("npm", ["run", "check"], worktree);
+      await run("npm", ["run", "walls"], worktree);
+    },
+    async changedFiles(worktree) {
+      const out = git(worktree, ["status", "--porcelain"]);
+      return out
+        .split(/\r?\n/)
+        .filter((l) => l.trim() !== "")
+        .map((l) => l.slice(3).trim().replace(/^.* -> /, ""));
+    },
+    async commitAndPush(worktree, branch, message) {
+      git(worktree, ["add", "-A"]);
+      git(worktree, ["commit", "-m", message]);
+      git(worktree, ["push", "-u", "origin", branch]);
+    },
+    async createPull(input) {
+      const url = gh(["pr", "create", "--repo", ghRepo, "--base", "master", "--head", input.branch, "--title", input.title, "--body", input.body]).trim();
+      const num = Number.parseInt(url.split("/").at(-1) ?? "0", 10);
+      return { number: num, url };
+    },
+    async enableAutoMerge(prNumber) {
+      gh(["pr", "merge", String(prNumber), "--repo", ghRepo, "--auto", "--squash"]);
+    },
+    tempDir: (prefix) => mkdtempSync(join(tmpdir(), prefix)),
+    log: (msg) => console.log(msg),
+  };
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
     options: {
       force: { type: "boolean", default: false },
       "dry-run": { type: "boolean", default: false },
+      "auto-merge-no-change": { type: "boolean", default: false },
       "poll-sec": { type: "string", default: "300" },
       from: { type: "string" },
       out: { type: "string" },
       in: { type: "string" },
       attempt: { type: "string" },
       date: { type: "string" },
+      job: { type: "string" },
+      "keeper-cmd": { type: "string" },
     },
   });
   const [cmd = "status", arg] = positionals;
@@ -355,6 +452,15 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         console.log(`wrote ${res.receiptPath}`);
         for (const p of res.logPaths) console.log(`wrote ${p}`);
       }
+    } else if (cmd === "close-done") {
+      const host = values.from ?? process.env.RIOJA_SSH_HOST ?? "spain";
+      const remoteHome = process.env.RIOJA_REMOTE_HOME ?? "/srv/chorizo";
+      const deps = realOrchestrateDeps({ host, remoteHome, ...(values["keeper-cmd"] ? { keeperCmd: values["keeper-cmd"] } : {}) });
+      await orchestrateCloseDone(deps, {
+        dryRun: Boolean(values["dry-run"]),
+        autoMergeNoChange: Boolean(values["auto-merge-no-change"]),
+        ...(values.job ?? arg ? { jobFilter: values.job ?? arg } : {}),
+      });
     } else {
       const deps = realDeps();
       if (cmd === "daemon") await daemon(deps, Number(values["poll-sec"]));
