@@ -14,10 +14,10 @@ import {
 } from "./compare-cannot-answer.ts";
 import { harnessStamp, requireRecorded } from "./version.ts";
 
-test("q-004 setup: harness version stays recorded (b83ea8751f8b) and strict-prose matches runTaskAgent request byte-for-byte", async () => {
+test("q-004 setup: harness version stays recorded (44680d0b633a) and strict-prose matches runTaskAgent request byte-for-byte", async () => {
   const world = createCustomerOpsWorld();
   const stamp = harnessStamp(world, []);
-  assert.equal(stamp.id, "b83ea8751f8b");
+  assert.equal(stamp.id, "44680d0b633a");
   assert.equal(stamp.origin, "lab-upgrade");
   assert.doesNotThrow(() => requireRecorded(stamp, "compare-cannot-answer.ts"));
 

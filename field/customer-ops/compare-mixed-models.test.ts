@@ -237,3 +237,75 @@ test("fts5-prefetch-structured parses cleanly and formats customer alias overrid
   assert.match(k.structuredCustomerHeaderText, /  - Required details: Acme finance calls their monthly CFO invoice PDF/);
   assert.match(k.structuredCustomerHeaderText, /  - Overrides global "board pack"/);
 });
+
+test("fts5-prefetch-checked catches missing ledger VAT/tax rate via end-of-run check() and recovers", async () => {
+  assert.deepEqual(parseMixedArm("gemma4+fts5-prefetch-checked"), {
+    workerKind: "gemma4",
+    knowledgeMode: "fts5-prefetch-checked",
+  });
+  const { world, anchors, scenarios } = buildMixedModelWorld(10);
+  const acmeScenario = scenarios.find((s) => s.id === "mm-01-acme-collision")!;
+
+  const haikuLead = scripted([
+    haikuReply({
+      calls: [{ name: "delegate_task_agent", input: { role: "sales-handoff", brief: "Check November board pack $4,000 and VAT." } }],
+    }),
+    haikuReply({
+      calls: [
+        {
+          name: "send_consolidated_reply",
+          input: {
+            to: "billing@acme.example",
+            body: "Your November board pack invoice INV-2026-101 for $4,000 had $0 overcharge and 9% VAT applied accurately.",
+          },
+        },
+      ],
+    }),
+    haikuReply({ text: "Sent." }),
+  ]);
+
+  const localWorker = scripted([
+    // Turn 1: reads billing ledger and drafts reply OMITTING "9%"
+    reply({
+      calls: [
+        { name: "read_billing_ledger", input: {} },
+        {
+          name: "draft_customer_reply",
+          input: {
+            to: "billing@acme.example",
+            body: "Invoice INV-2026-101 ($4,000) has $0 overcharge and VAT was applied accurately.",
+          },
+        },
+      ],
+    }),
+    // Turn 2: tries to finish -> check() hook fires because "9%" is missing
+    reply({ text: "Done checking Acme invoice." }),
+    // Turn 3: recovers by re-drafting with "9% VAT"
+    reply({
+      calls: [
+        {
+          name: "draft_customer_reply",
+          input: {
+            to: "billing@acme.example",
+            body: "Invoice INV-2026-101 ($4,000) has $0 overcharge and 9% VAT was applied accurately.",
+          },
+        },
+      ],
+    }),
+    reply({ text: "Updated draft with 9% VAT." }),
+  ]);
+
+  const out = await runMixedScenarioArm({
+    arm: "gemma4+fts5-prefetch-checked",
+    scenario: acmeScenario,
+    world,
+    anchors,
+    haikuModel: haikuLead,
+    localWorkerModel: wrapLocalWorkerModel(localWorker, "gemma4:e2b-lab16k", false),
+    record: false,
+  });
+
+  assert.equal(out.pass, true, out.reason ?? "expected pass after check() recovery");
+  assert.equal(out.workerDenials, 0, "check() hook must not cause before-hook denials");
+  assert.equal(out.workerTurns, 4, "worker should take 1 extra turn after check() feedback");
+});

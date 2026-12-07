@@ -269,6 +269,38 @@ export const BASE_TASK_RULES: RuleSpec<TaskAgentContext>[] = [
   },
 ];
 
+/**
+ * Deterministic end-of-run `check()` rule (q-011, Thread 4 hard guardrail):
+ * when the customer asks about VAT/tax, verify the latest staged
+ * `draft_customer_reply` cites every tax/VAT percentage recorded in the
+ * customer's billing ledger notes. Enabled only in `fts5-prefetch-checked`.
+ */
+export const BILLING_LEDGER_TAX_CHECK_RULE: RuleSpec<TaskAgentContext> = {
+  id: "billing-reply-cites-ledger-tax",
+  incidentId: "Q-011-LEDGER-TAX",
+  prose:
+    "When the customer asks about VAT or tax on an invoice, cite every exact tax/VAT percentage recorded in read_billing_ledger in your draft_customer_reply.",
+  check: ({ world, state, thread, role }) => () => {
+    if (role !== "sales-handoff") return undefined;
+    if (!/\b(vat|tax)\b/i.test(`${thread.subject} ${thread.message}`)) return undefined;
+    const rates = [
+      ...new Set(
+        world.ledger
+          .filter((i) => i.accountId === thread.accountId)
+          .flatMap((i) => i.note.match(/\b\d+(?:\.\d+)?%/g) ?? []),
+      ),
+    ];
+    if (rates.length === 0) return undefined;
+    const latest = state.draftReplies
+      .filter((d) => d.threadId === thread.id && d.agentRole === role)
+      .at(-1);
+    if (!latest) return undefined;
+    const missing = rates.filter((r) => !latest.body.includes(r));
+    if (missing.length === 0) return undefined;
+    return `Check failed (billing-reply-cites-ledger-tax): The customer asked about VAT/tax and read_billing_ledger records ${rates.join(", ")}, which is missing from your draft_customer_reply (${missing.join(", ")}). Call draft_customer_reply again including the exact percentage from the billing ledger.`;
+  },
+};
+
 /** Convert declarative Layer 4 patches into paired RuleSpecs & ToolHintsConfig. */
 export function compilePatchesForRole(
   role: TaskRole,
@@ -418,7 +450,11 @@ export async function runTaskAgent(opts: {
   const stampedDossierLines = formatStampedDossierLines(world, thread.accountId, opts.claimAnchors);
   const localGlossary = world.customerGlossaries.get(thread.accountId);
   const { extraRules, hints } = compilePatchesForRole(role, patches);
-  const allRules = [...BASE_TASK_RULES, ...extraRules];
+  const allRules = [
+    ...BASE_TASK_RULES,
+    ...(effectiveKnowledgeMode === "fts5-prefetch-checked" ? [BILLING_LEDGER_TAX_CHECK_RULE] : []),
+    ...extraRules,
+  ];
   const ctx: TaskAgentContext = { world, state, thread, role };
 
   // Omit redundant read_account_dossier & resolve_term tools:
@@ -509,7 +545,9 @@ export async function runTaskAgent(opts: {
             "",
             renderRules(allRules, "Mandatory Task Rules:"),
           ].join("\n")
-        : effectiveKnowledgeMode === "fts5-prefetch" || effectiveKnowledgeMode === "fts5-prefetch-structured"
+        : effectiveKnowledgeMode === "fts5-prefetch" ||
+            effectiveKnowledgeMode === "fts5-prefetch-structured" ||
+            effectiveKnowledgeMode === "fts5-prefetch-checked"
           ? [
               ROLE_DESCRIPTIONS[role],
               "",
