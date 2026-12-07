@@ -443,10 +443,9 @@ SSH in to launch a run:
 
 | # | stage | who | started by | hands off |
 |---|---|---|---|---|
-| 1 | pre-register | keeper | you ask for a pass | Pass 1 PR: `opened` line |
-| 2 | prepare | runner | you merge Pass 1 | code PR: harness change + `field/<h>/runs/q-NNN.job.json` |
-| 3 | sweep | `rioja` | you merge the code PR (the job file appears on `master`) | `/srv/chorizo/<job>/attempt-N/run.json`, traces in `/srv/traces/q-NNN/` |
-| 4 | report | runner | `rioja` comments `done` on the code PR | results PR: `q-NNN.md`, logs, receipt |
+| 1–2 | launch (pre-register + prepare) | keeper + runner (one Combined Launch PR, or separate Pass 1 + Stage 2 PRs when parallel runners share one `opened` commit) | you ask for a pass | Launch PR: appended `opened` line in `docs/queue.jsonl` + harness change + `field/<h>/runs/q-NNN.job.json` |
+| 3 | sweep | `rioja` | you merge the Launch PR (both `opened` and the job file appear on `master`) | `/srv/chorizo/<job>/attempt-N/run.json`, traces in `/srv/traces/q-NNN/` |
+| 4 | report | runner (or `npm run rioja -- report <job>`) | `rioja` comments `done` on the Launch PR | results PR: `q-NNN.md`, logs, receipt |
 | 5 | ingest | keeper | you merge the results PR | Pass 2 PR: `ran`, `closed`, guides |
 
 `rioja` polls `origin/master` every few minutes. It starts a job when all
@@ -455,12 +454,22 @@ of these hold:
 - its `queue_id` is open at that commit
 - `/srv/chorizo/` has no record of the job
 
-**Where you're the bottleneck.** There are four merges, and each one gates
-something different:
-1. Pass 1: what is tested and the bar it must clear.
-2. The code PR: what code runs on spain next to the API key.
-3. The results PR: that the write-up matches the logs.
-4. Pass 2: what the guides say.
+**Combined Launch PR (Pass 1 + Stage 2 in 1 PR).** `walls-gate` enforces
+`queue-append-only` on `docs/queue.jsonl`: existing lines can never be edited,
+reordered, or deleted without `walls-change`, while appending a new `opened`
+line needs no label. Because `rioja` only runs jobs after merge, a single
+Launch PR can append `opened` to `docs/queue.jsonl` *and* add the harness code
+and `q-NNN.job.json` together, keeping Ground Rule 8 intact (pre-registered
+`expect`, `falsified_if`, and `control` are locked on `master` before the
+sweep starts) while cutting one manual PR merge. Use a separate Pass 1 PR
+only when launching multiple parallel runner branches that would otherwise
+conflict on `docs/queue.jsonl`.
+
+**Where you're the bottleneck.** Merging Pass 1 + Stage 2 leaves three merges
+(each gating something different):
+1. Launch PR: what is tested, the bar it must clear, and what code runs on spain next to the API key.
+2. The results PR: that the write-up matches the logs.
+3. Pass 2: what the guides say.
 
 Retry, cancel and unlock are commands only you run. Running only merged
 code means two runner PRs per item. If that delay starts to hurt, a

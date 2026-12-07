@@ -17,11 +17,13 @@ export const LABELS = { bigSlice: "big-slice", kitReviewed: "kit-reviewed", wall
 export const SLICE_BUDGET = 1500;
 export const SLICE_DIRS = ["lessons/", "field/", "replications/"];
 export const ALLOW_FILE = "scripts/walls/allow.json";
+export const QUEUE_FILE = "docs/queue.jsonl";
 /** The walls themselves. allow.json is judged by the ratchet instead, so removing entries needs no label. */
 export const WALL_FILES = [
   ".github/",
   "scripts/walls/",
   "kit/kit.test.ts",
+  "tsconfig.json",
   ".agents/hooks.json",
   ".agents/scripts/",
   ".claude/settings.json",
@@ -131,13 +133,51 @@ export function ratchet(base: Allow, head: Allow, labels: readonly string[]): Fi
   return findings;
 }
 
-export function gate(input: { files: readonly PrFile[]; labels: readonly string[]; baseAllow: Allow; headAllow: Allow }): Finding[] {
-  const { files, labels, baseAllow, headAllow } = input;
+/**
+ * docs/queue.jsonl is strictly append-only (Ground Rule 8): existing lines
+ * (especially pre-registered `opened` expectations and falsifiers) may never be
+ * modified, reordered, or deleted without the repo owner's `walls-change` label.
+ * Appending new lines needs no label, enabling a Combined Launch PR (Pass 1 + Stage 2).
+ */
+export function queueAppendOnly(baseText: string, headText: string, labels: readonly string[]): Finding[] {
+  const nonEmpty = (t: string) => t.split(/\r?\n/).filter((l) => l.trim() !== "");
+  const baseLines = nonEmpty(baseText);
+  const headLines = nonEmpty(headText);
+  for (let i = 0; i < baseLines.length; i++) {
+    if (headLines[i] === baseLines[i]) continue;
+    let tag = `line ${i + 1}`;
+    try {
+      const parsed = JSON.parse(baseLines[i]!) as { id?: string; event?: string };
+      if (parsed.id && parsed.event) tag = `line ${i + 1} (${parsed.id} ${parsed.event})`;
+    } catch {}
+    const what = i >= headLines.length ? "deletes" : "modifies";
+    return [{
+      wall: "queue-append-only",
+      message:
+        `${QUEUE_FILE} ${what} existing ${tag}. docs/queue.jsonl is append-only so pre-registered ` +
+        `hypotheses (expect, falsified_if, control) cannot be edited after opening. Append new events ` +
+        `at the end, or ask the repo owner for the ${LABELS.wallsChange} label to repair history.`,
+      ...(labels.includes(LABELS.wallsChange) ? { overriddenBy: LABELS.wallsChange } : {}),
+    }];
+  }
+  return [];
+}
+
+export function gate(input: {
+  files: readonly PrFile[];
+  labels: readonly string[];
+  baseAllow: Allow;
+  headAllow: Allow;
+  baseQueue?: string;
+  headQueue?: string;
+}): Finding[] {
+  const { files, labels, baseAllow, headAllow, baseQueue = "", headQueue = "" } = input;
   return [
     ...sliceBudget(files, labels),
     ...kitLabel(files, labels),
     ...wallsChanged(files, labels),
-    ...(files.some((f) => f.filename === ALLOW_FILE) ? ratchet(baseAllow, headAllow, labels) : []),
+    ...(files.some((f) => paths(f).includes(ALLOW_FILE)) ? ratchet(baseAllow, headAllow, labels) : []),
+    ...(files.some((f) => paths(f).includes(QUEUE_FILE)) ? queueAppendOnly(baseQueue, headQueue, labels) : []),
   ];
 }
 
@@ -162,14 +202,26 @@ async function main() {
     files.push(...batch);
     if (batch.length < 100) break;
   }
-  const allowAt = async (sha: string): Promise<Allow> => {
-    const res = await api(`/contents/${ALLOW_FILE}?ref=${sha}`);
-    if (res.status === 404) return {};
+  const textAt = async (sha: string, filePath: string): Promise<string | null> => {
+    const res = await api(`/contents/${filePath}?ref=${sha}`);
+    if (res.status === 404) return null;
     const { content } = (await res.json()) as { content: string };
-    return JSON.parse(Buffer.from(content, "base64").toString("utf8")) as Allow;
+    return Buffer.from(content, "base64").toString("utf8");
   };
+  const allowAt = async (sha: string): Promise<Allow> => {
+    const raw = await textAt(sha, ALLOW_FILE);
+    return raw === null ? {} : (JSON.parse(raw) as Allow);
+  };
+  const touchesQueue = files.some((f) => paths(f).includes(QUEUE_FILE));
   const labels = pull.labels.map((l) => l.name);
-  const findings = gate({ files, labels, baseAllow: await allowAt(pull.base.sha), headAllow: await allowAt(pull.head.sha) });
+  const findings = gate({
+    files,
+    labels,
+    baseAllow: await allowAt(pull.base.sha),
+    headAllow: await allowAt(pull.head.sha),
+    baseQueue: touchesQueue ? (await textAt(pull.base.sha, QUEUE_FILE)) ?? "" : "",
+    headQueue: touchesQueue ? (await textAt(pull.head.sha, QUEUE_FILE)) ?? "" : "",
+  });
 
   const added = files.filter((f) => SLICE_DIRS.some((d) => f.filename.startsWith(d)) && !f.filename.endsWith(".test.ts")).reduce((n, f) => n + f.additions, 0);
   const lines = [

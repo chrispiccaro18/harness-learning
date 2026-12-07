@@ -8,6 +8,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { deriveQueue, readQueueEvents } from "../queue.ts";
+import { checkJobFiles } from "../rioja/job.ts";
 import * as c from "./checks.ts";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
@@ -43,6 +45,12 @@ test("the repo passes every wall, apart from the violations allow.json lists", a
       (k) => `scripts/walls/allow.json has a key for ${k}, which isn't in WALLS (scripts/walls/checks.ts).`,
     ),
   ];
+  assert.deepEqual(problems, [], `\n${problems.join("\n\n")}\n`);
+});
+
+test("every rioja job file in the repo is valid", () => {
+  const derived = deriveQueue(readQueueEvents(join(ROOT, "docs", "queue.jsonl")));
+  const problems = checkJobFiles(ROOT, derived);
   assert.deepEqual(problems, [], `\n${problems.join("\n\n")}\n`);
 });
 

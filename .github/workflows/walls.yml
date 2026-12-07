@@ -30,9 +30,6 @@ jobs:
         with:
           node-version: 26
           cache: npm
-      # envs/spygame/keyframes.ts stitches keyframe strips with ImageMagick's
-      # `montage`, and its tests expect a strip. The runner image doesn't have it.
-      - run: sudo apt-get update -q && sudo apt-get install -y -q imagemagick
       - run: npm ci
       # The same commands as `npm run check` and `npm test`, spelled out here:
       # package.json isn't a walls file, so a PR could edit those scripts
