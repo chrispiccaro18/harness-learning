@@ -411,7 +411,9 @@ uses, so it costs less.
 ## Runs on local GPUs
 
 Draft, decided 2026-12-06. Built so far: the job file and its check
-(`scripts/rioja/job.ts`) and the receipt's `sweep` field. Sweeps that use local models
+(`scripts/rioja/job.ts`), the receipt's `sweep` field, and the runner
+itself (`scripts/rioja.ts`, logic in `scripts/rioja/core.ts`, tested with
+fakes). Not built yet: reporting to GitHub and the systemd setup on spain. Sweeps that use local models
 run through `rioja`, a deterministic job runner on spain. It isn't an
 agent. This design came out of PR #70: a hub session wrote its own queue
 lines, which collided with the keeper's (see the seam log).
@@ -477,8 +479,13 @@ code means two runner PRs per item. If that delay starts to hurt, a
 - `argv` is a list of arguments, never a shell string. It must start with
   `./run` and a script that exists in the repo. Each worker gets one run
   of it, with `{out}` set to that worker's output directory and `{worker}`
-  to its name. Worker names resolve to hosts through spain's `.env`, so no
-  addresses go into git.
+  to its name. A worker `<name>` resolves to `OLLAMA_<NAME>_URL` in spain's
+  `.env` (for example `OLLAMA_FRANCE_URL`), so no addresses go into git.
+  The step runs with `OLLAMA_HOST` set to that URL.
+- A step reports its spend with a stdout line `RIOJA_SPENT_USD=<usd>` (or
+  `total_anthropic_api_usd=$<usd>`, which the customer-ops compare scripts
+  already print). The last such line counts. `rioja` checks `max_usd`
+  after each step, so a single step can run past it.
 - `npm run queue -- check` validates every job file (built in
   `scripts/rioja/job.ts`). `queue_id` must exist in the queue, and while
   the item is open, `max_usd` must fit its remaining budget. `harness` must
@@ -490,7 +497,10 @@ On spain, `rioja` alone writes two files:
   `state` is `queued`, `preflight`, `running`, `done`, `failed` or
   `cancelled`.
 - `run.json`, one per attempt: facts only,
-  `{ job, queue_id, sha, harness, attempt, workers: { <name>: { exit, wall_s, log } }, spent_usd, traces: [{ path, sha256, bytes }] }`.
+  `{ job, queue_id, sha, harness, attempt, workers: { <name>: { preflight?, main } }, spent_usd, traces: [{ path, sha256, bytes }] }`,
+  where each step is `{ exit, wall_s, log, log_sha256, spent_usd }`.
+  Each step runs in a fresh git worktree of the job's commit, and its
+  traces move to `/srv/traces/<queue_id>/<job>/attempt-N/<worker>/<step>/`.
 
 The receipt gains an optional `sweep: { job, attempt, run_sha256 }`, which
 ties each number in a results PR to traces on spain by hash.
@@ -512,18 +522,21 @@ would let spain push code.
   start time. If the systemd timers on the workers need to see a local
   lock, `rioja` writes it over SSH and removes it along with its own.
 - **Locks are always released.** A `finally` in `rioja` and systemd
-  `ExecStopPost=rioja release` cover kills. At startup, `rioja` marks any
+  `ExecStopPost=rioja reconcile` cover kills. At startup, `rioja` marks any
   `running` job with a dead pid `failed: crashed` and releases its locks,
   so a reboot cleans up.
-- **Preflight comes before the lock.** `rioja` checks that each worker's
-  Ollama answers and has the model pulled, then runs the one-run preflight.
-  A worker that's down fails the job in seconds.
+- **Health checks come before the lock.** `rioja` first checks that each
+  worker's Ollama answers. A worker that's down fails the attempt in
+  seconds, and that counts as one of the 2 attempts. The one-run preflight
+  then runs under the lock, since it uses the GPU.
 - **No resume.** A failed attempt is a failure, never a partial result,
   because half of an interleaved sweep isn't the pre-registered design.
   Its files stay in `attempt-N/`, and its spend counts toward the receipt.
 - **Your commands:**
   - `rioja status`
-  - `rioja retry <job>`: a fresh attempt
+  - `rioja retry <job>`: a fresh attempt on the commit the first attempt
+    ran, so the two attempts can be compared. A fix that needs new code
+    goes in a new job file with a slug.
   - `rioja cancel <job>`
   - `rioja unlock`: refuses while the owning pid is alive unless you pass
     `--force`

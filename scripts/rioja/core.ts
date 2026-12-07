@@ -1,0 +1,369 @@
+// rioja's logic: find merged jobs, run them against the GPU workers, keep the
+// record (docs/ecosystem.md#runs-on-local-gpus). Every side effect except the
+// job store goes through `RiojaDeps`, so the tests drive it with fakes and the
+// CLI (`scripts/rioja.ts`) wires in git, child processes and Ollama.
+//
+// rioja never interprets results and never retries on its own: a failed
+// attempt waits for `rioja retry`, which you run.
+
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { deriveQueue, parseQueueText } from "../queue.ts";
+import { harnessFromPath, jobIdFromPath, type RiojaJob, validateJob } from "./job.ts";
+import {
+  ACTIVE_STATES,
+  acquireLock,
+  attemptDir,
+  cancelRequested,
+  clearCancel,
+  type JobStatus,
+  listStatuses,
+  readLock,
+  readStatus,
+  releaseLock,
+  requestCancel,
+  writeStatus,
+} from "./store.ts";
+
+export const MAX_ATTEMPTS = 2;
+
+/** How a job's script reports what it spent: the last matching stdout line wins. */
+export const SPEND_RE = /^(?:RIOJA_SPENT_USD|total_anthropic_api_usd)=\$?(\d+(?:\.\d+)?)\b/m;
+
+export type RunResult = { exit: number | null; timedOut: boolean; aborted: boolean; stdout: string; wall_s: number };
+
+export type RunOpts = {
+  argv: string[];
+  cwd: string;
+  env: Record<string, string>;
+  timeoutMs: number;
+  logFile: string;
+  signal: AbortSignal;
+};
+
+export type RiojaDeps = {
+  /** The job store, e.g. /srv/chorizo. */
+  home: string;
+  /** Where traces land, e.g. /srv/traces. */
+  tracesRoot: string;
+  pid: number;
+  now(): string;
+  pidAlive(pid: number): boolean;
+  git: {
+    /** Fetch and return origin/master's commit. */
+    fetchMaster(): Promise<string>;
+    /** A file's text at a commit, or null if it isn't there. */
+    show(sha: string, path: string): string | null;
+    /** Every file path under `prefix` at a commit. */
+    listFiles(sha: string, prefix: string): string[];
+    addWorktree(sha: string, dir: string): Promise<void>;
+    removeWorktree(dir: string): Promise<void>;
+  };
+  /** Make a fresh worktree runnable (.env link, npm ci). */
+  prepare(worktree: string): Promise<void>;
+  /** A worker's Ollama URL, from OLLAMA_<NAME>_URL in spain's .env. */
+  workerUrl(name: string): string | undefined;
+  /** null when the worker answers, otherwise why it doesn't. */
+  checkWorker(url: string): Promise<string | null>;
+  run(opts: RunOpts): Promise<RunResult>;
+  /** Called on every state change (slice 3 reports these to GitHub). */
+  onState?(status: JobStatus): void | Promise<void>;
+  log(msg: string): void;
+  cancelPollMs?: number;
+};
+
+class StepFailure extends Error {
+  readonly state: "failed" | "cancelled";
+  constructor(state: "failed" | "cancelled", message: string) {
+    super(message);
+    this.state = state;
+  }
+}
+
+async function setStatus(deps: RiojaDeps, status: JobStatus): Promise<void> {
+  writeStatus(deps.home, status);
+  deps.log(`${status.job} attempt ${status.attempt}: ${status.state}${status.error ? ` (${status.error})` : ""}`);
+  try {
+    await deps.onState?.(status);
+  } catch (err) {
+    deps.log(`onState failed for ${status.job}: ${(err as Error).message}`);
+  }
+}
+
+/**
+ * Clean up after a crash: an active job whose rioja process is gone becomes
+ * `failed: crashed`, and a lock whose owner is gone is released. Runs at
+ * startup, before each tick, and as systemd's ExecStopPost.
+ */
+export async function reconcile(deps: RiojaDeps): Promise<string[]> {
+  const notes: string[] = [];
+  for (const st of listStatuses(deps.home)) {
+    if (ACTIVE_STATES.has(st.state) && !(st.pid !== undefined && deps.pidAlive(st.pid))) {
+      await setStatus(deps, { ...st, state: "failed", ended_at: deps.now(), error: `crashed (rioja pid ${st.pid ?? "?"} is gone)` });
+      notes.push(`${st.job}: marked failed (crashed)`);
+    }
+  }
+  const lock = readLock(deps.home);
+  if (lock && !deps.pidAlive(lock.pid)) {
+    releaseLock(deps.home);
+    notes.push(`released a stale lock held by ${lock.job} (pid ${lock.pid})`);
+  }
+  return notes;
+}
+
+type Candidate = { path: string; id: string; job: RiojaJob; sha: string; existing: JobStatus | null };
+
+function loadAt(deps: RiojaDeps, sha: string, path: string): { job?: RiojaJob; problems: string[]; open: boolean } {
+  const queueText = deps.git.show(sha, "docs/queue.jsonl") ?? "";
+  const derived = deriveQueue(parseQueueText(queueText).events, deps.now().slice(0, 10));
+  const harness = harnessFromPath(path);
+  const versionsText = harness ? deps.git.show(sha, `field/${harness}/versions.jsonl`) ?? "" : "";
+  const harnessVersions = new Set(
+    versionsText
+      .split(/\r?\n/)
+      .filter((l) => l.trim() !== "")
+      .map((l) => (JSON.parse(l) as { id?: string }).id)
+      .filter((id): id is string => typeof id === "string"),
+  );
+  let raw: unknown;
+  try {
+    raw = JSON.parse(deps.git.show(sha, path) ?? "");
+  } catch (err) {
+    return { problems: [`${path}: invalid JSON (${(err as Error).message})`], open: false };
+  }
+  const { job, problems } = validateJob(raw, path, {
+    derived,
+    harnessVersions,
+    exists: (p) => deps.git.show(sha, p) !== null,
+  });
+  const open = job ? derived.byId.get(job.queue_id)?.status === "open" : false;
+  return { ...(job ? { job } : {}), problems, open };
+}
+
+/**
+ * One poll: reconcile, then run the first job that is new on master or was
+ * queued by `rioja retry`. Returns what happened, for the log.
+ */
+export async function tick(deps: RiojaDeps): Promise<string> {
+  await reconcile(deps);
+  if (readLock(deps.home)) return "busy: the lock is held";
+
+  const master = await deps.git.fetchMaster();
+  const paths = deps.git.listFiles(master, "field/").filter((p) => /^field\/[^/]+\/runs\/[^/]+\.job\.json$/.test(p));
+  const candidates: Candidate[] = [];
+
+  for (const path of paths) {
+    const id = jobIdFromPath(path);
+    if (!id) continue;
+    const existing = readStatus(deps.home, id);
+    if (existing && existing.state !== "queued") continue;
+    // A retry runs the commit its first attempt ran, so the attempts are comparable.
+    const sha = existing?.sha ?? master;
+    const { job, problems, open } = loadAt(deps, sha, path);
+    if (!job) {
+      await setStatus(deps, {
+        job: id, queue_id: id.split(".")[0]!, path, sha, attempt: existing?.attempt ?? 1,
+        state: "failed", ended_at: deps.now(), error: `invalid job: ${problems.join("; ")}`, spent_usd: existing?.spent_usd ?? 0,
+      });
+      continue;
+    }
+    if (!open) {
+      // Jobs for closed items stay on master as the record. Only a pending retry gets a status change.
+      if (existing) await setStatus(deps, { ...existing, state: "failed", ended_at: deps.now(), error: `${job.queue_id} is no longer open` });
+      continue;
+    }
+    candidates.push({ path, id, job, sha, existing });
+  }
+
+  const next = candidates[0];
+  if (!next) return "idle";
+  const status = await runJob(deps, next);
+  return `${status.job} attempt ${status.attempt}: ${status.state}${status.error ? ` (${status.error})` : ""}`;
+}
+
+function fill(argv: string[], out: string, worker: string): string[] {
+  return argv.map((a) => a.replaceAll("{out}", out).replaceAll("{worker}", worker));
+}
+
+function sha256File(file: string): string {
+  return createHash("sha256").update(readFileSync(file)).digest("hex");
+}
+
+function walkFiles(dir: string): string[] {
+  if (!existsSync(dir)) return [];
+  const out: string[] = [];
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) out.push(...walkFiles(p));
+    else if (e.isFile()) out.push(p);
+  }
+  return out.sort();
+}
+
+/** Move a step's traces out of the worktree, so each worker's traces stay apart. */
+function harvestTraces(worktree: string, dest: string): void {
+  const raw = join(worktree, "traces", "raw");
+  for (const file of walkFiles(raw)) {
+    const target = join(dest, relative(raw, file));
+    mkdirSync(join(target, ".."), { recursive: true });
+    renameSync(file, target);
+  }
+}
+
+type StepRecord = { exit: number | null; wall_s: number; log: string; log_sha256: string; spent_usd: number | null };
+
+export async function runJob(deps: RiojaDeps, c: Candidate): Promise<JobStatus> {
+  const { job, id } = c;
+  const attempt = c.existing?.attempt ?? 1;
+  const priorSpend = c.existing?.spent_usd ?? 0;
+  let status: JobStatus = {
+    job: id, queue_id: job.queue_id, path: c.path, sha: c.sha, attempt,
+    state: "preflight", pid: deps.pid, started_at: deps.now(), spent_usd: priorSpend,
+  };
+  clearCancel(deps.home, id);
+  await setStatus(deps, status);
+
+  // Health checks come before the lock, so a worker that's down fails in seconds.
+  const urls = new Map<string, string>();
+  for (const w of job.workers) {
+    const url = deps.workerUrl(w);
+    const why = url ? await deps.checkWorker(url) : `no OLLAMA_${w.toUpperCase().replaceAll("-", "_")}_URL in .env`;
+    if (why || !url) {
+      status = { ...status, state: "failed", ended_at: deps.now(), error: `worker ${w}: ${why}` };
+      await setStatus(deps, status);
+      return status;
+    }
+    urls.set(w, url);
+  }
+
+  if (!acquireLock(deps.home, { job: id, pid: deps.pid, started_at: deps.now() })) {
+    status = { ...status, state: "queued" };
+    await setStatus(deps, status);
+    return status;
+  }
+
+  const dir = attemptDir(deps.home, id, attempt);
+  const worktree = join(dir, "worktree");
+  const tracesDir = join(deps.tracesRoot, job.queue_id, id, `attempt-${attempt}`);
+  const deadline = Date.now() + job.timeout_min * 60_000;
+  const abort = new AbortController();
+  const poll = setInterval(() => {
+    if (cancelRequested(deps.home, id)) abort.abort();
+  }, deps.cancelPollMs ?? 5_000);
+  let spent = 0;
+  const workers: Record<string, { main?: StepRecord; preflight?: StepRecord }> = {};
+
+  const step = async (worker: string, phase: "preflight" | "main", argv: string[]): Promise<void> => {
+    const out = phase === "main" ? join(dir, worker) : join(dir, worker, "preflight");
+    mkdirSync(out, { recursive: true });
+    const timeoutMs = deadline - Date.now();
+    if (timeoutMs <= 0) throw new StepFailure("failed", `timed out after ${job.timeout_min} min`);
+    const logFile = join(out, "stdout.log");
+    const res = await deps.run({
+      argv: fill(argv, out, worker), cwd: worktree, logFile, timeoutMs, signal: abort.signal,
+      env: { OLLAMA_HOST: urls.get(worker)!, RIOJA_JOB: id, RIOJA_ATTEMPT: String(attempt), RIOJA_WORKER: worker, RIOJA_OUT: out },
+    });
+    harvestTraces(worktree, join(tracesDir, worker, phase));
+    const matches = [...res.stdout.matchAll(new RegExp(SPEND_RE.source, "gm"))];
+    const stepSpend = matches.length > 0 ? Number(matches.at(-1)![1]) : null;
+    if (stepSpend !== null) spent += stepSpend;
+    workers[worker] = {
+      ...workers[worker],
+      [phase]: { exit: res.exit, wall_s: res.wall_s, log: relative(deps.home, logFile), log_sha256: existsSync(logFile) ? sha256File(logFile) : "", spent_usd: stepSpend },
+    };
+    status = { ...status, spent_usd: Math.round((priorSpend + spent) * 1e4) / 1e4 };
+    writeStatus(deps.home, status);
+    const where = `${worker} ${phase}`;
+    if (res.aborted) throw new StepFailure("cancelled", `cancelled during ${where}`);
+    if (res.timedOut) throw new StepFailure("failed", `timed out during ${where} (${job.timeout_min} min for the whole job)`);
+    if (res.exit !== 0) {
+      throw new StepFailure("failed", `${where} exited ${res.exit}${stepSpend === null ? "; spend for this step unknown, check the Anthropic console" : ""}`);
+    }
+    if (stepSpend === null) deps.log(`${id}: ${where} printed no spend line; spend may be undercounted`);
+    if (spent > job.max_usd) throw new StepFailure("failed", `spent $${spent.toFixed(4)}, over max_usd $${job.max_usd}`);
+  };
+
+  try {
+    status = { ...status, state: "running" };
+    await setStatus(deps, status);
+    await deps.git.addWorktree(c.sha, worktree);
+    await deps.prepare(worktree);
+    for (const w of job.workers) {
+      if (abort.signal.aborted) throw new StepFailure("cancelled", `cancelled before ${w}`);
+      if (job.preflight_argv) await step(w, "preflight", job.preflight_argv);
+      await step(w, "main", job.argv);
+    }
+    const traces = walkFiles(tracesDir).map((f) => ({ path: f, sha256: sha256File(f), bytes: statSync(f).size }));
+    const run = {
+      job: id, queue_id: job.queue_id, sha: c.sha, harness: job.harness, attempt,
+      workers, spent_usd: Math.round(spent * 1e4) / 1e4, traces,
+    };
+    const runFile = join(dir, "run.json");
+    writeFileSync(runFile, `${JSON.stringify(run, null, 2)}\n`);
+    status = { ...status, state: "done", ended_at: deps.now(), run_sha256: sha256File(runFile) };
+  } catch (err) {
+    const state = err instanceof StepFailure ? err.state : "failed";
+    status = { ...status, state, ended_at: deps.now(), error: (err as Error).message };
+  } finally {
+    clearInterval(poll);
+    try {
+      await deps.git.removeWorktree(worktree);
+    } catch (err) {
+      deps.log(`${id}: couldn't remove worktree ${worktree}: ${(err as Error).message}`);
+    }
+    releaseLock(deps.home);
+    clearCancel(deps.home, id);
+  }
+  await setStatus(deps, status);
+  return status;
+}
+
+/** `rioja retry <job>`: queue the next attempt of a failed or cancelled job. */
+export async function retry(deps: RiojaDeps, job: string): Promise<string> {
+  const st = readStatus(deps.home, job);
+  if (!st) throw new Error(`no job ${job} in ${deps.home}`);
+  if (st.state !== "failed" && st.state !== "cancelled") throw new Error(`${job} is ${st.state}; only failed or cancelled jobs can be retried`);
+  if (st.attempt >= MAX_ATTEMPTS) {
+    throw new Error(`${job} has used ${st.attempt} of ${MAX_ATTEMPTS} attempts; it goes back to the keeper (drop it, or re-scope with a new job file)`);
+  }
+  const { error: _e, ended_at: _t, run_sha256: _r, pid: _p, ...rest } = st;
+  await setStatus(deps, { ...rest, attempt: st.attempt + 1, state: "queued" });
+  return `${job}: attempt ${st.attempt + 1} queued`;
+}
+
+/** `rioja cancel <job>`: cancel a queued job now, or ask a running one to stop. */
+export async function cancel(deps: RiojaDeps, job: string): Promise<string> {
+  const st = readStatus(deps.home, job);
+  if (!st) throw new Error(`no job ${job} in ${deps.home}`);
+  if (st.state === "queued") {
+    await setStatus(deps, { ...st, state: "cancelled", ended_at: deps.now(), error: "cancelled before it started" });
+    return `${job}: cancelled`;
+  }
+  if (ACTIVE_STATES.has(st.state)) {
+    requestCancel(deps.home, job);
+    return `${job}: cancel requested; rioja stops it within a few seconds`;
+  }
+  throw new Error(`${job} is already ${st.state}`);
+}
+
+/** `rioja unlock [--force]`: remove the lock. Refuses while its owner is alive unless forced. */
+export function unlock(deps: RiojaDeps, force = false): string {
+  const lock = readLock(deps.home);
+  if (!lock) return "no lock held";
+  if (deps.pidAlive(lock.pid) && !force) {
+    throw new Error(`the lock is held by ${lock.job} (pid ${lock.pid}, alive since ${lock.started_at}); use rioja cancel, or --force if you're sure`);
+  }
+  releaseLock(deps.home);
+  return `released the lock held by ${lock.job} (pid ${lock.pid})`;
+}
+
+/** `rioja status`: one line per job, plus the lock. */
+export function statusText(deps: RiojaDeps): string {
+  const lines = listStatuses(deps.home).map(
+    (s) => `${s.job}  attempt ${s.attempt}/${MAX_ATTEMPTS}  ${s.state}  $${s.spent_usd}  ${s.sha.slice(0, 7)}${s.error ? `  ${s.error}` : ""}`,
+  );
+  const lock = readLock(deps.home);
+  lines.push(lock ? `lock: ${lock.job} (pid ${lock.pid}${deps.pidAlive(lock.pid) ? "" : ", gone"}) since ${lock.started_at}` : "lock: free");
+  return lines.join("\n");
+}
