@@ -1,0 +1,175 @@
+# `rioja`: `spain` setup and operator runbook
+
+`rioja` (`scripts/rioja.ts`) is the deterministic job runner on `spain` for
+pre-registered local-GPU sweeps (design:
+[docs/ecosystem.md#runs-on-local-gpus](ecosystem.md#runs-on-local-gpus)). It
+is plain code, not an agent, and only runs merged job files from
+`origin/master`.
+
+## 1. Create the fine-grained GitHub token
+
+Create a fine-grained Personal Access Token in GitHub scoped to **only** this
+repository (`chrispiccaro18/harness-learning`) with three permissions:
+
+- **Pull requests:** Read and write
+- **Commit statuses:** Read and write
+- **Metadata:** Read-only (selected automatically)
+
+Leave **Contents** at *No access* so `spain` cannot push code.
+
+## 2. One-time directory and clone setup on `spain`
+
+Run on `spain` (as `chris` with `sudo` where needed). Paths match the Agent Hub
+architecture: `/srv/harness-lab/repo` is the single canonical clone,
+`/srv/chorizo` is the job store, and `/srv/traces` holds archived traces.
+
+```bash
+sudo mkdir -p /etc/rioja /srv/chorizo /srv/harness-lab /srv/traces
+sudo chown -R agent-worker:agent-worker /srv/chorizo /srv/harness-lab /srv/traces
+sudo chmod 2775 /srv/chorizo /srv/harness-lab /srv/traces
+
+# Canonical clone (only if /srv/harness-lab/repo does not exist yet):
+sudo -u agent-worker git clone https://github.com/chrispiccaro18/harness-learning.git /srv/harness-lab/repo
+```
+
+## 3. Split environment files (token isolation)
+
+Keep `RIOJA_GITHUB_TOKEN` out of the `.env` file that gets symlinked into job
+worktrees. `rioja` also strips all `RIOJA_*` environment variables before
+spawning child sweep processes, so sweep scripts only see `ANTHROPIC_API_KEY`
+and `OLLAMA_HOST`.
+
+1. **Daemon config** (`/etc/rioja/rioja.env`, `root:agent-worker`, `0640` —
+   loaded only by `systemd`'s `EnvironmentFile=`):
+
+```bash
+sudo install -o root -g agent-worker -m 0640 /dev/null /etc/rioja/rioja.env
+sudo tee /etc/rioja/rioja.env >/dev/null <<'EOF'
+RIOJA_HOME=/srv/chorizo
+RIOJA_REPO=/srv/harness-lab/repo
+RIOJA_TRACES=/srv/traces
+RIOJA_ENV_FILE=/srv/chorizo/job.env
+RIOJA_GITHUB_TOKEN=github_pat_REPLACE_ME
+RIOJA_GITHUB_REPO=chrispiccaro18/harness-learning
+
+OLLAMA_FRANCE_URL=http://100.64.92.4:11434
+OLLAMA_ITALY_URL=http://<italy-tailscale-ip>:11434
+
+# Optional: write/remove /srv/harness-lab/.sweep.lock on each worker while sweeping it
+RIOJA_WORKER_SSH_FRANCE=chris@france
+RIOJA_WORKER_SSH_ITALY=chris@italy
+RIOJA_WORKER_LOCK_PATH=/srv/harness-lab/.sweep.lock
+RIOJA_SSH_KEY=/srv/chorizo/.ssh/id_ed25519
+RIOJA_SSH_KNOWN_HOSTS=/srv/chorizo/.ssh/known_hosts
+EOF
+```
+
+2. **Job worktree `.env`** (`/srv/chorizo/job.env`, `agent-worker:agent-worker`,
+   `0600` — symlinked into each temporary job worktree):
+
+```bash
+sudo -u agent-worker install -m 0600 /dev/null /srv/chorizo/job.env
+sudo -u agent-worker tee /srv/chorizo/job.env >/dev/null <<'EOF'
+ANTHROPIC_API_KEY=sk-ant-REPLACE_ME
+EOF
+```
+
+## 4. Per-worker `.sweep.lock` SSH key (for `france` and `italy`)
+
+`france` and `italy` run local `systemd` timers (`agent-comte`,
+`agent-parmigiano`, `harness-canary`, etc.) that check their own local
+`/srv/harness-lab/.sweep.lock`. When `RIOJA_WORKER_SSH_<NAME>` is set, `rioja`
+writes that lock right before sweeping that worker and removes it in `finally`
+(and on `reconcile`).
+
+Because `agent-worker` is a non-login system account (no `/home/agent-worker`
+and no login shell), store `rioja`'s key and `known_hosts` under
+`/srv/chorizo/.ssh/` on `spain` and connect to `chris@france` / `chris@italy`
+(who already has group write on `2775` `/srv/harness-lab/`):
+
+```bash
+sudo -u agent-worker mkdir -p /srv/chorizo/.ssh
+sudo -u agent-worker chmod 700 /srv/chorizo/.ssh
+sudo -u agent-worker ssh-keygen -t ed25519 -N "" -C "rioja@spain" -f /srv/chorizo/.ssh/id_ed25519
+sudo -u agent-worker bash -c 'ssh-keyscan -t ed25519 france italy > /srv/chorizo/.ssh/known_hosts'
+sudo -u agent-worker chmod 600 /srv/chorizo/.ssh/known_hosts
+sudo cat /srv/chorizo/.ssh/id_ed25519.pub
+```
+
+Append that public key to `~/.ssh/authorized_keys` for `chris` on both
+`france` and `italy` (optionally prefixed with
+`no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty `), then
+verify non-interactive login from `spain`:
+
+```bash
+sudo -u agent-worker ssh -o BatchMode=yes -i /srv/chorizo/.ssh/id_ed25519 -o IdentitiesOnly=yes -o UserKnownHostsFile=/srv/chorizo/.ssh/known_hosts chris@france "ls -ld /srv/harness-lab"
+sudo -u agent-worker ssh -o BatchMode=yes -i /srv/chorizo/.ssh/id_ed25519 -o IdentitiesOnly=yes -o UserKnownHostsFile=/srv/chorizo/.ssh/known_hosts chris@italy "ls -ld /srv/harness-lab"
+```
+
+If you prefer not to set up SSH keys yet, omit `RIOJA_WORKER_SSH_*` from
+`/etc/rioja/rioja.env` and `rioja` will skip remote worker locks.
+
+## 5. `systemd` unit on `spain`
+
+Install `/etc/systemd/system/rioja.service`:
+
+```ini
+[Unit]
+Description=rioja local-GPU sweep runner
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=agent-worker
+Group=agent-worker
+WorkingDirectory=/srv/harness-lab/repo
+EnvironmentFile=/etc/rioja/rioja.env
+ExecStart=/usr/bin/node /srv/harness-lab/repo/scripts/rioja.ts daemon --poll-sec 300
+ExecStopPost=/usr/bin/node /srv/harness-lab/repo/scripts/rioja.ts reconcile
+Restart=on-failure
+RestartSec=15
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Enable and verify:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now rioja.service
+sudo systemctl status rioja.service
+journalctl -u rioja.service -n 30 --no-pager
+```
+
+Smoke-test one manual poll before relying on the daemon:
+
+```bash
+sudo -u agent-worker bash -c 'set -a; source /etc/rioja/rioja.env; set +a; node /srv/harness-lab/repo/scripts/rioja.ts status'
+```
+
+## 6. Operator commands
+
+On `spain` (with `/etc/rioja/rioja.env` sourced, as `agent-worker`):
+
+```bash
+npm run rioja -- status
+npm run rioja -- tick
+npm run rioja -- retry <job>
+npm run rioja -- cancel <job>
+npm run rioja -- unlock [--force]
+npm run rioja -- reconcile
+```
+
+On the **daily driver** (Stage 4, after `rioja` comments `done` on the code PR):
+
+```bash
+npm run rioja -- fetch <job>
+# pulls status.json, attempt-N/run.json, and attempt-N/*/*.log from spain:/srv/chorizo/jobs/<job>/
+# into gitignored traces/raw/rioja/<job>/ (raw traces stay on spain under /srv/traces/)
+```
+
+Override the remote host or destination with `--from <ssh-host>` and
+`--out <dir>` if needed.

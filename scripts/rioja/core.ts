@@ -19,6 +19,7 @@ import {
   clearCancel,
   type JobStatus,
   listStatuses,
+  type LockOwner,
   readLock,
   readStatus,
   releaseLock,
@@ -66,6 +67,11 @@ export type RiojaDeps = {
   workerUrl(name: string): string | undefined;
   /** null when the worker answers, otherwise why it doesn't. */
   checkWorker(url: string): Promise<string | null>;
+  /** Optional per-worker remote lock (e.g. /srv/harness-lab/.sweep.lock over SSH). */
+  workerLock?: {
+    acquire(worker: string, owner: LockOwner): Promise<void>;
+    release(worker: string): Promise<void>;
+  };
   run(opts: RunOpts): Promise<RunResult>;
   /** Called on every state change (slice 3 reports these to GitHub). */
   onState?(status: JobStatus): void | Promise<void>;
@@ -106,6 +112,15 @@ export async function reconcile(deps: RiojaDeps): Promise<string[]> {
   }
   const lock = readLock(deps.home);
   if (lock && !deps.pidAlive(lock.pid)) {
+    if (deps.workerLock && lock.workers) {
+      for (const w of lock.workers) {
+        try {
+          await deps.workerLock.release(w);
+        } catch (err) {
+          deps.log(`reconcile: couldn't release worker lock on ${w}: ${(err as Error).message}`);
+        }
+      }
+    }
     releaseLock(deps.home);
     notes.push(`released a stale lock held by ${lock.job} (pid ${lock.pid})`);
   }
@@ -237,7 +252,8 @@ export async function runJob(deps: RiojaDeps, c: Candidate): Promise<JobStatus> 
     urls.set(w, url);
   }
 
-  if (!acquireLock(deps.home, { job: id, pid: deps.pid, started_at: deps.now() })) {
+  const lockOwner: LockOwner = { job: id, pid: deps.pid, started_at: deps.now(), workers: job.workers };
+  if (!acquireLock(deps.home, lockOwner)) {
     status = { ...status, state: "queued" };
     await setStatus(deps, status);
     return status;
@@ -291,8 +307,23 @@ export async function runJob(deps: RiojaDeps, c: Candidate): Promise<JobStatus> 
     await deps.prepare(worktree);
     for (const w of job.workers) {
       if (abort.signal.aborted) throw new StepFailure("cancelled", `cancelled before ${w}`);
-      if (job.preflight_argv) await step(w, "preflight", job.preflight_argv);
-      await step(w, "main", job.argv);
+      let workerLocked = false;
+      if (deps.workerLock) {
+        await deps.workerLock.acquire(w, { job: id, pid: deps.pid, started_at: status.started_at! });
+        workerLocked = true;
+      }
+      try {
+        if (job.preflight_argv) await step(w, "preflight", job.preflight_argv);
+        await step(w, "main", job.argv);
+      } finally {
+        if (workerLocked && deps.workerLock) {
+          try {
+            await deps.workerLock.release(w);
+          } catch (err) {
+            deps.log(`${id}: couldn't release worker lock on ${w}: ${(err as Error).message}`);
+          }
+        }
+      }
     }
     const traces = walkFiles(tracesDir).map((f) => ({ path: f, sha256: sha256File(f), bytes: statSync(f).size }));
     const run = {

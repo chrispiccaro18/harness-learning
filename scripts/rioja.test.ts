@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { runStep } from "./rioja.ts";
+import { childEnv, fetchRsyncArgs, runStep, sshLockArgs } from "./rioja.ts";
 
 const HANG = "console.log('RIOJA_SPENT_USD=0.5'); console.error('err line'); setInterval(() => {}, 1000)";
 
@@ -50,5 +50,70 @@ describe("rioja runStep (real child processes, no API)", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it("strips RIOJA_GITHUB_TOKEN and other daemon RIOJA_* vars from child processes", async () => {
+    const env = childEnv(
+      { PATH: "/usr/bin", RIOJA_GITHUB_TOKEN: "ghp_secret", RIOJA_HOME: "/srv/chorizo", ANTHROPIC_API_KEY: "sk-ant" },
+      { OLLAMA_HOST: "http://france:11434", RIOJA_JOB: "q-009" },
+    );
+    assert.equal(env.RIOJA_GITHUB_TOKEN, undefined);
+    assert.equal(env.RIOJA_HOME, undefined);
+    assert.equal(env.RIOJA_JOB, "q-009");
+    assert.equal(env.OLLAMA_HOST, "http://france:11434");
+
+    const dir = mkdtempSync(join(tmpdir(), "rioja-step-"));
+    const prev = process.env.RIOJA_GITHUB_TOKEN;
+    process.env.RIOJA_GITHUB_TOKEN = "ghp_should_not_leak";
+    try {
+      const res = await runStep({
+        argv: [process.execPath, "-e", "console.log(JSON.stringify({ tok: process.env.RIOJA_GITHUB_TOKEN ?? null, job: process.env.RIOJA_JOB }))"],
+        cwd: dir, env: { RIOJA_JOB: "q-009" }, timeoutMs: 10_000, logFile: join(dir, "env.log"), signal: new AbortController().signal,
+      });
+      assert.equal(res.exit, 0);
+      assert.deepEqual(JSON.parse(res.stdout.trim()), { tok: null, job: "q-009" });
+    } finally {
+      if (prev === undefined) delete process.env.RIOJA_GITHUB_TOKEN;
+      else process.env.RIOJA_GITHUB_TOKEN = prev;
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("rioja fetchRsyncArgs", () => {
+  it("pulls status.json, run.json and logs while excluding raw traces", () => {
+    const args = fetchRsyncArgs("q-009.italy", "spain", "/srv/chorizo/", "traces/raw/rioja/q-009.italy/");
+    assert.deepEqual(args, [
+      "-av",
+      "--include=*/",
+      "--include=status.json",
+      "--include=run.json",
+      "--include=*.log",
+      "--exclude=*",
+      "spain:/srv/chorizo/jobs/q-009.italy/",
+      "traces/raw/rioja/q-009.italy/",
+    ]);
+  });
+
+  it("rejects invalid job ids", () => {
+    assert.throws(() => fetchRsyncArgs("../etc", "spain", "/srv/chorizo", "out"), /invalid job id/);
+  });
+});
+
+describe("rioja sshLockArgs", () => {
+  it("passes key and known_hosts for non-login service accounts without $HOME/.ssh", () => {
+    const args = sshLockArgs("chris@france", "rm -f -- /srv/harness-lab/.sweep.lock", {
+      key: "/srv/chorizo/.ssh/id_ed25519",
+      knownHosts: "/srv/chorizo/.ssh/known_hosts",
+    });
+    assert.deepEqual(args, [
+      "-o", "BatchMode=yes",
+      "-o", "ConnectTimeout=10",
+      "-i", "/srv/chorizo/.ssh/id_ed25519",
+      "-o", "IdentitiesOnly=yes",
+      "-o", "UserKnownHostsFile=/srv/chorizo/.ssh/known_hosts",
+      "chris@france",
+      "rm -f -- /srv/harness-lab/.sweep.lock",
+    ]);
   });
 });
