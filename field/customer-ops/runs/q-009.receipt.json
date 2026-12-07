@@ -1,0 +1,28 @@
+{
+  "id": "q-009",
+  "ts": "2026-12-07",
+  "spent_usd": 0.5219,
+  "spent_note": "$0.2594 france main (120 runs) + $0.0010 france preflight (1 run) + $0.2605 italy main (120 runs) + $0.0010 italy preflight (1 run); all 160 local Ollama gemma4:e2b-lab16k worker runs incurred $0.0000 worker API spend.",
+  "runs": "field/customer-ops/runs/q-009.md",
+  "model": [
+    "claude-haiku-5-5",
+    "gemma4:e2b-lab16k"
+  ],
+  "harness": "800395fc10ab",
+  "n": 10,
+  "sweep": {
+    "job": "q-009",
+    "attempt": 1,
+    "run_sha256": "fd5e3d1efa1ab161a619d424036ef332c0a83679f1b038c24aedce29d3879e53"
+  },
+  "result": "Pre-registered hypothesis confirmed across 240 interleaved runs (3 arms x 4 scenarios x n=10 batches on both france RTX 3060 and italy RTX 2070 SUPER; 80 runs/arm pooled, $0.5219 total): gemma4+fts5-prefetch passed 69/80 (86.3%; 33/40 france, 36/40 italy) vs. gemma4+fts5-claims 52/80 (65.0%; 27/40 france, 25/40 italy; pooled 07e permutation +21.3pp, p = 0.0040) and haiku+fts5-claims 79/80 (98.8%; 40/40 france, 39/40 italy; vs. prefetch -12.5pp, p = 0.0053). On mm-02-harbor-trap, deterministic pre-turn FTS5 prefetch lifted gemma4:e2b-lab16k from 2/20 (1/10 france, 1/10 italy) to 20/20 (10/10 on both GPUs, +90.0pp, p < 0.0001), while gemma4+fts5-claims skipped optional search_knowledge in 95/100 (95%) worker calls. Both mm-03-etna-wh4219 and mm-04-dunmore-credit passed 20/20 on every arm. All 11/11 gemma4+fts5-prefetch failures occurred on mm-01-acme-collision (missing 9% VAT; 9/20 prefetch vs. 10/20 fts5-claims, p = 1.0000), confirming prefetch does not fix alias-override detail salience. Gate denials and worker errors stayed at 0.00/run; gemma4+fts5-prefetch cut Anthropic API spend 3.34x below all-Haiku ($0.0971 vs. $0.3242 across 80 runs, $0.0012 vs. $0.0041/run; 3.30x france, 3.38x italy) and cut mean wall time 2.09x (7.5s vs. 15.7s).",
+  "proposed_close": {
+    "outcome": "guide-changed",
+    "changed": [
+      "docs/guides/providers.md",
+      "docs/guides/vocabulary.md",
+      "field/customer-ops/DECISIONS.md",
+      "docs/lab.md"
+    ]
+  }
+}
