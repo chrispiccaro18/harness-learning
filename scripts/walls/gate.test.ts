@@ -34,6 +34,7 @@ test("changes to the walls need the owner's label, but allow.json is left to the
     ".github/workflows/walls.yml",
     "scripts/walls/checks.ts",
     "kit/kit.test.ts",
+    "tsconfig.json",
     ".agents/hooks.json",
     ".agents/scripts/guard-command.mjs",
     ".claude/settings.json",
@@ -70,8 +71,44 @@ test("a new wall may list what it finds on day one, with the owner's label", () 
   assert.deepEqual(walls(g.ratchet(BASE, withNew, ["walls-change"])), ["ratchet (walls-change)"]);
 });
 
-test("gate runs the ratchet only when the PR touches allow.json", () => {
+test("gate runs the ratchet when the PR touches or renames allow.json", () => {
   const grown = { ...BASE, W3: ["one", "two", "new"] };
   assert.deepEqual(g.gate({ files: [file("docs/x.md")], labels: [], baseAllow: BASE, headAllow: grown }), []);
   assert.deepEqual(walls(g.gate({ files: [file("scripts/walls/allow.json")], labels: [], baseAllow: BASE, headAllow: grown })), ["ratchet"]);
+  // Renaming allow.json away sets previous_filename === ALLOW_FILE and headAllow === {} (drops all keys).
+  assert.deepEqual(
+    walls(g.gate({ files: [file("scripts/old-allow.json", 1, "scripts/walls/allow.json")], labels: [], baseAllow: BASE, headAllow: {} })),
+    ["ratchet"],
+  );
+});
+
+test("queueAppendOnly allows appending new lines, and blocks editing or deleting existing ones without walls-change", () => {
+  const line1 = JSON.stringify({ ts: "2026-12-07", id: "q-010", event: "opened", expect: "lift" });
+  const line2 = JSON.stringify({ ts: "2026-12-07", id: "q-011", event: "opened", expect: "vat" });
+  const edited1 = JSON.stringify({ ts: "2026-12-07", id: "q-010", event: "opened", expect: "changed" });
+
+  // Appending a new line passes with no labels.
+  assert.deepEqual(g.queueAppendOnly(`${line1}\n`, `${line1}\n${line2}\n`, []), []);
+  assert.deepEqual(
+    g.gate({ files: [file("docs/queue.jsonl")], labels: [], baseAllow: BASE, headAllow: BASE, baseQueue: `${line1}\n`, headQueue: `${line1}\n${line2}\n` }),
+    [],
+  );
+
+  // Modifying an existing line fails without walls-change, passes with walls-change.
+  const mod = g.queueAppendOnly(`${line1}\n`, `${edited1}\n${line2}\n`, []);
+  assert.deepEqual(walls(mod), ["queue-append-only"]);
+  assert.match(mod[0]?.message ?? "", /modifies existing line 1 \(q-010 opened\)/);
+  assert.deepEqual(walls(g.queueAppendOnly(`${line1}\n`, `${edited1}\n${line2}\n`, ["walls-change"])), ["queue-append-only (walls-change)"]);
+
+  // Deleting an existing line (or renaming docs/queue.jsonl away) fails without walls-change.
+  const del = g.gate({
+    files: [file("docs/old-queue.jsonl", 1, "docs/queue.jsonl")],
+    labels: [],
+    baseAllow: BASE,
+    headAllow: BASE,
+    baseQueue: `${line1}\n`,
+    headQueue: "",
+  });
+  assert.deepEqual(walls(del), ["queue-append-only"]);
+  assert.match(del[0]?.message ?? "", /deletes existing line 1/);
 });

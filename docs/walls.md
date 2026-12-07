@@ -432,8 +432,18 @@ run: there was no CI, and `master` had no protection.
        gain entries or raise numbers against the base branch, whatever the
        labels. Only a new wall may list violations, on the day it goes up,
        with a `walls-change` label. The same label covers changes to the
-       walls themselves: `.github/workflows/`, `scripts/walls/`,
-       `kit/kit.test.ts`, the guard script and `.claude/settings.json`.
+       walls themselves: `.github/`, `scripts/walls/`, `kit/kit.test.ts`,
+       `tsconfig.json`, the guard scripts, `.claude/settings.json`, and
+       `.githooks/`.
+     - `queue-append-only`: `docs/queue.jsonl` may only gain new lines at the
+       end; modifying, reordering, or deleting any existing line requires
+       `walls-change`. That enforces Ground Rule 8 (pre-registered `opened`
+       expectations stay immutable once merged) so a single Combined Launch PR
+       can append `opened` alongside the harness code and `q-NNN.job.json`.
+
+     `walls.test.ts` also enforces `checkJobFiles` across every
+     `field/*/runs/*.job.json` so a malformed `rioja` job file fails `npm run
+     walls` and CI before it reaches `master`.
 
      `pull_request_target` runs the workflow as it is on `master`, so a PR
      can't edit the check that judges it. This workflow never checks out

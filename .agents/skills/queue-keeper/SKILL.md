@@ -36,7 +36,8 @@ Note on Node 26: system `node` may be older than v26, so always invoke `scripts/
    ./run scripts/queue.ts open --from /path/to/q-envelope.json
    ./run scripts/queue.ts check
    ```
-4. Open and merge the **Keeper Pass 1 PR** containing *only* `docs/queue.jsonl` (plus any keeper tooling tweaks) before launching runners, locking `expect` and `falsified_if` in `master` history.
+4. Open and merge the **Keeper Pass 1 PR** containing *only* `docs/queue.jsonl` (plus any keeper tooling tweaks) before launching parallel runners, locking `expect` and `falsified_if` in `master` history.
+   - **Combined Launch PR shortcut (for single `rioja` sweeps):** Because `walls-gate` enforces `queue-append-only` on `docs/queue.jsonl` and `rioja` only runs jobs after merge, a single `q-NNN` GPU sweep may combine Pass 1 + Stage 2 into one **Launch PR** (appended `opened` line + harness change + `field/<harness>/runs/q-NNN.job.json`). Keep Pass 1 separate whenever launching multiple parallel runner branches that would conflict on `docs/queue.jsonl`.
 
 ### Between Passes: Isolated Runners (Read-Only on `queue.jsonl`)
 Launch runner sessions (`invoke_subagent` with `Workspace: "share"` when latency isn't a deciding metric, or sequentially when wall-clock time matters) off the merged Pass 1 `master` commit:
