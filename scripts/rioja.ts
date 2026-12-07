@@ -20,12 +20,16 @@
 //   RIOJA_TRACES    where traces land (default $HARNESS_TRACES_DIR, else /srv/traces)
 //   RIOJA_ENV_FILE  the .env each job's worktree links to (default $RIOJA_HOME/.env)
 //   OLLAMA_<NAME>_URL  one per worker, e.g. OLLAMA_FRANCE_URL
+//   RIOJA_GITHUB_TOKEN  fine-grained token for this repo only: pull requests write,
+//                       commit statuses write, metadata read. Unset: no GitHub reports.
+//   RIOJA_GITHUB_REPO   owner/name (default: parsed from the clone's origin URL)
 
 import { execFileSync, spawn } from "node:child_process";
 import { createWriteStream, existsSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { cancel, type RiojaDeps, reconcile, retry, type RunOpts, type RunResult, statusText, tick, unlock } from "./rioja/core.ts";
+import { cancel, MAX_ATTEMPTS, type RiojaDeps, reconcile, retry, type RunOpts, type RunResult, statusText, tick, unlock } from "./rioja/core.ts";
+import { githubReporter, repoFromRemote } from "./rioja/github.ts";
 import { ACTIVE_STATES, listStatuses, requestCancel } from "./rioja/store.ts";
 
 const MAX_STDOUT = 5_000_000;
@@ -113,6 +117,23 @@ export function realDeps(): RiojaDeps {
       throw new Error(`no clone at ${repo}; run: git clone --no-checkout <github url> ${repo}`);
     }
   };
+  const log = (msg: string) => console.log(`${new Date().toISOString()} ${msg}`);
+  const token = process.env.RIOJA_GITHUB_TOKEN;
+  let report: RiojaDeps["onState"];
+  if (token) {
+    let send: ReturnType<typeof githubReporter> | null = null;
+    report = async (s) => {
+      if (!send) {
+        const ghRepo = process.env.RIOJA_GITHUB_REPO ?? repoFromRemote(git(repo, ["remote", "get-url", "origin"]));
+        if (!ghRepo) throw new Error("can't tell the GitHub repo; set RIOJA_GITHUB_REPO=owner/name");
+        send = githubReporter({
+          repo: ghRepo, token, log, maxAttempts: MAX_ATTEMPTS,
+          addedIn: (sha, path) => git(repo, ["log", "--diff-filter=A", "--format=%H", "-1", sha, "--", path]).trim() || null,
+        });
+      }
+      await send(s);
+    };
+  }
   return {
     home,
     tracesRoot: process.env.RIOJA_TRACES ?? process.env.HARNESS_TRACES_DIR ?? "/srv/traces",
@@ -158,7 +179,8 @@ export function realDeps(): RiojaDeps {
       }
     },
     run: runStep,
-    log: (msg) => console.log(`${new Date().toISOString()} ${msg}`),
+    ...(report ? { onState: report } : {}),
+    log,
   };
 }
 
@@ -175,7 +197,7 @@ async function daemon(deps: RiojaDeps, pollSec: number): Promise<void> {
   process.on("SIGTERM", onSignal);
   process.on("SIGINT", onSignal);
   for (const note of await reconcile(deps)) deps.log(note);
-  deps.log(`rioja up: home ${deps.home}, polling every ${pollSec}s`);
+  deps.log(`rioja up: home ${deps.home}, polling every ${pollSec}s, GitHub reports ${deps.onState ? "on" : "off (no RIOJA_GITHUB_TOKEN)"}`);
   while (!stopping) {
     try {
       deps.log(await tick(deps));

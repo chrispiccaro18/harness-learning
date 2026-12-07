@@ -413,7 +413,8 @@ uses, so it costs less.
 Draft, decided 2026-12-06. Built so far: the job file and its check
 (`scripts/rioja/job.ts`), the receipt's `sweep` field, and the runner
 itself (`scripts/rioja.ts`, logic in `scripts/rioja/core.ts`, tested with
-fakes). Not built yet: reporting to GitHub and the systemd setup on spain. Sweeps that use local models
+fakes), and its reports to GitHub (`scripts/rioja/github.ts`). Not built
+yet: the systemd setup on spain and its runbook. Sweeps that use local models
 run through `rioja`, a deterministic job runner on spain. It isn't an
 agent. This design came out of PR #70: a hub session wrote its own queue
 lines, which collided with the keeper's (see the seam log).
@@ -508,11 +509,20 @@ ties each number in a results PR to traces on spain by hash.
 **Reporting to GitHub.** `rioja` holds a fine-grained token for this repo
 only, with three permissions: pull requests write, commit statuses write
 and metadata read. It posts two things:
-- A comment on the merged code PR at each state change. The comment ends in
-  `<!-- rioja {"job":…,"state":…,"attempt":…,"run_sha256":…} -->`, so a
-  session or routine subscribed to the PR can later start the runner from a
-  fixed schema.
-- A commit status `rioja/q-NNN` on the job's commit.
+- A comment on the merged PR that added the job file. rioja finds that PR
+  from the commit that added the file. It comments when an attempt starts
+  running, is queued by a retry, is done, fails or is cancelled. The
+  preflight state gets no comment. Each comment ends in
+  `<!-- rioja {"job":…,"queue_id":…,"state":…,"attempt":…,"sha":…,"spent_usd":…,"run_sha256"?,"error"?} -->`,
+  which `parseMarker` reads back. A session or routine subscribed to the PR
+  can later start the runner from that fixed schema.
+- A commit status `rioja/<job>` on the commit it runs, at every state:
+  `pending` while queued or running, `success` when done, `failure` when
+  failed, and `error` when cancelled.
+
+The token goes in `RIOJA_GITHUB_TOKEN` in spain's `.env`. Without it,
+rioja runs and only logs. A failed GitHub call is logged and never stops a
+sweep.
 
 Leave out `repository_dispatch` for now. It needs contents write, which
 would let spain push code.
