@@ -1,0 +1,635 @@
+// Deterministic Stage 4 report & receipt generator for `rioja` sweeps
+// (docs/ecosystem.md#runs-on-local-gpus).
+//
+// Reads fetched artifacts (`status.json`, `attempt-N/run.json`, worker logs),
+// verifies `run_sha256` and per-worker `log_sha256`, parses batch rows, runs
+// Lesson 07e two-sided permutation tests, and writes:
+//   - field/<harness>/runs/<job>-<worker>-<date>.log
+//   - field/<harness>/runs/<job>.md
+//   - field/<harness>/runs/<job>.receipt.json
+
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join, posix } from "node:path";
+import { deriveQueue, type QueueOpenedEvent, type QueueReceipt, readQueueEvents, validateReceipt } from "../queue.ts";
+import { harnessFromPath, type RiojaJob } from "./job.ts";
+import type { JobStatus } from "./store.ts";
+
+export type StepRecord = {
+  exit: number | null;
+  wall_s: number;
+  log: string;
+  log_sha256: string;
+  spent_usd: number | null;
+};
+
+export type RunRecord = {
+  job: string;
+  queue_id: string;
+  sha: string;
+  harness: string;
+  attempt: number;
+  workers: Record<string, { preflight?: StepRecord; main?: StepRecord }>;
+  spent_usd: number;
+  traces: { path: string; sha256: string; bytes: number }[];
+};
+
+export type LogHeader = {
+  harnessVersion?: string;
+  harnessOrigin?: string;
+  leadModel?: string;
+  localModel?: string;
+  thinking?: string;
+  batches?: number;
+  totalUsd?: number;
+  totalRuns?: number;
+};
+
+export type ParsedRow = {
+  worker: string;
+  batch: number;
+  arm: string;
+  scenario: string;
+  denials: number;
+  errors: number;
+  api_usd: number;
+  lead_usd: number;
+  worker_usd: number;
+  wall_s: number;
+  pass: boolean;
+  reason: string | null;
+};
+
+export type ArmWorkerStats = {
+  passed: number;
+  total: number;
+};
+
+export type ArmAggregate = {
+  arm: string;
+  passed: number;
+  total: number;
+  byWorker: Record<string, ArmWorkerStats>;
+  meanDenials: number;
+  meanErrors: number;
+  totalApiUsd: number;
+  meanApiUsd: number;
+  minApiUsd: number;
+  maxApiUsd: number;
+  meanWallS: number;
+  minWallS: number;
+  maxWallS: number;
+};
+
+export type ScenarioCell = {
+  passed: number;
+  total: number;
+  byWorker: Record<string, ArmWorkerStats>;
+  failureReasons: Record<string, number>;
+};
+
+export type PermutationComparison = {
+  scope: string; // "Overall" or scenario id
+  arm: string;
+  control: string;
+  byWorker: Record<string, { diffPp: number; p: number; nArm: number; nControl: number }>;
+  pooled: { diffPp: number; p: number; nArm: number; nControl: number };
+};
+
+export type SweepSummary = {
+  workers: string[];
+  arms: string[];
+  scenarios: string[];
+  batchesPerWorker: number;
+  armStats: ArmAggregate[];
+  matrix: Record<string, Record<string, ScenarioCell>>;
+  comparisons: PermutationComparison[];
+};
+
+export type VerifiedJobBundle = {
+  status: JobStatus;
+  run: RunRecord;
+  runSha256: string;
+  harnessName: string;
+  jobSpec: RiojaJob | null;
+  opened: QueueOpenedEvent | null;
+  workerLogs: Record<string, string>;
+};
+
+const ANSI_RE = /\x1b\[[0-9;]*m/g;
+const ROW_RE =
+  /^b=(\d+)\s+\[([^\]]+)\]\s+(\S+)\s+.*?den=(\d+)\s+err=(\d+)\s+api=\$(\d+(?:\.\d+)?)\s+\(lead=\$(\d+(?:\.\d+)?)\s+w=\$(\d+(?:\.\d+)?)\)\s+(\d+(?:\.\d+)?)s\s+->\s+(PASS|FAIL)(?:\s+\((.*)\))?\s*$/;
+
+export function stripAnsi(text: string): string {
+  return text.replace(ANSI_RE, "");
+}
+
+export function sha256Bytes(buf: Buffer | string): string {
+  return createHash("sha256").update(buf).digest("hex");
+}
+
+/** Lesson 07e Fisher-Yates two-sided permutation test for pass-rate gaps (Mulberry32, seed=7). */
+export function permutationTest(control: readonly boolean[], arm: readonly boolean[], samples = 4000, seed = 7): { observed: number; p: number } {
+  const rate = (xs: readonly boolean[]) => xs.filter(Boolean).length / Math.max(1, xs.length);
+  const observed = rate(arm) - rate(control);
+  const pool = [...control, ...arm];
+  let s = seed >>> 0;
+  const rand = () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), s | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  let asBig = 0;
+  for (let k = 0; k < samples; k++) {
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [pool[i], pool[j]] = [pool[j]!, pool[i]!];
+    }
+    if (Math.abs(rate(pool.slice(control.length)) - rate(pool.slice(0, control.length))) >= Math.abs(observed) - 1e-9) {
+      asBig++;
+    }
+  }
+  return { observed, p: asBig / samples };
+}
+
+/** Parse a customer-ops / rioja sweep log into header metadata and per-run rows. */
+export function parseSweepLog(rawText: string, worker: string): { header: LogHeader; rows: ParsedRow[] } {
+  const text = stripAnsi(rawText);
+  const header: LogHeader = {};
+  const rows: ParsedRow[] = [];
+
+  for (const line of text.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+
+    const ver = /^harness version\s+(\S+)\s+\(([^)]+)\)/.exec(trimmed);
+    if (ver) {
+      header.harnessVersion = ver[1]!;
+      header.harnessOrigin = ver[2]!;
+      continue;
+    }
+    const models = /\(lead=([^,]+),\s*local=([^,]+),\s*thinking=([^)]+)\):\s*\d+\s*arms\s*[×x]\s*\d+\s*scenarios\s*[×x]\s*(\d+)\s*batch/.exec(trimmed);
+    if (models) {
+      header.leadModel = models[1]!.trim();
+      header.localModel = models[2]!.trim();
+      header.thinking = models[3]!.trim();
+      header.batches = Number.parseInt(models[4]!, 10);
+      continue;
+    }
+    const tot = /^total_anthropic_api_usd=\$(\d+(?:\.\d+)?)\s+runs=(\d+)/.exec(trimmed);
+    if (tot) {
+      header.totalUsd = Number(tot[1]);
+      header.totalRuns = Number.parseInt(tot[2]!, 10);
+      continue;
+    }
+
+    const m = ROW_RE.exec(trimmed);
+    if (m) {
+      rows.push({
+        worker,
+        batch: Number.parseInt(m[1]!, 10),
+        arm: m[2]!.trim(),
+        scenario: m[3]!.trim(),
+        denials: Number.parseInt(m[4]!, 10),
+        errors: Number.parseInt(m[5]!, 10),
+        api_usd: Number(m[6]),
+        lead_usd: Number(m[7]),
+        worker_usd: Number(m[8]),
+        wall_s: Number(m[9]),
+        pass: m[10] === "PASS",
+        reason: m[10] === "FAIL" ? (m[11]?.trim() || "failed") : null,
+      });
+    }
+  }
+  return { header, rows };
+}
+
+/** Aggregate parsed rows across workers into arm stats, per-scenario matrix, and 07e permutation tests. */
+export function summarizeSweep(rows: readonly ParsedRow[], workers: readonly string[]): SweepSummary {
+  const arms: string[] = [];
+  const scenarios: string[] = [];
+  let maxBatch = 0;
+  for (const r of rows) {
+    if (!arms.includes(r.arm)) arms.push(r.arm);
+    if (!scenarios.includes(r.scenario)) scenarios.push(r.scenario);
+    if (r.batch > maxBatch) maxBatch = r.batch;
+  }
+
+  const armStats: ArmAggregate[] = arms.map((arm) => {
+    const ar = rows.filter((r) => r.arm === arm);
+    const byWorker: Record<string, ArmWorkerStats> = {};
+    for (const w of workers) {
+      const wr = ar.filter((r) => r.worker === w);
+      byWorker[w] = { passed: wr.filter((r) => r.pass).length, total: wr.length };
+    }
+    const total = ar.length;
+    const passed = ar.filter((r) => r.pass).length;
+    const totalApiUsd = ar.reduce((s, r) => s + r.api_usd, 0);
+    const apis = ar.map((r) => r.api_usd);
+    const walls = ar.map((r) => r.wall_s);
+    return {
+      arm,
+      passed,
+      total,
+      byWorker,
+      meanDenials: total > 0 ? ar.reduce((s, r) => s + r.denials, 0) / total : 0,
+      meanErrors: total > 0 ? ar.reduce((s, r) => s + r.errors, 0) / total : 0,
+      totalApiUsd,
+      meanApiUsd: total > 0 ? totalApiUsd / total : 0,
+      minApiUsd: apis.length > 0 ? Math.min(...apis) : 0,
+      maxApiUsd: apis.length > 0 ? Math.max(...apis) : 0,
+      meanWallS: total > 0 ? walls.reduce((s, x) => s + x, 0) / total : 0,
+      minWallS: walls.length > 0 ? Math.min(...walls) : 0,
+      maxWallS: walls.length > 0 ? Math.max(...walls) : 0,
+    };
+  });
+
+  const matrix: Record<string, Record<string, ScenarioCell>> = {};
+  for (const sc of scenarios) {
+    matrix[sc] = {};
+    for (const arm of arms) {
+      const sr = rows.filter((r) => r.scenario === sc && r.arm === arm);
+      const byWorker: Record<string, ArmWorkerStats> = {};
+      for (const w of workers) {
+        const wr = sr.filter((r) => r.worker === w);
+        byWorker[w] = { passed: wr.filter((r) => r.pass).length, total: wr.length };
+      }
+      const failureReasons: Record<string, number> = {};
+      for (const r of sr) {
+        if (!r.pass) {
+          const key = r.reason ?? "failed";
+          failureReasons[key] = (failureReasons[key] ?? 0) + 1;
+        }
+      }
+      matrix[sc]![arm] = {
+        passed: sr.filter((r) => r.pass).length,
+        total: sr.length,
+        byWorker,
+        failureReasons,
+      };
+    }
+  }
+
+  // Pairwise 07e permutation tests: compare the last arm (treatment) against every preceding arm (controls).
+  const comparisons: PermutationComparison[] = [];
+  if (arms.length >= 2) {
+    const treatment = arms[arms.length - 1]!;
+    const controls = [...arms.slice(0, -1)].reverse(); // closest control first (e.g. baseline before all-Haiku)
+    const runComparison = (scope: string, arm: string, control: string, filterFn: (r: ParsedRow) => boolean) => {
+      const byWorker: PermutationComparison["byWorker"] = {};
+      for (const w of workers) {
+        const cBools = rows.filter((r) => r.worker === w && r.arm === control && filterFn(r)).map((r) => r.pass);
+        const aBools = rows.filter((r) => r.worker === w && r.arm === arm && filterFn(r)).map((r) => r.pass);
+        const res = permutationTest(cBools, aBools);
+        byWorker[w] = { diffPp: res.observed * 100, p: res.p, nArm: aBools.length, nControl: cBools.length };
+      }
+      const cPool = rows.filter((r) => r.arm === control && filterFn(r)).map((r) => r.pass);
+      const aPool = rows.filter((r) => r.arm === arm && filterFn(r)).map((r) => r.pass);
+      const pooledRes = permutationTest(cPool, aPool);
+      comparisons.push({
+        scope,
+        arm,
+        control,
+        byWorker,
+        pooled: { diffPp: pooledRes.observed * 100, p: pooledRes.p, nArm: aPool.length, nControl: cPool.length },
+      });
+    };
+
+    for (const ctrl of controls) {
+      runComparison("Overall", treatment, ctrl, () => true);
+    }
+    // Also add per-scenario comparisons for the primary control where either arm had any failure.
+    const primaryControl = controls[0]!;
+    for (const sc of scenarios) {
+      const aCell = matrix[sc]![treatment]!;
+      const cCell = matrix[sc]![primaryControl]!;
+      if (aCell.passed < aCell.total || cCell.passed < cCell.total) {
+        runComparison(sc, treatment, primaryControl, (r) => r.scenario === sc);
+      }
+    }
+  }
+
+  return { workers: [...workers], arms, scenarios, batchesPerWorker: maxBatch, armStats, matrix, comparisons };
+}
+
+/** Load and cryptographically verify fetched rioja artifacts (`run.json` + worker logs). */
+export function loadAndVerifyFetchedJob(opts: {
+  fetchedDir: string;
+  repoRoot: string;
+  job: string;
+  attempt?: number;
+}): VerifiedJobBundle {
+  const statusFile = join(opts.fetchedDir, "status.json");
+  if (!existsSync(statusFile)) throw new Error(`missing ${statusFile}; run: npm run rioja -- fetch ${opts.job}`);
+  const status = JSON.parse(readFileSync(statusFile, "utf8")) as JobStatus;
+  if (status.job !== opts.job) throw new Error(`${statusFile} is for job "${status.job}", expected "${opts.job}"`);
+  if (status.state !== "done") throw new Error(`${opts.job} is in state "${status.state}", expected "done"`);
+
+  const attempt = opts.attempt ?? status.attempt;
+  const attDir = join(opts.fetchedDir, `attempt-${attempt}`);
+  const runFile = join(attDir, "run.json");
+  if (!existsSync(runFile)) throw new Error(`missing ${runFile}`);
+  const runBytes = readFileSync(runFile);
+  const runSha256 = sha256Bytes(runBytes);
+  if (attempt === status.attempt && status.run_sha256 && runSha256 !== status.run_sha256) {
+    throw new Error(`run.json SHA-256 mismatch: got ${runSha256}, status.json expects ${status.run_sha256}`);
+  }
+  const run = JSON.parse(runBytes.toString("utf8")) as RunRecord;
+
+  const harnessName = harnessFromPath(status.path);
+  if (!harnessName) throw new Error(`cannot derive harness name from status.path "${status.path}"`);
+
+  const jobFile = join(opts.repoRoot, status.path);
+  const jobSpec = existsSync(jobFile) ? (JSON.parse(readFileSync(jobFile, "utf8")) as RiojaJob) : null;
+
+  const queueFile = join(opts.repoRoot, "docs", "queue.jsonl");
+  const opened = existsSync(queueFile)
+    ? (deriveQueue(readQueueEvents(queueFile)).byId.get(run.queue_id)?.opened ?? null)
+    : null;
+
+  const workerNames = jobSpec?.workers ?? Object.keys(run.workers).sort();
+  const workerLogs: Record<string, string> = {};
+  for (const w of workerNames) {
+    const rec = run.workers[w]?.main;
+    if (!rec) throw new Error(`run.json has no main step for worker "${w}"`);
+    const stdoutPath = join(attDir, w, "stdout.log");
+    if (!existsSync(stdoutPath)) throw new Error(`missing worker stdout log ${stdoutPath}`);
+    const stdoutBytes = readFileSync(stdoutPath);
+    if (rec.log_sha256) {
+      const actual = sha256Bytes(stdoutBytes);
+      if (actual !== rec.log_sha256) {
+        throw new Error(`${w} stdout.log SHA-256 mismatch: got ${actual}, run.json expects ${rec.log_sha256}`);
+      }
+    }
+    const plainLogPath = join(attDir, w, `${w}.log`);
+    workerLogs[w] = existsSync(plainLogPath) ? readFileSync(plainLogPath, "utf8") : stripAnsi(stdoutBytes.toString("utf8"));
+  }
+
+  return { status, run, runSha256, harnessName, jobSpec, opened, workerLogs };
+}
+
+function pct(passed: number, total: number): string {
+  return total > 0 ? `${((passed / total) * 100).toFixed(1)}%` : "0.0%";
+}
+
+function fmtPp(pp: number): string {
+  const sign = pp > 0 ? "+" : "";
+  return `${sign}${pp.toFixed(1)} pp`;
+}
+
+function fmtUsd(n: number): string {
+  return `$${n.toFixed(4)}`;
+}
+
+function fmtP(p: number): string {
+  return p < 0.0001 ? "p < 0.0001" : `p = ${p.toFixed(4)}`;
+}
+
+/** Deterministically render `field/<harness>/runs/<job>.md`. */
+export function renderReportMarkdown(input: {
+  bundle: VerifiedJobBundle;
+  summary: SweepSummary;
+  header: LogHeader;
+  date: string;
+}): string {
+  const { bundle, summary, header, date } = input;
+  const { run, status, runSha256, jobSpec, opened } = bundle;
+  const totalRuns = summary.armStats.reduce((s, a) => s + a.total, 0);
+  const runsPerWorker = summary.workers.length > 0 ? Math.round(totalRuns / summary.workers.length) : totalRuns;
+  const perArm = summary.armStats[0]?.total ?? 0;
+  const perWorkerArm = summary.workers.length > 0 ? Math.round(perArm / summary.workers.length) : perArm;
+  const perWorkerMode = jobSpec?.per_worker ?? "sequential";
+  const scriptPath = jobSpec?.argv[1] ?? "";
+  const logLinks = summary.workers.map((w) => `[\`${run.job}-${w}-${date}.log\`](${run.job}-${w}-${date}.log)`).join(" · ");
+
+  const lines: string[] = [];
+  lines.push(`# Sweep Report (\`${run.job}\`): ${summary.arms.join(" vs. ")} on ${summary.workers.map((w) => `\`${w}\``).join(" + ")}`);
+  lines.push("");
+  lines.push(`- **Date:** \`${date}\``);
+  lines.push(`- **Runner:** \`rioja\` on \`spain\` (\`attempt ${run.attempt}\`, \`per_worker: "${perWorkerMode}"\`, commit \`${run.sha}\`)`);
+  lines.push(`- **Harness version:** \`${run.harness}\`${header.harnessOrigin ? ` (\`origin: "${header.harnessOrigin}"\`)` : ""}`);
+  if (header.leadModel || header.localModel) {
+    lines.push(
+      `- **Models:** ${[header.leadModel ? `\`${header.leadModel}\` (lead)` : "", header.localModel ? `\`${header.localModel}\` (local worker, thinking=${header.thinking ?? "unknown"})` : ""].filter(Boolean).join(" + ")}`,
+    );
+  }
+  lines.push(`- **Workers:**`);
+  for (const w of summary.workers) {
+    const rec = run.workers[w];
+    const mainUsd = rec?.main?.spent_usd ?? 0;
+    const preUsd = rec?.preflight?.spent_usd ?? 0;
+    const wallS = rec?.main?.wall_s ?? 0;
+    const wRuns = summary.armStats.reduce((s, a) => s + (a.byWorker[w]?.total ?? 0), 0);
+    lines.push(`  - \`${w}\`: \`${wRuns}\` runs (\`${wallS.toFixed(1)}s\` wall time, \`${fmtUsd(mainUsd)}\` API${preUsd > 0 ? ` + \`${fmtUsd(preUsd)}\` preflight` : ""})`);
+  }
+  lines.push(
+    `- **Artifacts:** ${scriptPath ? `[\`${scriptPath}\`](../${posix.basename(scriptPath)}) · ` : ""}[\`${run.job}.job.json\`](${run.job}.job.json) · ${logLinks}`,
+  );
+  lines.push(
+    `- **Trace record on \`spain\`:** \`run.json\` SHA-256 \`${runSha256}\` (\`${run.traces.length}\` archived trace files under \`/srv/traces/${run.queue_id}/${run.job}/attempt-${run.attempt}/\`)`,
+  );
+  lines.push(
+    `- **Sample size:** \`${summary.arms.length}\` arms × \`${summary.scenarios.length}\` scenarios × \`n = ${summary.batchesPerWorker}\` batches per worker = **\`${runsPerWorker}\` runs/worker (\`${totalRuns}\` runs total, \`${perArm}\` runs/arm pooled)**.`,
+  );
+  lines.push("");
+
+  if (opened) {
+    lines.push(`## Pre-Registered Hypothesis (\`${run.queue_id}\`)`);
+    lines.push("");
+    lines.push(`- **Claim:** ${opened.claim}`);
+    if (opened.expect) lines.push(`- **Expect:** ${opened.expect}`);
+    if (opened.falsified_if) lines.push(`- **Falsified if:** ${opened.falsified_if}`);
+    lines.push("");
+  }
+
+  lines.push(`## Results (\`${totalRuns}\` runs, \`${date}\`, \`${run.harness}\`)`);
+  lines.push("");
+  lines.push(`### 1. Pooled Aggregate Telemetry (\`n = ${perArm}\` runs / arm across ${summary.workers.map((w) => `\`${w}\``).join(" + ")})`);
+  lines.push("");
+  const workerHeaders = summary.workers.map((w) => `\`${w}\` (\`n=${perWorkerArm}\`)`).join(" | ");
+  const workerAlign = summary.workers.map(() => "---:").join("|");
+  lines.push(`| Arm | Pass rate (pooled) | ${workerHeaders} | Mean denials / errors | Total API \`$\` (\`${perArm}\` runs) | API \`$\` / run (\`min–max\`) | Wall time / run (\`min–max\`) |`);
+  lines.push(`|---|---:|${workerAlign}|---:|---:|---:|---:|`);
+  for (const a of summary.armStats) {
+    const wCols = summary.workers
+      .map((w) => {
+        const s = a.byWorker[w] ?? { passed: 0, total: 0 };
+        return `\`${s.passed}/${s.total}\` (\`${pct(s.passed, s.total)}\`)`;
+      })
+      .join(" | ");
+    lines.push(
+      `| \`${a.arm}\` | \`${a.passed}/${a.total}\` (\`${pct(a.passed, a.total)}\`) | ${wCols} | \`${a.meanDenials.toFixed(2)}\` / \`${a.meanErrors.toFixed(2)}\` | \`${fmtUsd(a.totalApiUsd)}\` | \`${fmtUsd(a.meanApiUsd)}\` (\`${fmtUsd(a.minApiUsd)}–${fmtUsd(a.maxApiUsd)}\`) | \`${a.meanWallS.toFixed(1)}s\` (\`${a.minWallS.toFixed(1)}–${a.maxWallS.toFixed(1)}s\`) |`,
+    );
+  }
+  lines.push("");
+  lines.push(`Total Anthropic API spend reported by \`rioja\`: **\`${fmtUsd(status.spent_usd)}\`**.`);
+  lines.push("");
+
+  const perScPool = summary.batchesPerWorker * summary.workers.length;
+  lines.push(`### 2. Per-Scenario Pass Matrix (\`n = ${summary.batchesPerWorker}\` / cell per worker, \`n = ${perScPool}\` / cell pooled)`);
+  lines.push("");
+  const workerAbbrev = summary.workers.map((w) => `\`${w[0]!.toUpperCase()}\``).join(" / ");
+  const armHeaders = summary.arms.map((a) => `\`${a}\` (${workerAbbrev} / \`Pool\`)`).join(" | ");
+  const armAlign = summary.arms.map(() => "---:").join("|");
+  lines.push(`| Scenario | ${armHeaders} | Failure modes (pooled) |`);
+  lines.push(`|---|${armAlign}|---|`);
+  for (const sc of summary.scenarios) {
+    const cells = summary.arms.map((arm) => {
+      const c = summary.matrix[sc]![arm]!;
+      const parts = summary.workers.map((w) => {
+        const ws = c.byWorker[w] ?? { passed: 0, total: 0 };
+        return `\`${ws.passed}/${ws.total}\``;
+      });
+      parts.push(`**\`${c.passed}/${c.total}\`**`);
+      return parts.join(" · ");
+    });
+    const reasons: string[] = [];
+    for (const arm of summary.arms) {
+      const c = summary.matrix[sc]![arm]!;
+      for (const [reason, count] of Object.entries(c.failureReasons)) {
+        reasons.push(`\`${arm}\`: ${count}× ${reason}`);
+      }
+    }
+    lines.push(`| \`${sc}\` | ${cells.join(" | ")} | ${reasons.length > 0 ? reasons.join("; ") : "`0` failures."} |`);
+  }
+  lines.push("");
+
+  if (summary.comparisons.length > 0) {
+    lines.push(`### 3. Lesson \`07e\` Two-Sided Permutation Tests (\`4,000\` shuffles, \`seed = 7\`)`);
+    lines.push("");
+    const cmpWorkerHeaders = summary.workers.map((w) => `\`${w}\``).join(" | ");
+    lines.push(`| Comparison | ${cmpWorkerHeaders} | Pooled |`);
+    lines.push(`|---|${workerAlign}|---:|`);
+    for (const cmp of summary.comparisons) {
+      const wCols = summary.workers
+        .map((w) => {
+          const r = cmp.byWorker[w]!;
+          return `\`${fmtPp(r.diffPp)}\` (\`${fmtP(r.p)}\`)`;
+        })
+        .join(" | ");
+      lines.push(
+        `| ${cmp.scope}: \`${cmp.arm}\` vs. \`${cmp.control}\` | ${wCols} | **\`${fmtPp(cmp.pooled.diffPp)}\` (\`${fmtP(cmp.pooled.p)}\`)** |`,
+      );
+    }
+    lines.push("");
+  }
+
+  return `${lines.join("\n")}\n`;
+}
+
+/** Deterministically build a `QueueReceipt` from a verified sweep bundle and summary. */
+export function buildReceipt(input: {
+  bundle: VerifiedJobBundle;
+  summary: SweepSummary;
+  header: LogHeader;
+  date: string;
+}): QueueReceipt {
+  const { bundle, summary, header, date } = input;
+  const { run, status, runSha256, harnessName, jobSpec } = bundle;
+  const totalRuns = summary.armStats.reduce((s, a) => s + a.total, 0);
+
+  const spendParts: string[] = [];
+  for (const w of summary.workers) {
+    const rec = run.workers[w];
+    const wRuns = summary.armStats.reduce((s, a) => s + (a.byWorker[w]?.total ?? 0), 0);
+    if (rec?.main?.spent_usd !== null && rec?.main?.spent_usd !== undefined) {
+      spendParts.push(`${fmtUsd(rec.main.spent_usd)} ${w} main (${wRuns} runs)`);
+    }
+    if (rec?.preflight?.spent_usd !== null && rec?.preflight?.spent_usd !== undefined) {
+      spendParts.push(`${fmtUsd(rec.preflight.spent_usd)} ${w} preflight`);
+    }
+  }
+
+  const models = [header.leadModel, header.localModel].filter((m): m is string => Boolean(m));
+  const modelField: string | string[] = models.length === 1 ? models[0]! : models.length > 1 ? models : "unknown";
+
+  const armSummaries = summary.armStats.map((a) => {
+    const perW = summary.workers.map((w) => `${a.byWorker[w]?.passed ?? 0}/${a.byWorker[w]?.total ?? 0} ${w}`).join(", ");
+    return `${a.arm} ${a.passed}/${a.total} (${pct(a.passed, a.total)}; ${perW}; ${fmtUsd(a.meanApiUsd)}/run, ${a.meanWallS.toFixed(1)}s)`;
+  });
+  const cmpSummaries = summary.comparisons.map(
+    (c) => `${c.scope} ${c.arm} vs ${c.control}: ${fmtPp(c.pooled.diffPp)} (${fmtP(c.pooled.p)})`,
+  );
+
+  const result = [
+    `${totalRuns} runs (${summary.arms.length} arms x ${summary.scenarios.length} scenarios x n=${summary.batchesPerWorker} batches/worker across ${summary.workers.join(" + ")}, per_worker=${jobSpec?.per_worker ?? "sequential"}, ${fmtUsd(status.spent_usd)} total):`,
+    `${armSummaries.join("; ")}.`,
+    cmpSummaries.length > 0 ? `07e permutation tests: ${cmpSummaries.join("; ")}.` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  return {
+    id: run.queue_id,
+    ts: date,
+    spent_usd: status.spent_usd,
+    ...(spendParts.length > 0 ? { spent_note: spendParts.join(" + ") } : {}),
+    runs: posix.join("field", harnessName, "runs", `${run.job}.md`),
+    model: modelField,
+    harness: run.harness,
+    n: Math.max(1, summary.batchesPerWorker),
+    sweep: {
+      job: run.job,
+      attempt: run.attempt,
+      run_sha256: runSha256,
+    },
+    result,
+  };
+}
+
+/** End-to-end Stage 4 report + receipt generation from fetched `rioja` artifacts. */
+export function generateReport(opts: {
+  fetchedDir: string;
+  repoRoot: string;
+  job: string;
+  attempt?: number;
+  date?: string;
+  write?: boolean;
+}): {
+  mdPath: string;
+  receiptPath: string;
+  logPaths: string[];
+  markdown: string;
+  receipt: QueueReceipt;
+  summary: SweepSummary;
+} {
+  const bundle = loadAndVerifyFetchedJob(opts);
+  const date = opts.date ?? bundle.status.ended_at?.slice(0, 10) ?? new Date().toISOString().slice(0, 10);
+  const workers = bundle.jobSpec?.workers ?? Object.keys(bundle.run.workers).sort();
+
+  const allRows: ParsedRow[] = [];
+  let header: LogHeader = {};
+  for (const w of workers) {
+    const parsed = parseSweepLog(bundle.workerLogs[w]!, w);
+    header = { ...header, ...parsed.header };
+    allRows.push(...parsed.rows);
+  }
+  if (allRows.length === 0) {
+    throw new Error(`no batch rows parsed from worker logs for ${opts.job}`);
+  }
+
+  const summary = summarizeSweep(allRows, workers);
+  const markdown = renderReportMarkdown({ bundle, summary, header, date });
+  const receipt = buildReceipt({ bundle, summary, header, date });
+  const { problems } = validateReceipt(receipt, `${bundle.run.job}.receipt.json`);
+  if (problems.length > 0) {
+    throw new Error(`generated receipt failed validation: ${problems.join("; ")}`);
+  }
+
+  const runsDir = join(opts.repoRoot, "field", bundle.harnessName, "runs");
+  const mdPath = join(runsDir, `${bundle.run.job}.md`);
+  const receiptPath = join(runsDir, `${bundle.run.job}.receipt.json`);
+  const logPaths = workers.map((w) => join(runsDir, `${bundle.run.job}-${w}-${date}.log`));
+
+  if (opts.write !== false) {
+    mkdirSync(runsDir, { recursive: true });
+    for (let i = 0; i < workers.length; i++) {
+      writeFileSync(logPaths[i]!, bundle.workerLogs[workers[i]!]!);
+    }
+    writeFileSync(mdPath, markdown);
+    writeFileSync(receiptPath, `${JSON.stringify(receipt, null, 2)}\n`);
+  }
+
+  return { mdPath, receiptPath, logPaths, markdown, receipt, summary };
+}
