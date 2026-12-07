@@ -1,0 +1,217 @@
+import assert from "node:assert/strict";
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+import {
+  buildClosingPrBody,
+  canAutoMergeNoChange,
+  closeBranchName,
+  type IssueComment,
+  type OpenPull,
+  type OrchestrateDeps,
+  orchestrateCloseDone,
+  parseCloseMarker,
+  selectPendingDoneJobs,
+} from "./orchestrate.ts";
+import { type RunRecord, sha256Bytes } from "./report.ts";
+import type { JobStatus } from "./store.ts";
+
+const ROOT = fileURLToPath(new URL("../..", import.meta.url));
+
+function openedLine(id: string): string {
+  return JSON.stringify({
+    ts: "2026-12-07",
+    id,
+    event: "opened",
+    source: { kind: "field", ref: "test" },
+    claim: "c",
+    expect: "e",
+    falsified_if: "f",
+    control: "ctl",
+    budget_usd: 5,
+    lands_in: ["docs/lab.md"],
+    detail: "d",
+    data: "field/customer-ops/compare-mixed-models.ts",
+  });
+}
+
+function doneComment(job: string, queueId: string, attempt = 1, runSha = "a".repeat(64), pr = 85): IssueComment {
+  return {
+    body: `**rioja** \`${job}\` attempt ${attempt}/2 done.\n\n<!-- rioja ${JSON.stringify({ job, queue_id: queueId, state: "done", attempt, sha: "6343437", spent_usd: 0.52, run_sha256: runSha })} -->`,
+    html_url: `https://github.com/o/r/pull/${pr}#issuecomment-1`,
+    issue_url: `https://api.github.com/repos/o/r/issues/${pr}`,
+    created_at: `2026-12-07T18:0${attempt}:00Z`,
+  };
+}
+
+describe("selectPendingDoneJobs", () => {
+  it("picks open done jobs without a closing PR, skipping closed, already-logged, and open-PR jobs", () => {
+    const shaA = "a".repeat(64);
+    const shaB = "b".repeat(64);
+    const queueText = [
+      openedLine("q-011"),
+      openedLine("q-012"),
+      JSON.stringify({ ts: "2026-12-07", id: "q-012", event: "ran", spent_usd: 0.5, runs: "x.md", model: "m", n: 10, result: "r", sweep: { job: "q-012", attempt: 1, run_sha256: shaB } }),
+      openedLine("q-013"),
+      JSON.stringify({ ts: "2026-12-07", id: "q-013", event: "dropped", reason: "superseded" }),
+      openedLine("q-014"),
+    ].join("\n");
+
+    const comments: IssueComment[] = [
+      doneComment("q-011", "q-011", 1, shaA, 91),
+      doneComment("q-012", "q-012", 1, shaB, 92), // already logged in queue.jsonl
+      doneComment("q-013", "q-013", 1, shaA, 93), // dropped
+      doneComment("q-014", "q-014", 1, shaA, 94), // already has open Closing PR
+    ];
+    const openPulls: OpenPull[] = [
+      { number: 99, headRef: closeBranchName("q-014"), body: "", html_url: "https://github.com/o/r/pull/99" },
+    ];
+
+    const pending = selectPendingDoneJobs({ comments, openPulls, queueText });
+    assert.equal(pending.length, 1);
+    assert.equal(pending[0]!.marker.job, "q-011");
+    assert.equal(pending[0]!.sourcePr, 91);
+  });
+
+  it("also skips jobs matched by <!-- rioja-close --> marker in an open PR body", () => {
+    const queueText = openedLine("q-011");
+    const comments = [doneComment("q-011", "q-011", 1, "a".repeat(64), 91)];
+    const openPulls: OpenPull[] = [
+      {
+        number: 100,
+        headRef: "custom-branch",
+        body: `Closing\n<!-- rioja-close ${JSON.stringify({ job: "q-011", queue_id: "q-011", attempt: 1, run_sha256: "a".repeat(64) })} -->`,
+        html_url: "https://github.com/o/r/pull/100",
+      },
+    ];
+    assert.deepEqual(selectPendingDoneJobs({ comments, openPulls, queueText }), []);
+  });
+});
+
+describe("canAutoMergeNoChange", () => {
+  it("allows only no-change PRs that do not touch guides, kit, walls, or tsconfig", () => {
+    assert.equal(canAutoMergeNoChange("no-change", ["field/customer-ops/runs/q-011.md", "docs/queue.jsonl", "docs/lab.md"]).ok, true);
+    assert.equal(canAutoMergeNoChange("guide-changed", ["docs/queue.jsonl"]).ok, false);
+    assert.equal(canAutoMergeNoChange(undefined, ["docs/queue.jsonl"]).ok, false);
+    assert.equal(canAutoMergeNoChange("no-change", ["docs/guides/providers.md", "docs/queue.jsonl"]).ok, false);
+    assert.equal(canAutoMergeNoChange("no-change", ["kit/loop.ts"]).ok, false);
+    assert.equal(canAutoMergeNoChange("no-change", ["scripts/walls/gate.ts"]).ok, false);
+    assert.equal(canAutoMergeNoChange("no-change", ["tsconfig.json"]).ok, false);
+  });
+});
+
+describe("orchestrateCloseDone end-to-end (offline fakes)", () => {
+  it("runs Stage 4 report + Keeper Pass 2, opens one Closing PR, and enables auto-merge only on no-change", async () => {
+    const tmp = mkdtempSync(join(tmpdir(), "rioja-orch-"));
+    try {
+      const franceLog = readFileSync(join(ROOT, "field/customer-ops/runs/q-010-france-2026-12-07.log"), "utf8");
+      const italyLog = readFileSync(join(ROOT, "field/customer-ops/runs/q-010-italy-2026-12-07.log"), "utf8");
+      const run: RunRecord = {
+        job: "q-010",
+        queue_id: "q-010",
+        sha: "63434373c0bc8ed275dd3908e0ee3d24547c065e",
+        harness: "b83ea8751f8b",
+        attempt: 1,
+        workers: {
+          france: { main: { exit: 0, wall_s: 1276.2, log: "jobs/q-010/attempt-1/france/stdout.log", log_sha256: sha256Bytes(franceLog), spent_usd: 0.2649 } },
+          italy: { main: { exit: 0, wall_s: 1264.9, log: "jobs/q-010/attempt-1/italy/stdout.log", log_sha256: sha256Bytes(italyLog), spent_usd: 0.2600 } },
+        },
+        spent_usd: 0.5271,
+        traces: [],
+      };
+      const runText = `${JSON.stringify(run, null, 2)}\n`;
+      const runSha = sha256Bytes(runText);
+      const status: JobStatus = {
+        job: "q-010",
+        queue_id: "q-010",
+        path: "field/customer-ops/runs/q-010.job.json",
+        sha: run.sha,
+        attempt: 1,
+        state: "done",
+        ended_at: "2026-12-07T18:21:42Z",
+        spent_usd: 0.5271,
+        run_sha256: runSha,
+      };
+
+      const openedOnlyQueue = `${openedLine("q-010")}\n`;
+      let createdPr: { branch: string; title: string; body: string } | null = null;
+      const autoMerged: number[] = [];
+      const removedDirs: string[] = [];
+
+      const deps: OrchestrateDeps = {
+        repoRoot: tmp,
+        readMasterQueue: () => openedOnlyQueue,
+        listRepoComments: async () => [doneComment("q-010", "q-010", 1, runSha, 85)],
+        listOpenPulls: async () => [],
+        async createBranchWorktree(_branch, dir) {
+          mkdirSync(join(dir, "field", "customer-ops", "runs"), { recursive: true });
+          mkdirSync(join(dir, "docs"), { recursive: true });
+          writeFileSync(join(dir, "field/customer-ops/runs/q-010.job.json"), readFileSync(join(ROOT, "field/customer-ops/runs/q-010.job.json")));
+          writeFileSync(join(dir, "docs/queue.jsonl"), openedOnlyQueue);
+        },
+        async fetchJob(_job, outDir) {
+          mkdirSync(join(outDir, "attempt-1", "france"), { recursive: true });
+          mkdirSync(join(outDir, "attempt-1", "italy"), { recursive: true });
+          writeFileSync(join(outDir, "status.json"), `${JSON.stringify(status, null, 2)}\n`);
+          writeFileSync(join(outDir, "attempt-1", "run.json"), runText);
+          writeFileSync(join(outDir, "attempt-1", "france", "stdout.log"), franceLog);
+          writeFileSync(join(outDir, "attempt-1", "italy", "stdout.log"), italyLog);
+        },
+        async logRanFromReceipt(worktree, receiptRelPath) {
+          const r = JSON.parse(readFileSync(join(worktree, receiptRelPath), "utf8")) as { id: string; spent_usd: number; runs: string; model: string[]; n: number; result: string; sweep: unknown };
+          appendFileSync(join(worktree, "docs/queue.jsonl"), `${JSON.stringify({ ts: "2026-12-07", id: r.id, event: "ran", spent_usd: r.spent_usd, runs: r.runs, model: r.model, n: r.n, result: r.result, sweep: r.sweep })}\n`);
+        },
+        async runKeeperPass2({ worktree, queueId }) {
+          appendFileSync(join(worktree, "docs/queue.jsonl"), `${JSON.stringify({ ts: "2026-12-07", id: queueId, event: "closed", outcome: "no-change", changed: ["docs/lab.md"] })}\n`);
+        },
+        async verifyWorktree() {},
+        async changedFiles() {
+          return ["field/customer-ops/runs/q-010.md", "field/customer-ops/runs/q-010.receipt.json", "docs/queue.jsonl", "docs/lab.md"];
+        },
+        async commitAndPush() {},
+        async createPull(input) {
+          createdPr = input;
+          return { number: 101, url: "https://github.com/o/r/pull/101" };
+        },
+        async enableAutoMerge(prNumber) {
+          autoMerged.push(prNumber);
+        },
+        async removeWorktree(dir) {
+          removedDirs.push(dir);
+        },
+        tempDir: (prefix) => mkdtempSync(join(tmp, prefix)),
+        log: () => {},
+      };
+
+      // Dry-run makes no PR and no worktree
+      const dry = await orchestrateCloseDone(deps, { dryRun: true, autoMergeNoChange: true });
+      assert.equal(dry.length, 1);
+      assert.equal(dry[0]!.dryRun, true);
+      assert.equal(createdPr, null);
+
+      // Real run opens Closing PR, embeds parseable rioja-close marker, and enables auto-merge
+      const res = await orchestrateCloseDone(deps, { autoMergeNoChange: true });
+      assert.equal(res.length, 1);
+      assert.equal(res[0]!.prNumber, 101);
+      assert.equal(res[0]!.outcome, "no-change");
+      assert.equal(res[0]!.autoMergeEnabled, true);
+      assert.deepEqual(autoMerged, [101]);
+      assert.equal(removedDirs.length, 1);
+
+      const parsedMarker = parseCloseMarker(createdPr!.body);
+      assert.deepEqual(parsedMarker, { job: "q-010", queue_id: "q-010", attempt: 1, run_sha256: runSha, outcome: "no-change" });
+
+      // Smoke-check buildClosingPrBody when not yet closed
+      const openBody = buildClosingPrBody({
+        pending: { marker: { job: "q-010", queue_id: "q-010", state: "done", attempt: 1, sha: run.sha, spent_usd: 0.52, run_sha256: runSha }, sourcePr: 85, commentUrl: "", createdAt: "" },
+        receipt: { id: "q-010", spent_usd: 0.52, runs: "field/customer-ops/runs/q-010.md", model: "m", n: 10, result: "ok" },
+        autoMerged: false,
+      });
+      assert.match(openBody, /awaiting Keeper Pass 2/);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});
