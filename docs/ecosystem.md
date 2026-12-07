@@ -408,6 +408,129 @@ Slice 3 (local `gemma4:e2b` workers) would be the first. Canaries cover new
 models as they come out. The model check covers the models a harness actually
 uses, so it costs less.
 
+## Runs on local GPUs
+
+Draft, decided 2026-12-06 and not built yet. Sweeps that use local models
+run through `rioja`, a deterministic job runner on spain. It isn't an
+agent. This design came out of PR #70: a hub session wrote its own queue
+lines, which collided with the keeper's (see the seam log).
+
+**Who does what.** GitHub holds the canonical repo. Only spain keeps state:
+
+| part | where | does | never does |
+|---|---|---|---|
+| keeper session | daily driver | opens, ingests and closes `q-NNN` | run sweeps |
+| runner session | daily driver | writes the harness change and the job file, then the results PR | write `queue.jsonl`, run code on spain |
+| `rioja` (`scripts/rioja.ts`) | spain, as `agent-worker` under systemd | runs merged jobs against the workers, keeps traces, reports to GitHub | interpret results, retry on its own, run unmerged code |
+| france, italy | GPU workers | serve Ollama over Tailscale | hold a repo or API keys |
+
+Names follow the cluster's terroir taxonomy:
+- A host is a country.
+- An agent or model on it is a cheese from that country.
+- A tool or server is a wine.
+- Storage, queues and datasets are breads, charcuterie and pantry items.
+
+So the runner on spain is `rioja`, and its job store is `/srv/chorizo/`.
+Traces stay in `/srv/traces/`, which existed before the taxonomy.
+
+**Stages and triggers.** A merged PR starts each stage, so no one needs to
+SSH in to launch a run:
+
+| # | stage | who | started by | hands off |
+|---|---|---|---|---|
+| 1 | pre-register | keeper | you ask for a pass | Pass 1 PR: `opened` line |
+| 2 | prepare | runner | you merge Pass 1 | code PR: harness change + `field/<h>/runs/q-NNN.job.json` |
+| 3 | sweep | `rioja` | you merge the code PR (the job file appears on `master`) | `/srv/chorizo/<job>/attempt-N/run.json`, traces in `/srv/traces/q-NNN/` |
+| 4 | report | runner | `rioja` comments `done` on the code PR | results PR: `q-NNN.md`, logs, receipt |
+| 5 | ingest | keeper | you merge the results PR | Pass 2 PR: `ran`, `closed`, guides |
+
+`rioja` polls `origin/master` every few minutes. It starts a job when all
+of these hold:
+- the job file is on `master`
+- its `queue_id` is open at that commit
+- `/srv/chorizo/` has no record of the job
+
+**Where you're the bottleneck.** There are four merges, and each one gates
+something different:
+1. Pass 1: what is tested and the bar it must clear.
+2. The code PR: what code runs on spain next to the API key.
+3. The results PR: that the write-up matches the logs.
+4. Pass 2: what the guides say.
+
+Retry, cancel and unlock are commands only you run. Running only merged
+code means two runner PRs per item. If that delay starts to hurt, a
+`rioja approve <job>` that runs one branch commit is the option to add.
+
+**Schemas.** The job file is in git and written by the runner:
+
+```json
+{ "queue_id": "q-009", "harness": "800395fc10ab",
+  "workers": ["france", "italy"], "per_worker": "sequential",
+  "argv": ["./run", "field/customer-ops/compare-mixed-models.ts", "--runs", "10", "--log", "{out}/{worker}.log"],
+  "preflight_argv": ["./run", "field/customer-ops/compare-mixed-models.ts", "--runs", "1", "--scenario", "mm-03-etna-wh4219"],
+  "estimate_usd": 0.6, "max_usd": 2, "timeout_min": 90 }
+```
+
+- `argv` is a list of arguments, never a shell string. Worker names resolve
+  to hosts through spain's `.env`, so no addresses go into git.
+- `queue.ts check` validates the file: `queue_id` must be open, `max_usd`
+  must fit the item's remaining budget, and `harness` must be logged.
+
+On spain, `rioja` alone writes two files:
+- `status.json`: `{ job, queue_id, sha, attempt, state, pid, started_at, ended_at, error?, spent_usd }`.
+  `state` is `queued`, `preflight`, `running`, `done`, `failed` or
+  `cancelled`.
+- `run.json`, one per attempt: facts only,
+  `{ job, queue_id, sha, harness, attempt, workers: { <name>: { exit, wall_s, log } }, spent_usd, traces: [{ path, sha256, bytes }] }`.
+
+The receipt gains an optional `sweep: { job, attempt, run_sha256 }`, which
+ties each number in a results PR to traces on spain by hash.
+
+**Reporting to GitHub.** `rioja` holds a fine-grained token for this repo
+only, with three permissions: pull requests write, commit statuses write
+and metadata read. It posts two things:
+- A comment on the merged code PR at each state change. The comment ends in
+  `<!-- rioja {"job":…,"state":…,"attempt":…,"run_sha256":…} -->`, so a
+  session or routine subscribed to the PR can later start the runner from a
+  fixed schema.
+- A commit status `rioja/q-NNN` on the job's commit.
+
+Leave out `repository_dispatch` for now. It needs contents write, which
+would let spain push code.
+
+**Recovery.** Simple on purpose:
+- **One lock.** It's `/srv/chorizo/lock/` and records the job, pid and
+  start time. If the systemd timers on the workers need to see a local
+  lock, `rioja` writes it over SSH and removes it along with its own.
+- **Locks are always released.** A `finally` in `rioja` and systemd
+  `ExecStopPost=rioja release` cover kills. At startup, `rioja` marks any
+  `running` job with a dead pid `failed: crashed` and releases its locks,
+  so a reboot cleans up.
+- **Preflight comes before the lock.** `rioja` checks that each worker's
+  Ollama answers and has the model pulled, then runs the one-run preflight.
+  A worker that's down fails the job in seconds.
+- **No resume.** A failed attempt is a failure, never a partial result,
+  because half of an interleaved sweep isn't the pre-registered design.
+  Its files stay in `attempt-N/`, and its spend counts toward the receipt.
+- **Your commands:**
+  - `rioja status`
+  - `rioja retry <job>`: a fresh attempt
+  - `rioja cancel <job>`
+  - `rioja unlock`: refuses while the owning pid is alive unless you pass
+    `--force`
+- **After 2 failed attempts** the job stops and goes back to the keeper,
+  which can drop the item or re-scope it in a new Pass 1.
+
+**The other option.** The runner session can drive the workers itself:
+it runs the compare script on the daily driver with `OLLAMA_HOST` pointed
+at a worker, then rsyncs the traces to spain. This needs nothing built,
+and the runner sees failures as they happen. That makes it the better pick
+for a one-off or exploratory run. Its costs: the daily driver has to stay
+awake for the whole sweep, the Tailscale round trip lands in the wall times
+(equally across arms), and the traces reach spain only after the run.
+`rioja` is the pick for pre-registered sweeps that are long, run overnight,
+or queue up behind each other.
+
 ## How you'd know the loop helps
 
 - **For each field harness:** a fixed held-out eval and the cost per run,
@@ -448,6 +571,7 @@ on toy data, that isn't expected soon.
 | 2026-12-01 | a harness changed outside the loop | customer-ops' reviewer and gardener change the harness between sessions. The record of what they installed lives in `state/`, which git ignores, so the data the loop reads can't be tied to the harness that produced it | decided 2026-12-02: a fix makes a new version, stamped on every trace, and writes down its claim. Customer-ops has the stamp and a hand-written `versions.jsonl` ([Changes made in the field](#changes-made-in-the-field)) |
 | 2026-12-02 | re-creations inside lessons | Lessons 10 and 11 mixed each lesson's mechanism with re-creations of other projects (a Durable Object session, Noodle and Orca in `runtime.ts`, most of `shell-ast.ts`), with nothing saying what was faithful, and grew to about 4,100 lines of script each | built in step 4 of [walls.md](walls.md): re-creations live in `replications/<name>/` (a placeholder name), each with its upstream commit, the claim it tests and its differences (W10) |
 | 2026-12-03 | field sweeps had no receipt path | `scripts/queue.ts` scanned only `experiments/*/receipt.json`, so field comparisons under `field/<name>/` (`q-003`) edited `docs/queue.jsonl` in the runner session instead of handing off to the single-writer keeper | `scanPendingReceipts` now also scans `field/*/runs/*.receipt.json` (`isReceiptLogged` clears them from the pending list once ingested, while the committed receipt stays in `field/`) |
+| 2026-12-06 | a runner on new hardware wrote the queue | The first sweep on the local GPU hub (PR #70) opened, ran and closed its own `q-007`/`q-008` in `docs/queue.jsonl`. Those IDs collided with the keeper's from #69, and the runs weren't pre-registered. This is the second runner to write the queue, after `q-003` | Closed #70 unmerged and re-opened its hypothesis as `q-009` through Keeper Pass 1. Hub sweeps go through `rioja` ([Runs on local GPUs](#runs-on-local-gpus), draft), whose only inputs are merged job files and whose only output is a receipt for the keeper |
 
 ## Other ways to run the loop
 
