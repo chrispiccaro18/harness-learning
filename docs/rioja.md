@@ -13,6 +13,7 @@ repository (`chrispiccaro18/harness-learning`) with three permissions:
 
 - **Pull requests:** Read and write
 - **Commit statuses:** Read and write
+- **Issues:** Read and write *(for `rioja:running` / `rioja:failed` PR labels; optional — label updates log and skip if omitted)*
 - **Metadata:** Read-only (selected automatically)
 
 Leave **Contents** at *No access* so `spain` cannot push code.

@@ -49,6 +49,9 @@ export function parseMarker(body: string): RiojaMarker | null {
 /** States that get a PR comment. `preflight` only sets the commit status. */
 export const COMMENT_STATES: ReadonlySet<JobState> = new Set(["queued", "running", "done", "failed", "cancelled"]);
 
+export const LABEL_RUNNING = "rioja:running";
+export const LABEL_FAILED = "rioja:failed";
+
 const COMMIT_STATE: Record<JobState, "pending" | "success" | "failure" | "error"> = {
   queued: "pending",
   preflight: "pending",
@@ -112,7 +115,7 @@ export function githubReporter(o: GithubOpts): (s: JobStatus) => Promise<void> {
   const api = o.api ?? "https://api.github.com";
   const prByJob = new Map<string, number | null>();
 
-  const call = async (method: string, path: string, body?: unknown): Promise<unknown> => {
+  const call = async (method: string, path: string, body?: unknown, ignore404 = false): Promise<unknown> => {
     const res = await http(`${api}${path}`, {
       method,
       headers: {
@@ -124,8 +127,28 @@ export function githubReporter(o: GithubOpts): (s: JobStatus) => Promise<void> {
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
+    if (ignore404 && res.status === 404) return null;
     if (!res.ok) throw new Error(`${method} ${path}: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
-    return res.json();
+    return res.status === 204 ? null : res.json();
+  };
+
+  const syncLabels = async (pr: number, state: JobState): Promise<void> => {
+    const add = async (label: string) => {
+      await call("POST", `/repos/${o.repo}/issues/${pr}/labels`, { labels: [label] });
+    };
+    const remove = async (label: string) => {
+      await call("DELETE", `/repos/${o.repo}/issues/${pr}/labels/${encodeURIComponent(label)}`, undefined, true);
+    };
+    if (state === "queued" || state === "running") {
+      await add(LABEL_RUNNING);
+      await remove(LABEL_FAILED);
+    } else if (state === "done") {
+      await remove(LABEL_RUNNING);
+      await remove(LABEL_FAILED);
+    } else if (state === "failed" || state === "cancelled") {
+      await remove(LABEL_RUNNING);
+      await add(LABEL_FAILED);
+    }
   };
 
   const findPr = async (s: JobStatus): Promise<number | null> => {
@@ -151,8 +174,9 @@ export function githubReporter(o: GithubOpts): (s: JobStatus) => Promise<void> {
       o.log(`github: commit status for ${s.job} failed: ${(err as Error).message}`);
     }
     if (!COMMENT_STATES.has(s.state)) return;
+    let pr: number | null = null;
     try {
-      const pr = await findPr(s);
+      pr = await findPr(s);
       if (pr === null) {
         o.log(`github: no PR found for ${s.path}; skipped the ${s.state} comment`);
         return;
@@ -160,6 +184,13 @@ export function githubReporter(o: GithubOpts): (s: JobStatus) => Promise<void> {
       await call("POST", `/repos/${o.repo}/issues/${pr}/comments`, { body: commentBody(s, o.maxAttempts) });
     } catch (err) {
       o.log(`github: comment for ${s.job} failed: ${(err as Error).message}`);
+    }
+    if (pr !== null) {
+      try {
+        await syncLabels(pr, s.state);
+      } catch (err) {
+        o.log(`github: labels for ${s.job} failed: ${(err as Error).message}`);
+      }
     }
   };
 }
