@@ -97,3 +97,23 @@ Reload Caddy and open `https://portugal.<tailnet>.ts.net`:
 sudo caddy validate --config /etc/caddy/Caddyfile
 sudo systemctl reload caddy
 ```
+
+## 4. Public Read-Only Snapshot (GitHub Pages, zero inbound ports)
+
+Never expose `portugal` or `spain` directly to the public internet. Instead,
+publish a one-way sanitized static bundle (`index.html`, `state.json`,
+`changes.md`, `.nojekyll`) using `scripts/tasting-room-export.ts`, which strips
+Tailscale/LAN IPs, `*.ts.net` hostnames, local `/srv/`/`/etc/` paths, PIDs, raw
+error stacks, and internal UPS fields (publishing only aggregate run metrics,
+queue status, sanitized changelog, and coarse power health).
+
+- **Option A — Automatic via GitHub Actions (zero secrets on `spain`):**
+  `.github/workflows/pages.yml` builds and deploys the public snapshot on every
+  push to `master` that touches `docs/queue.jsonl`, `docs/changes.md`, or the
+  Tasting Room scripts. Enable **Settings → Pages → Source: GitHub Actions** in
+  GitHub.
+- **Option B — Live `spain` job + UPS telemetry push (optional):**
+  Run `node scripts/tasting-room-export.ts --out /tmp/tasting-room-site --home /srv/chorizo --repo /srv/harness-lab/repo --nut ups@100.79.55.68`
+  from a lightweight `systemd` timer on `spain` and push the output directory to
+  a `gh-pages` branch using a dedicated deploy key. Zero inbound ports open into
+  your home network, and `portugal.<tailnet>.ts.net` stays 100% private.
