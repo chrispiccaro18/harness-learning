@@ -220,12 +220,13 @@ npm run rioja -- report <job>
 #   field/<harness>/runs/<job>.md
 #   field/<harness>/runs/<job>.receipt.json
 
-npm run rioja -- close-done [--dry-run] [--keeper-cmd "<cmd>"] [--auto-merge-no-change]
+npm run rioja -- close-done [--dry-run] [--keeper-cmd "./run scripts/rioja/keeper-pass2.ts"] [--auto-merge-no-change]
 # polls for `<!-- rioja {"state":"done"} -->` comments whose queue item is still open
 # and has no open Closing PR, fetches artifacts, runs `report`, logs `ran`, optionally
-# runs `--keeper-cmd` (Pass 2), verifies check+walls, opens one Closing PR, and
-# (if `--auto-merge-no-change` and closed as `no-change` with no guide/kit/wall edits)
-# enables GitHub auto-merge once CI passes.
+# runs `--keeper-cmd` (Pass 2: `scripts/rioja/keeper-pass2.ts` deterministically closes
+# safe `no-change` receipts and defers `guide-changed` / `inconclusive` to human review),
+# verifies check+walls, opens one Closing PR, and (if `--auto-merge-no-change` and closed
+# as `no-change` with no guide/kit/wall edits) enables GitHub auto-merge once CI passes.
 ```
 
 Override the remote host, input/output dir, or preview without writing using
