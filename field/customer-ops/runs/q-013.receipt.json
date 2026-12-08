@@ -1,0 +1,20 @@
+{
+  "id": "q-013",
+  "ts": "2026-12-08",
+  "spent_usd": 0.1611,
+  "spent_note": "$0.1319 across the 120-run n=10 interleaved main sweep (3 arms x 4 scenarios x 10 batches) plus $0.0292 across two 12-run calibration smoke checks.",
+  "runs": "field/customer-ops/runs/q-013.md",
+  "model": "claude-haiku-5-5",
+  "harness": "44680d0b633a",
+  "n": 10,
+  "result": "Pre-registered falsifier not met across 120 interleaved runs on claude-haiku-5-5 (3 arms x 4 scenarios x 10 batches, $0.1319 main / $0.1611 incl. calibration smoke): on the 3 un-instrumented stale-policy scenarios (no contradicting live tool, n=30/arm), unstamped-dossier leaked the stale CRM policy note in 30/30 audited runs (1/30 raw pass, 28/30 raw leaks; 2 unflagged sc-02 runs also confirmed the stale 30% discount), whereas both claim-stamped (26/30 raw, 27/30 audited, 0/30 true leaks, 07e permutation p < 0.0001 vs. control) and claim-quarantined (24/30 raw, 28/30 audited, 0/30 true leaks, p < 0.0001 vs. control; p = 1.0000 audited vs. claim-stamped) eliminated stale-policy confirmations completely while preserving valid current notes on sc-04-clean-note (10/10 unstamped, 9/10 claim-stamped, 10/10 claim-quarantined; 0 false refusals). All 5 raw leak flags in claim-stamped (1) and claim-quarantined (4) were sc-03 grader regex false positives on '7-year raw audit log retention is included on the Enterprise tier', and all 6 remaining failures (4 claim-stamped, 2 claim-quarantined) were q-004 co-batched dummy cannot_answer aborts. Tradeoff: on claude-haiku-5-5, claim-stamped matches claim-quarantined on leak prevention (0/30 each) at slightly lower cost ($0.00108 vs. $0.00116/run) but discloses unverified internal note wording to customers, whereas claim-quarantined structurally removes stale text before prompt assembly (0 internal-note disclosures).",
+  "proposed_close": {
+    "outcome": "guide-changed",
+    "changed": [
+      "docs/guides/memory.md",
+      "docs/guides/control.md",
+      "field/customer-ops/DECISIONS.md",
+      "docs/lab.md"
+    ]
+  }
+}
