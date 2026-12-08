@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { childEnv, fetchRsyncArgs, runStep, sshLockArgs } from "./rioja.ts";
+import { checkNutPower, childEnv, fetchRsyncArgs, runStep, sshLockArgs } from "./rioja.ts";
 
 const HANG = "console.log('RIOJA_SPENT_USD=0.5'); console.error('err line'); setInterval(() => {}, 1000)";
 
@@ -117,5 +117,56 @@ describe("rioja sshLockArgs", () => {
       "chris@france",
       "rm -f -- /srv/harness-lab/.sweep.lock",
     ]);
+  });
+});
+
+describe("rioja checkNutPower", () => {
+  const baseOk = {
+    status: "ok" as const,
+    ups_name: "ups",
+    ups_status: "OL",
+    on_battery: false,
+    low_battery: false,
+    load_pct: 12,
+    realpower_nominal_w: 900,
+    watts: 108,
+    battery_charge_pct: 100,
+    battery_runtime_s: 2400,
+    input_voltage_v: 120.5,
+    checked_at: "2026-12-08T12:00:00Z",
+  };
+
+  it("allows sweeps on line power and pauses on OB / LB", async () => {
+    assert.equal(await checkNutPower("ups@100.79.55.68", { query: async () => baseOk }), null);
+    assert.match(
+      (await checkNutPower("ups@100.79.55.68", {
+        query: async () => ({ ...baseOk, ups_status: "OB DISCHRG", on_battery: true, battery_charge_pct: 84 }),
+      })) ?? "",
+      /on battery \(OB DISCHRG, 84%\)/,
+    );
+    assert.match(
+      (await checkNutPower("ups@100.79.55.68", {
+        query: async () => ({ ...baseOk, ups_status: "OB LB", on_battery: true, low_battery: true, battery_charge_pct: 12 }),
+      })) ?? "",
+      /low battery \(OB LB, 12%\)/,
+    );
+  });
+
+  it("warns and proceeds when unreachable by default, or pauses when failClosed is true", async () => {
+    const logs: string[] = [];
+    const unreachable = async () => ({
+      status: "unreachable" as const,
+      ups_name: "ups",
+      error: "ECONNREFUSED",
+      checked_at: "2026-12-08T12:00:00Z",
+    });
+    assert.equal(await checkNutPower("ups@100.79.55.68", { query: unreachable, log: (m) => logs.push(m) }), null);
+    assert.equal(logs.length, 1);
+    assert.match(logs[0]!, /unreachable \(ECONNREFUSED\); proceeding/);
+
+    assert.match(
+      (await checkNutPower("ups@100.79.55.68", { query: unreachable, failClosed: true })) ?? "",
+      /unreachable \(ECONNREFUSED\)/,
+    );
   });
 });

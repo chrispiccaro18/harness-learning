@@ -1,0 +1,150 @@
+import assert from "node:assert/strict";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+import { MIXED_ARMS } from "../../field/customer-ops/compare-mixed-models.ts";
+import { deriveQueue, parseQueueText, type QueueEvent } from "../queue.ts";
+import {
+  ALLOWED_MIXED_ARMS,
+  buildLaunchPlan,
+  loadPlanContextFromDisk,
+  type MixedModelSweepParams,
+  type PlanContext,
+  writeLaunchPlan,
+} from "./templates.ts";
+
+const VALID_HARNESS = "44680d0b633a";
+const SCRIPT = "field/customer-ops/compare-mixed-models.ts";
+
+function validParams(over: Partial<MixedModelSweepParams> = {}): MixedModelSweepParams {
+  return {
+    template: "mixed-model-sweep",
+    ollama_model: "qwen3:8b-lab16k",
+    arms: ["haiku+fts5-claims", "qwen3+fts5-prefetch-checked"],
+    runs: 5,
+    thinking: false,
+    workers: ["france", "italy"],
+    per_worker: "parallel",
+    max_usd: 2,
+    timeout_min: 90,
+    source: { kind: "field", ref: "customer-ops" },
+    claim: "Thinking-enabled qwen3:8b recovers accuracy on mm-01.",
+    expect: "qwen3+fts5-prefetch-checked reaches >= 90% pass rate.",
+    falsified_if: "Pass rate stays below 80% or wall time exceeds 60s/run.",
+    control: "haiku+fts5-claims in the same sweep",
+    lands_in: ["docs/guides/providers.md"],
+    detail: "Follow-up to q-012 testing thinking mode on qwen3:8b-lab16k.",
+    data: "field/customer-ops/compare-mixed-models.ts",
+    ...over,
+  };
+}
+
+function makeCtx(events: QueueEvent[] = []): PlanContext {
+  const derived = deriveQueue(events, "2026-12-08");
+  return {
+    events,
+    derived,
+    harnessVersions: new Set([VALID_HARNESS]),
+    latestHarnessVersion: VALID_HARNESS,
+    exists: (p) => p === SCRIPT,
+    today: "2026-12-08",
+  };
+}
+
+describe("rioja parameterized sweep templates", () => {
+  it("keeps ALLOWED_MIXED_ARMS in sync with field/customer-ops/compare-mixed-models.ts", () => {
+    assert.deepEqual([...ALLOWED_MIXED_ARMS], [...MIXED_ARMS]);
+  });
+
+  it("builds a validated Combined Launch Plan with deterministic argv, preflight, and Ground Rule 8 event", () => {
+    const res = buildLaunchPlan(validParams({ thinking: true, slug: "thinking" }), makeCtx());
+    assert.deepEqual(res.problems, []);
+    assert.ok(res.plan);
+    assert.equal(res.plan.queueId, "q-001");
+    assert.equal(res.plan.jobPath, "field/customer-ops/runs/q-001.thinking.job.json");
+    assert.equal(res.plan.branch, "launch-q-001-thinking");
+    assert.equal(res.plan.job.harness, VALID_HARNESS);
+    assert.ok(res.plan.job.argv.includes("--thinking"));
+    assert.ok(res.plan.job.preflight_argv?.includes("qwen3+fts5-prefetch-checked"));
+    assert.ok(res.plan.job.preflight_argv?.includes("--thinking"));
+    assert.equal(res.plan.openedEvent.id, "q-001");
+    assert.equal(res.plan.openedEvent.budget_usd, 2);
+    assert.ok(res.plan.job.estimate_usd > 0 && res.plan.job.estimate_usd <= 2);
+  });
+
+  it("rejects non-allowlisted models, arms, workers, run counts, and budgets", () => {
+    const bad = buildLaunchPlan(
+      {
+        ...validParams(),
+        ollama_model: "llama3:70b; rm -rf /",
+        arms: ["haiku+fts5-claims"],
+        workers: ["france", "mars"],
+        runs: 25,
+        max_usd: 99,
+        timeout_min: 999,
+        slug: "../escape",
+      },
+      makeCtx(),
+    );
+    assert.equal(bad.plan, undefined);
+    const joined = bad.problems.join("\n");
+    assert.match(joined, /ollama_model.*not allowlisted/);
+    assert.match(joined, /at least 2 allowlisted arms/);
+    assert.match(joined, /worker "mars" is not allowlisted/);
+    assert.match(joined, /runs must be one of 5 or 10/);
+    assert.match(joined, /max_usd must be a number between 0\.5 and 5/);
+    assert.match(joined, /timeout_min must be an integer between 15 and 180/);
+    assert.match(joined, /slug.*must match/);
+  });
+
+  it("enforces Ground Rule 8 and the 3-open-item queue limit", () => {
+    const missingGr8 = buildLaunchPlan(validParams({ falsified_if: "", control: "" }), makeCtx());
+    assert.equal(missingGr8.plan, undefined);
+    assert.match(missingGr8.problems.join("\n"), /falsified_if/);
+    assert.match(missingGr8.problems.join("\n"), /control/);
+
+    const openEvents: QueueEvent[] = [1, 2, 3].map((n) => ({
+      ts: "2026-12-08",
+      id: `q-00${n}`,
+      event: "opened",
+      source: { kind: "field", ref: "customer-ops" },
+      claim: "c",
+      expect: "e",
+      falsified_if: "f",
+      control: "ctl",
+      budget_usd: 2,
+      lands_in: ["docs/lab.md"],
+      detail: "d",
+      data: SCRIPT,
+    }));
+    const full = buildLaunchPlan(validParams(), makeCtx(openEvents));
+    assert.equal(full.plan, undefined);
+    assert.match(full.problems.join("\n"), /3\/3 open items/);
+  });
+
+  it("appends to docs/queue.jsonl and writes the job file cleanly on disk", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "rioja-templates-"));
+    try {
+      mkdirSync(join(tmp, "docs"), { recursive: true });
+      mkdirSync(join(tmp, "field", "customer-ops", "runs"), { recursive: true });
+      writeFileSync(join(tmp, "docs", "queue.jsonl"), "", "utf8");
+      writeFileSync(join(tmp, "field", "customer-ops", "versions.jsonl"), `${JSON.stringify({ id: VALID_HARNESS })}\n`, "utf8");
+      writeFileSync(join(tmp, SCRIPT), "// script\n", "utf8");
+
+      const ctx = loadPlanContextFromDisk(tmp, "2026-12-08");
+      const { plan, problems } = buildLaunchPlan(validParams(), ctx);
+      assert.deepEqual(problems, []);
+      assert.ok(plan);
+
+      const { queuePath, jobFullPath } = writeLaunchPlan(tmp, plan);
+      assert.ok(existsSync(jobFullPath));
+      const { events } = parseQueueText(readFileSync(queuePath, "utf8"));
+      assert.equal(events.length, 1);
+      assert.equal(events[0]!.id, "q-001");
+      assert.throws(() => writeLaunchPlan(tmp, plan), /job file already exists/);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});

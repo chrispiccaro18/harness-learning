@@ -68,6 +68,10 @@ export type RiojaDeps = {
   workerUrl(name: string): string | undefined;
   /** null when the worker answers, otherwise why it doesn't. */
   checkWorker(url: string): Promise<string | null>;
+  /** Optional power preflight (e.g. NUT UPS on portugal). Returns a pause reason, or null to proceed. */
+  checkPower?(): Promise<string | null>;
+  /** Optional NUT target label for startup logging (e.g. "ups@100.79.55.68"). */
+  nutTarget?: string | null;
   /** Optional per-worker remote lock (e.g. /srv/harness-lab/.sweep.lock over SSH). */
   workerLock?: {
     acquire(worker: string, owner: LockOwner): Promise<void>;
@@ -202,6 +206,10 @@ export async function tick(deps: RiojaDeps): Promise<string> {
 
   const next = candidates[0];
   if (!next) return "idle";
+  if (deps.checkPower) {
+    const powerReason = await deps.checkPower();
+    if (powerReason) return `paused (${next.id}): ${powerReason}`;
+  }
   const status = await runJob(deps, next);
   return `${status.job} attempt ${status.attempt}: ${status.state}${status.error ? ` (${status.error})` : ""}`;
 }

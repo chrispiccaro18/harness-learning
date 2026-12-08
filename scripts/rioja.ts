@@ -14,7 +14,8 @@
 //   ./run scripts/rioja.ts unlock [--force]
 //   ./run scripts/rioja.ts reconcile                 # crash cleanup; systemd ExecStopPost
 //
-// Usage (on the daily driver, to pull logs and generate Stage 4 report + receipt):
+// Usage (on the daily driver, to plan launches, pull logs and generate Stage 4 report + receipt):
+//   npm run rioja -- plan --from <params.json> [--write] [--date YYYY-MM-DD]
 //   npm run rioja -- fetch <job> [--from spain] [--out traces/raw/rioja/<job>]
 //   npm run rioja -- report <job> [--in traces/raw/rioja/<job>] [--attempt N] [--date YYYY-MM-DD] [--dry-run]
 //   npm run rioja -- close-done [--dry-run] [--job <job>] [--from spain] [--keeper-cmd "<cmd>"] [--auto-merge-no-change]
@@ -26,6 +27,9 @@
 //   RIOJA_ENV_FILE  the .env each job's worktree links to (default $RIOJA_HOME/job.env if it exists,
 //                   else $RIOJA_HOME/.env). Keep RIOJA_GITHUB_TOKEN out of this file.
 //   OLLAMA_<NAME>_URL       one per worker, e.g. OLLAMA_FRANCE_URL
+//   NUT_UPS                 optional NUT target (<ups>@<host>[:port], e.g. ups@100.79.55.68) to pause
+//                           new sweeps while the UPS is on battery (OB) or low battery (LB)
+//   RIOJA_NUT_FAIL_CLOSED   set to "1" to also pause sweeps when NUT_UPS is unreachable (default: warn & proceed)
 //   RIOJA_WORKER_SSH_<NAME> optional SSH target for per-worker .sweep.lock, e.g. chris@france
 //   RIOJA_WORKER_LOCK_PATH  lock file on each worker (default /srv/harness-lab/.sweep.lock)
 //   RIOJA_SSH_KEY           optional private key path for worker SSH (e.g. /srv/chorizo/.ssh/id_ed25519)
@@ -41,6 +45,7 @@ import { createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, sy
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
+import { queryNutPower } from "./nut.ts";
 import { cancel, MAX_ATTEMPTS, type RiojaDeps, reconcile, retry, type RunOpts, type RunResult, statusText, tick, unlock } from "./rioja/core.ts";
 import { githubReporter, repoFromRemote } from "./rioja/github.ts";
 import { type IssueComment, type OpenPull, type OrchestrateDeps, orchestrateCloseDone } from "./rioja/orchestrate.ts";
@@ -48,6 +53,7 @@ import { startBudgetProxy } from "./rioja/proxy.ts";
 import { generateReport } from "./rioja/report.ts";
 import { buildContainerArgv, type ContainerRuntime } from "./rioja/sandbox.ts";
 import { ACTIVE_STATES, listStatuses, type LockOwner, requestCancel } from "./rioja/store.ts";
+import { buildLaunchPlan, loadPlanContextFromDisk, writeLaunchPlan } from "./rioja/templates.ts";
 
 const MAX_STDOUT = 5_000_000;
 const SAFE_LOCK_PATH_RE = /^\/[A-Za-z0-9/_.-]+$/;
@@ -244,6 +250,24 @@ function sshWorkerLock(
   };
 }
 
+/** Check UPS power health via NUT (`upsd`). Returns a pause reason on OB/LB, or null to proceed. */
+export async function checkNutPower(
+  spec: string,
+  opts: { failClosed?: boolean; timeoutMs?: number; query?: typeof queryNutPower; log?: (msg: string) => void } = {},
+): Promise<string | null> {
+  const query = opts.query ?? queryNutPower;
+  const health = await query(spec, { timeoutMs: opts.timeoutMs ?? 2_000 });
+  if (health.status === "unreachable") {
+    if (opts.failClosed) return `UPS ${spec} unreachable (${health.error})`;
+    opts.log?.(`nut preflight warning: ${spec} unreachable (${health.error}); proceeding`);
+    return null;
+  }
+  const charge = health.battery_charge_pct !== null ? `, ${health.battery_charge_pct}%` : "";
+  if (health.low_battery) return `UPS ${health.ups_name} low battery (${health.ups_status}${charge})`;
+  if (health.on_battery) return `UPS ${health.ups_name} on battery (${health.ups_status}${charge})`;
+  return null;
+}
+
 export function realDeps(): RiojaDeps {
   const home = process.env.RIOJA_HOME ?? "/srv/chorizo";
   const repo = process.env.RIOJA_REPO ?? join(home, "repo");
@@ -281,6 +305,8 @@ export function realDeps(): RiojaDeps {
     rawRuntime === "podman" || rawRuntime === "docker" ? rawRuntime : undefined;
   const containerImage = process.env.RIOJA_CONTAINER_IMAGE ?? "node:26-slim";
   const proxyBindHost = process.env.RIOJA_PROXY_BIND ?? "127.0.0.1";
+  const nutUps = process.env.NUT_UPS?.trim() || undefined;
+  const nutFailClosed = process.env.RIOJA_NUT_FAIL_CLOSED === "1" || process.env.RIOJA_NUT_FAIL_CLOSED === "true";
 
   return {
     home,
@@ -331,6 +357,7 @@ export function realDeps(): RiojaDeps {
         return `${url} didn't answer (${(err as Error).message})`;
       }
     },
+    ...(nutUps ? { checkPower: () => checkNutPower(nutUps, { failClosed: nutFailClosed, log }), nutTarget: nutUps } : { nutTarget: null }),
     workerLock: sshWorkerLock(workerLockPath, {
       ...(process.env.RIOJA_SSH_KEY ? { key: process.env.RIOJA_SSH_KEY } : {}),
       ...(process.env.RIOJA_SSH_KNOWN_HOSTS ? { knownHosts: process.env.RIOJA_SSH_KNOWN_HOSTS } : {}),
@@ -384,7 +411,8 @@ async function daemon(deps: RiojaDeps, pollSec: number): Promise<void> {
     `rioja up: home ${deps.home}, polling every ${pollSec}s, ` +
       `GitHub reports ${deps.onState ? "on" : "off (no RIOJA_GITHUB_TOKEN)"}, ` +
       `budget proxy ${deps.startProxy ? "on" : "off"}, ` +
-      `sandbox ${deps.containerSandbox ?? "host"}`,
+      `sandbox ${deps.containerSandbox ?? "host"}, ` +
+      `nut ${deps.nutTarget ?? "off"}`,
   );
   while (!stopping) {
     try {
@@ -503,6 +531,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     options: {
       force: { type: "boolean", default: false },
       "dry-run": { type: "boolean", default: false },
+      write: { type: "boolean", default: false },
       "auto-merge-no-change": { type: "boolean", default: false },
       "poll-sec": { type: "string", default: "300" },
       from: { type: "string" },
@@ -520,7 +549,23 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     return arg;
   };
   try {
-    if (cmd === "fetch") {
+    if (cmd === "plan") {
+      const fromPath = values.from ?? arg;
+      if (!fromPath) throw new Error("usage: rioja plan --from <params.json> [--write] [--date YYYY-MM-DD]");
+      const raw = JSON.parse(readFileSync(fromPath, "utf8")) as unknown;
+      const ctx = loadPlanContextFromDisk(process.cwd(), values.date);
+      const { plan, problems } = buildLaunchPlan(raw, ctx);
+      if (!plan) throw new Error(`invalid sweep plan:\n  - ${problems.join("\n  - ")}`);
+      if (values.write) {
+        const { queuePath, jobFullPath } = writeLaunchPlan(process.cwd(), plan);
+        console.log(`appended ${plan.queueId} to ${queuePath}`);
+        console.log(`wrote ${jobFullPath}`);
+        console.log(`suggested branch: ${plan.branch}`);
+        console.log(`suggested PR title: ${plan.prTitle}`);
+      } else {
+        console.log(JSON.stringify(plan, null, 2));
+      }
+    } else if (cmd === "fetch") {
       const job = needJob();
       const host = values.from ?? process.env.RIOJA_SSH_HOST ?? "spain";
       const remoteHome = process.env.RIOJA_REMOTE_HOME ?? "/srv/chorizo";
