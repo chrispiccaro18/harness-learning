@@ -1,0 +1,21 @@
+{
+  "id": "q-008",
+  "ts": "2026-12-07",
+  "spent_usd": 0.3298,
+  "spent_note": "$0.2762 across the 15-fight n=5 interleaved sweep (seeds 42..46 x 3 shapes) plus $0.0536 on the 3-fight seed=42 pre-sweep smoke check.",
+  "runs": "field/spygame/runs/q-008.md",
+  "model": "claude-haiku-5-5",
+  "n": 5,
+  "result": "Pre-registered falsifier not met across 15 interleaved PATH//HACK fights (5 matched RNG seeds 42..46 x 3 shapes, mode=fight, row=1, maxSteps=30, claude-haiku-5-5 Player + triggered Haiku llmMonitor + $0 codeMonitor, $0.2762 main / $0.3298 incl. smoke): vision-semantic-gated won 5/5 (100%, 11.2 steps, 104.3s, 1/69 = 1.4% inv/noop [-76.3% vs. control], 1 gate denial, $0.0085/fight = 4.52x cheaper total / 6.03x cheaper player), headless-gated won 4/5 (80%, 16.8 steps, 60.8s, 0/108 = 0.0% inv/noop [-100%], 1 gate denial, $0.0083/fight = 4.65x cheaper total / 8.71x cheaper player; $0.0056 = 6.88x cheaper across 4 winning seeds 43..46), vs. vision-raw-keyframes control at 2/5 wins (40%, 3 step_limits, 24.6 steps, 198.4s, 14/229 = 6.1% inv/noop, $0.0385/fight). Zero game_bug or perception_error findings across all 15 fights; vision-raw-keyframes uniquely surfaced spatial drag snap-back and unlabeled PLAY/QUEUE icon ux_mismatch findings (6 ux_mismatch), vision-semantic-gated surfaced a Surface B pick_option gap on handler tips (1 harness_error, 6 ux_mismatch), and headless-gated surfaced pure-text E=0/discard rules confusion on seed 42 (9 ux_mismatch, 1 observation). Headless-gated total cost landed at 4.65x (just below the 5x point expect) because seed 42's 27-turn stuck loop triggered 28 end_turn llmMonitor calls ($0.0109 monitor vs. $0.0080 player).",
+  "proposed_close": {
+    "outcome": "guide-changed",
+    "changed": [
+      "docs/guides/tool-design.md",
+      "docs/guides/control.md",
+      "field/spygame/SPEC.md",
+      "field/spygame/DECISIONS.md",
+      "field/spygame/README.md",
+      "docs/ecosystem.md"
+    ]
+  }
+}
