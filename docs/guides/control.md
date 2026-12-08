@@ -234,6 +234,11 @@ the hooks had only been run apart.
   wins) and `-100%` on `headless-gated` (`0/108`, `4/5` wins) vs. `14/229` on
   `vision-raw-keyframes` (`2/5` wins), with only `1` gate denial per `5` fights
   (`0` gate-collision traps).
+- [`q-013` · Claim-hash stamping vs. code quarantine on un-instrumented stale notes](../../field/customer-ops/runs/q-013.md) `[strength: cost + behavior: confirmed · n=10/scenario (30 stale + 10 clean/arm, 120 runs) · 1 session · claude-haiku-5-5]`:
+  without a contradicting live tool, `unstamped-dossier` confirmed stale policy
+  notes in `30/30` runs (`0/30` pass); both `[STALE CLAIM]` stamping (`27/30`,
+  `0/30` leaks, `p < 0.0001`) and pre-prompt code quarantine (`28/30`, `0/30`
+  leaks, `10/10` on valid notes, `0` internal-note disclosures) held cleanly.
 
 **Revisit when:** an attacker adapts to the defense (06g's plants were
 fixed strings, tried 5 times each), sessions get long and rules pile up (06c, 06f), when the
