@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { describe, it } from "node:test";
+import Anthropic from "@anthropic-ai/sdk";
 import { estimateCallUsd, extractUsageFromBody, startBudgetProxy } from "./proxy.ts";
 
 describe("rioja budget-capped Anthropic proxy", () => {
@@ -118,5 +119,45 @@ describe("rioja budget-capped Anthropic proxy", () => {
     assert.equal(parsed.usage?.input_tokens, 1000);
     assert.equal(parsed.usage?.output_tokens, 500);
     assert.ok(estimateCallUsd(parsed.usage, parsed.model) > 0);
+  });
+
+  it("works end-to-end with the real @anthropic-ai/sdk client (Bearer auth) against a fake local upstream", async () => {
+    let seenAuth = "";
+    const upstream = createServer((req, res) => {
+      seenAuth = String(req.headers.authorization ?? req.headers["x-api-key"] ?? "");
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(
+        JSON.stringify({
+          id: "msg_sdk_1",
+          type: "message",
+          role: "assistant",
+          model: "claude-haiku-5-5",
+          content: [{ type: "text", text: "pong" }],
+          stop_reason: "end_turn",
+          usage: { input_tokens: 10_000, output_tokens: 2_000 },
+        }),
+      );
+    });
+    await new Promise<void>((r) => upstream.listen(0, "127.0.0.1", () => r()));
+    const upstreamPort = (upstream.address() as AddressInfo).port;
+    const proxy = await startBudgetProxy({
+      apiKey: "sk-ant-real-sdk-key",
+      maxUsd: 1,
+      upstreamUrl: `http://127.0.0.1:${upstreamPort}`,
+    });
+    try {
+      const sdk = new Anthropic({ baseURL: proxy.url, apiKey: proxy.placeholderToken });
+      const msg = await sdk.messages.create({
+        model: "claude-haiku-5-5",
+        max_tokens: 16,
+        messages: [{ role: "user", content: "ping" }],
+      });
+      assert.equal(msg.id, "msg_sdk_1");
+      assert.equal(seenAuth, "Bearer sk-ant-real-sdk-key");
+      assert.equal(proxy.spentUsd(), 0.002);
+    } finally {
+      await proxy.close();
+      await new Promise<void>((r) => upstream.close(() => r()));
+    }
   });
 });

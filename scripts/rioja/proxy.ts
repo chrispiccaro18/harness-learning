@@ -137,7 +137,11 @@ export async function startBudgetProxy(opts: BudgetProxyOpts): Promise<BudgetPro
 
   const server = createServer(async (req, res) => {
     try {
-      const providedKey = String(req.headers["x-api-key"] ?? "");
+      const rawXApiKey = typeof req.headers["x-api-key"] === "string" ? req.headers["x-api-key"] : "";
+      const rawAuth = typeof req.headers.authorization === "string" ? req.headers.authorization : "";
+      const bearerToken = rawAuth.startsWith("Bearer ") ? rawAuth.slice(7).trim() : "";
+      const usedBearer = bearerToken !== "" && rawXApiKey === "";
+      const providedKey = rawXApiKey || bearerToken;
       if (providedKey !== placeholderToken) {
         sendJson(res, 401, { type: "error", error: { type: "authentication_error", message: "rioja proxy: invalid token" } });
         return;
@@ -171,7 +175,7 @@ export async function startBudgetProxy(opts: BudgetProxyOpts): Promise<BudgetPro
       } catch {}
 
       const forwardHeaders: Record<string, string> = {
-        "x-api-key": opts.apiKey,
+        ...(usedBearer ? { authorization: `Bearer ${opts.apiKey}` } : { "x-api-key": opts.apiKey }),
         "content-type": String(req.headers["content-type"] ?? "application/json"),
       };
       for (const h of ["anthropic-version", "anthropic-beta", "accept"]) {

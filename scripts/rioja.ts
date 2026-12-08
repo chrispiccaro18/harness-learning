@@ -177,11 +177,47 @@ export function sshLockArgs(
   remoteCmd: string,
   opts: { key?: string; knownHosts?: string } = {},
 ): string[] {
-  const args = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=10"];
+  const args = [
+    "-o", "BatchMode=yes",
+    "-o", "ConnectTimeout=10",
+    "-o", "ServerAliveInterval=5",
+    "-o", "ServerAliveCountMax=2",
+  ];
   if (opts.key) args.push("-i", opts.key, "-o", "IdentitiesOnly=yes");
   if (opts.knownHosts) args.push("-o", `UserKnownHostsFile=${opts.knownHosts}`);
   args.push(target, remoteCmd);
   return args;
+}
+
+function runSshWithTimeout(args: string[], input?: string, timeoutMs = 20_000): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = spawn("ssh", args, { stdio: ["pipe", "ignore", "pipe"] });
+    let stderr = "";
+    let timedOut = false;
+    child.stderr.on("data", (b: Buffer) => {
+      if (stderr.length < 4096) stderr += b.toString("utf8");
+    });
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill("SIGKILL");
+    }, timeoutMs);
+    child.on("error", (err) => {
+      clearTimeout(timer);
+      reject(err);
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      if (timedOut) {
+        reject(new Error(`ssh timed out after ${timeoutMs / 1000}s${stderr.trim() ? `: ${stderr.trim()}` : ""}`));
+      } else if (code === 0) {
+        resolve();
+      } else {
+        reject(new Error(`ssh exited ${code}${stderr.trim() ? `: ${stderr.trim()}` : ""}`));
+      }
+    });
+    if (input !== undefined) child.stdin.end(input);
+    else child.stdin.end();
+  });
 }
 
 function sshWorkerLock(
@@ -198,17 +234,12 @@ function sshWorkerLock(
       const target = sshTarget(worker);
       if (!target) return;
       const payload = `${JSON.stringify({ ...owner, host: "spain" })}\n`;
-      execFileSync("ssh", sshLockArgs(target, `mkdir -p -- ${lockDir} && cat > ${lockPath}`, sshOpts), {
-        input: payload,
-        stdio: ["pipe", "ignore", "pipe"],
-      });
+      await runSshWithTimeout(sshLockArgs(target, `mkdir -p -- ${lockDir} && cat > ${lockPath}`, sshOpts), payload);
     },
     async release(worker: string) {
       const target = sshTarget(worker);
       if (!target) return;
-      execFileSync("ssh", sshLockArgs(target, `rm -f -- ${lockPath}`, sshOpts), {
-        stdio: ["ignore", "ignore", "pipe"],
-      });
+      await runSshWithTimeout(sshLockArgs(target, `rm -f -- ${lockPath}`, sshOpts));
     },
   };
 }
