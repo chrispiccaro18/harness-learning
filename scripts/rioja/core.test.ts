@@ -297,4 +297,45 @@ describe("rioja failures and recovery", () => {
     assert.equal(italyAborted, true);
     assert.equal(readLock(g.home), null);
   });
+
+  it("aborts a step mid-flight and marks failed when the budget proxy hits max_usd", async () => {
+    const f = fake("proxy-cap");
+    f.commits.set("sha1", commit(job({ workers: ["france"], max_usd: 1.5, estimate_usd: 0.5, preflight_argv: undefined })));
+    let proxyClosed = false;
+    let triggerExceeded: ((spent: number) => void) | undefined;
+    let triggerSpend: ((spent: number) => void) | undefined;
+    let proxySpent = 0;
+    f.startProxy = async (opts) => {
+      triggerSpend = opts.onSpend;
+      triggerExceeded = opts.onBudgetExceeded;
+      return {
+        url: "http://127.0.0.1:49999",
+        port: 49999,
+        placeholderToken: "rioja-proxy-fake",
+        spentUsd: () => proxySpent,
+        calls: () => 2,
+        exceeded: () => proxySpent > opts.maxUsd,
+        close: async () => {
+          proxyClosed = true;
+        },
+      };
+    };
+    f.step = (o) => {
+      assert.equal(o.env.ANTHROPIC_BASE_URL, "http://127.0.0.1:49999");
+      assert.equal(o.env.ANTHROPIC_API_KEY, "rioja-proxy-fake");
+      return new Promise((resolve) => {
+        o.signal.addEventListener("abort", () => resolve({ exit: null, aborted: true, stdout: "" }), { once: true });
+        proxySpent = 1.62;
+        triggerSpend?.(1.62);
+        triggerExceeded?.(1.62);
+      });
+    };
+
+    const summary = await tick(f);
+    assert.match(summary, /attempt 1: failed \(proxy budget cap \$1\.5 reached mid-step \(spent \$1\.6200\)\)/);
+    assert.equal(proxyClosed, true);
+    const st = readStatus(f.home, "q-009")!;
+    assert.equal(st.state, "failed");
+    assert.equal(st.spent_usd, 1.62);
+  });
 });

@@ -37,14 +37,16 @@
 //   RIOJA_REMOTE_HOME       remote RIOJA_HOME for `rioja fetch` (default /srv/chorizo)
 
 import { execFileSync, spawn } from "node:child_process";
-import { createWriteStream, existsSync, mkdirSync, mkdtempSync, symlinkSync } from "node:fs";
+import { createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { cancel, MAX_ATTEMPTS, type RiojaDeps, reconcile, retry, type RunOpts, type RunResult, statusText, tick, unlock } from "./rioja/core.ts";
 import { githubReporter, repoFromRemote } from "./rioja/github.ts";
 import { type IssueComment, type OpenPull, type OrchestrateDeps, orchestrateCloseDone } from "./rioja/orchestrate.ts";
+import { startBudgetProxy } from "./rioja/proxy.ts";
 import { generateReport } from "./rioja/report.ts";
+import { buildContainerArgv, type ContainerRuntime } from "./rioja/sandbox.ts";
 import { ACTIVE_STATES, listStatuses, type LockOwner, requestCancel } from "./rioja/store.ts";
 
 const MAX_STDOUT = 5_000_000;
@@ -55,13 +57,28 @@ function workerEnvKey(prefix: string, name: string): string {
   return `${prefix}_${name.toUpperCase().replaceAll("-", "_")}`;
 }
 
-/** Build a child step's env: strip daemon-only RIOJA_* vars (including RIOJA_GITHUB_TOKEN), then apply step vars. */
+/** Build a child step's env: strip daemon-only RIOJA_* vars and host ANTHROPIC_API_KEY, then apply step vars. */
 export function childEnv(base: NodeJS.ProcessEnv, extra: Record<string, string>): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(base)) {
-    if (v !== undefined && !k.startsWith("RIOJA_")) out[k] = v;
+    if (v !== undefined && !k.startsWith("RIOJA_") && k !== "ANTHROPIC_API_KEY") out[k] = v;
   }
   return { ...out, ...extra };
+}
+
+/** Read a single KEY=VALUE entry from a .env file without mutating process.env. */
+function readDotEnvKey(filePath: string, key: string): string | undefined {
+  if (!existsSync(filePath)) return undefined;
+  for (const line of readFileSync(filePath, "utf8").split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const eq = trimmed.indexOf("=");
+    if (eq === -1) continue;
+    if (trimmed.slice(0, eq).trim() === key) {
+      return trimmed.slice(eq + 1).trim().replace(/^["']|["']$/g, "");
+    }
+  }
+  return undefined;
 }
 
 /** Build rsync arguments for `rioja fetch <job>`: pulls status.json, run.json and *.log, never raw traces. */
@@ -224,6 +241,16 @@ export function realDeps(): RiojaDeps {
       await send(s);
     };
   }
+  const proxyOff = process.env.RIOJA_PROXY_MODE === "off";
+  const proxyApiKey = proxyOff
+    ? undefined
+    : process.env.RIOJA_ANTHROPIC_API_KEY ?? process.env.ANTHROPIC_API_KEY ?? readDotEnvKey(envFile, "ANTHROPIC_API_KEY");
+  const rawRuntime = process.env.RIOJA_CONTAINER_RUNTIME;
+  const containerRuntime: ContainerRuntime | undefined =
+    rawRuntime === "podman" || rawRuntime === "docker" ? rawRuntime : undefined;
+  const containerImage = process.env.RIOJA_CONTAINER_IMAGE ?? "node:26-slim";
+  const proxyBindHost = process.env.RIOJA_PROXY_BIND ?? "127.0.0.1";
+
   return {
     home,
     tracesRoot: process.env.RIOJA_TRACES ?? process.env.HARNESS_TRACES_DIR ?? "/srv/traces",
@@ -255,8 +282,13 @@ export function realDeps(): RiojaDeps {
       },
     },
     async prepare(worktree) {
-      if (!existsSync(envFile)) throw new Error(`no env file at ${envFile} (set RIOJA_ENV_FILE)`);
-      symlinkSync(envFile, join(worktree, ".env"));
+      if (proxyApiKey) {
+        // When the budget proxy is active, keep the real ANTHROPIC_API_KEY out of the worktree .env.
+        writeFileSync(join(worktree, ".env"), "# Managed by rioja budget proxy (real ANTHROPIC_API_KEY is not mounted here)\n");
+      } else {
+        if (!existsSync(envFile)) throw new Error(`no env file at ${envFile} (set RIOJA_ENV_FILE)`);
+        symlinkSync(envFile, join(worktree, ".env"));
+      }
       await run("npm", ["ci", "--no-audit", "--no-fund", "--loglevel=error"], worktree);
     },
     workerUrl: (name) => process.env[`${workerEnvKey("OLLAMA", name)}_URL`],
@@ -272,7 +304,32 @@ export function realDeps(): RiojaDeps {
       ...(process.env.RIOJA_SSH_KEY ? { key: process.env.RIOJA_SSH_KEY } : {}),
       ...(process.env.RIOJA_SSH_KNOWN_HOSTS ? { knownHosts: process.env.RIOJA_SSH_KNOWN_HOSTS } : {}),
     }),
-    run: runStep,
+    ...(proxyApiKey
+      ? {
+          startProxy: (opts) =>
+            startBudgetProxy({
+              apiKey: proxyApiKey,
+              maxUsd: opts.maxUsd,
+              bindHost: proxyBindHost,
+              onSpend: opts.onSpend,
+              onBudgetExceeded: opts.onBudgetExceeded,
+            }),
+        }
+      : {}),
+    run: containerRuntime
+      ? (opts) =>
+          runStep({
+            ...opts,
+            argv: buildContainerArgv({
+              runtime: containerRuntime,
+              image: containerImage,
+              worktree: opts.cwd,
+              outDir: opts.env.RIOJA_OUT ?? opts.cwd,
+              argv: opts.argv,
+              env: opts.env,
+            }),
+          })
+      : runStep,
     ...(report ? { onState: report } : {}),
     log,
   };

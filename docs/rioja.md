@@ -53,9 +53,26 @@ sudo -u agent-worker git clone https://github.com/chrispiccaro18/harness-learnin
 ## 3. Split environment files (token isolation)
 
 Keep `RIOJA_GITHUB_TOKEN` out of the `.env` file that gets symlinked into job
-worktrees. `rioja` also strips all `RIOJA_*` environment variables before
-spawning child sweep processes, so sweep scripts only see `ANTHROPIC_API_KEY`
-and `OLLAMA_HOST`.
+worktrees. `rioja` also strips all `RIOJA_*` environment variables (and any host
+`ANTHROPIC_API_KEY`) before spawning child sweep processes.
+
+### Budget-capped Anthropic proxy & optional rootless container (Step 4)
+
+By default, whenever `RIOJA_ANTHROPIC_API_KEY` (or `ANTHROPIC_API_KEY` in
+`RIOJA_ENV_FILE`) is available and `RIOJA_PROXY_MODE` is not `"off"`, `rioja`
+starts an ephemeral local HTTP proxy (`scripts/rioja/proxy.ts`) for each job:
+
+- **Zero real key in child processes:** Worktrees get a placeholder `.env` (no
+  real `ANTHROPIC_API_KEY`). Child steps receive only a per-job throwaway token
+  and `ANTHROPIC_BASE_URL=http://127.0.0.1:<port>`.
+- **Hard mid-step `max_usd` cap:** The proxy restricts requests to
+  `POST /v1/messages`, injects the real `x-api-key` only on outbound calls,
+  updates `status.json` live as calls complete, and returns `429` + aborts the
+  step immediately if `spent > max_usd`.
+- **Optional rootless container isolation:** Set `RIOJA_CONTAINER_RUNTIME=podman`
+  (or `docker`) and optionally `RIOJA_CONTAINER_IMAGE=node:26-slim` (plus
+  `RIOJA_PROXY_BIND=0.0.0.0` if needed for the container bridge) in
+  `/etc/rioja/rioja.env` to run each sweep step inside `--read-only --cap-drop=ALL --security-opt=no-new-privileges:true`.
 
 1. **Daemon config** (`/etc/rioja/rioja.env`, `root:agent-worker`, `0640` —
    loaded only by `systemd`'s `EnvironmentFile=`):

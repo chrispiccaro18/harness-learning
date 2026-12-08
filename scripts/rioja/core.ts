@@ -11,6 +11,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync,
 import { join, relative } from "node:path";
 import { deriveQueue, parseQueueText } from "../queue.ts";
 import { harnessFromPath, jobIdFromPath, type RiojaJob, validateJob } from "./job.ts";
+import type { BudgetProxyHandle } from "./proxy.ts";
 import {
   ACTIVE_STATES,
   acquireLock,
@@ -72,6 +73,12 @@ export type RiojaDeps = {
     acquire(worker: string, owner: LockOwner): Promise<void>;
     release(worker: string): Promise<void>;
   };
+  /** Optional per-job budget-capped Anthropic proxy (injects real key, enforces max_usd mid-step). */
+  startProxy?(opts: {
+    maxUsd: number;
+    onSpend(spentUsd: number): void;
+    onBudgetExceeded(spentUsd: number): void;
+  }): Promise<BudgetProxyHandle>;
   run(opts: RunOpts): Promise<RunResult>;
   /** Called on every state change (slice 3 reports these to GitHub). */
   onState?(status: JobStatus): void | Promise<void>;
@@ -268,7 +275,11 @@ export async function runJob(deps: RiojaDeps, c: Candidate): Promise<JobStatus> 
     if (cancelRequested(deps.home, id)) abort.abort();
   }, deps.cancelPollMs ?? 5_000);
   let spent = 0;
+  let proxy: BudgetProxyHandle | null = null;
+  let budgetExceededMsg: string | null = null;
   const workers: Record<string, { main?: StepRecord; preflight?: StepRecord }> = {};
+
+  const totalAttemptSpend = () => (proxy ? Math.max(spent, proxy.spentUsd()) : spent);
 
   const step = async (worker: string, phase: "preflight" | "main", argv: string[], cwd: string): Promise<void> => {
     const out = phase === "main" ? join(dir, worker) : join(dir, worker, "preflight");
@@ -278,7 +289,14 @@ export async function runJob(deps: RiojaDeps, c: Candidate): Promise<JobStatus> 
     const logFile = join(out, "stdout.log");
     const res = await deps.run({
       argv: fill(argv, out, worker), cwd, logFile, timeoutMs, signal: abort.signal,
-      env: { OLLAMA_HOST: urls.get(worker)!, RIOJA_JOB: id, RIOJA_ATTEMPT: String(attempt), RIOJA_WORKER: worker, RIOJA_OUT: out },
+      env: {
+        OLLAMA_HOST: urls.get(worker)!,
+        RIOJA_JOB: id,
+        RIOJA_ATTEMPT: String(attempt),
+        RIOJA_WORKER: worker,
+        RIOJA_OUT: out,
+        ...(proxy ? { ANTHROPIC_BASE_URL: proxy.url, ANTHROPIC_API_KEY: proxy.placeholderToken } : {}),
+      },
     });
     harvestTraces(cwd, join(tracesDir, worker, phase));
     const matches = [...res.stdout.matchAll(new RegExp(SPEND_RE.source, "gm"))];
@@ -288,16 +306,18 @@ export async function runJob(deps: RiojaDeps, c: Candidate): Promise<JobStatus> 
       ...workers[worker],
       [phase]: { exit: res.exit, wall_s: res.wall_s, log: relative(deps.home, logFile), log_sha256: existsSync(logFile) ? sha256File(logFile) : "", spent_usd: stepSpend },
     };
-    status = { ...status, spent_usd: Math.round((priorSpend + spent) * 1e4) / 1e4 };
+    const effective = totalAttemptSpend();
+    status = { ...status, spent_usd: Math.round((priorSpend + effective) * 1e4) / 1e4 };
     writeStatus(deps.home, status);
     const where = `${worker} ${phase}`;
+    if (budgetExceededMsg) throw new StepFailure("failed", budgetExceededMsg);
     if (res.aborted) throw new StepFailure("cancelled", `cancelled during ${where}`);
     if (res.timedOut) throw new StepFailure("failed", `timed out during ${where} (${job.timeout_min} min for the whole job)`);
     if (res.exit !== 0) {
-      throw new StepFailure("failed", `${where} exited ${res.exit}${stepSpend === null ? "; spend for this step unknown, check the Anthropic console" : ""}`);
+      throw new StepFailure("failed", `${where} exited ${res.exit}${stepSpend === null && !proxy ? "; spend for this step unknown, check the Anthropic console" : ""}`);
     }
-    if (stepSpend === null) deps.log(`${id}: ${where} printed no spend line; spend may be undercounted`);
-    if (spent > job.max_usd) throw new StepFailure("failed", `spent $${spent.toFixed(4)}, over max_usd $${job.max_usd}`);
+    if (stepSpend === null && !proxy) deps.log(`${id}: ${where} printed no spend line; spend may be undercounted`);
+    if (effective > job.max_usd) throw new StepFailure("failed", `spent $${effective.toFixed(4)}, over max_usd $${job.max_usd}`);
   };
 
   const runWorker = async (w: string, cwd: string): Promise<void> => {
@@ -322,6 +342,22 @@ export async function runJob(deps: RiojaDeps, c: Candidate): Promise<JobStatus> 
   };
 
   try {
+    if (deps.startProxy) {
+      proxy = await deps.startProxy({
+        maxUsd: job.max_usd,
+        onSpend: (proxySpent) => {
+          const live = Math.round((priorSpend + Math.max(spent, proxySpent)) * 1e4) / 1e4;
+          if (live !== status.spent_usd) {
+            status = { ...status, spent_usd: live };
+            writeStatus(deps.home, status);
+          }
+        },
+        onBudgetExceeded: (proxySpent) => {
+          budgetExceededMsg = `proxy budget cap $${job.max_usd} reached mid-step (spent $${proxySpent.toFixed(4)})`;
+          abort.abort();
+        },
+      });
+    }
     status = { ...status, state: "running" };
     await setStatus(deps, status);
     if (job.per_worker === "parallel") {
@@ -361,7 +397,7 @@ export async function runJob(deps: RiojaDeps, c: Candidate): Promise<JobStatus> 
     const traces = walkFiles(tracesDir).map((f) => ({ path: f, sha256: sha256File(f), bytes: statSync(f).size }));
     const run = {
       job: id, queue_id: job.queue_id, sha: c.sha, harness: job.harness, attempt,
-      workers, spent_usd: Math.round(spent * 1e4) / 1e4, traces,
+      workers, spent_usd: Math.round(totalAttemptSpend() * 1e4) / 1e4, traces,
     };
     const runFile = join(dir, "run.json");
     writeFileSync(runFile, `${JSON.stringify(run, null, 2)}\n`);
@@ -371,6 +407,13 @@ export async function runJob(deps: RiojaDeps, c: Candidate): Promise<JobStatus> 
     status = { ...status, state, ended_at: deps.now(), error: (err as Error).message };
   } finally {
     clearInterval(poll);
+    if (proxy) {
+      try {
+        await proxy.close();
+      } catch (err) {
+        deps.log(`${id}: couldn't close budget proxy: ${(err as Error).message}`);
+      }
+    }
     for (const wt of worktrees) {
       try {
         await deps.git.removeWorktree(wt);
