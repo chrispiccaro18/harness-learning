@@ -218,6 +218,16 @@ the hooks had only been run apart.
   consecutive argument-repeat streak vs. per-tool vs. per-intent side-effect
   budgets, mid-batch stop policies (`terminate` vs. `error-run` vs.
   `error-skip`), `check()` reset scoping, and `gemma4:e2b` local runs.
+- [`q-011` · Deterministic end-of-run `check()` on local `gemma4:e2b-lab16k`](../../field/customer-ops/runs/q-011.md) `[strength: cost + behavior: confirmed · n=10/scenario per GPU (80/arm, 240 runs) · 1 parallel sweep across 2 GPUs · claude-haiku-5-5, gemma4:e2b-lab16k]`:
+  pairing pre-turn `fts5-prefetch` with a deterministic end-of-run `check()`
+  verifying ledger tax/VAT percentages in `draft_customer_reply` lifted
+  `gemma4:e2b-lab16k` on `mm-01-acme-collision` from `9/20` to `20/20`
+  (`+55.0 pp`, `p < 0.0001`; `80/80` overall vs. `69/80`, `p = 0.0015`) with
+  `0.00` gate denials/run and `+$0.0000` API cost — whereas soft header
+  reformatting in `q-010` had no effect (`12/20` vs. `11/20`, `p = 1.0000`).
+  Tradeoff: `check()` requires a deterministic ground-truth record to verify
+  against (e.g., billing ledger or ticket IDs) and does not replace prose for
+  open-ended judgment.
 
 **Revisit when:** an attacker adapts to the defense (06g's plants were
 fixed strings, tried 5 times each), sessions get long and rules pile up (06c, 06f), when the
