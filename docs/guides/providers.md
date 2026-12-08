@@ -119,11 +119,22 @@ seen in 3 of 3 on `gemma4:e2b`).
   vs. `$0.3295`), and `2.28×` faster wall time (`7.4s` vs. `16.9s`). Unlike
   `before`-hook `retrieve-gate` (`q-006`, `5.75` denials/run), end-of-run
   `check()` recovery added `<0.1s` mean latency and `$0.0000` extra API spend.
+- [`q-012` · Customer-ops Slice 3 `qwen3:8b-lab16k` (`thinking: disabled`) GPU sweep (`france` + `italy`)](../../field/customer-ops/runs/q-012.r2.md) `[strength: cost + behavior: confirmed · n=10/scenario per GPU (80/arm, 240 runs) · 1 parallel sweep across 2 GPUs · claude-haiku-5-5, qwen3:8b-lab16k]`:
+  scaling up from `4.6B` `gemma4:e2b-lab16k` to `8B` `qwen3:8b-lab16k` with
+  `thinking: disabled` on the identical `44680d0b633a` harness **regressed**
+  sharply: `qwen3+fts5-prefetch-checked` passed only `48/80` (`60.0%`; `23/40`
+  `france`, `25/40` `italy`, `0.40` denials/errors per run, `19.0s`/run =
+  `2.57×` slower than `gemma4`) vs. `qwen3+fts5-claims` `49/80` (`61.3%`,
+  `p = 1.0000`) and `haiku+fts5-claims` `78/80` (`97.5%`, `p < 0.0001`),
+  failing primarily from `mm-02` `missing sync bug report` (`14×`) and
+  false `cannot_answer` declines (`13×` on `mm-01`/`mm-03`). Parameter count
+  alone does not predict non-thinking tool-use reliability — run a model check
+  even when moving to a larger local model.
 
-**Revisit when:** a larger local model (7B–32B) or thinking-enabled GPU arm is
-tested, a second cloud provider (OpenAI/Gemini native SDK) tests what should
-move into neutral `kit/`, or a task has no deterministic ledger/record oracle
-for end-of-run `check()` verification.
+**Revisit when:** `qwen3:8b-lab16k` is tested with `thinking: enabled` on GPU,
+a second cloud provider (OpenAI/Gemini native SDK) tests what should move into
+neutral `kit/`, or a task has no deterministic ledger/record oracle for
+end-of-run `check()` verification.
 
 *Updated after 09:* mixing models behind the `Model` seam worked cleanly in
 [09d](../../lessons/09-composition/README.md#d--mixing-models-claude-lead--local-ollama-worker-n--2arm):

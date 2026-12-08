@@ -25,8 +25,18 @@ rootless container sandbox (`#98`, `#102` Bearer auth + 20s async SSH lock
 timeout), switched `spain` → `france`/`italy` Tailscale SSH to tagged `accept`
 rules, and opened the `q-012`..`q-014` batch (`#99`).
 
-- **Queue:** `1/3` open (`q-012` `qwen3:8b-lab16k` running on `spain` via
-  `q-012.r2.job.json`; `2` slots free).
+- **Queue:** `0/3` open (`3` slots free — queue cleared!).
+  - `q-012` opened (`#99`), run via `rioja` in parallel through Step 4's
+    budget-capped Anthropic proxy (`#102`, `ad6c18b`, `isolation.proxy = true`,
+    `240` runs across `france` + `italy`, `$0.5481` against `$5` budget,
+    `run.json` SHA-256 `ef1f039f8d8c051b45cad96f9764570bf89323175d3669f22054d7ee7142867a`,
+    [results](../field/customer-ops/runs/q-012.r2.md)), and **closed
+    (`guide-changed`)**: pre-registered falsifier met — scaling up to `8B`
+    `qwen3:8b-lab16k` (`thinking: disabled`) regressed sharply vs. `4.6B`
+    `gemma4:e2b-lab16k` (`80/80` in `q-011`): `qwen3+fts5-prefetch-checked`
+    scored `48/80` (`60.0%`, `0.40` denials/run, `19.0s`/run) vs.
+    `qwen3+fts5-claims` `49/80` (`61.3%`, `p = 1.0000`) and `haiku+fts5-claims`
+    `78/80` (`97.5%`, `p < 0.0001`).
   - `q-013` opened (`#99`), run (`#100`, `f97f0f7`), and **closed
     (`guide-changed`)**: `$0.1611` spent against `$5` budget across `120`
     interleaved Haiku 5.5 runs (`n = 10`, version `44680d0b633a`,
@@ -49,6 +59,11 @@ rules, and opened the `q-012`..`q-014` batch (`#99`).
     `f97f0f7`, confirmed `n = 10`): added confirmed evidence comparing
     `[STALE CLAIM]` stamping vs. pre-prompt code quarantine on un-instrumented
     stale policy notes (`0/30` leaks vs. `30/30` unstamped).
+  - [Providers](guides/providers.md) (`q-012`, `ad6c18b`, confirmed
+    `n = 10`/GPU): added confirmed evidence that non-thinking `qwen3:8b-lab16k`
+    regresses to `48/80` (`60.0%`, `19.0s`/run) vs. `gemma4:e2b-lab16k`
+    (`80/80`, `7.4s`), reinforcing running a model check even when scaling up
+    in parameter count.
 - **Walls:** `0` label overrides on `#98`–`#102`.
 
 ---
