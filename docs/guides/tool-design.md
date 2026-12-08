@@ -182,6 +182,15 @@ trap, the limit, and what to use instead, and leave the rest out.
   9-tool union list + `before`-hook role subsets (`59/60`, `0/260` out-of-role
   calls, `-26.9%` cold / `-7.1%` 10-batch cost) vs. per-role `tools` (`60/60`)
   and `fts5-claims` (`60/60`, `-21.3%`).
+- [`q-008` · Spygame semantic card-UID tools vs. raw pixel/pointer tools](../../field/spygame/runs/q-008.md) `[strength: cost + behavior: screened · n=5 matched seeds (15 fights) · 1 session · claude-haiku-5-5]`:
+  replacing raw pixel `click`/`drag` (`vision-raw-keyframes`: `2/5` wins,
+  `6.1%` invalid/no-op actions, `$0.0385`/fight, `198.4s`) with `strict`
+  semantic card-UID tools + affordability preconditions lifted completion to
+  `5/5` on `vision-semantic-gated` (`1.4%` invalid/no-op, `-76.3%`,
+  `$0.0085`/fight = `4.52×` cheaper, `104.3s`) and `4/5` on `headless-gated`
+  (`0.0%` invalid/no-op, `-100%`, `$0.0083`/fight = `4.65×` cheaper / `6.88×`
+  on wins, `60.8s`). Tradeoff: `vision-raw-keyframes` remained the only surface
+  that caught spatial drag snap-back and unlabeled PLAY/QUEUE hitbox UX bugs.
 
 **Revisit when:** running a tool twice safely (lesson 06d), and in the
 spygame, where a fake shell may be the right tool. *Updated after 06a:* tools

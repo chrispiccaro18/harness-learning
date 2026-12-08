@@ -24,8 +24,25 @@ First full local-GPU sweep through `rioja` on `spain` across `france` (RTX 3060)
 and `italy` (RTX 2070 SUPER). Built and deployed `rioja` Slices 1–4 (`#72`–`#76`,
 `#78`) and ran `q-009` end-to-end (`#71` → `#77` → `#80` → Pass 2).
 
-- **Queue:** `2/3` open (`q-007` customer-ops shapes, `q-008` spygame semantic
-  tools; `1` slot free).
+- **Queue:** `0/3` open (`3` slots free — queue cleared!).
+  - `q-007` run (`2026-12-07`, `#95`, `2ceb537`) and **closed (`guide-changed`)**:
+    `$0.4051` spent against `$10` budget across `165` interleaved Haiku 5.5 runs
+    (`3` shapes × `11` `dev` threads × `n = 5`, version `44680d0b633a`,
+    [results](../field/customer-ops/runs/q-007.md)). All three shapes tied at
+    `53/55` (`96.4%`, `p = 1.0000`); `single-gated` cut cost `-73.2%` vs.
+    `v1-spine` (`$0.00108` vs. `$0.00405`/thread) and `-49.1%` vs.
+    `orchestrator-v2` (`$0.00213`), cut turns `-51.6%`/`-47.0%` (`3.58` vs.
+    `7.40`/`6.76`), and achieved `pass^5 = 10/11` with `0/55` missed
+    multi-intent artifacts.
+  - `q-008` run (`2026-12-07`, `#96`, `6ebca60`) and **closed (`guide-changed`)**:
+    `$0.3298` spent against `$10` budget across `15` interleaved PATH//HACK
+    fights (`3` shapes × `5` matched RNG seeds `42..46` on Haiku 5.5,
+    [results](../field/spygame/runs/q-008.md)). `vision-semantic-gated` won
+    `5/5` (`1.4%` invalid/no-op, `-76.3%`, `$0.0085`/fight = `4.52×` cheaper)
+    and `headless-gated` won `4/5` (`0.0%` invalid/no-op, `-100%`,
+    `$0.0083`/fight = `4.65×` cheaper / `6.88×` on wins) vs.
+    `vision-raw-keyframes` (`2/5` wins, `6.1%` invalid/no-op, `$0.0385`/fight),
+    while `vision-raw-keyframes` uniquely caught spatial drag/hitbox UX bugs.
   - `q-009` opened (`2026-12-06`, `#71`), run via `rioja` (`2026-12-07`, `#77` /
     `#80`, `659f87d`), and **closed (`guide-changed`)**: `$0.5219` spent against
     `$5` budget across `240` interleaved runs (`n = 10`/cell × `2` GPUs,
@@ -72,6 +89,18 @@ and `italy` (RTX 2070 SUPER). Built and deployed `rioja` Slices 1–4 (`#72`–`
     pre-turn `fts5-prefetch` with a deterministic end-of-run `check()` hook on
     ledger tax percentages lifts `gemma4:e2b-lab16k` to `80/80` (`100.0%`) at
     `0.00` denials/run and `3.44×` lower API spend than all-Haiku.
+  - [Composition](guides/composition.md) (`q-007`, `2ceb537`, screened `n = 5`
+    + cost): added `165`-run customer-ops shape comparison confirming
+    `single-gated` ties `orchestrator-v2` and `v1-spine` (`53/55`, `p = 1.0000`)
+    at `-49.1%` to `-73.2%` lower cost and `-47.0%` to `-51.6%` fewer turns.
+  - [Tool design](guides/tool-design.md) & [Control](guides/control.md)
+    (`q-008`, `6ebca60`, screened `n = 5` seeds + cost): added PATH//HACK
+    surface & precondition comparison (`vision-semantic-gated` `5/5`,
+    `headless-gated` `4/5` at `4.52×`–`4.65×` lower cost vs.
+    `vision-raw-keyframes` `2/5` with unique spatial drag/hitbox UX coverage).
+- **Walls (since `2026-12-07`):** `1` `walls-change` (`#90` CI hardening +
+  `queue-append-only` wall), `1` `big-slice` (`#96` `q-008` 759-line sweep log),
+  `0` `kit-reviewed`.
   - [Providers](guides/providers.md) (`q-009`, `659f87d`, confirmed `n = 10`/GPU):
     added rule and evidence for pre-fetching deterministic retrieval in code on
     small non-thinking local GPU workers (`20/20` on `mm-02`, `3.34×` cheaper,

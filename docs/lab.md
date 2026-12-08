@@ -201,6 +201,15 @@ What the model can see and do. Guides: [tool design](guides/tool-design.md),
   searches in the two arms with the glossary in the prompt, and one ran out
   of turns. A one-time hint giving the customer's total ticket count let the
   `retrieve-gate` arm finish in 4–5 turns.
+- `q-008` / Spygame PATH//HACK 3-shape surface comparison
+  ([results](../field/spygame/runs/q-008.md)), `n = 5` matched seeds (`42..46`,
+  `15` live fights on Haiku 5.5, `$0.3298`, closed `guide-changed`):
+  `vision-semantic-gated` won `5/5` (`1.4%` invalid/no-op, `-76.3%`,
+  `$0.0085`/fight = `4.52×` cheaper) and `headless-gated` won `4/5` (`0.0%`
+  invalid/no-op, `-100%`, `$0.0083`/fight = `4.65×` cheaper / `6.88×` on wins)
+  vs. `vision-raw-keyframes` (`2/5` wins, `6.1%` invalid/no-op, `$0.0385`/fight),
+  while `vision-raw-keyframes` remained the only surface surfacing spatial drag
+  snap-back and hitbox UX issues.
 
 **Open:**
 - *(from sources)* Replace the narrow tools with one wide one (`bash` over
@@ -698,6 +707,14 @@ When one agent isn't enough. Guide: [composition](guides/composition.md).
   `cannot_answer` about its own slice of a thread had locked the whole
   thread. Returning it to the orchestrator as a handoff, and keeping a
   separate escalation for a thread nobody can answer, fixed it.
+- `q-007` / Customer-ops single-gated vs. 4-agent orchestrator shapes
+  ([results](../field/customer-ops/runs/q-007.md)), `n = 5` interleaved batches
+  (`165` live Haiku 5.5 runs across `11` `dev` threads, `346`-term glossary,
+  `$0.4051`, closed `guide-changed`): all three shapes tied at `53/55`
+  (`96.4%`, `p = 1.0000`), while `single-gated` (`templates/gated-agent/`) cut
+  cost `-73.2%` vs. `v1-spine` (`-49.1%` vs. `orchestrator-v2`), cut turns
+  `-51.6%`/`-47.0%`, hit `89.0%` cache reads and `pass^5 = 10/11`, and had
+  `0/55` missed multi-intent artifacts.
 
 **Open:**
 - *(from sources)* **More shapes for readers and writers:**
