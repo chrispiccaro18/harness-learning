@@ -107,13 +107,118 @@ Tailscale/LAN IPs, `*.ts.net` hostnames, local `/srv/`/`/etc/` paths, PIDs, raw
 error stacks, and internal UPS fields (publishing only aggregate run metrics,
 queue status, sanitized changelog, and coarse power health).
 
-- **Option A — Automatic via GitHub Actions (zero secrets on `spain`):**
-  `.github/workflows/pages.yml` builds and deploys the public snapshot on every
-  push to `master` that touches `docs/queue.jsonl`, `docs/changes.md`, or the
-  Tasting Room scripts. Enable **Settings → Pages → Source: GitHub Actions** in
-  GitHub.
-- **Option B — Live `spain` job + UPS telemetry push (optional):**
-  Run `node scripts/tasting-room-export.ts --out /tmp/tasting-room-site --home /srv/chorizo --repo /srv/harness-lab/repo --nut ups@100.79.55.68`
-  from a lightweight `systemd` timer on `spain` and push the output directory to
-  a `gh-pages` branch using a dedicated deploy key. Zero inbound ports open into
-  your home network, and `portugal.<tailnet>.ts.net` stays 100% private.
+GitHub Pages uses **one** publishing source at a time — pick either Option A
+(repo-only via GitHub Actions) or Option B (live `spain` timer pushing a
+single-commit `gh-pages` branch):
+
+### Option A — Automatic via GitHub Actions (repo-only, zero secrets on `spain`)
+
+Publishes queue state + sanitized `docs/changes.md` automatically on every push
+to `master` (no live `rioja` job list or UPS telemetry):
+
+1. In GitHub, open **Settings → Pages → Build and deployment → Source** and
+   select **GitHub Actions**.
+2. `.github/workflows/pages.yml` runs on pushes to `master` touching
+   `docs/queue.jsonl`, `docs/changes.md`, or the Tasting Room scripts (or
+   manually via **Actions → Tasting Room Public Snapshot → Run workflow**).
+
+### Option B — Live `spain` timer push to `gh-pages` (includes live jobs + UPS)
+
+Publishes queue state, sanitized `docs/changes.md`, live `/srv/chorizo/` job
+summaries, and coarse UPS health (`online`/`load_pct`/`battery_charge_pct`/`watts`)
+every 5 minutes using a single-commit orphan `gh-pages` branch (zero git history
+bloat, zero GitHub Actions minutes, zero inbound ports into your home network):
+
+1. **Generate a dedicated Deploy Key on `spain`** (as `agent-worker`):
+
+```bash
+sudo -u agent-worker mkdir -p /srv/chorizo/.ssh
+sudo -u agent-worker chmod 700 /srv/chorizo/.ssh
+sudo -u agent-worker ssh-keygen -t ed25519 -N "" -C "tasting-room-pages@spain" -f /srv/chorizo/.ssh/gh_pages_ed25519
+sudo -u agent-worker bash -c 'ssh-keyscan -t ed25519 github.com >> /srv/chorizo/.ssh/known_hosts'
+sudo cat /srv/chorizo/.ssh/gh_pages_ed25519.pub
+```
+
+2. **Add the Deploy Key in GitHub:**
+   Open **Settings → Deploy keys → Add deploy key**, paste the `.pub` key, title
+   it `spain tasting-room gh-pages`, and check **Allow write access**.
+
+3. **Install the publish script on `spain`** (`/usr/local/bin/tasting-room-publish.sh`):
+
+```bash
+sudo tee /usr/local/bin/tasting-room-publish.sh >/dev/null <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+
+OUT="$(mktemp -d /tmp/tasting-room-pages.XXXXXX)"
+trap 'rm -rf "$OUT"' EXIT
+
+/usr/bin/node /srv/harness-lab/repo/scripts/tasting-room-export.ts \
+  --out "$OUT" \
+  --home /srv/chorizo \
+  --repo /srv/harness-lab/repo \
+  --nut ups@100.79.55.68
+
+git -C "$OUT" init -q -b gh-pages
+git -C "$OUT" config user.name "tasting-room-bot"
+git -C "$OUT" config user.email "tasting-room-bot@users.noreply.github.com"
+git -C "$OUT" add -A
+git -C "$OUT" commit -q -m "snapshot $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+GIT_SSH_COMMAND="ssh -i /srv/chorizo/.ssh/gh_pages_ed25519 -o IdentitiesOnly=yes -o UserKnownHostsFile=/srv/chorizo/.ssh/known_hosts" \
+  git -C "$OUT" push -q --force git@github.com:chrispiccaro18/harness-learning.git gh-pages:gh-pages
+EOF
+sudo chmod 0755 /usr/local/bin/tasting-room-publish.sh
+```
+
+4. **Test one manual run on `spain`:**
+
+```bash
+sudo -u agent-worker /usr/local/bin/tasting-room-publish.sh
+```
+
+5. **Enable GitHub Pages from `gh-pages`:**
+   In GitHub, open **Settings → Pages → Build and deployment → Source**, select
+   **Deploy from a branch**, pick **`gh-pages`** and **`/ (root)`**, and click
+   **Save**. (If you use Option B, disable `.github/workflows/pages.yml` in the
+   Actions tab or leave Pages Source on `gh-pages` so `master` pushes don't
+   overwrite live `spain` telemetry.)
+
+6. **Install the `systemd` oneshot service + 5-minute timer on `spain`:**
+
+```bash
+sudo tee /etc/systemd/system/tasting-room-publish.service >/dev/null <<'EOF'
+[Unit]
+Description=Publish sanitized Harness Lab Tasting Room snapshot to gh-pages
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=agent-worker
+Group=agent-worker
+ExecStart=/usr/local/bin/tasting-room-publish.sh
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+EOF
+
+sudo tee /etc/systemd/system/tasting-room-publish.timer >/dev/null <<'EOF'
+[Unit]
+Description=Run Tasting Room public snapshot publisher every 5 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+RandomizedDelaySec=15s
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now tasting-room-publish.timer
+systemctl list-timers tasting-room-publish.timer
+```
