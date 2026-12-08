@@ -57,6 +57,20 @@ describe("Tasting Room read-only HTTP server", () => {
         repo: tmp,
         now: () => "2026-12-08T19:05:00Z",
         gitShow: (p) => (p === "docs/queue.jsonl" ? queueLines : p === "docs/changes.md" ? "# What changed\n\n## 2026-12-08\nAll good.\n" : null),
+        readPower: async () => ({
+          status: "ok",
+          ups_name: "ups",
+          ups_status: "OL",
+          on_battery: false,
+          low_battery: false,
+          load_pct: 22,
+          realpower_nominal_w: 900,
+          watts: 198,
+          battery_charge_pct: 100,
+          battery_runtime_s: 2400,
+          input_voltage_v: 120.8,
+          checked_at: "2026-12-08T19:05:00Z",
+        }),
       });
       await new Promise<void>((r) => server.listen(0, "127.0.0.1", () => r()));
       const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -80,6 +94,8 @@ describe("Tasting Room read-only HTTP server", () => {
         assert.equal(state.jobs.length, 1);
         assert.deepEqual(state.jobs[0]!.isolation, { proxy: true, container: null });
         assert.equal(state.jobs[0]!.trace_count, 1);
+        assert.equal(state.power?.status, "ok");
+        if (state.power?.status === "ok") assert.equal(state.power.watts, 198);
 
         const changes = await fetch(`${base}/api/changes`);
         assert.equal(changes.status, 200);

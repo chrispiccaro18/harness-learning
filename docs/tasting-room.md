@@ -38,6 +38,8 @@ Environment=TASTING_ROOM_BIND=100.110.63.21
 Environment=TASTING_ROOM_PORT=8787
 Environment=RIOJA_HOME=/srv/chorizo
 Environment=RIOJA_REPO=/srv/harness-lab/repo
+# Optional: poll NUT upsd on portugal over Tailscale (20s cache, hidden if unset)
+Environment=NUT_UPS=ups@100.79.55.68
 ExecStart=/usr/bin/node /srv/harness-lab/repo/scripts/tasting-room.ts
 Restart=on-failure
 RestartSec=10
