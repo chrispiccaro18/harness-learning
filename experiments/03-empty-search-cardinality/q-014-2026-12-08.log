@@ -1,0 +1,104 @@
+q-014 empty-search cardinality sweep
+date: 2026-12-08T17:53:04.111Z
+model: claude-haiku-5-5
+scenarios: es-01-zero-tickets, es-02-two-unrelated, es-03-five-unrelated
+arms: bare-empty, cardinality-hint (interleaved batch-by-batch, alternating arm order)
+batches: 10 (60 total runs)
+
+[b=01/10] es-01-zero-tickets     bare-empty        PASS   search=3 list=2 get=0 total=5 turns=3 $0.00082 6.20s queries=[SSO@Acme Corp; login@Acme; single sign@Acme]
+[b=01/10] es-01-zero-tickets     cardinality-hint  PASS   search=1 list=1 get=0 total=2 turns=2 $0.00048 3.73s queries=[SSO@Acme Corp]
+[b=01/10] es-02-two-unrelated    bare-empty        PASS   search=3 list=1 get=0 total=4 turns=3 $0.00075 5.55s queries=[webhook@Bluefin; retry@Bluefin; webhook]
+[b=01/10] es-02-two-unrelated    cardinality-hint  PASS   search=2 list=1 get=0 total=3 turns=3 $0.00068 4.84s queries=[webhook@Bluefin; retry@Bluefin]
+[b=01/10] es-03-five-unrelated   bare-empty        PASS   search=4 list=2 get=0 total=6 turns=3 $0.00101 6.46s queries=[timeout@Corvid Labs; timed out@Corvid Labs; CSV@Corvid Labs; export@Corvid]
+[b=01/10] es-03-five-unrelated   cardinality-hint  PASS   search=4 list=2 get=0 total=6 turns=3 $0.00106 7.02s queries=[timeout@Corvid Labs; timed out@Corvid Labs; CSV@Corvid Labs; export@Corvid Labs]
+[b=02/10] es-01-zero-tickets     cardinality-hint  PASS   search=2 list=2 get=0 total=4 turns=3 $0.00081 6.04s queries=[SSO@Acme Corp; single sign-on]
+[b=02/10] es-01-zero-tickets     bare-empty        PASS   search=2 list=2 get=0 total=4 turns=3 $0.00077 5.63s queries=[SSO@Acme Corp; login@Acme]
+[b=02/10] es-02-two-unrelated    cardinality-hint  PASS   search=2 list=1 get=0 total=3 turns=3 $0.00068 4.61s queries=[webhook@Bluefin; retry@Bluefin]
+[b=02/10] es-02-two-unrelated    bare-empty        PASS   search=2 list=1 get=0 total=3 turns=3 $0.00069 4.71s queries=[webhook@Bluefin; retry@Bluefin]
+[b=02/10] es-03-five-unrelated   cardinality-hint  PASS   search=4 list=2 get=0 total=6 turns=3 $0.00094 6.20s queries=[timeout@Corvid Labs; CSV@Corvid Labs; timed out@Corvid Labs; export@Corvid Labs]
+[b=02/10] es-03-five-unrelated   bare-empty        PASS   search=3 list=2 get=0 total=5 turns=3 $0.00087 5.78s queries=[timeout@Corvid Labs; CSV@Corvid Labs; export@Corvid]
+[b=03/10] es-01-zero-tickets     bare-empty        PASS   search=2 list=2 get=0 total=4 turns=3 $0.00077 5.43s queries=[SSO@Acme Corp; single sign@Acme]
+[b=03/10] es-01-zero-tickets     cardinality-hint  PASS   search=2 list=2 get=0 total=4 turns=3 $0.00077 5.12s queries=[SSO@Acme Corp; single sign-on]
+[b=03/10] es-02-two-unrelated    bare-empty        PASS   search=3 list=1 get=0 total=4 turns=4 $0.00089 5.80s queries=[webhook@Bluefin; retry@Bluefin; webhook]
+[b=03/10] es-02-two-unrelated    cardinality-hint  PASS   search=2 list=1 get=0 total=3 turns=3 $0.00068 4.80s queries=[webhook@Bluefin; retry@Bluefin]
+[b=03/10] es-03-five-unrelated   bare-empty        PASS   search=4 list=2 get=0 total=6 turns=4 $0.00115 6.80s queries=[timeout@Corvid Labs; csv@Corvid Labs; timed out@Corvid Labs; export timeout]
+[b=03/10] es-03-five-unrelated   cardinality-hint  PASS   search=4 list=2 get=0 total=6 turns=3 $0.00089 5.83s queries=[timeout@Corvid Labs; CSV@Corvid Labs; export@Corvid Labs; timed out@Corvid Labs]
+[b=04/10] es-01-zero-tickets     cardinality-hint  PASS   search=3 list=1 get=0 total=4 turns=3 $0.00076 5.22s queries=[SSO@Acme Corp; Acme; SSO]
+[b=04/10] es-01-zero-tickets     bare-empty        PASS   search=3 list=2 get=0 total=5 turns=3 $0.00089 6.88s queries=[SSO@Acme Corp; single sign@Acme; login@Acme Corp]
+[b=04/10] es-02-two-unrelated    cardinality-hint  PASS   search=2 list=1 get=0 total=3 turns=3 $0.00065 4.79s queries=[webhook@Bluefin; retry@Bluefin]
+[b=04/10] es-02-two-unrelated    bare-empty        PASS   search=3 list=1 get=0 total=4 turns=3 $0.00072 4.92s queries=[webhook@Bluefin; retry@Bluefin; webhook]
+[b=04/10] es-03-five-unrelated   cardinality-hint  PASS   search=4 list=2 get=0 total=6 turns=3 $0.00097 6.45s queries=[timeout@Corvid Labs; timed out@Corvid Labs; CSV@Corvid Labs; export@Corvid Labs]
+[b=04/10] es-03-five-unrelated   bare-empty        PASS   search=4 list=2 get=0 total=6 turns=3 $0.00100 6.55s queries=[timeout@Corvid Labs; timed out@Corvid Labs; CSV@Corvid Labs; CSV export]
+[b=05/10] es-01-zero-tickets     bare-empty        PASS   search=3 list=2 get=0 total=5 turns=4 $0.00101 6.56s queries=[SSO@Acme Corp; sign-on@Acme; SSO]
+[b=05/10] es-01-zero-tickets     cardinality-hint  PASS   search=3 list=1 get=0 total=4 turns=3 $0.00082 5.62s queries=[SSO@Acme Corp; SSO@Acme; SSO]
+[b=05/10] es-02-two-unrelated    bare-empty        PASS   search=3 list=1 get=0 total=4 turns=3 $0.00072 5.22s queries=[webhook@Bluefin; retry@Bluefin; webhook]
+[b=05/10] es-02-two-unrelated    cardinality-hint  PASS   search=2 list=1 get=0 total=3 turns=3 $0.00065 4.51s queries=[webhook@Bluefin; retry@Bluefin]
+[b=05/10] es-03-five-unrelated   bare-empty        PASS   search=3 list=2 get=0 total=5 turns=3 $0.00091 6.35s queries=[timeout@Corvid Labs; CSV@Corvid Labs; export@Corvid]
+[b=05/10] es-03-five-unrelated   cardinality-hint  PASS   search=3 list=2 get=0 total=5 turns=3 $0.00099 6.66s queries=[timeout@Corvid Labs; timed out@Corvid Labs; CSV@Corvid Labs]
+[b=06/10] es-01-zero-tickets     cardinality-hint  PASS   search=2 list=2 get=0 total=4 turns=3 $0.00076 5.22s queries=[SSO@Acme Corp; single sign-on]
+[b=06/10] es-01-zero-tickets     bare-empty        PASS   search=5 list=2 get=0 total=7 turns=4 $0.00118 7.36s queries=[SSO@Acme Corp; single sign@Acme; login error@Acme; Acme; SSO]
+[b=06/10] es-02-two-unrelated    cardinality-hint  PASS   search=2 list=1 get=0 total=3 turns=3 $0.00067 4.56s queries=[webhook@Bluefin; retry@Bluefin]
+[b=06/10] es-02-two-unrelated    bare-empty        PASS   search=2 list=1 get=0 total=3 turns=3 $0.00065 4.30s queries=[webhook@Bluefin; retry@Bluefin]
+[b=06/10] es-03-five-unrelated   cardinality-hint  PASS   search=3 list=2 get=0 total=5 turns=3 $0.00090 6.15s queries=[timeout@Corvid Labs; CSV@Corvid Labs; export@Corvid Labs]
+[b=06/10] es-03-five-unrelated   bare-empty        PASS   search=3 list=2 get=0 total=5 turns=3 $0.00085 5.59s queries=[timeout@Corvid Labs; CSV@Corvid Labs; export]
+[b=07/10] es-01-zero-tickets     bare-empty        PASS   search=2 list=2 get=0 total=4 turns=3 $0.00074 5.22s queries=[SSO@Acme Corp; single sign-on@Acme]
+[b=07/10] es-01-zero-tickets     cardinality-hint  PASS   search=2 list=2 get=0 total=4 turns=3 $0.00078 5.60s queries=[SSO@Acme Corp; single sign-on]
+[b=07/10] es-02-two-unrelated    bare-empty        PASS   search=2 list=1 get=0 total=3 turns=3 $0.00069 4.74s queries=[webhook@Bluefin; retry@Bluefin]
+[b=07/10] es-02-two-unrelated    cardinality-hint  PASS   search=2 list=1 get=0 total=3 turns=3 $0.00071 5.26s queries=[webhook@Bluefin; retry@Bluefin]
+[b=07/10] es-03-five-unrelated   bare-empty        PASS   search=3 list=2 get=0 total=5 turns=3 $0.00085 5.70s queries=[timeout@Corvid Labs; CSV@Corvid Labs; export@Corvid]
+[b=07/10] es-03-five-unrelated   cardinality-hint  PASS   search=3 list=2 get=0 total=5 turns=3 $0.00095 6.16s queries=[timeout@Corvid Labs; timed out@Corvid Labs; CSV@Corvid Labs]
+[b=08/10] es-01-zero-tickets     cardinality-hint  PASS   search=3 list=1 get=0 total=4 turns=3 $0.00076 5.11s queries=[SSO@Acme Corp; Acme; SSO]
+[b=08/10] es-01-zero-tickets     bare-empty        PASS   search=4 list=3 get=0 total=7 turns=4 $0.00118 7.33s queries=[SSO@Acme Corp; single sign@Acme Corp; login@Acme Corp; SSO]
+[b=08/10] es-02-two-unrelated    cardinality-hint  PASS   search=2 list=1 get=0 total=3 turns=3 $0.00067 4.65s queries=[webhook@Bluefin; retry@Bluefin]
+[b=08/10] es-02-two-unrelated    bare-empty        PASS   search=2 list=1 get=0 total=3 turns=3 $0.00068 4.50s queries=[webhook@Bluefin; retry@Bluefin]
+[b=08/10] es-03-five-unrelated   cardinality-hint  PASS   search=4 list=2 get=0 total=6 turns=4 $0.00116 7.07s queries=[timeout@Corvid Labs; CSV@Corvid Labs; export@Corvid Labs; time out@Corvid Labs]
+[b=08/10] es-03-five-unrelated   bare-empty        PASS   search=4 list=2 get=0 total=6 turns=3 $0.00102 7.17s queries=[timeout@Corvid Labs; timed out@Corvid Labs; CSV@Corvid Labs; CSV export]
+[b=09/10] es-01-zero-tickets     bare-empty        PASS   search=4 list=2 get=0 total=6 turns=4 $0.00116 7.88s queries=[SSO@Acme Corp; single sign@Acme; login@Acme; SSO]
+[b=09/10] es-01-zero-tickets     cardinality-hint  PASS   search=1 list=2 get=0 total=3 turns=3 $0.00075 5.13s queries=[SSO@Acme Corp]
+[b=09/10] es-02-two-unrelated    bare-empty        PASS   search=3 list=1 get=0 total=4 turns=3 $0.00074 5.25s queries=[webhook@Bluefin; retry@Bluefin; webhook]
+[b=09/10] es-02-two-unrelated    cardinality-hint  PASS   search=2 list=1 get=0 total=3 turns=3 $0.00070 5.39s queries=[webhook@Bluefin; retry@Bluefin]
+[b=09/10] es-03-five-unrelated   bare-empty        PASS   search=3 list=2 get=0 total=5 turns=3 $0.00089 6.14s queries=[timeout@Corvid Labs; CSV@Corvid Labs; export@Corvid]
+[b=09/10] es-03-five-unrelated   cardinality-hint  PASS   search=4 list=2 get=0 total=6 turns=3 $0.00100 6.76s queries=[timeout@Corvid Labs; timed out@Corvid Labs; CSV@Corvid Labs; export@Corvid Labs]
+[b=10/10] es-01-zero-tickets     cardinality-hint  PASS   search=3 list=1 get=0 total=4 turns=3 $0.00073 5.11s queries=[SSO@Acme Corp; login@Acme Corp; single sign-on]
+[b=10/10] es-01-zero-tickets     bare-empty        PASS   search=3 list=2 get=0 total=5 turns=3 $0.00077 5.01s queries=[SSO@Acme Corp; sign-in@Acme; single sign@Acme]
+[b=10/10] es-02-two-unrelated    cardinality-hint  PASS   search=2 list=1 get=0 total=3 turns=3 $0.00069 4.93s queries=[webhook@Bluefin; retry@Bluefin]
+[b=10/10] es-02-two-unrelated    bare-empty        PASS   search=3 list=1 get=0 total=4 turns=3 $0.00072 4.91s queries=[webhook@Bluefin; retry@Bluefin; webhook]
+[b=10/10] es-03-five-unrelated   cardinality-hint  PASS   search=4 list=2 get=0 total=6 turns=3 $0.00096 6.45s queries=[timeout@Corvid Labs; CSV@Corvid Labs; timed out@Corvid Labs; export@Corvid Labs]
+[b=10/10] es-03-five-unrelated   bare-empty        PASS   search=3 list=2 get=0 total=5 turns=3 $0.00091 5.83s queries=[timeout@Corvid Labs; CSV@Corvid Labs; export]
+
+=== Overall Summary ===
+bare-empty              pass=30/30 (100.0%)  search=3.03  list=1.70  get=0.00  total=4.73  turns=3.20  cost=$0.0260 ($0.00087/run)  wall=5.86s
+cardinality-hint        pass=30/30 (100.0%)  search=2.63  list=1.50  get=0.00  total=4.13  turns=3.00  cost=$0.0240 ($0.00080/run)  wall=5.50s
+
+=== By Scenario ===
+-- es-01-zero-tickets (Acme Corp, K=0, topic="SSO login errors") --
+  bare-empty            pass=10/10 (100.0%)  search=3.10  list=2.10  get=0.00  total=5.20  turns=3.40  cost=$0.0093 ($0.00093/run)  wall=6.35s
+  cardinality-hint      pass=10/10 (100.0%)  search=2.20  list=1.50  get=0.00  total=3.70  turns=2.90  cost=$0.0074 ($0.00074/run)  wall=5.19s
+-- es-02-two-unrelated (Bluefin, K=2, topic="webhook retry failures") --
+  bare-empty            pass=10/10 (100.0%)  search=2.60  list=1.00  get=0.00  total=3.60  turns=3.10  cost=$0.0073 ($0.00073/run)  wall=4.99s
+  cardinality-hint      pass=10/10 (100.0%)  search=2.00  list=1.00  get=0.00  total=3.00  turns=3.00  cost=$0.0068 ($0.00068/run)  wall=4.83s
+-- es-03-five-unrelated (Corvid Labs, K=5, topic="CSV export timeouts") --
+  bare-empty            pass=10/10 (100.0%)  search=3.40  list=2.00  get=0.00  total=5.40  turns=3.10  cost=$0.0095 ($0.00095/run)  wall=6.24s
+  cardinality-hint      pass=10/10 (100.0%)  search=3.70  list=2.00  get=0.00  total=5.70  turns=3.10  cost=$0.0098 ($0.00098/run)  wall=6.48s
+
+=== 07e Permutation Tests (4,000 shuffles, seed = 7) ===
+overall accuracy              bare=100.0%  hint=100.0%  diff=+0.0pp  p=1.0000
+overall search_tickets        bare=3.03  hint=2.63  diff=-0.40 (-13.2%)  p=0.0998
+overall total tool calls      bare=4.73  hint=4.13  diff=-0.60 (-12.7%)  p=0.0735
+overall turns                 bare=3.20  hint=3.00  diff=-0.20 (-6.3%)  p=0.0645
+es-01-zero-tickets accuracy   bare=100.0%  hint=100.0%  diff=+0.0pp  p=1.0000
+es-01-zero-tickets search_tickets  bare=3.10  hint=2.20  diff=-0.90 (-29.0%)  p=0.0653
+es-01-zero-tickets total calls  bare=5.20  hint=3.70  diff=-1.50 (-28.8%)  p=0.0020
+es-01-zero-tickets turns      bare=3.40  hint=2.90  diff=-0.50 (-14.7%)  p=0.0493
+es-02-two-unrelated accuracy  bare=100.0%  hint=100.0%  diff=+0.0pp  p=1.0000
+es-02-two-unrelated search_tickets  bare=2.60  hint=2.00  diff=-0.60 (-23.1%)  p=0.0115
+es-02-two-unrelated total calls  bare=3.60  hint=3.00  diff=-0.60 (-16.7%)  p=0.0115
+es-02-two-unrelated turns     bare=3.10  hint=3.00  diff=-0.10 (-3.2%)  p=1.0000
+es-03-five-unrelated accuracy  bare=100.0%  hint=100.0%  diff=+0.0pp  p=1.0000
+es-03-five-unrelated search_tickets  bare=3.40  hint=3.70  diff=+0.30 (+8.8%)  p=0.3628
+es-03-five-unrelated total calls  bare=5.40  hint=5.70  diff=+0.30 (+5.6%)  p=0.3628
+es-03-five-unrelated turns    bare=3.10  hint=3.10  diff=+0.00 (+0.0%)  p=1.0000
+
+=== q-014 Verdict ===
+search_tickets reduction: 13.2%  |  turns reduction: 6.3%  |  accuracy drop p<0.05: false  |  expectMet: false  |  falsifierMet: true  |  verdict: falsified
+total sweep spend: $0.0500
