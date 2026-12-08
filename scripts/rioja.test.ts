@@ -109,6 +109,8 @@ describe("rioja sshLockArgs", () => {
     assert.deepEqual(args, [
       "-o", "BatchMode=yes",
       "-o", "ConnectTimeout=10",
+      "-o", "ServerAliveInterval=5",
+      "-o", "ServerAliveCountMax=2",
       "-i", "/srv/chorizo/.ssh/id_ed25519",
       "-o", "IdentitiesOnly=yes",
       "-o", "UserKnownHostsFile=/srv/chorizo/.ssh/known_hosts",
