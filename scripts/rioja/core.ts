@@ -79,6 +79,8 @@ export type RiojaDeps = {
     onSpend(spentUsd: number): void;
     onBudgetExceeded(spentUsd: number): void;
   }): Promise<BudgetProxyHandle>;
+  /** Optional active container sandbox label (e.g. "podman(node:26-slim)"), recorded in startup log and run.json. */
+  containerSandbox?: string | null;
   run(opts: RunOpts): Promise<RunResult>;
   /** Called on every state change (slice 3 reports these to GitHub). */
   onState?(status: JobStatus): void | Promise<void>;
@@ -397,6 +399,7 @@ export async function runJob(deps: RiojaDeps, c: Candidate): Promise<JobStatus> 
     const traces = walkFiles(tracesDir).map((f) => ({ path: f, sha256: sha256File(f), bytes: statSync(f).size }));
     const run = {
       job: id, queue_id: job.queue_id, sha: c.sha, harness: job.harness, attempt,
+      isolation: { proxy: Boolean(proxy), container: deps.containerSandbox ?? null },
       workers, spent_usd: Math.round(totalAttemptSpend() * 1e4) / 1e4, traces,
     };
     const runFile = join(dir, "run.json");

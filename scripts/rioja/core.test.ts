@@ -120,6 +120,7 @@ describe("rioja tick: the happy path", () => {
     assert.equal(st.run_sha256, createHash("sha256").update(readFileSync(runFile)).digest("hex"));
     const run = JSON.parse(readFileSync(runFile, "utf8"));
     assert.equal(run.sha, "sha1");
+    assert.deepEqual(run.isolation, { proxy: false, container: null });
     assert.equal(run.workers.italy.main.spent_usd, 0.1);
     assert.equal(run.traces.length, 4);
     assert.ok(existsSync(join(f.tracesRoot, "q-009", "q-009", "attempt-1", "italy", "main", "italy.jsonl")));

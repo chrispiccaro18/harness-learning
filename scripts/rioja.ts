@@ -316,6 +316,7 @@ export function realDeps(): RiojaDeps {
             }),
         }
       : {}),
+    containerSandbox: containerRuntime ? `${containerRuntime}(${containerImage})` : null,
     run: containerRuntime
       ? (opts) =>
           runStep({
@@ -348,7 +349,12 @@ async function daemon(deps: RiojaDeps, pollSec: number): Promise<void> {
   process.on("SIGTERM", onSignal);
   process.on("SIGINT", onSignal);
   for (const note of await reconcile(deps)) deps.log(note);
-  deps.log(`rioja up: home ${deps.home}, polling every ${pollSec}s, GitHub reports ${deps.onState ? "on" : "off (no RIOJA_GITHUB_TOKEN)"}`);
+  deps.log(
+    `rioja up: home ${deps.home}, polling every ${pollSec}s, ` +
+      `GitHub reports ${deps.onState ? "on" : "off (no RIOJA_GITHUB_TOKEN)"}, ` +
+      `budget proxy ${deps.startProxy ? "on" : "off"}, ` +
+      `sandbox ${deps.containerSandbox ?? "host"}`,
+  );
   while (!stopping) {
     try {
       deps.log(await tick(deps));
