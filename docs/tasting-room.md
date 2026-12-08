@@ -222,3 +222,26 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now tasting-room-publish.timer
 systemctl list-timers tasting-room-publish.timer
 ```
+
+## 5. Private Control Plane (`tasting-room-ctl.service`, `:8788`, Tailscale-only)
+
+To kick off parameterized `q-NNN` sweeps or trigger `retry`/`cancel` from a
+browser without weakening the read-only `:8787` cockpit, run
+`scripts/tasting-room-ctl.ts` as a **separate** Tailscale-only service on
+`100.110.63.21:8788`:
+
+- **Git-backed launch path:** `POST /api/launch` validates structured parameters
+  through `scripts/rioja/templates.ts` (strict allowlists for models, arms,
+  workers, budget, and Ground Rule 8), creates a branch off `origin/master`,
+  and opens a Combined Launch PR — keeping `rioja` on `spain` as the single
+  execution path.
+- **CSRF & origin hardening:** All `POST` routes enforce `Sec-Fetch-Site`,
+  `Origin`, `application/json` `Content-Type`, and a 32 KiB body cap.
+- **Dedicated secret scope:** Store `TASTING_ROOM_CTL_GITHUB_TOKEN` (fine-grained
+  PAT for this repo only: **Contents: Read and write**, **Pull requests: Read
+  and write**) in `/etc/rioja/tasting-room-ctl.env` (`0640 root:agent-worker`),
+  never in `tasting-room.service`.
+
+Expose `:8788` on a separate Caddy port/vhost on `portugal` (for example
+`portugal.<tailnet>.ts.net:8443` with `TASTING_ROOM_CTL_ORIGIN=https://portugal.<tailnet>.ts.net:8443`)
+so `:443` stays strictly `GET`/`HEAD` read-only.
