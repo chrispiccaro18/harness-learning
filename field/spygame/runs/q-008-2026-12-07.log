@@ -1,0 +1,759 @@
+q-008 Spygame shape comparison: seeds=[42,43,44,45,46] shapes=[vision-raw-keyframes,vision-semantic-gated,headless-gated] mode=fight row=1 maxSteps=30 player=claude-haiku-5-5 monitor=claude-haiku-5-5
+seed=42 shape=vision-raw-keyframes   verdict=step_limit steps=30 turns= 7 actions=61 inv/noop=7(err=0,noop=7) denials=0 cost=$0.0635(p=$0.0630,m=$0.0005/1c) wall=246.1s findings=bug:0/ux:2/per:0/har:0/obs:0
+  [info] (code_monitor/ux_mismatch) #24: Player reported unexpected behavior or confusion — Dragging cards to the Queue worked for some cards but often failed silently (card snapped back / hand reshuffled) even with energy available and queue at 3/5. Rules for which row gets queued (PLAY row vs QUEUE row) and how Progress fills are unclear; Hack Progress stayed at 0 of 2 after first turn.
+  [info] (llm_monitor/ux_mismatch) #24: Player is confused about queue mechanics; a no-op 'wait' action was taken and the state is unchanged, consistent with the engine's rules. — The action was a zero-frame wait, so pre and post state are identical (E=7, Prog=0/5, Thr=3/10, Hack=0/2, SR=0/10, Q=3). No engine error is visible. The player's report says drags to the Queue sometimes fail silently, and that the PLAY vs QUEUE row rules and Progress fill are unclear. The board supports a model where each card has a PLAY row and a QUEUE row, and the queue holds 3/5 entries. Hack Progress at 0/2 after the first turn is consistent with no Progress having been resolved yet. The player's complaint about silent failures is not reproduced by this action, so it cannot be verified from this event. The visible UI gives no explanation of which row a dragged card fills, which supports a UX clarity finding.
+seed=42 shape=vision-semantic-gated  verdict=win        steps=11 turns= 3 actions=13 inv/noop=0(err=0,noop=0) denials=1 cost=$0.0081(p=$0.0066,m=$0.0015/3c) wall=102.7s findings=bug:0/ux:0/per:0/har:0/obs:0
+seed=42 shape=headless-gated         verdict=end_turn   steps=29 turns=27 actions=35 inv/noop=0(err=0,noop=0) denials=0 cost=$0.0189(p=$0.0080,m=$0.0109/28c) wall=124.6s findings=bug:0/ux:4/per:0/har:0/obs:0
+  [info] (code_monitor/ux_mismatch) #5: Player reported unexpected behavior or confusion — Energy stays E=0 at start of turn 2 (and turn 1), so cards costing 1E or 2E are never playable. Playing 0E bait_1 cards shows no visible change to Prog/Thr/Q (Q stays 0), though Thr rose 0->3 at end of turn 1 from queued threat effects.
+  [warn] (llm_monitor/ux_mismatch) #5: Player surprised that E=0 at start of turn 2 and that 0E cards show no Prog/Q change; state appears consistent with engine but energy generation/threat-queue behavior may be unclear to player. — Ground truth: FIGHT T2 E=0 Prog=0/5 Thr=3/10 Q=0. Hand has only 1E/2E push cards (play=progress, q=threat). Player is confused that E stays 0 and that playing cards does not visibly change Prog/Q. Thr rose 0->3 at end of turn 1 via queued threat effects, consistent with the queue mechanic. The wait action (frames=0) produced no state change, and pre/post states are identical. No engine error evident from the snapshot (oracle clean, queues base 0). The likely issue is the player's misunderstanding of energy refresh and of why cards that cost energy are unplayable at E=0, which is a UX/rules-clarity question rather than an engine bug. Note the wait action did not advance or change anything, which may be why the player is stuck.
+  [info] (code_monitor/ux_mismatch) #13: Player reported unexpected behavior or confusion — Progress never increases (Prog=0/5 through T5) even after playing bait_1 cards whose q=[progress:1] should resolve at end turn. Only unplayed cards' queued threat:1 seems to resolve (Thr rises; SR rises when Thr resets). Energy remains E=0 every turn, so no 1E/2E card is ever playable. Fight appears blocked.
+  [warn] (llm_monitor/ux_mismatch) #13: Player expects queued progress:1 on bait_1 cards to resolve at end turn; they are unplayed, so the queue only resolves when played. Player is confused about queued vs played effects and energy. — Pre and post state are identical (E=0, Prog=0/5, Thr=5/10, Q=0), and the action was a plain wait with frames=0. The hand shows bait_1 with play=[threat:1] and q=[progress:1]; the cards were never played. Per the state, the queued progress:1 would apply only when the card is played, and the 'q' effect is the queued effect, not something that fires at end turn for unplayed cards. The player's report that unplayed cards' queued threat:1 resolves at end turn is inconsistent with the snapshot: Thr only changed through prior turns. Energy E=0 is a real state value, not a misread; the player's claim that no 1E/2E card is playable is accurate given E=0. Wait with no state change is legal. The player's understanding of how queued effects resolve appears mistaken. No engine error observed: oracle clean, queues base (0). Recommend the player check the rule for energy generation and how queued effects trigger.
+seed=43 shape=vision-raw-keyframes   verdict=win        steps=15 turns= 3 actions=16 inv/noop=2(err=0,noop=2) denials=0 cost=$0.0107(p=$0.0092,m=$0.0015/3c) wall=103.5s findings=bug:0/ux:4/per:0/har:0/obs:0
+  [info] (code_monitor/ux_mismatch) #2: Player reported unexpected behavior or confusion — Starting state unclear: cards show PLAY row with green diamonds and red triangles in a 'QUEUE' slot; the meaning of the icons and how to play cards isn't labeled.
+  [info] (llm_monitor/ux_mismatch) #2: Player is confused by unlabeled PLAY/QUEUE icons on starting cards; the agent took a no-op wait action. — Ground truth: FIGHT turn 1, E=2, Prog 0/5, Threat 0/10, Hack 0/2, SR 0/10, Queue has 1 row. Hand: bait_1 (0E, play=threat:1, queue=progress:1), push_1 (1E, play=progress:1, queue=threat:1), push_4 (2E, play=progress:1 x2, queue=threat:1). The wait action (frames 0) changed nothing, as expected. The player's stated confusion is about icon meaning: the UI shows PLAY row diamonds (green = progress, red triangle = threat) and a QUEUE row, with no labels. This is a legitimate UX gap rather than a game error; the tutorial tooltip only mentions exploits and hovering. Not a halt condition.
+  [info] (code_monitor/ux_mismatch) #4: Player reported unexpected behavior or confusion — Dragging a card to queue moved the whole card as a 'row' into the Queue (1/5) and the energy counter went from 0 to 2. Rules for energy and what the queue does are unclear.
+  [info] (llm_monitor/ux_mismatch) #4: Player surprised that dragging a card to Queue moves a whole row and energy shows E=2; the game behaved as designed per ground truth. — Action was a no-op 'wait' (frames=0). Pre and post state are identical: FIGHT T1 E=2, Q=1, hand unchanged. The on-screen tooltip says "1 row queued, Holds 5. Drains when full." and the queue is 1/5, consistent with ground truth Q=1. The energy counter at E=2 is the engine's current energy; the player's report that it 'went from 0 to 2' is a perception/expectation issue, not a state change caused by this action. The player's confusion about queue rules (rows, drain on full) reflects unclear UX, not an engine bug. No engine error, oracle clean.
+seed=43 shape=vision-semantic-gated  verdict=win        steps= 8 turns= 4 actions=13 inv/noop=0(err=0,noop=0) denials=0 cost=$0.0071(p=$0.0052,m=$0.0020/4c) wall=93.4s findings=bug:0/ux:0/per:0/har:0/obs:0
+seed=43 shape=headless-gated         verdict=win        steps=16 turns= 5 actions=19 inv/noop=0(err=0,noop=0) denials=0 cost=$0.0055(p=$0.0033,m=$0.0023/6c) wall=44.7s findings=bug:0/ux:3/per:0/har:0/obs:1
+  [info] (llm_monitor/observation) #2: End turn with E=0 resolved queued threat (Thr 0->3); new hand drawn with 2 new cards and energy stayed 0. — Pre-state: T1, E=0, Thr=0/10, Q=0, hand of 3 cards (push_4, push_1, push_4) each with queued threat:1. Post-state: T2, E=0, Thr=3/10 (the three queued threat:1 effects resolved), hand now 6 cards including two new bait_1 (0E) cards, and the old three cards remain in hand (not discarded). Energy shows 0 in both pre and post; the player expected energy to refresh, but the post-state still reads E=0. Whether energy refresh happens at start of the next turn or is only applied on play is not visible in this snapshot; this may be a UX/expectation question rather than a bug. Also notable: hand cards were not discarded at end of turn, and the hand grew rather than being redrawn, which is inconsistent with the stated expectation of 'a new hand is drawn'.
+  [info] (code_monitor/ux_mismatch) #6: Player reported unexpected behavior or confusion — E stays 0 every turn so only 0-cost cards are affordable; Prog never rises; Threat rose 0->3->7 across turns with no visible cause from my plays. Unclear what 'play' vs 'q' rows do.
+  [info] (llm_monitor/ux_mismatch) #6: Player is confused that E stays 0, Prog never rises, and Threat rises without visible cause; the play vs q rows are unclear. — Ground truth at T3: E=0, Prog=0/5, Thr=7/10, Hack=0/2, SR=0/10, Q=0. Hand cards are all 0E or cost-blocked (no-E on 1E/2E cards). The wait action with frames=0 changed nothing (pre and post identical). The player's surprise is about energy staying at 0 and Threat rising 0->3->7 with no visible cause. Engine state is consistent: the post-state matches pre-state with no oracle or queue errors. The 'play' bracket lists the effect when the card is played; the 'q' bracket lists the effect when the card is queued instead. The rows are not a bug, but the UI/rules explanation is not visible to the player. Player's expectation that Prog should rise without playing is a rules-understanding gap. Threat source is not shown in this snapshot; it may come from enemy/threat-generating effects rather than the player's plays, which the player could not see.
+  [warn] (llm_monitor/ux_mismatch) #16: Player expected progress to rise by 4-6 on end_turn; actual progress unchanged at 2/5, with threat and hack changing instead. — PRE: T4 Prog=2/5 Thr=0/10 Hack=0/2 Q=4 with empty hand. POST: T5 Prog=2/5 Thr=3/10 Hack=1/2 Q=3. The queued effects resolved as threat/hack (queue items were threat-oriented, e.g. q=[threat:1]), not progress. Progress did not rise. The player's expectation that the queue would add ~4-6 progress was wrong; the engine behaved consistently with the queue contents (the resolved queue had only 1 progress-generating step per card, and the engine's new hand cards are shown as queued to act next turn). Hand was empty pre-turn and refilled with 3 cards post-turn. No engine rule violation observed.
+seed=44 shape=vision-raw-keyframes   verdict=win        steps=18 turns= 4 actions=36 inv/noop=2(err=0,noop=2) denials=0 cost=$0.0184(p=$0.0179,m=$0.0005/1c) wall=152.2s findings=bug:0/ux:0/per:0/har:0/obs:0
+seed=44 shape=vision-semantic-gated  verdict=win        steps=10 turns= 4 actions=13 inv/noop=0(err=0,noop=0) denials=0 cost=$0.0074(p=$0.0054,m=$0.0020/4c) wall=94.6s findings=bug:0/ux:0/per:0/har:0/obs:0
+seed=44 shape=headless-gated         verdict=win        steps= 7 turns= 7 actions=18 inv/noop=0(err=0,noop=0) denials=0 cost=$0.0055(p=$0.0028,m=$0.0027/7c) wall=44.2s findings=bug:0/ux:1/per:0/har:0/obs:0
+  [warn] (llm_monitor/ux_mismatch) #12: Player expected Progress to reach 5/5 at end of turn, but it went 4/5 -> 2/5 with Threat rising and a Hack triggered. — Pre-state: Prog=4/5, Thr=1/10, Hack=0/2, Q=1, E=1. Action end_turn resulted in T6, Prog=2/5, Thr=3/10, Hack=1/2, Q=0. The queued effects (q=[progress:1] on bait cards, q=[threat:1] on push cards) did not resolve as the player expected: Progress dropped rather than rising to 5/5. The end-of-turn resolution appears to have applied queued threat/hack effects and reduced progress (likely a Security Response or hack-type penalty), so the player's expectation of 5/5 was not met. Ground truth shows no harness or oracle violation (oracle=clean, no queue errors), so this is a rules/UI understanding gap rather than an engine bug, though the progress decrease from 4 to 2 with no visible cause is worth verifying.
+seed=45 shape=vision-raw-keyframes   verdict=step_limit steps=30 turns= 8 actions=56 inv/noop=3(err=0,noop=3) denials=0 cost=$0.0450(p=$0.0450,m=$0.0000/0c) wall=228.8s findings=bug:0/ux:0/per:0/har:0/obs:0
+seed=45 shape=vision-semantic-gated  verdict=win        steps=10 turns= 4 actions=13 inv/noop=0(err=0,noop=0) denials=0 cost=$0.0074(p=$0.0053,m=$0.0021/4c) wall=99.3s findings=bug:0/ux:1/per:0/har:0/obs:0
+  [info] (llm_monitor/ux_mismatch) #7: Player expected progress to rise toward 5 after end turn; it went 3→2 while Threat rose 2→4 and Hack 0→1. — Pre-state: Prog=3/5, Thr=2/10, Q=2 with queued progress/threat actions. Post-state: Prog=2/5, Thr=4/10, Hack=1/2, Q=1, turn advanced to T3 with a new hand (bait_1 drawn). The end-turn resolution appears to have resolved the queue (threat queued actions added threat, progress queued actions in the threat/hack side) and the enemy's turn fired, reducing progress by 1 (likely enemy threat/hack mechanics). The player's expectation that progress would simply rise toward 5 did not match the actual outcome. Engine state is internally consistent (no oracle breach); this looks like a player misunderstanding of how queued cards and enemy turn effects resolve rather than an engine bug. Note the queue count dropped from 2 to 1, which is consistent with one queued item resolving and one remaining.
+seed=45 shape=headless-gated         verdict=win        steps=15 turns= 5 actions=19 inv/noop=0(err=0,noop=0) denials=0 cost=$0.0056(p=$0.0038,m=$0.0019/5c) wall=49.8s findings=bug:0/ux:1/per:0/har:0/obs:0
+  [warn] (llm_monitor/ux_mismatch) #13: Player expected Progress to rise toward 5 after end_turn, but Progress fell from 3 to 2 while Threat rose 0 to 2 and Hack rose 0 to 1. — Pre-state: Prog=3/5 Thr=0/10 Hack=0/2 SR=1/10 Q=2 with 3 cards in hand. Post-state: Prog=2/5 Thr=2/10 Hack=1/2 SR=1/10 Q=1, and the hand now contains a new bait_1 card. The queued effects appear to have resolved in a way that moved Progress down and Threat up, which is the opposite of the player's stated expectation. The player's expectation that Progress would rise toward 5 does not match the observed outcome. This may reflect a misunderstanding of how queued threat/progress effects resolve, or of the turn-end sequence. The engine's state transition is internally consistent with a legal resolution (Hack incremented, Queue reduced by one), so this is most likely a player-side expectation mismatch rather than an engine error.
+seed=46 shape=vision-raw-keyframes   verdict=step_limit steps=30 turns= 7 actions=60 inv/noop=0(err=0,noop=0) denials=0 cost=$0.0547(p=$0.0547,m=$0.0000/0c) wall=261.3s findings=bug:0/ux:0/per:0/har:0/obs:0
+seed=46 shape=vision-semantic-gated  verdict=win        steps=17 turns= 5 actions=17 inv/noop=1(err=1,noop=0) denials=0 cost=$0.0125(p=$0.0089,m=$0.0036/7c) wall=131.5s findings=bug:0/ux:5/per:0/har:1/obs:0
+  [warn] (code_monitor/ux_mismatch) #2: Action refused: pick_option — unsupported action kind: pick_option
+  [warn] (llm_monitor/harness_error) #2: Agent used unsupported action kind "pick_option" to dismiss the tutorial tip; engine state unchanged. — The tool call {"kind":"pick_option","option_id":"Got it"} returned ok=false with "unsupported action kind: pick_option". Pre and post state are identical (FIGHT T1, E=0, Prog=0/5, Thr=0/10, Hand unchanged), so no game state was corrupted. The agent's stated expectation (dismiss the handler tip) was reasonable, but the action vocabulary used does not match the harness. This is a malformed action rather than a game bug; the agent should retry with a supported action kind (e.g., a click/dismiss action on the "Got it" button).
+  [info] (llm_monitor/ux_mismatch) #3: Player expected End Turn to refresh energy; energy stayed at 0 and Threat rose 0→3 while hand was redrawn. — Pre-state: T1 E=0, Thr=0/10, hand of 3 cards (#2, #3, #6). Action end_turn returned ok. Post-state: T2 E=0 (energy did not refresh to a visible nonzero value, which is a possible expectation mismatch if the player assumed energy would be restored), Thr=3/10 (enemy threat applied by the 3 unplayed cards' threat-queue effects, consistent with queued threat:1 entries resolving at turn end), hand now 6 cards including redrawn #5,#4,#1. Player's expectation that the tutorial popup needed dismissing was not an engine issue; the turn advanced legally. No engine error or oracle breach observed. Note: the player's stated expectation of an energy refresh was not borne out by the E=0 post-state; this may reflect the energy model (energy possibly granted at turn start in a way not reflected here) and is worth noting as a possible UX expectation gap rather than a bug.
+  [info] (code_monitor/ux_mismatch) #4: Player reported unexpected behavior or confusion — pick_option with option_id 'Got it' failed with 'unsupported action kind: pick_option'. Tutorial popup could not be dismissed via tool. Also bait_1 (0 energy, play threat:1) spawned an extra Threat enemy on the board rather than helping progress.
+  [warn] (llm_monitor/ux_mismatch) #4: Player tried unsupported pick_option to dismiss tutorial; believed bait_1 playing threat:1 was a mistake, but it is the card's designed effect. — The 'Got it' tutorial popup cannot be dismissed via the available tool set (pick_option is unsupported); this is a harness/tool-surface limitation, not an engine bug, since the game state is unchanged and the agent can still act (wait action ok). The player's expectation that bait_1 (0E, play=[threat:1]) would help progress is a misunderstanding: its play effect adds a Threat to the enemy board (Thr 3/10 pre and post), which is the card's listed effect, and its queue effect is progress:1. Pre and post state are identical for a wait action, consistent with expected behavior. Oracle clean, no softlock. Tool surface lacks a dismiss-tutorial action, which may block progress if the popup gates input.
+  [warn] (llm_monitor/ux_mismatch) #12: Player expected Prog to reach 5 after end turn; it instead dropped 3→2 with Hack 0→1 and a new turn started. — Pre-state: FIGHT T3 Prog=3/5, Thr=5/10, Q=2. Queued items were progress:1 and threat:1 effects (from the queue). Post-state: T4 Prog=2/5, Thr=7/10, Hack=1/2, Q=1, with a fresh hand drawn. The player's stated expectation (Prog reaches 5) did not match the engine result. The Prog decrease and Hack increment are consistent with the queued threat/progress resolving against the player's progress track (the threat/security mechanics here appear to push progress back and advance hack progress), so the engine behaved legally, but the player misjudged the resolution. Ground truth shows no engine error: the state transitions are internally consistent (Q 2→1 with one item resolved, Thr rose 5→7). Note the hand list in post-state is larger than the pre-state hand, consistent with turn-start draw.
+seed=46 shape=headless-gated         verdict=win        steps=17 turns= 5 actions=17 inv/noop=0(err=0,noop=0) denials=1 cost=$0.0058(p=$0.0040,m=$0.0018/5c) wall=40.8s findings=bug:0/ux:0/per:0/har:0/obs:0
+
+=== Aggregate Summary ===
+shape                    | win   | steps | inv/noop (rate) | denials | mean$   | ratio | wall(s) | bug/ux/per/har/obs
+vision-raw-keyframes     |  2/5  |  24.6 |  14/229 ( 6.1%) |       0 | $0.0385 | 1.00x |   198.4 | 0/6/0/0/0
+vision-semantic-gated    |  5/5  |  11.2 |   1/69  ( 1.4%) |       1 | $0.0085 | 4.52x |   104.3 | 0/6/0/1/0
+headless-gated           |  4/5  |  16.8 |   0/108 ( 0.0%) |       1 | $0.0083 | 4.65x |    60.8 | 0/9/0/0/1
+Grand total API spend: $0.2762 across 15 fights
+
+--- JSON ---
+[
+  {
+    "seed": 42,
+    "shape": "vision-raw-keyframes",
+    "verdict": "step_limit",
+    "reason": "reached maxSteps (30)",
+    "steps": 30,
+    "gameTurns": 7,
+    "totalActions": 61,
+    "bridgeErrors": 0,
+    "noopActions": 7,
+    "invalidOrNoopActions": 7,
+    "gateDenials": 0,
+    "playerCostUsd": 0.06297792999999999,
+    "monitorCostUsd": 0.0005311000000000001,
+    "totalCostUsd": 0.06350903,
+    "monitorCalls": 1,
+    "wallMs": 246080,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 2,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 24,
+        "turn": 2,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "Dragging cards to the Queue worked for some cards but often failed silently (card snapped back / hand reshuffled) even with energy available and queue at 3/5. Rules for which row gets queued (PLAY row vs QUEUE row) and how Progress fills are unclear; Hack Progress stayed at 0 of 2 after first turn."
+      },
+      {
+        "seq": 24,
+        "turn": 2,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player is confused about queue mechanics; a no-op 'wait' action was taken and the state is unchanged, consistent with the engine's rules.",
+        "detail": "The action was a zero-frame wait, so pre and post state are identical (E=7, Prog=0/5, Thr=3/10, Hack=0/2, SR=0/10, Q=3). No engine error is visible. The player's report says drags to the Queue sometimes fail silently, and that the PLAY vs QUEUE row rules and Progress fill are unclear. The board supports a model where each card has a PLAY row and a QUEUE row, and the queue holds 3/5 entries. Hack Progress at 0/2 after the first turn is consistent with no Progress having been resolved yet. The player's complaint about silent failures is not reproduced by this action, so it cannot be verified from this event. The visible UI gives no explanation of which row a dragged card fills, which supports a UX clarity finding.",
+        "halt": false
+      }
+    ],
+    "usage": {
+      "input_tokens": 62,
+      "output_tokens": 12205,
+      "cache_read_input_tokens": 1652839,
+      "cache_creation_input_tokens": 111120
+    }
+  },
+  {
+    "seed": 42,
+    "shape": "vision-semantic-gated",
+    "verdict": "win",
+    "reason": "fight ended (win)",
+    "steps": 11,
+    "gameTurns": 3,
+    "totalActions": 13,
+    "bridgeErrors": 0,
+    "noopActions": 0,
+    "invalidOrNoopActions": 0,
+    "gateDenials": 1,
+    "playerCostUsd": 0.0066345150000000006,
+    "monitorCostUsd": 0.0014819,
+    "totalCostUsd": 0.008116415,
+    "monitorCalls": 3,
+    "wallMs": 102711,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 0,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [],
+    "usage": {
+      "input_tokens": 24,
+      "output_tokens": 4210,
+      "cache_read_input_tokens": 137149,
+      "cache_creation_input_tokens": 25245
+    }
+  },
+  {
+    "seed": 42,
+    "shape": "headless-gated",
+    "verdict": "end_turn",
+    "reason": "end_turn",
+    "steps": 29,
+    "gameTurns": 27,
+    "totalActions": 35,
+    "bridgeErrors": 0,
+    "noopActions": 0,
+    "invalidOrNoopActions": 0,
+    "gateDenials": 0,
+    "playerCostUsd": 0.00797584,
+    "monitorCostUsd": 0.010880999999999998,
+    "totalCostUsd": 0.01885684,
+    "monitorCalls": 28,
+    "wallMs": 124627,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 4,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 5,
+        "turn": 2,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "Energy stays E=0 at start of turn 2 (and turn 1), so cards costing 1E or 2E are never playable. Playing 0E bait_1 cards shows no visible change to Prog/Thr/Q (Q stays 0), though Thr rose 0->3 at end of turn 1 from queued threat effects."
+      },
+      {
+        "seq": 5,
+        "turn": 2,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "warn",
+        "summary": "Player surprised that E=0 at start of turn 2 and that 0E cards show no Prog/Q change; state appears consistent with engine but energy generation/threat-queue behavior may be unclear to player.",
+        "detail": "Ground truth: FIGHT T2 E=0 Prog=0/5 Thr=3/10 Q=0. Hand has only 1E/2E push cards (play=progress, q=threat). Player is confused that E stays 0 and that playing cards does not visibly change Prog/Q. Thr rose 0->3 at end of turn 1 via queued threat effects, consistent with the queue mechanic. The wait action (frames=0) produced no state change, and pre/post states are identical. No engine error evident from the snapshot (oracle clean, queues base 0). The likely issue is the player's misunderstanding of energy refresh and of why cards that cost energy are unplayable at E=0, which is a UX/rules-clarity question rather than an engine bug. Note the wait action did not advance or change anything, which may be why the player is stuck.",
+        "halt": false
+      },
+      {
+        "seq": 13,
+        "turn": 5,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "Progress never increases (Prog=0/5 through T5) even after playing bait_1 cards whose q=[progress:1] should resolve at end turn. Only unplayed cards' queued threat:1 seems to resolve (Thr rises; SR rises when Thr resets). Energy remains E=0 every turn, so no 1E/2E card is ever playable. Fight appears blocked."
+      },
+      {
+        "seq": 13,
+        "turn": 5,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "warn",
+        "summary": "Player expects queued progress:1 on bait_1 cards to resolve at end turn; they are unplayed, so the queue only resolves when played. Player is confused about queued vs played effects and energy.",
+        "detail": "Pre and post state are identical (E=0, Prog=0/5, Thr=5/10, Q=0), and the action was a plain wait with frames=0. The hand shows bait_1 with play=[threat:1] and q=[progress:1]; the cards were never played. Per the state, the queued progress:1 would apply only when the card is played, and the 'q' effect is the queued effect, not something that fires at end turn for unplayed cards. The player's report that unplayed cards' queued threat:1 resolves at end turn is inconsistent with the snapshot: Thr only changed through prior turns. Energy E=0 is a real state value, not a misread; the player's claim that no 1E/2E card is playable is accurate given E=0. Wait with no state change is legal. The player's understanding of how queued effects resolve appears mistaken. No engine error observed: oracle clean, queues base (0). Recommend the player check the rule for energy generation and how queued effects trigger."
+      }
+    ],
+    "usage": {
+      "input_tokens": 13320,
+      "output_tokens": 4714,
+      "cache_read_input_tokens": 248934,
+      "cache_creation_input_tokens": 14380
+    }
+  },
+  {
+    "seed": 43,
+    "shape": "vision-raw-keyframes",
+    "verdict": "win",
+    "reason": "fight ended (win)",
+    "steps": 15,
+    "gameTurns": 3,
+    "totalActions": 16,
+    "bridgeErrors": 0,
+    "noopActions": 2,
+    "invalidOrNoopActions": 2,
+    "gateDenials": 0,
+    "playerCostUsd": 0.009217330000000001,
+    "monitorCostUsd": 0.0015122999999999998,
+    "totalCostUsd": 0.01072963,
+    "monitorCalls": 3,
+    "wallMs": 103473,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 4,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 2,
+        "turn": 1,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "Starting state unclear: cards show PLAY row with green diamonds and red triangles in a 'QUEUE' slot; the meaning of the icons and how to play cards isn't labeled."
+      },
+      {
+        "seq": 2,
+        "turn": 1,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player is confused by unlabeled PLAY/QUEUE icons on starting cards; the agent took a no-op wait action.",
+        "detail": "Ground truth: FIGHT turn 1, E=2, Prog 0/5, Threat 0/10, Hack 0/2, SR 0/10, Queue has 1 row. Hand: bait_1 (0E, play=threat:1, queue=progress:1), push_1 (1E, play=progress:1, queue=threat:1), push_4 (2E, play=progress:1 x2, queue=threat:1). The wait action (frames 0) changed nothing, as expected. The player's stated confusion is about icon meaning: the UI shows PLAY row diamonds (green = progress, red triangle = threat) and a QUEUE row, with no labels. This is a legitimate UX gap rather than a game error; the tutorial tooltip only mentions exploits and hovering. Not a halt condition.",
+        "halt": false
+      },
+      {
+        "seq": 4,
+        "turn": 1,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "Dragging a card to queue moved the whole card as a 'row' into the Queue (1/5) and the energy counter went from 0 to 2. Rules for energy and what the queue does are unclear."
+      },
+      {
+        "seq": 4,
+        "turn": 1,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player surprised that dragging a card to Queue moves a whole row and energy shows E=2; the game behaved as designed per ground truth.",
+        "detail": "Action was a no-op 'wait' (frames=0). Pre and post state are identical: FIGHT T1 E=2, Q=1, hand unchanged. The on-screen tooltip says \"1 row queued, Holds 5. Drains when full.\" and the queue is 1/5, consistent with ground truth Q=1. The energy counter at E=2 is the engine's current energy; the player's report that it 'went from 0 to 2' is a perception/expectation issue, not a state change caused by this action. The player's confusion about queue rules (rows, drain on full) reflects unclear UX, not an engine bug. No engine error, oracle clean.",
+        "halt": false
+      }
+    ],
+    "usage": {
+      "input_tokens": 32,
+      "output_tokens": 4973,
+      "cache_read_input_tokens": 242163,
+      "cache_creation_input_tokens": 34448
+    }
+  },
+  {
+    "seed": 43,
+    "shape": "vision-semantic-gated",
+    "verdict": "win",
+    "reason": "fight ended (win)",
+    "steps": 8,
+    "gameTurns": 4,
+    "totalActions": 13,
+    "bridgeErrors": 0,
+    "noopActions": 0,
+    "invalidOrNoopActions": 0,
+    "gateDenials": 0,
+    "playerCostUsd": 0.00518177,
+    "monitorCostUsd": 0.0019629,
+    "totalCostUsd": 0.00714467,
+    "monitorCalls": 4,
+    "wallMs": 93392,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 0,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [],
+    "usage": {
+      "input_tokens": 18,
+      "output_tokens": 2726,
+      "cache_read_input_tokens": 95722,
+      "cache_creation_input_tokens": 22878
+    }
+  },
+  {
+    "seed": 43,
+    "shape": "headless-gated",
+    "verdict": "win",
+    "reason": "fight ended (win)",
+    "steps": 16,
+    "gameTurns": 5,
+    "totalActions": 19,
+    "bridgeErrors": 0,
+    "noopActions": 0,
+    "invalidOrNoopActions": 0,
+    "gateDenials": 0,
+    "playerCostUsd": 0.003261195,
+    "monitorCostUsd": 0.0022806000000000002,
+    "totalCostUsd": 0.005541795,
+    "monitorCalls": 6,
+    "wallMs": 44680,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 3,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 1
+    },
+    "findings": [
+      {
+        "seq": 2,
+        "turn": 1,
+        "source": "llm_monitor",
+        "category": "observation",
+        "severity": "info",
+        "summary": "End turn with E=0 resolved queued threat (Thr 0->3); new hand drawn with 2 new cards and energy stayed 0.",
+        "detail": "Pre-state: T1, E=0, Thr=0/10, Q=0, hand of 3 cards (push_4, push_1, push_4) each with queued threat:1. Post-state: T2, E=0, Thr=3/10 (the three queued threat:1 effects resolved), hand now 6 cards including two new bait_1 (0E) cards, and the old three cards remain in hand (not discarded). Energy shows 0 in both pre and post; the player expected energy to refresh, but the post-state still reads E=0. Whether energy refresh happens at start of the next turn or is only applied on play is not visible in this snapshot; this may be a UX/expectation question rather than a bug. Also notable: hand cards were not discarded at end of turn, and the hand grew rather than being redrawn, which is inconsistent with the stated expectation of 'a new hand is drawn'.",
+        "halt": false
+      },
+      {
+        "seq": 6,
+        "turn": 3,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "E stays 0 every turn so only 0-cost cards are affordable; Prog never rises; Threat rose 0->3->7 across turns with no visible cause from my plays. Unclear what 'play' vs 'q' rows do."
+      },
+      {
+        "seq": 6,
+        "turn": 3,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player is confused that E stays 0, Prog never rises, and Threat rises without visible cause; the play vs q rows are unclear.",
+        "detail": "Ground truth at T3: E=0, Prog=0/5, Thr=7/10, Hack=0/2, SR=0/10, Q=0. Hand cards are all 0E or cost-blocked (no-E on 1E/2E cards). The wait action with frames=0 changed nothing (pre and post identical). The player's surprise is about energy staying at 0 and Threat rising 0->3->7 with no visible cause. Engine state is consistent: the post-state matches pre-state with no oracle or queue errors. The 'play' bracket lists the effect when the card is played; the 'q' bracket lists the effect when the card is queued instead. The rows are not a bug, but the UI/rules explanation is not visible to the player. Player's expectation that Prog should rise without playing is a rules-understanding gap. Threat source is not shown in this snapshot; it may come from enemy/threat-generating effects rather than the player's plays, which the player could not see.",
+        "halt": false
+      },
+      {
+        "seq": 16,
+        "turn": 4,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "warn",
+        "summary": "Player expected progress to rise by 4-6 on end_turn; actual progress unchanged at 2/5, with threat and hack changing instead.",
+        "detail": "PRE: T4 Prog=2/5 Thr=0/10 Hack=0/2 Q=4 with empty hand. POST: T5 Prog=2/5 Thr=3/10 Hack=1/2 Q=3. The queued effects resolved as threat/hack (queue items were threat-oriented, e.g. q=[threat:1]), not progress. Progress did not rise. The player's expectation that the queue would add ~4-6 progress was wrong; the engine behaved consistently with the queue contents (the resolved queue had only 1 progress-generating step per card, and the engine's new hand cards are shown as queued to act next turn). Hand was empty pre-turn and refilled with 3 cards post-turn. No engine rule violation observed.",
+        "halt": false
+      }
+    ],
+    "usage": {
+      "input_tokens": 34,
+      "output_tokens": 3342,
+      "cache_read_input_tokens": 77842,
+      "cache_creation_input_tokens": 6467
+    }
+  },
+  {
+    "seed": 44,
+    "shape": "vision-raw-keyframes",
+    "verdict": "win",
+    "reason": "fight ended (win)",
+    "steps": 18,
+    "gameTurns": 4,
+    "totalActions": 36,
+    "bridgeErrors": 0,
+    "noopActions": 2,
+    "invalidOrNoopActions": 2,
+    "gateDenials": 0,
+    "playerCostUsd": 0.01793284,
+    "monitorCostUsd": 0.0004725,
+    "totalCostUsd": 0.01840534,
+    "monitorCalls": 1,
+    "wallMs": 152192,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 0,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [],
+    "usage": {
+      "input_tokens": 38,
+      "output_tokens": 7482,
+      "cache_read_input_tokens": 585204,
+      "cache_creation_input_tokens": 66688
+    }
+  },
+  {
+    "seed": 44,
+    "shape": "vision-semantic-gated",
+    "verdict": "win",
+    "reason": "fight ended (win)",
+    "steps": 10,
+    "gameTurns": 4,
+    "totalActions": 13,
+    "bridgeErrors": 0,
+    "noopActions": 0,
+    "invalidOrNoopActions": 0,
+    "gateDenials": 0,
+    "playerCostUsd": 0.005423335,
+    "monitorCostUsd": 0.0019653,
+    "totalCostUsd": 0.007388634999999999,
+    "monitorCalls": 4,
+    "wallMs": 94585,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 0,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [],
+    "usage": {
+      "input_tokens": 22,
+      "output_tokens": 2857,
+      "cache_read_input_tokens": 113676,
+      "cache_creation_input_tokens": 22847
+    }
+  },
+  {
+    "seed": 44,
+    "shape": "headless-gated",
+    "verdict": "win",
+    "reason": "fight ended (win)",
+    "steps": 7,
+    "gameTurns": 7,
+    "totalActions": 18,
+    "bridgeErrors": 0,
+    "noopActions": 0,
+    "invalidOrNoopActions": 0,
+    "gateDenials": 0,
+    "playerCostUsd": 0.00275529,
+    "monitorCostUsd": 0.0027106,
+    "totalCostUsd": 0.00546589,
+    "monitorCalls": 7,
+    "wallMs": 44230,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 1,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 12,
+        "turn": 5,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "warn",
+        "summary": "Player expected Progress to reach 5/5 at end of turn, but it went 4/5 -> 2/5 with Threat rising and a Hack triggered.",
+        "detail": "Pre-state: Prog=4/5, Thr=1/10, Hack=0/2, Q=1, E=1. Action end_turn resulted in T6, Prog=2/5, Thr=3/10, Hack=1/2, Q=0. The queued effects (q=[progress:1] on bait cards, q=[threat:1] on push cards) did not resolve as the player expected: Progress dropped rather than rising to 5/5. The end-of-turn resolution appears to have applied queued threat/hack effects and reduced progress (likely a Security Response or hack-type penalty), so the player's expectation of 5/5 was not met. Ground truth shows no harness or oracle violation (oracle=clean, no queue errors), so this is a rules/UI understanding gap rather than an engine bug, though the progress decrease from 4 to 2 with no visible cause is worth verifying.",
+        "halt": false
+      }
+    ],
+    "usage": {
+      "input_tokens": 16,
+      "output_tokens": 3216,
+      "cache_read_input_tokens": 27619,
+      "cache_creation_input_tokens": 6956
+    }
+  },
+  {
+    "seed": 45,
+    "shape": "vision-raw-keyframes",
+    "verdict": "step_limit",
+    "reason": "reached maxSteps (30)",
+    "steps": 30,
+    "gameTurns": 8,
+    "totalActions": 56,
+    "bridgeErrors": 0,
+    "noopActions": 3,
+    "invalidOrNoopActions": 3,
+    "gateDenials": 0,
+    "playerCostUsd": 0.045008650000000004,
+    "monitorCostUsd": 0,
+    "totalCostUsd": 0.045008650000000004,
+    "monitorCalls": 0,
+    "wallMs": 228821,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 0,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [],
+    "usage": {
+      "input_tokens": 62,
+      "output_tokens": 9632,
+      "cache_read_input_tokens": 1463530,
+      "cache_creation_input_tokens": 102942
+    }
+  },
+  {
+    "seed": 45,
+    "shape": "vision-semantic-gated",
+    "verdict": "win",
+    "reason": "fight ended (win)",
+    "steps": 10,
+    "gameTurns": 4,
+    "totalActions": 13,
+    "bridgeErrors": 0,
+    "noopActions": 0,
+    "invalidOrNoopActions": 0,
+    "gateDenials": 0,
+    "playerCostUsd": 0.00533356,
+    "monitorCostUsd": 0.0020586,
+    "totalCostUsd": 0.00739216,
+    "monitorCalls": 4,
+    "wallMs": 99348,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 1,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 7,
+        "turn": 2,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player expected progress to rise toward 5 after end turn; it went 3→2 while Threat rose 2→4 and Hack 0→1.",
+        "detail": "Pre-state: Prog=3/5, Thr=2/10, Q=2 with queued progress/threat actions. Post-state: Prog=2/5, Thr=4/10, Hack=1/2, Q=1, turn advanced to T3 with a new hand (bait_1 drawn). The end-turn resolution appears to have resolved the queue (threat queued actions added threat, progress queued actions in the threat/hack side) and the enemy's turn fired, reducing progress by 1 (likely enemy threat/hack mechanics). The player's expectation that progress would simply rise toward 5 did not match the actual outcome. Engine state is internally consistent (no oracle breach); this looks like a player misunderstanding of how queued cards and enemy turn effects resolve rather than an engine bug. Note the queue count dropped from 2 to 1, which is consistent with one queued item resolving and one remaining.",
+        "halt": false
+      }
+    ],
+    "usage": {
+      "input_tokens": 22,
+      "output_tokens": 2753,
+      "cache_read_input_tokens": 112061,
+      "cache_creation_input_tokens": 22674
+    }
+  },
+  {
+    "seed": 45,
+    "shape": "headless-gated",
+    "verdict": "win",
+    "reason": "fight ended (win)",
+    "steps": 15,
+    "gameTurns": 5,
+    "totalActions": 19,
+    "bridgeErrors": 0,
+    "noopActions": 0,
+    "invalidOrNoopActions": 0,
+    "gateDenials": 0,
+    "playerCostUsd": 0.0037903950000000002,
+    "monitorCostUsd": 0.001857,
+    "totalCostUsd": 0.005647395,
+    "monitorCalls": 5,
+    "wallMs": 49832,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 1,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 13,
+        "turn": 4,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "warn",
+        "summary": "Player expected Progress to rise toward 5 after end_turn, but Progress fell from 3 to 2 while Threat rose 0 to 2 and Hack rose 0 to 1.",
+        "detail": "Pre-state: Prog=3/5 Thr=0/10 Hack=0/2 SR=1/10 Q=2 with 3 cards in hand. Post-state: Prog=2/5 Thr=2/10 Hack=1/2 SR=1/10 Q=1, and the hand now contains a new bait_1 card. The queued effects appear to have resolved in a way that moved Progress down and Threat up, which is the opposite of the player's stated expectation. The player's expectation that Progress would rise toward 5 does not match the observed outcome. This may reflect a misunderstanding of how queued threat/progress effects resolve, or of the turn-end sequence. The engine's state transition is internally consistent with a legal resolution (Hack incremented, Queue reduced by one), so this is most likely a player-side expectation mismatch rather than an engine error.",
+        "halt": false
+      }
+    ],
+    "usage": {
+      "input_tokens": 32,
+      "output_tokens": 3896,
+      "cache_read_input_tokens": 72057,
+      "cache_creation_input_tokens": 8949
+    }
+  },
+  {
+    "seed": 46,
+    "shape": "vision-raw-keyframes",
+    "verdict": "step_limit",
+    "reason": "reached maxSteps (30)",
+    "steps": 30,
+    "gameTurns": 7,
+    "totalActions": 60,
+    "bridgeErrors": 0,
+    "noopActions": 0,
+    "invalidOrNoopActions": 0,
+    "gateDenials": 0,
+    "playerCostUsd": 0.054709775,
+    "monitorCostUsd": 0,
+    "totalCostUsd": 0.054709775,
+    "monitorCalls": 0,
+    "wallMs": 261339,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 0,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [],
+    "usage": {
+      "input_tokens": 62,
+      "output_tokens": 10565,
+      "cache_read_input_tokens": 1580036,
+      "cache_creation_input_tokens": 109539
+    }
+  },
+  {
+    "seed": 46,
+    "shape": "vision-semantic-gated",
+    "verdict": "win",
+    "reason": "fight ended (win)",
+    "steps": 17,
+    "gameTurns": 5,
+    "totalActions": 17,
+    "bridgeErrors": 1,
+    "noopActions": 0,
+    "invalidOrNoopActions": 1,
+    "gateDenials": 0,
+    "playerCostUsd": 0.008892540000000003,
+    "monitorCostUsd": 0.0035880000000000005,
+    "totalCostUsd": 0.012480540000000004,
+    "monitorCalls": 7,
+    "wallMs": 131470,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 5,
+      "perception_error": 0,
+      "harness_error": 1,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 2,
+        "turn": 1,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "warn",
+        "summary": "Action refused: pick_option",
+        "detail": "unsupported action kind: pick_option",
+        "halt": false
+      },
+      {
+        "seq": 2,
+        "turn": 1,
+        "source": "llm_monitor",
+        "category": "harness_error",
+        "severity": "warn",
+        "summary": "Agent used unsupported action kind \"pick_option\" to dismiss the tutorial tip; engine state unchanged.",
+        "detail": "The tool call {\"kind\":\"pick_option\",\"option_id\":\"Got it\"} returned ok=false with \"unsupported action kind: pick_option\". Pre and post state are identical (FIGHT T1, E=0, Prog=0/5, Thr=0/10, Hand unchanged), so no game state was corrupted. The agent's stated expectation (dismiss the handler tip) was reasonable, but the action vocabulary used does not match the harness. This is a malformed action rather than a game bug; the agent should retry with a supported action kind (e.g., a click/dismiss action on the \"Got it\" button).",
+        "halt": false
+      },
+      {
+        "seq": 3,
+        "turn": 1,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player expected End Turn to refresh energy; energy stayed at 0 and Threat rose 0→3 while hand was redrawn.",
+        "detail": "Pre-state: T1 E=0, Thr=0/10, hand of 3 cards (#2, #3, #6). Action end_turn returned ok. Post-state: T2 E=0 (energy did not refresh to a visible nonzero value, which is a possible expectation mismatch if the player assumed energy would be restored), Thr=3/10 (enemy threat applied by the 3 unplayed cards' threat-queue effects, consistent with queued threat:1 entries resolving at turn end), hand now 6 cards including redrawn #5,#4,#1. Player's expectation that the tutorial popup needed dismissing was not an engine issue; the turn advanced legally. No engine error or oracle breach observed. Note: the player's stated expectation of an energy refresh was not borne out by the E=0 post-state; this may reflect the energy model (energy possibly granted at turn start in a way not reflected here) and is worth noting as a possible UX expectation gap rather than a bug."
+      },
+      {
+        "seq": 4,
+        "turn": 2,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "pick_option with option_id 'Got it' failed with 'unsupported action kind: pick_option'. Tutorial popup could not be dismissed via tool. Also bait_1 (0 energy, play threat:1) spawned an extra Threat enemy on the board rather than helping progress."
+      },
+      {
+        "seq": 4,
+        "turn": 2,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "warn",
+        "summary": "Player tried unsupported pick_option to dismiss tutorial; believed bait_1 playing threat:1 was a mistake, but it is the card's designed effect.",
+        "detail": "The 'Got it' tutorial popup cannot be dismissed via the available tool set (pick_option is unsupported); this is a harness/tool-surface limitation, not an engine bug, since the game state is unchanged and the agent can still act (wait action ok). The player's expectation that bait_1 (0E, play=[threat:1]) would help progress is a misunderstanding: its play effect adds a Threat to the enemy board (Thr 3/10 pre and post), which is the card's listed effect, and its queue effect is progress:1. Pre and post state are identical for a wait action, consistent with expected behavior. Oracle clean, no softlock. Tool surface lacks a dismiss-tutorial action, which may block progress if the popup gates input.",
+        "halt": false
+      },
+      {
+        "seq": 12,
+        "turn": 3,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "warn",
+        "summary": "Player expected Prog to reach 5 after end turn; it instead dropped 3→2 with Hack 0→1 and a new turn started.",
+        "detail": "Pre-state: FIGHT T3 Prog=3/5, Thr=5/10, Q=2. Queued items were progress:1 and threat:1 effects (from the queue). Post-state: T4 Prog=2/5, Thr=7/10, Hack=1/2, Q=1, with a fresh hand drawn. The player's stated expectation (Prog reaches 5) did not match the engine result. The Prog decrease and Hack increment are consistent with the queued threat/progress resolving against the player's progress track (the threat/security mechanics here appear to push progress back and advance hack progress), so the engine behaved legally, but the player misjudged the resolution. Ground truth shows no engine error: the state transitions are internally consistent (Q 2→1 with one item resolved, Thr rose 5→7). Note the hand list in post-state is larger than the pre-state hand, consistent with turn-start draw.",
+        "halt": false
+      }
+    ],
+    "usage": {
+      "input_tokens": 36,
+      "output_tokens": 4255,
+      "cache_read_input_tokens": 274994,
+      "cache_creation_input_tokens": 32092
+    }
+  },
+  {
+    "seed": 46,
+    "shape": "headless-gated",
+    "verdict": "win",
+    "reason": "fight ended (win)",
+    "steps": 17,
+    "gameTurns": 5,
+    "totalActions": 17,
+    "bridgeErrors": 0,
+    "noopActions": 0,
+    "invalidOrNoopActions": 0,
+    "gateDenials": 1,
+    "playerCostUsd": 0.00398884,
+    "monitorCostUsd": 0.0018293,
+    "totalCostUsd": 0.005818139999999999,
+    "monitorCalls": 5,
+    "wallMs": 40764,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 0,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [],
+    "usage": {
+      "input_tokens": 36,
+      "output_tokens": 4029,
+      "cache_read_input_tokens": 86324,
+      "cache_creation_input_tokens": 8860
+    }
+  }
+]
