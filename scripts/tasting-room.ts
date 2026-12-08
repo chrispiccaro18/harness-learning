@@ -14,12 +14,14 @@
 //   TASTING_ROOM_PORT  port (default 8787)
 //   RIOJA_HOME         job store (default /srv/chorizo)
 //   RIOJA_REPO         canonical git clone (default /srv/harness-lab/repo)
+//   NUT_UPS            optional NUT target (e.g. ups@100.79.55.68) for live UPS card
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
+import { createCachedNutReader, type NutPowerHealth } from "./nut.ts";
 import { deriveQueue, parseQueueText } from "./queue.ts";
 import { attemptDir, type JobStatus, listStatuses, type LockOwner, readLock } from "./rioja/store.ts";
 
@@ -59,6 +61,7 @@ export type TastingRoomState = {
     }[];
   };
   jobs: JobSummary[];
+  power?: NutPowerHealth | null;
 };
 
 export type TastingRoomDeps = {
@@ -66,6 +69,7 @@ export type TastingRoomDeps = {
   repo: string;
   now?: () => string;
   gitShow?: (relPath: string) => string | null;
+  readPower?: () => Promise<NutPowerHealth>;
 };
 
 function defaultGitShow(repo: string): (relPath: string) => string | null {
@@ -206,6 +210,7 @@ const INDEX_HTML = `<!doctype html>
     <div class="card"><h2>Queue Slots</h2><div class="stat" id="q-slots">—</div><div class="sub" id="q-next"></div></div>
     <div class="card"><h2>spain Lock</h2><div class="stat" id="lock-state">—</div><div class="sub" id="lock-sub"></div></div>
     <div class="card"><h2>rioja Jobs</h2><div class="stat" id="jobs-count">—</div><div class="sub" id="jobs-spend"></div></div>
+    <div class="card" id="power-card" style="display:none"><h2>Cluster Power (UPS)</h2><div class="stat" id="power-state">—</div><div class="sub" id="power-sub"></div></div>
   </section>
   <section class="card">
     <h2>Open Hypotheses</h2>
@@ -240,6 +245,27 @@ async function load() {
   const totalSpend = st.jobs.reduce((acc, j) => acc + (j.spent_usd || 0), 0);
   document.getElementById("jobs-count").textContent = String(st.jobs.length);
   document.getElementById("jobs-spend").textContent = "cumulative job spend $" + totalSpend.toFixed(4);
+
+  const pCard = document.getElementById("power-card");
+  if (st.power) {
+    pCard.style.display = "";
+    if (st.power.status === "ok") {
+      const p = st.power;
+      const cls = p.low_battery ? "pill-failed" : p.on_battery ? "pill-running" : "pill-done";
+      const watts = p.watts != null ? " · ~" + p.watts + "W" : "";
+      const load = p.load_pct != null ? p.load_pct + "% load" + watts : "";
+      const batt = p.battery_charge_pct != null ? p.battery_charge_pct + "% batt" : "";
+      const rt = p.battery_runtime_s != null ? Math.round(p.battery_runtime_s / 60) + "m runtime" : "";
+      const volts = p.input_voltage_v != null ? p.input_voltage_v.toFixed(1) + "V" : "";
+      document.getElementById("power-state").innerHTML = '<span class="pill ' + cls + '">' + esc(p.ups_status) + '</span>' + (p.watts != null ? ' <span style="font-size:1.1rem">' + p.watts + 'W</span>' : '');
+      document.getElementById("power-sub").textContent = [load, batt, rt, volts].filter(Boolean).join(" · ");
+    } else {
+      document.getElementById("power-state").innerHTML = '<span class="pill pill-failed">unreachable</span>';
+      document.getElementById("power-sub").textContent = st.power.error || "NUT upsd unreachable";
+    }
+  } else {
+    pCard.style.display = "none";
+  }
 
   document.getElementById("open-queue").innerHTML = st.queue.open.length === 0
     ? '<div class="empty">Queue is clear (0/3 open).</div>'
@@ -298,9 +324,18 @@ export function createTastingRoomServer(deps: TastingRoomDeps): Server {
       return;
     }
     if (path === "/api/state") {
-      const body = `${JSON.stringify(loadTastingRoomState(deps), null, 2)}\n`;
-      res.writeHead(200, { ...SECURITY_HEADERS, "content-type": "application/json; charset=utf-8" });
-      res.end(method === "HEAD" ? "" : body);
+      const state = loadTastingRoomState(deps);
+      Promise.resolve(deps.readPower ? deps.readPower() : null)
+        .then((power) => {
+          const body = `${JSON.stringify(power ? { ...state, power } : state, null, 2)}\n`;
+          res.writeHead(200, { ...SECURITY_HEADERS, "content-type": "application/json; charset=utf-8" });
+          res.end(method === "HEAD" ? "" : body);
+        })
+        .catch(() => {
+          const body = `${JSON.stringify(state, null, 2)}\n`;
+          res.writeHead(200, { ...SECURITY_HEADERS, "content-type": "application/json; charset=utf-8" });
+          res.end(method === "HEAD" ? "" : body);
+        });
       return;
     }
     if (path === "/api/changes") {
@@ -324,9 +359,17 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const port = Number.parseInt(process.env.TASTING_ROOM_PORT ?? "8787", 10);
   const home = process.env.RIOJA_HOME ?? "/srv/chorizo";
   const repo = process.env.RIOJA_REPO ?? "/srv/harness-lab/repo";
-  const server = createTastingRoomServer({ home, repo });
+  const nutUps = process.env.NUT_UPS?.trim();
+  const server = createTastingRoomServer({
+    home,
+    repo,
+    ...(nutUps ? { readPower: createCachedNutReader(nutUps, { ttlMs: 20_000, timeoutMs: 2_000 }) } : {}),
+  });
   server.listen(port, bind, () => {
     const addr = server.address() as AddressInfo;
-    console.log(`tasting-room listening (read-only) on http://${addr.address}:${addr.port} (home=${home}, repo=${repo})`);
+    console.log(
+      `tasting-room listening (read-only) on http://${addr.address}:${addr.port} ` +
+        `(home=${home}, repo=${repo}, nut=${nutUps || "off"})`,
+    );
   });
 }
