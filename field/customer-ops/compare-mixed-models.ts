@@ -24,6 +24,8 @@ export const MIXED_ARMS = [
   "gemma4+fts5-prefetch-checked",
   "gemma4+retrieve-gate",
   "qwen3+fts5-claims",
+  "qwen3+fts5-prefetch",
+  "qwen3+fts5-prefetch-checked",
   "qwen3+retrieve-gate",
 ] as const;
 export type MixedModelArm = (typeof MIXED_ARMS)[number];
