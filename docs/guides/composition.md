@@ -111,8 +111,19 @@ schema, `cannot_answer`, and a hard `maxDepth` cap in code.
 - [`q-006` · Customer-ops Slice 3 mixed-model check](../../field/customer-ops/runs/q-006.md) `[strength: cost + behavior: screened · n=5/scenario (20/arm, 80 runs) · 1 session · claude-haiku-5-5, gemma4:e2b]`:
   all-Haiku (`20/20`) vs. Haiku lead + `gemma4:e2b` workers under `fts5-claims`
   (`11/20`, `$0.0012`/run API) and `retrieve-gate` (`8/20`, `5.75` denials/run).
+- [`q-007` · Customer-ops single-gated vs. 4-agent orchestrator shapes](../../field/customer-ops/runs/q-007.md) `[strength: cost + behavior: screened · n=5/thread (55/shape, 165 runs) · 1 session · claude-haiku-5-5]`:
+  over the `346`-term glossary and `11` `dev` threads (`8` single-intent + `3`
+  multi-intent), `single-gated` (`templates/gated-agent/`), `orchestrator-v2`
+  (`templates/orchestrator/` + `q-004` sole-call `stopWhen`), and `v1-spine`
+  tied at `53/55` (`96.4%`, `p = 1.0000`), while `single-gated` cut cost
+  `-73.2%` vs. `v1-spine` (`$0.00108` vs. `$0.00405`/thread) and `-49.1%` vs.
+  `orchestrator-v2` (`$0.00213`), cut turns `-51.6%`/`-47.0%` (`3.58` vs.
+  `7.40`/`6.76`), reached `89.0%` cache reads and `pass^5 = 10/11`, and had
+  `0/55` missed multi-intent artifacts. Tradeoff: `orchestrator-v2` still wins
+  when offloading specialist roles to cheaper local GPUs (`q-009`/`q-011`) or
+  when tasks outgrow a single context window.
 
-**Revisit when:** sample sizes grow beyond `n = 2`/arm, tasks exceed a single
-model's context window (making `readers-writer` outperform `single` on accuracy, not
-just context size), or parallel writers are tested with worktree isolation +
-automated merge checks.
+**Revisit when:** tasks exceed a single model's context window (making
+`readers-writer` outperform `single` on accuracy, not just context size),
+`q-007` is confirmed at `n = 10`, or parallel writers are tested with worktree
+isolation + automated merge checks.

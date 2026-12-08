@@ -228,6 +228,12 @@ the hooks had only been run apart.
   Tradeoff: `check()` requires a deterministic ground-truth record to verify
   against (e.g., billing ledger or ticket IDs) and does not replace prose for
   open-ended judgment.
+- [`q-008` · Paired `RuleSpec` affordability preconditions on PATH//HACK](../../field/spygame/runs/q-008.md) `[strength: cost + behavior: screened · n=5 matched seeds (15 fights) · 1 session · claude-haiku-5-5]`:
+  adding hand-membership and affordability `before` preconditions (`templates/gated-agent/`)
+  cut invalid/no-op actions `-76.3%` on `vision-semantic-gated` (`1/69`, `5/5`
+  wins) and `-100%` on `headless-gated` (`0/108`, `4/5` wins) vs. `14/229` on
+  `vision-raw-keyframes` (`2/5` wins), with only `1` gate denial per `5` fights
+  (`0` gate-collision traps).
 
 **Revisit when:** an attacker adapts to the defense (06g's plants were
 fixed strings, tried 5 times each), sessions get long and rules pile up (06c, 06f), when the
