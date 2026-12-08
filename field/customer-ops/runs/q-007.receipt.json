@@ -1,0 +1,21 @@
+{
+  "id": "q-007",
+  "ts": "2026-12-07",
+  "spent_usd": 0.4051,
+  "spent_note": "$0.3991 across the 165-run n=5 interleaved main sweep (3 shapes x 11 dev threads x 5 batches) plus $0.0060 on the 3-run TH-01 smoke check.",
+  "runs": "field/customer-ops/runs/q-007.md",
+  "model": "claude-haiku-5-5",
+  "harness": "44680d0b633a",
+  "n": 5,
+  "result": "Pre-registered hypothesis confirmed at n=5 screening size across 165 interleaved runs on claude-haiku-5-5 (3 shapes x 11 dev threads x 5 batches over the 346-term scaled glossary + planted stale dossier claim; held-out untouched at heldOutLooks=0; $0.4051 total including $0.0060 smoke check): all three shapes tied at 53/55 overall pass rate (96.4%, 07e permutation p = 1.0000 across all pairs at 4,000 shuffles seed = 7), with single-gated achieving the highest pass^5 (10/11 vs. 9/11 for v1-spine and orchestrator-v2), 40/40 single-intent pass (vs. 39/40), and 13/15 multi-intent pass (vs. 14/15; p = 1.0000). single-gated cut mean turns/thread by 51.6% vs. v1-spine (3.58 vs. 7.40) and 47.0% vs. orchestrator-v2 (3.58 vs. 6.76), cut mean API cost/thread by 73.2% vs. v1-spine ($0.00108 vs. $0.00405; $0.0596 vs. $0.2226 total) and 49.1% vs. orchestrator-v2 ($0.00108 vs. $0.00213; $0.0596 vs. $0.1170 total) with 89.0% prompt-cache read rate (vs. 77.5% orchestrator-v2, 0.0% v1-spine), and cut mean wall time by 69.0% vs. v1-spine (9.0s vs. 29.0s) and 34.3% vs. orchestrator-v2 (9.0s vs. 13.7s). All 3 TH-09 failures (2 single-gated, 1 orchestrator-v2) were literal-substring grader false positives on negated phrasing ('No refund or credit has been issued yet' tripping replyMustNotContain 'credit has been issued'), while single-gated recorded 0/55 missed multi-intent artifacts and 0/55 false cannot_answer declines (vs. 2/55 v1-spine, 1/55 orchestrator-v2). orchestrator-v2 cut v1-spine cost by 47.4% and wall time by 52.8% via prompt caching and Promise.all parallel workers while preserving the mixed-model worker seam.",
+  "proposed_close": {
+    "outcome": "guide-changed",
+    "changed": [
+      "docs/guides/composition.md",
+      "field/customer-ops/SPEC.md",
+      "field/customer-ops/DECISIONS.md",
+      "field/customer-ops/PLAN.md",
+      "field/customer-ops/README.md"
+    ]
+  }
+}
