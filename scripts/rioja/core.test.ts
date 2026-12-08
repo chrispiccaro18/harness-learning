@@ -339,4 +339,22 @@ describe("rioja failures and recovery", () => {
     assert.equal(st.state, "failed");
     assert.equal(st.spent_usd, 1.62);
   });
+
+  it("pauses without burning an attempt or lock when checkPower reports on-battery", async () => {
+    const f = fake("nut-pause");
+    let powerReason: string | null = "UPS ups on battery (OB DISCHRG, 82%)";
+    f.checkPower = async () => powerReason;
+
+    const paused = await tick(f);
+    assert.match(paused, /^paused \(q-009\): UPS ups on battery/);
+    assert.equal(f.calls.length, 0);
+    assert.equal(readStatus(f.home, "q-009"), null);
+    assert.equal(readLock(f.home), null);
+
+    // Once line power returns, the next tick starts attempt 1 normally.
+    powerReason = null;
+    const resumed = await tick(f);
+    assert.match(resumed, /^q-009 attempt 1: done$/);
+    assert.equal(readStatus(f.home, "q-009")?.attempt, 1);
+  });
 });

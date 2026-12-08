@@ -96,6 +96,10 @@ RIOJA_WORKER_SSH_ITALY=chris@italy
 RIOJA_WORKER_LOCK_PATH=/srv/harness-lab/.sweep.lock
 RIOJA_SSH_KEY=/srv/chorizo/.ssh/id_ed25519
 RIOJA_SSH_KNOWN_HOSTS=/srv/chorizo/.ssh/known_hosts
+
+# Optional: pause new sweeps when the UPS on portugal is on battery (OB) or low battery (LB)
+NUT_UPS=ups@100.79.55.68
+# RIOJA_NUT_FAIL_CLOSED=1  # uncomment to also pause if portugal is unreachable
 EOF
 ```
 
@@ -198,9 +202,14 @@ npm run rioja -- unlock [--force]
 npm run rioja -- reconcile
 ```
 
-On the **daily driver** (Stage 4, after `rioja` comments `done` on the code PR):
+On the **daily driver** (Stage 1 Combined Launch planning, and Stage 4 after `rioja` comments `done` on the code PR):
 
 ```bash
+npm run rioja -- plan --from <params.json> [--write] [--date YYYY-MM-DD]
+# validates structured sweep parameters against the allowlist (model, arms, workers,
+# runs 5|10, budget, Ground Rule 8) and prints (or with --write, appends to
+# docs/queue.jsonl and writes field/<harness>/runs/<queue_id>[.<slug>].job.json).
+
 npm run rioja -- fetch <job>
 # pulls status.json, attempt-N/run.json, and attempt-N/*/*.log from spain:/srv/chorizo/jobs/<job>/
 # into gitignored traces/raw/rioja/<job>/ (raw traces stay on spain under /srv/traces/)

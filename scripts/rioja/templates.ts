@@ -1,0 +1,385 @@
+// Parameterized sweep templates for rioja (Combined Launch PR generator).
+//
+// Shared by `npm run rioja -- plan --from <params.json> [--write]` and the
+// future private Tasting Room control plane (`:8788`). Accepts only strict,
+// allowlisted structured parameters — never raw shell commands or arbitrary
+// argv — and validates both the generated `QueueOpenedEvent` (Ground Rule 8)
+// and `RiojaJob` before anything is written.
+
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import {
+  type DerivedQueue,
+  deriveQueue,
+  parseQueueText,
+  QUEUE_LIMITS,
+  type QueueEvent,
+  type QueueOpenedEvent,
+  type QueueSource,
+  todayIso,
+  validateOpenedEvent,
+  type WatchBrief,
+} from "../queue.ts";
+import { type RiojaJob, validateJob } from "./job.ts";
+
+export const ALLOWED_WORKERS = ["france", "italy"] as const;
+export type AllowedWorker = (typeof ALLOWED_WORKERS)[number];
+
+export const ALLOWED_OLLAMA_MODELS = [
+  "gemma4:e2b-lab16k",
+  "qwen3:8b-lab16k",
+] as const;
+export type AllowedOllamaModel = (typeof ALLOWED_OLLAMA_MODELS)[number];
+
+/** Must stay aligned with `MIXED_ARMS` in `field/customer-ops/compare-mixed-models.ts`. */
+export const ALLOWED_MIXED_ARMS = [
+  "haiku+fts5-claims",
+  "haiku+retrieve-gate",
+  "gemma4+fts5-claims",
+  "gemma4+fts5-prefetch",
+  "gemma4+fts5-prefetch-structured",
+  "gemma4+fts5-prefetch-checked",
+  "gemma4+retrieve-gate",
+  "qwen3+fts5-claims",
+  "qwen3+fts5-prefetch",
+  "qwen3+fts5-prefetch-checked",
+  "qwen3+retrieve-gate",
+] as const;
+export type AllowedMixedArm = (typeof ALLOWED_MIXED_ARMS)[number];
+
+export const ALLOWED_RUN_COUNTS = [5, 10] as const;
+export const MIN_TEMPLATE_USD = 0.5;
+export const MAX_TEMPLATE_USD = 5;
+export const MIN_TIMEOUT_MIN = 15;
+export const MAX_TIMEOUT_MIN = 180;
+
+const MIXED_MODEL_SCRIPT = "field/customer-ops/compare-mixed-models.ts";
+const DEFAULT_PREFLIGHT_SCENARIO = "mm-01-acme-collision";
+const SLUG_RE = /^[a-z0-9-]+$/;
+
+export const SWEEP_TEMPLATES = {
+  "mixed-model-sweep": {
+    id: "mixed-model-sweep",
+    harnessDir: "customer-ops",
+    script: MIXED_MODEL_SCRIPT,
+    description: "Customer-ops mixed-model sweep (Haiku orchestrator + local Ollama workers on france/italy).",
+  },
+} as const;
+
+export type SweepTemplateId = keyof typeof SWEEP_TEMPLATES;
+
+export type MixedModelSweepParams = {
+  template: "mixed-model-sweep";
+  ollama_model: AllowedOllamaModel;
+  arms: AllowedMixedArm[];
+  runs: (typeof ALLOWED_RUN_COUNTS)[number];
+  thinking?: boolean;
+  workers: AllowedWorker[];
+  per_worker?: "parallel" | "sequential";
+  max_usd: number;
+  estimate_usd?: number;
+  budget_usd?: number;
+  timeout_min?: number;
+  harness?: string;
+  slug?: string;
+  source: QueueSource;
+  claim: string;
+  expect: string;
+  falsified_if: string;
+  control: string;
+  lands_in: string[];
+  detail?: string;
+  data?: string;
+  brief?: WatchBrief;
+};
+
+export type PlanContext = {
+  events: readonly QueueEvent[];
+  derived: DerivedQueue;
+  harnessVersions: ReadonlySet<string>;
+  latestHarnessVersion: string | null;
+  exists: (relPath: string) => boolean;
+  today?: string;
+};
+
+export type LaunchPlan = {
+  template: SweepTemplateId;
+  queueId: string;
+  openedEvent: QueueOpenedEvent;
+  jobPath: string;
+  job: RiojaJob;
+  branch: string;
+  prTitle: string;
+  prBody: string;
+};
+
+function isFiniteNum(v: unknown): v is number {
+  return typeof v === "number" && Number.isFinite(v);
+}
+
+function nonEmptyStr(v: unknown): v is string {
+  return typeof v === "string" && v.trim() !== "";
+}
+
+/** Conservative heuristic estimate (~$0.0025 per scenario-arm-run) capped at max_usd. */
+function defaultEstimateUsd(armsCount: number, runs: number, workersCount: number, maxUsd: number): number {
+  const totalScenarioRuns = armsCount * 4 * runs * workersCount;
+  const est = Math.round(totalScenarioRuns * 0.0025 * 100) / 100;
+  return Math.min(maxUsd, Math.max(0.05, est));
+}
+
+function pickPreflightArm(arms: readonly AllowedMixedArm[]): AllowedMixedArm {
+  return arms.find((a) => !a.startsWith("haiku+")) ?? arms[0]!;
+}
+
+/** Validate structured sweep parameters and build a Combined Launch PR plan. */
+export function buildLaunchPlan(raw: unknown, ctx: PlanContext): { plan?: LaunchPlan; problems: string[] } {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { problems: ["sweep parameters must be a JSON object"] };
+  }
+  const p = raw as Record<string, unknown>;
+  const problems: string[] = [];
+
+  if (p.template !== "mixed-model-sweep") {
+    problems.push(`unknown template "${String(p.template)}" (allowed: ${Object.keys(SWEEP_TEMPLATES).join(", ")})`);
+  }
+
+  if (ctx.derived.open.length >= QUEUE_LIMITS.maxOpen) {
+    problems.push(`queue already has ${ctx.derived.open.length}/${QUEUE_LIMITS.maxOpen} open items; close or drop one first`);
+  }
+
+  // Model allowlist
+  const ollamaModel = p.ollama_model;
+  if (typeof ollamaModel !== "string" || !(ALLOWED_OLLAMA_MODELS as readonly string[]).includes(ollamaModel)) {
+    problems.push(`ollama_model "${String(ollamaModel)}" is not allowlisted (allowed: ${ALLOWED_OLLAMA_MODELS.join(", ")})`);
+  }
+
+  // Arms allowlist
+  let arms: AllowedMixedArm[] = [];
+  if (!Array.isArray(p.arms) || p.arms.length < 2) {
+    problems.push("arms must be a list of at least 2 allowlisted arms (treatment + in-sweep control)");
+  } else {
+    const seen = new Set<string>();
+    for (const a of p.arms) {
+      if (typeof a !== "string" || !(ALLOWED_MIXED_ARMS as readonly string[]).includes(a)) {
+        problems.push(`arm "${String(a)}" is not allowlisted`);
+      } else if (seen.has(a)) {
+        problems.push(`arm "${a}" is repeated`);
+      } else {
+        seen.add(a);
+        arms.push(a as AllowedMixedArm);
+      }
+    }
+  }
+
+  // Runs allowlist (5 = screen, 10 = guide-change)
+  const runs = p.runs;
+  if (typeof runs !== "number" || !(ALLOWED_RUN_COUNTS as readonly number[]).includes(runs)) {
+    problems.push(`runs must be one of ${ALLOWED_RUN_COUNTS.join(" or ")} (got ${String(runs)})`);
+  }
+
+  // Thinking flag
+  const thinking = p.thinking ?? false;
+  if (typeof thinking !== "boolean") {
+    problems.push("thinking must be a boolean");
+  }
+
+  // Workers allowlist
+  let workers: AllowedWorker[] = [];
+  if (!Array.isArray(p.workers) || p.workers.length === 0) {
+    problems.push(`workers must be a non-empty subset of [${ALLOWED_WORKERS.join(", ")}]`);
+  } else {
+    const seen = new Set<string>();
+    for (const w of p.workers) {
+      if (typeof w !== "string" || !(ALLOWED_WORKERS as readonly string[]).includes(w)) {
+        problems.push(`worker "${String(w)}" is not allowlisted (allowed: ${ALLOWED_WORKERS.join(", ")})`);
+      } else if (seen.has(w)) {
+        problems.push(`worker "${w}" is repeated`);
+      } else {
+        seen.add(w);
+        workers.push(w as AllowedWorker);
+      }
+    }
+  }
+
+  const perWorker = p.per_worker ?? "parallel";
+  if (perWorker !== "parallel" && perWorker !== "sequential") {
+    problems.push(`per_worker must be "parallel" or "sequential"`);
+  }
+
+  const maxUsd = p.max_usd;
+  if (!isFiniteNum(maxUsd) || maxUsd < MIN_TEMPLATE_USD || maxUsd > MAX_TEMPLATE_USD) {
+    problems.push(`max_usd must be a number between ${MIN_TEMPLATE_USD} and ${MAX_TEMPLATE_USD} (got ${String(maxUsd)})`);
+  }
+
+  const budgetUsd = p.budget_usd ?? maxUsd;
+  if (!isFiniteNum(budgetUsd) || budgetUsd <= 0 || budgetUsd > QUEUE_LIMITS.maxBudgetUsd) {
+    problems.push(`budget_usd must be between 0 and ${QUEUE_LIMITS.maxBudgetUsd}`);
+  } else if (isFiniteNum(maxUsd) && maxUsd > budgetUsd) {
+    problems.push(`max_usd ($${maxUsd}) exceeds budget_usd ($${budgetUsd})`);
+  }
+
+  const timeoutMin = p.timeout_min ?? 90;
+  if (!isFiniteNum(timeoutMin) || !Number.isInteger(timeoutMin) || timeoutMin < MIN_TIMEOUT_MIN || timeoutMin > MAX_TIMEOUT_MIN) {
+    problems.push(`timeout_min must be an integer between ${MIN_TIMEOUT_MIN} and ${MAX_TIMEOUT_MIN}`);
+  }
+
+  const slug = p.slug;
+  if (slug !== undefined && (typeof slug !== "string" || !SLUG_RE.test(slug))) {
+    problems.push(`slug "${String(slug)}" must match /^[a-z0-9-]+$/`);
+  }
+
+  const harness = p.harness ?? ctx.latestHarnessVersion ?? undefined;
+  if (!nonEmptyStr(harness)) {
+    problems.push("harness version id is required (no versions logged in field/customer-ops/versions.jsonl)");
+  } else if (!ctx.harnessVersions.has(harness)) {
+    problems.push(`harness "${harness}" is not logged in field/customer-ops/versions.jsonl`);
+  }
+
+  if (problems.length > 0) return { problems };
+
+  const today = ctx.today ?? todayIso();
+  const queueId = ctx.derived.nextId;
+  const estimateUsd = isFiniteNum(p.estimate_usd)
+    ? p.estimate_usd
+    : defaultEstimateUsd(arms.length, runs as number, workers.length, maxUsd as number);
+
+  const openedEvent: QueueOpenedEvent = {
+    ts: today,
+    id: queueId,
+    event: "opened",
+    source: p.source as QueueSource,
+    claim: p.claim as string,
+    expect: p.expect as string,
+    falsified_if: p.falsified_if as string,
+    control: p.control as string,
+    budget_usd: budgetUsd as number,
+    estimate_usd: estimateUsd,
+    lands_in: p.lands_in as string[],
+    ...(nonEmptyStr(p.detail) ? { detail: p.detail } : {}),
+    ...(nonEmptyStr(p.data) ? { data: p.data } : {}),
+    ...(p.brief && typeof p.brief === "object" ? { brief: p.brief as WatchBrief } : {}),
+  };
+
+  problems.push(...validateOpenedEvent(openedEvent, "planned queue event"));
+  if (problems.length > 0) return { problems };
+
+  const thinkingFlag = thinking ? ["--thinking"] : [];
+  const preflightArm = pickPreflightArm(arms);
+  const job: RiojaJob = {
+    queue_id: queueId,
+    harness: harness as string,
+    workers,
+    per_worker: perWorker as "parallel" | "sequential",
+    argv: [
+      "./run",
+      MIXED_MODEL_SCRIPT,
+      "--arms",
+      arms.join(","),
+      "--runs",
+      String(runs),
+      "--ollama-model",
+      ollamaModel as string,
+      ...thinkingFlag,
+      "--log",
+      "{out}/{worker}.log",
+    ],
+    preflight_argv: [
+      "./run",
+      MIXED_MODEL_SCRIPT,
+      "--arms",
+      preflightArm,
+      "--runs",
+      "1",
+      "--scenario",
+      DEFAULT_PREFLIGHT_SCENARIO,
+      "--ollama-model",
+      ollamaModel as string,
+      ...thinkingFlag,
+      "--log",
+      "{out}/{worker}-preflight.log",
+    ],
+    estimate_usd: estimateUsd,
+    max_usd: maxUsd as number,
+    timeout_min: timeoutMin as number,
+  };
+
+  const slugSuffix = typeof slug === "string" ? `.${slug}` : "";
+  const jobPath = `field/customer-ops/runs/${queueId}${slugSuffix}.job.json`;
+  const nextDerived = deriveQueue([...ctx.events, openedEvent], today);
+  const jobCheck = validateJob(job, jobPath, {
+    derived: nextDerived,
+    harnessVersions: ctx.harnessVersions,
+    exists: ctx.exists,
+  });
+  problems.push(...jobCheck.problems);
+  if (problems.length > 0) return { problems };
+
+  const branch = `launch-${queueId}${typeof slug === "string" ? `-${slug}` : ""}`;
+  const prTitle = `${queueId}: launch ${ollamaModel} sweep (${arms.length} arms × ${runs} runs)`;
+  const prBody = [
+    `Combined Launch PR generated by \`rioja plan\` (\`mixed-model-sweep\` template).`,
+    "",
+    `- **Queue item:** \`${queueId}\` (appended to \`docs/queue.jsonl\`)`,
+    `- **Job file:** \`${jobPath}\``,
+    `- **Model:** \`${ollamaModel}\` (\`thinking=${String(thinking)}\`)`,
+    `- **Arms:** ${arms.map((a) => `\`${a}\``).join(", ")}`,
+    `- **Workers:** ${workers.join(", ")} (\`${perWorker}\`, \`${runs}\` batches/worker)`,
+    `- **Budget:** estimate \`$${estimateUsd.toFixed(2)}\`, hard cap \`$${(maxUsd as number).toFixed(2)}\`, timeout \`${timeoutMin}m\``,
+    "",
+    `Once merged, \`rioja\` on \`spain\` will pick up \`${jobPath}\` automatically.`,
+  ].join("\n");
+
+  return {
+    plan: {
+      template: "mixed-model-sweep",
+      queueId,
+      openedEvent,
+      jobPath,
+      job,
+      branch,
+      prTitle,
+      prBody,
+    },
+    problems: [],
+  };
+}
+
+/** Load queue + customer-ops version context from a repo root on disk. */
+export function loadPlanContextFromDisk(repoRoot: string, today = todayIso()): PlanContext {
+  const queuePath = join(repoRoot, "docs", "queue.jsonl");
+  const queueText = existsSync(queuePath) ? readFileSync(queuePath, "utf8") : "";
+  const { events } = parseQueueText(queueText);
+  const derived = deriveQueue(events, today);
+
+  const versionsPath = join(repoRoot, "field", "customer-ops", "versions.jsonl");
+  const versionIds: string[] = [];
+  if (existsSync(versionsPath)) {
+    for (const line of readFileSync(versionsPath, "utf8").split(/\r?\n/)) {
+      if (!line.trim()) continue;
+      const id = (JSON.parse(line) as { id?: unknown }).id;
+      if (typeof id === "string" && id !== "") versionIds.push(id);
+    }
+  }
+  return {
+    events,
+    derived,
+    harnessVersions: new Set(versionIds),
+    latestHarnessVersion: versionIds.at(-1) ?? null,
+    exists: (relPath) => existsSync(join(repoRoot, relPath)),
+    today,
+  };
+}
+
+/** Append the planned `opened` event to `docs/queue.jsonl` and write the job file. */
+export function writeLaunchPlan(repoRoot: string, plan: LaunchPlan): { queuePath: string; jobFullPath: string } {
+  const queuePath = join(repoRoot, "docs", "queue.jsonl");
+  const jobFullPath = join(repoRoot, plan.jobPath);
+  if (existsSync(jobFullPath)) {
+    throw new Error(`job file already exists: ${plan.jobPath}`);
+  }
+  mkdirSync(dirname(jobFullPath), { recursive: true });
+  appendFileSync(queuePath, `${JSON.stringify(plan.openedEvent)}\n`, "utf8");
+  writeFileSync(jobFullPath, `${JSON.stringify(plan.job, null, 2)}\n`, "utf8");
+  return { queuePath, jobFullPath };
+}
