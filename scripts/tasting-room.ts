@@ -163,7 +163,16 @@ export function loadTastingRoomState(deps: TastingRoomDeps): TastingRoomState {
   };
 }
 
-const INDEX_HTML = `<!doctype html>
+export function renderTastingRoomHtml(opts: { mode?: "live" | "static" } = {}): string {
+  const isStatic = opts.mode === "static";
+  const stateUrl = isStatic ? "./state.json" : "/api/state";
+  const changesUrl = isStatic ? "./changes.md" : "/api/changes";
+  const subtitle = isStatic ? "(public snapshot)" : "(read-only)";
+  const lockHeading = isStatic ? "Cluster Lock" : "spain Lock";
+  const jobsHeading = isStatic ? "rioja Sweeps" : "rioja Sweeps (/srv/chorizo)";
+  const pollLine = isStatic ? "" : "setInterval(load, 15000);";
+
+  return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
@@ -199,7 +208,7 @@ const INDEX_HTML = `<!doctype html>
 </head>
 <body>
 <header>
-  <h1>Harness Lab · Tasting Room <span style="color:var(--muted);font-weight:400">(read-only)</span></h1>
+  <h1>Harness Lab · Tasting Room <span style="color:var(--muted);font-weight:400">${subtitle}</span></h1>
   <div class="meta">
     <span id="updated">loading…</span>
     <button id="refresh" type="button">Refresh</button>
@@ -208,7 +217,7 @@ const INDEX_HTML = `<!doctype html>
 <main>
   <section class="grid">
     <div class="card"><h2>Queue Slots</h2><div class="stat" id="q-slots">—</div><div class="sub" id="q-next"></div></div>
-    <div class="card"><h2>spain Lock</h2><div class="stat" id="lock-state">—</div><div class="sub" id="lock-sub"></div></div>
+    <div class="card"><h2>${lockHeading}</h2><div class="stat" id="lock-state">—</div><div class="sub" id="lock-sub"></div></div>
     <div class="card"><h2>rioja Jobs</h2><div class="stat" id="jobs-count">—</div><div class="sub" id="jobs-spend"></div></div>
     <div class="card" id="power-card" style="display:none"><h2>Cluster Power (UPS)</h2><div class="stat" id="power-state">—</div><div class="sub" id="power-sub"></div></div>
   </section>
@@ -217,7 +226,7 @@ const INDEX_HTML = `<!doctype html>
     <div id="open-queue"></div>
   </section>
   <section class="card">
-    <h2>rioja Sweeps (/srv/chorizo)</h2>
+    <h2>${jobsHeading}</h2>
     <div id="jobs-table"></div>
   </section>
   <section class="card">
@@ -232,16 +241,17 @@ const INDEX_HTML = `<!doctype html>
 <script>
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 async function load() {
-  const [stRes, chRes] = await Promise.all([fetch("/api/state"), fetch("/api/changes")]);
+  const [stRes, chRes] = await Promise.all([fetch("${stateUrl}"), fetch("${changesUrl}")]);
   const st = await stRes.json();
   const ch = await chRes.text();
-  document.getElementById("updated").textContent = "Updated " + new Date(st.generated_at).toLocaleTimeString();
+  document.getElementById("updated").textContent = (${JSON.stringify(isStatic)} ? "Snapshot " : "Updated ") + new Date(st.generated_at).toLocaleString();
   document.getElementById("q-slots").textContent = st.queue.open_count + " / " + st.queue.max_open + " open";
   document.getElementById("q-next").textContent = st.queue.total + " total · next " + st.queue.next_id;
-  document.getElementById("lock-state").textContent = st.lock ? st.lock.job : "free";
-  document.getElementById("lock-sub").textContent = st.lock
-    ? "pid " + st.lock.pid + (st.lock.workers ? " · " + st.lock.workers.join(", ") : "") + " · since " + st.lock.started_at
-    : "no active sweep on spain";
+  const lockBusy = st.lock && (st.lock.busy === undefined ? true : st.lock.busy);
+  document.getElementById("lock-state").textContent = lockBusy ? (st.lock.job || "busy") : "free";
+  document.getElementById("lock-sub").textContent = lockBusy
+    ? [st.lock.pid ? "pid " + st.lock.pid : "", st.lock.workers ? st.lock.workers.join(", ") : "", st.lock.started_at ? "since " + st.lock.started_at : ""].filter(Boolean).join(" · ")
+    : "no active sweep";
   const totalSpend = st.jobs.reduce((acc, j) => acc + (j.spent_usd || 0), 0);
   document.getElementById("jobs-count").textContent = String(st.jobs.length);
   document.getElementById("jobs-spend").textContent = "cumulative job spend $" + totalSpend.toFixed(4);
@@ -249,19 +259,22 @@ async function load() {
   const pCard = document.getElementById("power-card");
   if (st.power) {
     pCard.style.display = "";
-    if (st.power.status === "ok") {
+    if (st.power.status === "ok" || st.power.status === "online" || st.power.status === "on_battery" || st.power.status === "low_battery") {
       const p = st.power;
-      const cls = p.low_battery ? "pill-failed" : p.on_battery ? "pill-running" : "pill-done";
+      const isLow = p.low_battery || p.status === "low_battery";
+      const isBatt = p.on_battery || p.status === "on_battery";
+      const cls = isLow ? "pill-failed" : isBatt ? "pill-running" : "pill-done";
+      const badge = p.ups_status || p.status;
       const watts = p.watts != null ? " · ~" + p.watts + "W" : "";
       const load = p.load_pct != null ? p.load_pct + "% load" + watts : "";
       const batt = p.battery_charge_pct != null ? p.battery_charge_pct + "% batt" : "";
       const rt = p.battery_runtime_s != null ? Math.round(p.battery_runtime_s / 60) + "m runtime" : "";
       const volts = p.input_voltage_v != null ? p.input_voltage_v.toFixed(1) + "V" : "";
-      document.getElementById("power-state").innerHTML = '<span class="pill ' + cls + '">' + esc(p.ups_status) + '</span>' + (p.watts != null ? ' <span style="font-size:1.1rem">' + p.watts + 'W</span>' : '');
+      document.getElementById("power-state").innerHTML = '<span class="pill ' + cls + '">' + esc(badge) + '</span>' + (p.watts != null ? ' <span style="font-size:1.1rem">' + p.watts + 'W</span>' : '');
       document.getElementById("power-sub").textContent = [load, batt, rt, volts].filter(Boolean).join(" · ");
     } else {
-      document.getElementById("power-state").innerHTML = '<span class="pill pill-failed">unreachable</span>';
-      document.getElementById("power-sub").textContent = st.power.error || "NUT upsd unreachable";
+      document.getElementById("power-state").innerHTML = '<span class="pill pill-failed">' + esc(st.power.status || "unreachable") + '</span>';
+      document.getElementById("power-sub").textContent = st.power.error || "power telemetry unavailable";
     }
   } else {
     pCard.style.display = "none";
@@ -294,11 +307,14 @@ async function load() {
 }
 document.getElementById("refresh").addEventListener("click", () => load());
 load();
-setInterval(load, 15000);
+${pollLine}
 </script>
 </body>
 </html>
 `;
+}
+
+const INDEX_HTML = renderTastingRoomHtml({ mode: "live" });
 
 const SECURITY_HEADERS: Record<string, string> = {
   "x-content-type-options": "nosniff",
