@@ -55,7 +55,23 @@ and `italy` (RTX 2070 SUPER). Built and deployed `rioja` Slices 1–4 (`#72`–`
     lower API spend than all-Haiku (`79/80`). Also validated `rioja` Slices
     5–6 (`#82` parallel multi-GPU worktrees, `#83` `rioja:running` /
     `rioja:failed` PR labels).
+  - `q-011` opened and launched in the first Combined Launch PR (`2026-12-07`,
+    `#93`, `e20e2ac`), run via `rioja` in parallel (`240` runs across `france`
+    + `italy`, `$0.5246` against `$5` budget, version `44680d0b633a`, `run.json`
+    SHA-256 `fe98b393fa2a3df0cad72038ebea4bc0c11bbb1ceb9bb02f442f23c66f3a6926`,
+    [results](../field/customer-ops/runs/q-011.md)), and **closed
+    (`guide-changed`)** in a single Closing PR via `rioja report`:
+    `gemma4+fts5-prefetch-checked` passed `80/80` (`100.0%`; `40/40` on both
+    GPUs) vs. `gemma4+fts5-prefetch` `69/80` (`86.3%`, `+13.7 pp`, `p = 0.0015`)
+    and `haiku+fts5-claims` `78/80` (`97.5%`), lifting `mm-01-acme-collision`
+    from `9/20` to `20/20` (`+55.0 pp`, `p < 0.0001`) at `0.00` denials/run,
+    `3.44×` lower API spend, and `2.28×` faster wall time.
 - **Moved:**
+  - [Providers](guides/providers.md) & [Control](guides/control.md) (`q-011`,
+    `e20e2ac`, confirmed `n = 10`/GPU): added confirmed evidence that pairing
+    pre-turn `fts5-prefetch` with a deterministic end-of-run `check()` hook on
+    ledger tax percentages lifts `gemma4:e2b-lab16k` to `80/80` (`100.0%`) at
+    `0.00` denials/run and `3.44×` lower API spend than all-Haiku.
   - [Providers](guides/providers.md) (`q-009`, `659f87d`, confirmed `n = 10`/GPU):
     added rule and evidence for pre-fetching deterministic retrieval in code on
     small non-thinking local GPU workers (`20/20` on `mm-02`, `3.34×` cheaper,

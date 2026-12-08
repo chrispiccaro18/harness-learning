@@ -299,14 +299,19 @@ People's words don't match the data's. Guide: [vocabulary](guides/vocabulary.md)
   `9% VAT` omission originates in `read_billing_ledger` output rather than the
   glossary override header; `mm-02..04` replicated `60/60` on both prefetch
   arms at `3.42×` lower API spend than all-Haiku (`79/80`).
+- `q-011` / Customer-ops Slice 3 deterministic billing-reply `check()` hook
+  ([results](../field/customer-ops/runs/q-011.md)), `n = 10`/scenario per GPU
+  (`240` parallel runs across `france` + `italy`, `21.3 min`, `$0.5246`,
+  version `44680d0b633a`, closed `guide-changed`): `fts5-prefetch-checked`
+  passed `80/80` (`100.0%`; `40/40` on both GPUs) vs. `fts5-prefetch` `69/80`
+  (`86.3%`, `+13.7 pp`, `p = 0.0015`) and `haiku+fts5-claims` `78/80`
+  (`97.5%`), lifting `mm-01-acme-collision` from `9/20` to `20/20` (`+55.0 pp`,
+  `p < 0.0001`) at `0.00` denials/run, `3.44×` lower API spend (`$0.0012` vs.
+  `$0.0041`/run), and `2.28×` faster wall time (`7.4s` vs. `16.9s`).
 
 **Open:**
 - A shared glossary's upkeep: [customer-ops](../field/customer-ops/PLAN.md),
   slices 4 and 5.
-- **Deterministic `check` hook / structured billing-reply schema for `mm-01`
-  `9% VAT` retention on `gemma4:e2b-lab16k`.** `q-010` ruled out header prose
-  formatting (`p = 1.0000`); test a code `check` or structured reply field for
-  billing-ledger tax/breakdown synthesis (Thread 4).
 
 ### Caching and cost
 

@@ -109,11 +109,21 @@ seen in 3 of 3 on `gemma4:e2b`).
   with `0.00` denials/run, `3.34×` lower API spend (`$0.0971` vs. `$0.3242`),
   and `2.09×` faster wall time (`7.5s` vs. `15.7s`) vs. `haiku+fts5-claims`
   (`79/80`). All `11/11` remaining failures were `mm-01` `9% VAT` omissions.
+- [`q-011` · Customer-ops Slice 3 `fts5-prefetch-checked` GPU sweep (`france` + `italy`)](../../field/customer-ops/runs/q-011.md) `[strength: cost + behavior: confirmed · n=10/scenario per GPU (80/arm, 240 runs) · 1 parallel sweep across 2 GPUs · claude-haiku-5-5, gemma4:e2b-lab16k]`:
+  adding a deterministic end-of-run `check()` hook verifying that billing
+  replies on VAT/tax threads cite every ledger tax percentage lifted
+  `gemma4:e2b-lab16k` from `69/80` (`86.3%`) to `80/80` (`100.0%`, `+13.7 pp`,
+  `p = 0.0015`; `40/40` on both GPUs) and lifted `mm-01-acme-collision` from
+  `9/20` to `20/20` (`+55.0 pp`, `p < 0.0001`), beating `haiku+fts5-claims`
+  (`78/80`, `97.5%`) at `0.00` denials/run, `3.44×` lower API spend (`$0.0959`
+  vs. `$0.3295`), and `2.28×` faster wall time (`7.4s` vs. `16.9s`). Unlike
+  `before`-hook `retrieve-gate` (`q-006`, `5.75` denials/run), end-of-run
+  `check()` recovery added `<0.1s` mean latency and `$0.0000` extra API spend.
 
 **Revisit when:** a larger local model (7B–32B) or thinking-enabled GPU arm is
 tested, a second cloud provider (OpenAI/Gemini native SDK) tests what should
-move into neutral `kit/`, or alias-override header formatting is tested on
-`gemma4:e2b-lab16k`.
+move into neutral `kit/`, or a task has no deterministic ledger/record oracle
+for end-of-run `check()` verification.
 
 *Updated after 09:* mixing models behind the `Model` seam worked cleanly in
 [09d](../../lessons/09-composition/README.md#d--mixing-models-claude-lead--local-ollama-worker-n--2arm):
