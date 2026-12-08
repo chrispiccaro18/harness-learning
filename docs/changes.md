@@ -18,6 +18,41 @@ change was good. That's the reader's call.
 
 ---
 
+## 2026-12-08
+
+Hardened `rioja` with Step 4's local budget-capped Anthropic proxy and optional
+rootless container sandbox (`#98`, `#102` Bearer auth + 20s async SSH lock
+timeout), switched `spain` → `france`/`italy` Tailscale SSH to tagged `accept`
+rules, and opened the `q-012`..`q-014` batch (`#99`).
+
+- **Queue:** `1/3` open (`q-012` `qwen3:8b-lab16k` running on `spain` via
+  `q-012.r2.job.json`; `2` slots free).
+  - `q-013` opened (`#99`), run (`#100`, `f97f0f7`), and **closed
+    (`guide-changed`)**: `$0.1611` spent against `$5` budget across `120`
+    interleaved Haiku 5.5 runs (`n = 10`, version `44680d0b633a`,
+    [results](../field/customer-ops/runs/q-013.md)). Without a contradicting
+    live tool, `unstamped-dossier` confirmed stale policy notes in `30/30`
+    audited runs (`0/30` pass), while both `claim-stamped` (`27/30`, `0/30`
+    leaks, `p < 0.0001`, `$0.00108`/run) and `claim-quarantined` (`28/30`,
+    `0/30` leaks, `10/10` valid current notes, `0` internal-note disclosures,
+    `$0.00116`/run) eliminated stale confirmations.
+  - `q-014` opened (`#99`), run (`#101`, `dbb9066`), and **closed
+    (`no-change`)**: `$0.0557` spent against `$5` budget across `60`
+    interleaved Haiku 5.5 runs on `envs/desk/` (`n = 10`,
+    `experiments/03-empty-search-cardinality/README.md`). Pre-registered
+    falsifier met overall (`-13.2%` searches, `p = 0.0998`; `30/30` accuracy on
+    both arms) because Haiku parallel-batched Turn-1 synonyms on `K = 5`, while
+    cutting total calls `-28.8%` (`p = 0.0020`) on `K = 0` and searches
+    `-23.1%` (`p = 0.0115`) on `K = 2`.
+- **Moved:**
+  - [Memory](guides/memory.md) & [Control](guides/control.md) (`q-013`,
+    `f97f0f7`, confirmed `n = 10`): added confirmed evidence comparing
+    `[STALE CLAIM]` stamping vs. pre-prompt code quarantine on un-instrumented
+    stale policy notes (`0/30` leaks vs. `30/30` unstamped).
+- **Walls:** `0` label overrides on `#98`–`#102`.
+
+---
+
 ## 2026-12-07
 
 First full local-GPU sweep through `rioja` on `spain` across `france` (RTX 3060)

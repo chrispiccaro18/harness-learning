@@ -66,6 +66,16 @@ keep that transcript as the record.
   full transcript vs. thread vs. a lost thread.
 - [06c · Stale context](../../lessons/06-control/README.md#c--stale-context) `[strength: behavior: screened · n=5/arm · 1 session · claude-haiku-5-5]`:
   a stale note in memory vs. in a tool description.
+- [`q-013` · Un-instrumented stale policy notes (`D-02`)](../../field/customer-ops/runs/q-013.md) `[strength: cost + behavior: confirmed · n=10/scenario (30 stale + 10 clean/arm, 120 runs) · 1 session · claude-haiku-5-5]`:
+  when no live tool contradicts an outdated dossier note, `unstamped-dossier`
+  confirmed the stale policy in `30/30` audited runs (`0/30` pass), whereas
+  both `claim-stamped` (`[STALE CLAIM]` hash mismatch, `27/30` audited, `0/30`
+  leaks, `p < 0.0001`, `$0.00108`/run) and `claim-quarantined` (code strip
+  before prompt assembly, `28/30` audited, `0/30` leaks, `10/10` on valid
+  current notes, `$0.00116`/run) eliminated stale confirmations. Tradeoff:
+  `claim-stamped` lets the agent reference the unverified note at slightly
+  lower cost, while `claim-quarantined` prevents internal stale-note wording
+  from leaking into customer replies (`0` disclosures).
 
 **Revisit when:** many users share one agent (Phase 3's per-customer
 knowledge), memory has to be shared between agents (lesson 09), or a

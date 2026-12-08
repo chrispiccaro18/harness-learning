@@ -210,6 +210,13 @@ What the model can see and do. Guides: [tool design](guides/tool-design.md),
   vs. `vision-raw-keyframes` (`2/5` wins, `6.1%` invalid/no-op, `$0.0385`/fight),
   while `vision-raw-keyframes` remained the only surface surfacing spatial drag
   snap-back and hitbox UX issues.
+- `q-014` / `envs/desk/` empty-search cardinality hints
+  ([experiment 03](https://github.com/chrispiccaro18/harness-learning/tree/dbb9066c8e17b607c54c8c454b45cb739c68ca96/experiments/03-empty-search-cardinality)),
+  `n = 10` (`60` Haiku 5.5 runs, `$0.0557`, closed `no-change`): met the `-15%`
+  pooled falsifier (`-13.2%` searches, `p = 0.0998`, `30/30` accuracy on both
+  arms) because Haiku parallel-batched Turn-1 synonyms on `K = 5`, while
+  cutting total calls `-28.8%` (`p = 0.0020`) on `K = 0` and searches `-23.1%`
+  (`p = 0.0115`) on `K = 2`.
 
 **Open:**
 - *(from sources)* Replace the narrow tools with one wide one (`bash` over
@@ -229,9 +236,6 @@ What the model can see and do. Guides: [tool design](guides/tool-design.md),
   kernel across compactions (`dill` snapshots + `[python-state]`) alongside
   `history()` replay. When tasks calibrate environment helpers across turns,
   does cross-compaction RAM state beat prose summaries + stateless isolates?
-- *(from customer-ops)* **Saying how many there are.** Does adding the
-  total count to an empty result cut retries outside customer-ops, for
-  example on the desk's empty searches?
 
 ### Schemas and answers
 
@@ -366,6 +370,13 @@ Guides: [long sessions](guides/long-sessions.md), [memory](guides/memory.md).
   vs. a summary the harness writes itself.
 - `05e`, `05f`: memory files that outlive a session, and message threads
   vs. keeping your own transcript.
+- `q-013` / Customer-ops `D-02` un-instrumented stale policy notes
+  ([results](../field/customer-ops/runs/q-013.md)), `n = 10` (`120` Haiku 5.5
+  runs, `$0.1611`, closed `guide-changed`): without a contradicting live tool,
+  `unstamped-dossier` confirmed stale notes `30/30`, whereas both
+  `claim-stamped` (`27/30`, `0/30` leaks, `p < 0.0001`) and `claim-quarantined`
+  (`28/30`, `0/30` leaks, `10/10` on valid current notes, `0` internal-note
+  disclosures) held cleanly.
 
 **Open:**
 - *(from sources, follow-up)* Compare:
