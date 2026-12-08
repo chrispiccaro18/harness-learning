@@ -1,0 +1,74 @@
+[
+  {
+    "id": "qwen3-8b-thinking-followup",
+    "title": "qwen3:8b-lab16k with thinking=true (q-012 follow-up screen)",
+    "summary": "Tests whether enabling Qwen3 thinking mode recovers accuracy over the 60% non-thinking baseline in q-012.r2.",
+    "params": {
+      "template": "mixed-model-sweep",
+      "ollama_model": "qwen3:8b-lab16k",
+      "arms": [
+        "haiku+fts5-claims",
+        "qwen3+fts5-prefetch-checked"
+      ],
+      "runs": 5,
+      "thinking": true,
+      "workers": [
+        "france",
+        "italy"
+      ],
+      "per_worker": "parallel",
+      "max_usd": 2,
+      "timeout_min": 120,
+      "slug": "qwen3-thinking",
+      "source": {
+        "kind": "field",
+        "ref": "customer-ops"
+      },
+      "claim": "Enabling thinking mode on qwen3:8b-lab16k lifts fts5-prefetch-checked accuracy above the 60% non-thinking baseline from q-012.r2.",
+      "expect": "qwen3+fts5-prefetch-checked with thinking=true reaches >= 90% pass rate on mm-01..mm-04.",
+      "falsified_if": "Pass rate stays below 80% or mean wall time exceeds 90s/run.",
+      "control": "haiku+fts5-claims in the same sweep",
+      "detail": "Follow-up screen to q-012.r2 (48/80 non-thinking) testing thinking=true on qwen3:8b-lab16k across france and italy.",
+      "data": "field/customer-ops/compare-mixed-models.ts",
+      "lands_in": [
+        "docs/guides/providers.md"
+      ]
+    }
+  },
+  {
+    "id": "gemma4-prefetch-checked-screen",
+    "title": "gemma4:e2b-lab16k fts5-prefetch-checked regression screen",
+    "summary": "Quick 5-run parallel screen confirming gemma4+fts5-prefetch-checked holds 95-100% after harness or model updates.",
+    "params": {
+      "template": "mixed-model-sweep",
+      "ollama_model": "gemma4:e2b-lab16k",
+      "arms": [
+        "haiku+fts5-claims",
+        "gemma4+fts5-prefetch-checked"
+      ],
+      "runs": 5,
+      "thinking": false,
+      "workers": [
+        "france",
+        "italy"
+      ],
+      "per_worker": "parallel",
+      "max_usd": 1.5,
+      "timeout_min": 60,
+      "slug": "gemma4-screen",
+      "source": {
+        "kind": "field",
+        "ref": "customer-ops"
+      },
+      "claim": "gemma4:e2b-lab16k with fts5-prefetch-checked maintains >= 95% pass rate on customer-ops mixed-model scenarios.",
+      "expect": "gemma4+fts5-prefetch-checked passes >= 38/40 runs across france and italy.",
+      "falsified_if": "Pass rate drops below 90% or exceeds 15s/run average wall time.",
+      "control": "haiku+fts5-claims in the same sweep",
+      "detail": "Routine 5-run regression screen for gemma4+fts5-prefetch-checked on france and italy.",
+      "data": "field/customer-ops/compare-mixed-models.ts",
+      "lands_in": [
+        "docs/guides/providers.md"
+      ]
+    }
+  }
+]

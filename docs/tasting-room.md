@@ -240,7 +240,12 @@ browser without weakening the read-only `:8787` cockpit, run
 - **Dedicated secret scope:** Store `TASTING_ROOM_CTL_GITHUB_TOKEN` (fine-grained
   PAT for this repo only: **Contents: Read and write**, **Pull requests: Read
   and write**) in `/etc/rioja/tasting-room-ctl.env` (`0640 root:agent-worker`),
-  never in `tasting-room.service`.
+  never in `tasting-room.service`. See the [90-day token rotation table](rioja.md#fine-grained-pat-rotation-inventory-spain)
+  for expiry dates and restart commands.
+- **Potential `q-NNN` candidates (`GET /api/candidates`):** The control UI loads
+  curated ready-to-launch presets from `docs/sweep-candidates.json` plus live
+  unlinked field claims, `PLAN.md` open items, and unqueued watch picks from the
+  repo, with a one-click **Load into form** button.
 
 Expose `:8788` on a separate Caddy port/vhost on `portugal` (for example
 `portugal.<tailnet>.ts.net:8443` with `TASTING_ROOM_CTL_ORIGIN=https://portugal.<tailnet>.ts.net:8443`)

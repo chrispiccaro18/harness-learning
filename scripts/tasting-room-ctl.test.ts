@@ -75,6 +75,9 @@ describe("tasting-room-ctl private HTTP control plane", () => {
       const tpl = await (await fetch(`${base}/api/templates`)).json() as { models: string[] };
       assert.ok(tpl.models.includes("qwen3:8b-lab16k"));
 
+      const cands = await (await fetch(`${base}/api/candidates`)).json() as { candidates: unknown[] };
+      assert.ok(Array.isArray(cands.candidates));
+
       // Cross-site POST must be blocked with 403.
       const csrf = await fetch(`${base}/api/launch`, {
         method: "POST",
