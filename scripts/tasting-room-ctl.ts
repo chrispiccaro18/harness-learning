@@ -30,6 +30,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cancel, retry } from "./rioja/core.ts";
+import { loadSweepCandidates, type SweepCandidate } from "./rioja/candidates.ts";
 import { repoFromRemote } from "./rioja/github.ts";
 import { listStatuses, readLock } from "./rioja/store.ts";
 import {
@@ -65,6 +66,7 @@ export type TastingRoomCtlDeps = {
   repo: string;
   allowedOrigin?: string;
   loadPlanContext: () => PlanContext;
+  loadCandidates?: () => SweepCandidate[];
   openLaunchPr: (plan: LaunchPlan) => Promise<{ prUrl: string; prNumber?: number }>;
   retryJob: (job: string) => Promise<string>;
   cancelJob: (job: string) => Promise<string>;
@@ -160,6 +162,10 @@ const CTL_HTML = `<!doctype html>
 </header>
 <main>
   <section class="card">
+    <h2>Potential q-NNN Candidates</h2>
+    <div id="candidates">loading…</div>
+  </section>
+  <section class="card">
     <h2>Launch Parameterized Sweep (Opens Combined Launch PR)</h2>
     <form id="launch-form">
       <div class="row">
@@ -168,6 +174,9 @@ const CTL_HTML = `<!doctype html>
         <div><label>Max USD</label><input id="max_usd" type="number" step="0.1" min="0.5" max="5" value="2" /></div>
         <div><label>Timeout (min)</label><input id="timeout_min" type="number" min="15" max="180" value="90" /></div>
         <div><label>Slug (optional)</label><input id="slug" placeholder="e.g. r2" /></div>
+      </div>
+      <div class="checks" style="margin-top:10px">
+        <label><input type="checkbox" id="thinking" /> Enable local model thinking (<code>--thinking</code>)</label>
       </div>
       <label>Workers</label>
       <div class="checks" id="workers"></div>
@@ -196,13 +205,56 @@ const CTL_HTML = `<!doctype html>
 </main>
 <script>
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let loadedCandidates = [];
+let selectedSource = { kind: "field", ref: "customer-ops" };
+let selectedData = "field/customer-ops/compare-mixed-models.ts";
 async function init() {
-  const tpl = await (await fetch("/api/templates")).json();
+  const [tpl, cands] = await Promise.all([
+    fetch("/api/templates").then((r) => r.json()),
+    fetch("/api/candidates").then((r) => r.json()),
+  ]);
   document.getElementById("ollama_model").innerHTML = tpl.models.map((m) => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join("");
   document.getElementById("workers").innerHTML = tpl.workers.map((w) => '<label><input type="checkbox" name="worker" value="' + esc(w) + '" checked /> ' + esc(w) + '</label>').join("");
   document.getElementById("arms").innerHTML = tpl.arms.map((a) => '<label><input type="checkbox" name="arm" value="' + esc(a) + '" /> ' + esc(a) + '</label>').join("");
+  loadedCandidates = cands.candidates || [];
+  renderCandidates();
   await refreshJobs();
 }
+function renderCandidates() {
+  const el = document.getElementById("candidates");
+  if (!loadedCandidates.length) { el.textContent = "No unqueued candidates found."; return; }
+  el.innerHTML = '<table><thead><tr><th>Origin</th><th>Candidate</th><th>Action</th></tr></thead><tbody>' +
+    loadedCandidates.map((c, idx) => '<tr><td><code>' + esc(c.origin) + '</code>' + (c.ready ? ' <span style="color:var(--ok);font-size:0.78rem">ready</span>' : '') + '</td>' +
+      '<td><strong>' + esc(c.title) + '</strong><div style="color:var(--muted);font-size:0.82rem">' + esc(c.summary) + '</div></td>' +
+      '<td><button type="button" onclick="loadCandidate(' + idx + ')">Load into form</button></td></tr>').join("") +
+    '</tbody></table>';
+}
+window.loadCandidate = (idx) => {
+  const c = loadedCandidates[idx];
+  if (!c || !c.prefill) return;
+  const p = c.prefill;
+  if (p.ollama_model) document.getElementById("ollama_model").value = p.ollama_model;
+  if (p.runs) document.getElementById("runs").value = String(p.runs);
+  if (p.max_usd != null) document.getElementById("max_usd").value = String(p.max_usd);
+  if (p.timeout_min != null) document.getElementById("timeout_min").value = String(p.timeout_min);
+  document.getElementById("slug").value = p.slug || "";
+  document.getElementById("thinking").checked = Boolean(p.thinking);
+  if (Array.isArray(p.workers)) {
+    for (const cb of document.querySelectorAll('input[name="worker"]')) cb.checked = p.workers.includes(cb.value);
+  }
+  if (Array.isArray(p.arms)) {
+    for (const cb of document.querySelectorAll('input[name="arm"]')) cb.checked = p.arms.includes(cb.value);
+  }
+  if (p.claim != null) document.getElementById("claim").value = p.claim;
+  if (p.control != null) document.getElementById("control").value = p.control;
+  if (p.expect != null) document.getElementById("expect").value = p.expect;
+  if (p.falsified_if != null) document.getElementById("falsified_if").value = p.falsified_if;
+  if (p.detail != null) document.getElementById("detail").value = p.detail;
+  if (Array.isArray(p.lands_in)) document.getElementById("lands_in").value = p.lands_in.join(", ");
+  selectedSource = p.source || { kind: "field", ref: "customer-ops" };
+  selectedData = p.data || "field/customer-ops/compare-mixed-models.ts";
+  document.getElementById("launch-form").scrollIntoView({ behavior: "smooth" });
+};
 async function refreshJobs() {
   const st = await (await fetch("/api/status")).json();
   const el = document.getElementById("jobs");
@@ -228,18 +280,19 @@ document.getElementById("launch-form").addEventListener("submit", async (e) => {
     template: "mixed-model-sweep",
     ollama_model: document.getElementById("ollama_model").value,
     runs: Number(document.getElementById("runs").value),
+    thinking: document.getElementById("thinking").checked,
     max_usd: Number(document.getElementById("max_usd").value),
     timeout_min: Number(document.getElementById("timeout_min").value),
     workers,
     arms,
     ...(slug ? { slug } : {}),
-    source: { kind: "field", ref: "customer-ops" },
+    source: selectedSource,
     claim: document.getElementById("claim").value.trim(),
     control: document.getElementById("control").value.trim(),
     expect: document.getElementById("expect").value.trim(),
     falsified_if: document.getElementById("falsified_if").value.trim(),
     detail: document.getElementById("detail").value.trim(),
-    data: "field/customer-ops/compare-mixed-models.ts",
+    data: selectedData,
     lands_in: document.getElementById("lands_in").value.split(",").map((s) => s.trim()).filter(Boolean),
   };
   const out = document.getElementById("launch-out");
@@ -288,6 +341,11 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
           max_timeout_min: MAX_TIMEOUT_MIN,
         },
       });
+      return;
+    }
+    if (method === "GET" && url === "/api/candidates") {
+      const candidates = deps.loadCandidates ? deps.loadCandidates() : loadSweepCandidates(deps.repo);
+      sendJson(res, 200, { candidates });
       return;
     }
     if (method === "GET" && url === "/api/status") {
@@ -416,6 +474,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     repo,
     ...(allowedOrigin ? { allowedOrigin } : {}),
     loadPlanContext: () => loadPlanContextFromDisk(repo),
+    loadCandidates: () => loadSweepCandidates(repo),
     openLaunchPr: async (plan) => {
       if (!token || !ghRepo) {
         throw new Error("TASTING_ROOM_CTL_GITHUB_TOKEN and RIOJA_GITHUB_REPO are required to open Launch PRs");

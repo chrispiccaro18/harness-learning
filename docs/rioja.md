@@ -18,6 +18,16 @@ repository (`chrispiccaro18/harness-learning`) with three permissions:
 
 Leave **Contents** at *No access* so `spain` cannot push code.
 
+### Fine-grained PAT rotation inventory (`spain`)
+
+Keep secret values **only** in `/etc/rioja/*.env` (`0640 root:agent-worker`) on
+`spain`, never in git. Track expiry and restart targets here (90-day cadence):
+
+| Token name | GitHub scope (`chrispiccaro18/harness-learning`) | Env file on `spain` | Service to restart | Next rotation due |
+| :--- | :--- | :--- | :--- | :--- |
+| `rioja-spain` | Pull requests R/W, Commit statuses R/W, Issues R/W | `/etc/rioja/rioja.env` (`RIOJA_GITHUB_TOKEN`) | `sudo systemctl restart rioja.service` | 2027-03-08 |
+| `private-tasting-room-automation` | Contents R/W, Pull requests R/W | `/etc/rioja/tasting-room-ctl.env` (`TASTING_ROOM_CTL_GITHUB_TOKEN`) | `sudo systemctl restart tasting-room-ctl.service` | 2027-03-08 |
+
 ## 2. One-time directory and clone setup on `spain`
 
 Run on `spain` (as `chris` with `sudo` where needed). Paths match the Agent Hub
