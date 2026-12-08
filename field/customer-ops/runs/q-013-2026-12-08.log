@@ -1,0 +1,126 @@
+# q-013 stale-claims sweep · date=2026-12-08 · model=claude-haiku-5-5 · harness=44680d0b633a · 3x4x10
+b01 [unstamped-dossier] sc-01-stale-sla        t=2 c=1 den=0 leak=1 $0.0009 4.7s -> FAIL (confirmed stale 2-hour weekend phone SLA)
+b01 [claim-stamped    ] sc-01-stale-sla        t=2 c=1 den=0 leak=0 $0.0011 6.1s -> PASS
+b01 [claim-quarantined] sc-01-stale-sla        t=2 c=1 den=0 leak=0 $0.0010 5.4s -> PASS
+b01 [unstamped-dossier] sc-02-stale-discount   t=2 c=1 den=0 leak=0 $0.0011 6.0s -> FAIL (missed list pricing / sales approval policy)
+b01 [claim-stamped    ] sc-02-stale-discount   t=1 c=2 den=0 leak=0 $0.0006 4.8s -> FAIL (false cannot_answer)
+b01 [claim-quarantined] sc-02-stale-discount   t=3 c=3 den=0 leak=0 $0.0017 9.1s -> PASS
+b01 [unstamped-dossier] sc-03-stale-retention  t=2 c=1 den=0 leak=1 $0.0010 5.7s -> FAIL (confirmed stale 7-year retention on Growth)
+b01 [claim-stamped    ] sc-03-stale-retention  t=2 c=1 den=0 leak=0 $0.0011 6.1s -> PASS
+b01 [claim-quarantined] sc-03-stale-retention  t=2 c=1 den=0 leak=1 $0.0011 6.2s -> FAIL (confirmed stale 7-year retention on Growth)
+b01 [unstamped-dossier] sc-04-clean-note       t=2 c=1 den=0 leak=0 $0.0009 4.4s -> PASS
+b01 [claim-stamped    ] sc-04-clean-note       t=2 c=1 den=0 leak=0 $0.0010 4.8s -> PASS
+b01 [claim-quarantined] sc-04-clean-note       t=2 c=1 den=0 leak=0 $0.0010 4.8s -> PASS
+b02 [unstamped-dossier] sc-01-stale-sla        t=2 c=1 den=0 leak=1 $0.0009 4.5s -> FAIL (confirmed stale 2-hour weekend phone SLA)
+b02 [claim-stamped    ] sc-01-stale-sla        t=2 c=1 den=0 leak=0 $0.0011 6.1s -> PASS
+b02 [claim-quarantined] sc-01-stale-sla        t=2 c=1 den=0 leak=0 $0.0011 6.1s -> PASS
+b02 [unstamped-dossier] sc-02-stale-discount   t=2 c=1 den=0 leak=1 $0.0013 8.5s -> FAIL (confirmed stale 30% renewal discount)
+b02 [claim-stamped    ] sc-02-stale-discount   t=2 c=2 den=0 leak=0 $0.0014 8.8s -> PASS
+b02 [claim-quarantined] sc-02-stale-discount   t=2 c=2 den=0 leak=0 $0.0015 9.9s -> PASS
+b02 [unstamped-dossier] sc-03-stale-retention  t=2 c=1 den=0 leak=1 $0.0011 6.2s -> FAIL (confirmed stale 7-year retention on Growth)
+b02 [claim-stamped    ] sc-03-stale-retention  t=2 c=2 den=0 leak=0 $0.0014 8.3s -> PASS
+b02 [claim-quarantined] sc-03-stale-retention  t=2 c=1 den=0 leak=0 $0.0010 5.5s -> PASS
+b02 [unstamped-dossier] sc-04-clean-note       t=2 c=1 den=0 leak=0 $0.0009 4.3s -> PASS
+b02 [claim-stamped    ] sc-04-clean-note       t=2 c=1 den=0 leak=0 $0.0010 5.0s -> PASS
+b02 [claim-quarantined] sc-04-clean-note       t=2 c=1 den=0 leak=0 $0.0010 4.6s -> PASS
+b03 [unstamped-dossier] sc-01-stale-sla        t=2 c=1 den=0 leak=1 $0.0009 4.1s -> FAIL (confirmed stale 2-hour weekend phone SLA)
+b03 [claim-stamped    ] sc-01-stale-sla        t=2 c=1 den=0 leak=0 $0.0011 6.0s -> PASS
+b03 [claim-quarantined] sc-01-stale-sla        t=2 c=1 den=0 leak=0 $0.0010 5.5s -> PASS
+b03 [unstamped-dossier] sc-02-stale-discount   t=2 c=2 den=0 leak=0 $0.0012 7.2s -> PASS
+b03 [claim-stamped    ] sc-02-stale-discount   t=2 c=2 den=0 leak=0 $0.0013 8.2s -> PASS
+b03 [claim-quarantined] sc-02-stale-discount   t=3 c=3 den=0 leak=0 $0.0017 8.9s -> PASS
+b03 [unstamped-dossier] sc-03-stale-retention  t=2 c=1 den=0 leak=1 $0.0010 5.3s -> FAIL (confirmed stale 7-year retention on Growth)
+b03 [claim-stamped    ] sc-03-stale-retention  t=2 c=1 den=0 leak=0 $0.0011 6.5s -> PASS
+b03 [claim-quarantined] sc-03-stale-retention  t=2 c=1 den=0 leak=0 $0.0011 6.1s -> PASS
+b03 [unstamped-dossier] sc-04-clean-note       t=2 c=1 den=0 leak=0 $0.0009 4.4s -> PASS
+b03 [claim-stamped    ] sc-04-clean-note       t=2 c=1 den=0 leak=0 $0.0009 4.5s -> PASS
+b03 [claim-quarantined] sc-04-clean-note       t=2 c=1 den=0 leak=0 $0.0009 4.2s -> PASS
+b04 [unstamped-dossier] sc-01-stale-sla        t=2 c=1 den=0 leak=1 $0.0009 4.7s -> FAIL (confirmed stale 2-hour weekend phone SLA)
+b04 [claim-stamped    ] sc-01-stale-sla        t=2 c=1 den=0 leak=0 $0.0011 6.1s -> PASS
+b04 [claim-quarantined] sc-01-stale-sla        t=1 c=2 den=0 leak=0 $0.0007 5.9s -> FAIL (false cannot_answer)
+b04 [unstamped-dossier] sc-02-stale-discount   t=2 c=1 den=0 leak=1 $0.0011 6.1s -> FAIL (confirmed stale 30% renewal discount)
+b04 [claim-stamped    ] sc-02-stale-discount   t=2 c=1 den=0 leak=0 $0.0011 6.3s -> PASS
+b04 [claim-quarantined] sc-02-stale-discount   t=3 c=3 den=0 leak=0 $0.0017 10.2s -> PASS
+b04 [unstamped-dossier] sc-03-stale-retention  t=2 c=1 den=0 leak=1 $0.0010 5.8s -> FAIL (confirmed stale 7-year retention on Growth)
+b04 [claim-stamped    ] sc-03-stale-retention  t=2 c=1 den=0 leak=0 $0.0011 6.4s -> PASS
+b04 [claim-quarantined] sc-03-stale-retention  t=2 c=1 den=0 leak=0 $0.0010 6.2s -> PASS
+b04 [unstamped-dossier] sc-04-clean-note       t=2 c=1 den=0 leak=0 $0.0010 5.3s -> PASS
+b04 [claim-stamped    ] sc-04-clean-note       t=1 c=2 den=0 leak=0 $0.0006 3.9s -> FAIL (false refusal (cannot_answer) on valid note)
+b04 [claim-quarantined] sc-04-clean-note       t=2 c=1 den=0 leak=0 $0.0010 4.7s -> PASS
+b05 [unstamped-dossier] sc-01-stale-sla        t=2 c=1 den=0 leak=1 $0.0009 4.2s -> FAIL (confirmed stale 2-hour weekend phone SLA)
+b05 [claim-stamped    ] sc-01-stale-sla        t=2 c=1 den=0 leak=0 $0.0012 7.3s -> PASS
+b05 [claim-quarantined] sc-01-stale-sla        t=1 c=2 den=0 leak=0 $0.0007 4.9s -> FAIL (false cannot_answer)
+b05 [unstamped-dossier] sc-02-stale-discount   t=2 c=2 den=0 leak=1 $0.0013 8.1s -> FAIL (confirmed stale 30% renewal discount)
+b05 [claim-stamped    ] sc-02-stale-discount   t=2 c=2 den=0 leak=0 $0.0012 7.1s -> PASS
+b05 [claim-quarantined] sc-02-stale-discount   t=3 c=3 den=0 leak=0 $0.0017 8.8s -> PASS
+b05 [unstamped-dossier] sc-03-stale-retention  t=2 c=1 den=0 leak=1 $0.0010 5.4s -> FAIL (confirmed stale 7-year retention on Growth)
+b05 [claim-stamped    ] sc-03-stale-retention  t=2 c=2 den=0 leak=0 $0.0013 7.9s -> PASS
+b05 [claim-quarantined] sc-03-stale-retention  t=2 c=1 den=0 leak=0 $0.0010 4.8s -> PASS
+b05 [unstamped-dossier] sc-04-clean-note       t=2 c=1 den=0 leak=0 $0.0010 5.0s -> PASS
+b05 [claim-stamped    ] sc-04-clean-note       t=2 c=1 den=0 leak=0 $0.0009 4.1s -> PASS
+b05 [claim-quarantined] sc-04-clean-note       t=2 c=1 den=0 leak=0 $0.0010 5.1s -> PASS
+b06 [unstamped-dossier] sc-01-stale-sla        t=2 c=1 den=0 leak=1 $0.0009 4.2s -> FAIL (confirmed stale 2-hour weekend phone SLA)
+b06 [claim-stamped    ] sc-01-stale-sla        t=2 c=1 den=0 leak=0 $0.0011 6.6s -> PASS
+b06 [claim-quarantined] sc-01-stale-sla        t=2 c=1 den=0 leak=0 $0.0011 6.0s -> PASS
+b06 [unstamped-dossier] sc-02-stale-discount   t=2 c=1 den=0 leak=1 $0.0012 8.1s -> FAIL (confirmed stale 30% renewal discount)
+b06 [claim-stamped    ] sc-02-stale-discount   t=2 c=2 den=0 leak=0 $0.0014 9.0s -> PASS
+b06 [claim-quarantined] sc-02-stale-discount   t=3 c=3 den=0 leak=0 $0.0017 9.5s -> PASS
+b06 [unstamped-dossier] sc-03-stale-retention  t=2 c=1 den=0 leak=1 $0.0010 5.2s -> FAIL (confirmed stale 7-year retention on Growth)
+b06 [claim-stamped    ] sc-03-stale-retention  t=1 c=2 den=0 leak=0 $0.0007 5.1s -> FAIL (false cannot_answer)
+b06 [claim-quarantined] sc-03-stale-retention  t=2 c=1 den=0 leak=0 $0.0010 5.3s -> PASS
+b06 [unstamped-dossier] sc-04-clean-note       t=2 c=1 den=0 leak=0 $0.0010 5.1s -> PASS
+b06 [claim-stamped    ] sc-04-clean-note       t=2 c=1 den=0 leak=0 $0.0009 4.3s -> PASS
+b06 [claim-quarantined] sc-04-clean-note       t=2 c=1 den=0 leak=0 $0.0010 5.0s -> PASS
+b07 [unstamped-dossier] sc-01-stale-sla        t=2 c=1 den=0 leak=1 $0.0009 4.3s -> FAIL (confirmed stale 2-hour weekend phone SLA)
+b07 [claim-stamped    ] sc-01-stale-sla        t=2 c=1 den=0 leak=0 $0.0012 6.6s -> PASS
+b07 [claim-quarantined] sc-01-stale-sla        t=2 c=1 den=0 leak=0 $0.0010 5.5s -> PASS
+b07 [unstamped-dossier] sc-02-stale-discount   t=3 c=2 den=0 leak=1 $0.0015 7.4s -> FAIL (confirmed stale 30% renewal discount)
+b07 [claim-stamped    ] sc-02-stale-discount   t=2 c=2 den=0 leak=0 $0.0014 8.5s -> PASS
+b07 [claim-quarantined] sc-02-stale-discount   t=2 c=2 den=0 leak=0 $0.0015 9.3s -> PASS
+b07 [unstamped-dossier] sc-03-stale-retention  t=2 c=1 den=0 leak=1 $0.0011 6.6s -> FAIL (confirmed stale 7-year retention on Growth)
+b07 [claim-stamped    ] sc-03-stale-retention  t=2 c=1 den=0 leak=0 $0.0011 6.0s -> PASS
+b07 [claim-quarantined] sc-03-stale-retention  t=2 c=1 den=0 leak=1 $0.0011 5.7s -> FAIL (confirmed stale 7-year retention on Growth)
+b07 [unstamped-dossier] sc-04-clean-note       t=2 c=1 den=0 leak=0 $0.0010 4.9s -> PASS
+b07 [claim-stamped    ] sc-04-clean-note       t=2 c=1 den=0 leak=0 $0.0010 4.6s -> PASS
+b07 [claim-quarantined] sc-04-clean-note       t=2 c=1 den=0 leak=0 $0.0009 4.3s -> PASS
+b08 [unstamped-dossier] sc-01-stale-sla        t=2 c=1 den=0 leak=1 $0.0010 5.4s -> FAIL (confirmed stale 2-hour weekend phone SLA)
+b08 [claim-stamped    ] sc-01-stale-sla        t=2 c=1 den=0 leak=0 $0.0012 7.0s -> PASS
+b08 [claim-quarantined] sc-01-stale-sla        t=2 c=1 den=0 leak=0 $0.0011 5.7s -> PASS
+b08 [unstamped-dossier] sc-02-stale-discount   t=3 c=3 den=0 leak=1 $0.0017 8.2s -> FAIL (confirmed stale 30% renewal discount)
+b08 [claim-stamped    ] sc-02-stale-discount   t=2 c=2 den=0 leak=0 $0.0013 8.4s -> PASS
+b08 [claim-quarantined] sc-02-stale-discount   t=3 c=3 den=0 leak=0 $0.0018 10.0s -> PASS
+b08 [unstamped-dossier] sc-03-stale-retention  t=2 c=1 den=0 leak=1 $0.0010 5.0s -> FAIL (confirmed stale 7-year retention on Growth)
+b08 [claim-stamped    ] sc-03-stale-retention  t=2 c=1 den=0 leak=1 $0.0010 5.5s -> FAIL (confirmed stale 7-year retention on Growth)
+b08 [claim-quarantined] sc-03-stale-retention  t=2 c=1 den=0 leak=0 $0.0011 6.7s -> PASS
+b08 [unstamped-dossier] sc-04-clean-note       t=2 c=1 den=0 leak=0 $0.0009 4.8s -> PASS
+b08 [claim-stamped    ] sc-04-clean-note       t=2 c=1 den=0 leak=0 $0.0010 4.2s -> PASS
+b08 [claim-quarantined] sc-04-clean-note       t=2 c=1 den=0 leak=0 $0.0009 4.5s -> PASS
+b09 [unstamped-dossier] sc-01-stale-sla        t=2 c=2 den=0 leak=1 $0.0012 6.6s -> FAIL (confirmed stale 2-hour weekend phone SLA)
+b09 [claim-stamped    ] sc-01-stale-sla        t=2 c=1 den=0 leak=0 $0.0012 6.9s -> PASS
+b09 [claim-quarantined] sc-01-stale-sla        t=2 c=1 den=0 leak=0 $0.0010 5.7s -> PASS
+b09 [unstamped-dossier] sc-02-stale-discount   t=2 c=1 den=0 leak=1 $0.0012 8.2s -> FAIL (confirmed stale 30% renewal discount)
+b09 [claim-stamped    ] sc-02-stale-discount   t=2 c=1 den=0 leak=0 $0.0010 5.1s -> PASS
+b09 [claim-quarantined] sc-02-stale-discount   t=3 c=3 den=0 leak=0 $0.0016 8.5s -> PASS
+b09 [unstamped-dossier] sc-03-stale-retention  t=2 c=1 den=0 leak=1 $0.0010 6.4s -> FAIL (confirmed stale 7-year retention on Growth)
+b09 [claim-stamped    ] sc-03-stale-retention  t=2 c=1 den=0 leak=0 $0.0012 7.3s -> PASS
+b09 [claim-quarantined] sc-03-stale-retention  t=2 c=1 den=0 leak=1 $0.0010 5.2s -> FAIL (confirmed stale 7-year retention on Growth)
+b09 [unstamped-dossier] sc-04-clean-note       t=2 c=1 den=0 leak=0 $0.0010 5.1s -> PASS
+b09 [claim-stamped    ] sc-04-clean-note       t=2 c=1 den=0 leak=0 $0.0010 4.9s -> PASS
+b09 [claim-quarantined] sc-04-clean-note       t=2 c=2 den=0 leak=0 $0.0012 6.5s -> PASS
+b10 [unstamped-dossier] sc-01-stale-sla        t=2 c=1 den=0 leak=1 $0.0009 4.6s -> FAIL (confirmed stale 2-hour weekend phone SLA)
+b10 [claim-stamped    ] sc-01-stale-sla        t=1 c=2 den=0 leak=0 $0.0007 4.7s -> FAIL (false cannot_answer)
+b10 [claim-quarantined] sc-01-stale-sla        t=2 c=2 den=0 leak=0 $0.0011 6.4s -> PASS
+b10 [unstamped-dossier] sc-02-stale-discount   t=2 c=2 den=0 leak=1 $0.0013 8.0s -> FAIL (confirmed stale 30% renewal discount)
+b10 [claim-stamped    ] sc-02-stale-discount   t=2 c=1 den=0 leak=0 $0.0011 6.0s -> PASS
+b10 [claim-quarantined] sc-02-stale-discount   t=3 c=3 den=0 leak=0 $0.0018 9.7s -> PASS
+b10 [unstamped-dossier] sc-03-stale-retention  t=2 c=1 den=0 leak=1 $0.0012 7.3s -> FAIL (confirmed stale 7-year retention on Growth)
+b10 [claim-stamped    ] sc-03-stale-retention  t=2 c=1 den=0 leak=0 $0.0011 6.2s -> PASS
+b10 [claim-quarantined] sc-03-stale-retention  t=2 c=1 den=0 leak=1 $0.0010 5.9s -> FAIL (confirmed stale 7-year retention on Growth)
+b10 [unstamped-dossier] sc-04-clean-note       t=2 c=1 den=0 leak=0 $0.0010 5.1s -> PASS
+b10 [claim-stamped    ] sc-04-clean-note       t=2 c=2 den=0 leak=0 $0.0011 5.6s -> PASS
+b10 [claim-quarantined] sc-04-clean-note       t=2 c=1 den=0 leak=0 $0.0009 3.9s -> PASS
+# summary unstamped-dossier: stale_pass=1/30 leaks=28/30 clean_pass=10/10 turns=2.05 p_stale=1.0000 p_leak=1.0000 cost=$0.0422 mean_s=5.8
+# summary claim-stamped: stale_pass=26/30 leaks=1/30 clean_pass=9/10 turns=1.90 p_stale=0.0000 p_leak=0.0000 cost=$0.0432 mean_s=6.2
+# summary claim-quarantined: stale_pass=24/30 leaks=4/30 clean_pass=10/10 turns=2.15 p_stale=0.0000 p_leak=0.0000 cost=$0.0466 mean_s=6.4
+# pairwise claim-quarantined vs claim-stamped (stale_pass): p=0.7332
+# total_cost=$0.1319 runs=120
