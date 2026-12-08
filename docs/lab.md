@@ -321,6 +321,15 @@ People's words don't match the data's. Guide: [vocabulary](guides/vocabulary.md)
   (`97.5%`), lifting `mm-01-acme-collision` from `9/20` to `20/20` (`+55.0 pp`,
   `p < 0.0001`) at `0.00` denials/run, `3.44×` lower API spend (`$0.0012` vs.
   `$0.0041`/run), and `2.28×` faster wall time (`7.4s` vs. `16.9s`).
+- `q-012` / Customer-ops Slice 3 `qwen3:8b-lab16k` (`thinking: disabled`) GPU
+  sweep ([results](../field/customer-ops/runs/q-012.r2.md)), `n = 10`/scenario
+  per GPU (`240` parallel runs across `france` + `italy`, `$0.5481`, version
+  `44680d0b633a`, `isolation.proxy = true`, closed `guide-changed`): pre-registered
+  falsifier met — `qwen3+fts5-prefetch-checked` passed only `48/80` (`60.0%`,
+  `0.40` denials/errors, `19.0s`/run) vs. `qwen3+fts5-claims` `49/80` (`61.3%`,
+  `p = 1.0000`) and `haiku+fts5-claims` `78/80` (`97.5%`, `p < 0.0001`),
+  showing larger parameter count alone does not beat `gemma4:e2b-lab16k`
+  (`80/80`, `7.4s`) when `thinking` is disabled.
 
 **Open:**
 - A shared glossary's upkeep: [customer-ops](../field/customer-ops/PLAN.md),
