@@ -1,0 +1,40 @@
+{
+  "queue_id": "q-018",
+  "harness": "44680d0b633a",
+  "workers": [
+    "france",
+    "italy"
+  ],
+  "per_worker": "parallel",
+  "argv": [
+    "./run",
+    "field/customer-ops/compare-mixed-models.ts",
+    "--arms",
+    "haiku+retrieve-gate,qwen3+retrieve-gate",
+    "--runs",
+    "5",
+    "--ollama-model",
+    "qwen3:8b-lab16k",
+    "--thinking",
+    "--log",
+    "{out}/{worker}.log"
+  ],
+  "preflight_argv": [
+    "./run",
+    "field/customer-ops/compare-mixed-models.ts",
+    "--arms",
+    "qwen3+retrieve-gate",
+    "--runs",
+    "1",
+    "--scenario",
+    "mm-01-acme-collision",
+    "--ollama-model",
+    "qwen3:8b-lab16k",
+    "--thinking",
+    "--log",
+    "{out}/{worker}-preflight.log"
+  ],
+  "estimate_usd": 0.2,
+  "max_usd": 2,
+  "timeout_min": 120
+}
