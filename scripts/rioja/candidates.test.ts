@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
@@ -9,7 +9,16 @@ import { buildLaunchPlan, loadPlanContextFromDisk } from "./templates.ts";
 describe("rioja sweep candidates loader", () => {
   it("loads committed docs/sweep-candidates.json presets and every preset passes buildLaunchPlan", () => {
     const repoRoot = process.cwd();
-    const candidates = loadSweepCandidates(repoRoot);
+    // Read the working tree's presets directly and ignore live docs/queue.jsonl so
+    // launching all presets on origin/master does not break unrelated PRs, and edits
+    // to docs/sweep-candidates.json are validated in the PR that makes them.
+    const candidates = loadSweepCandidates(repoRoot, {
+      gitShow: (relPath) => {
+        if (relPath === "docs/queue.jsonl") return "";
+        const localPath = join(repoRoot, relPath);
+        return existsSync(localPath) ? readFileSync(localPath, "utf8") : null;
+      },
+    });
     const presets = candidates.filter((c) => c.origin === "preset");
     assert.ok(presets.length >= 1, "expected at least one committed preset in docs/sweep-candidates.json");
 
