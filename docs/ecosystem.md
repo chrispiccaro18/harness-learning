@@ -66,10 +66,10 @@ connections between the parts.
 
 | part | in the repo today | missing |
 |---|---|---|
-| Observatory | `watch/`: watchlist, per-repo memory, `patterns.md`, the `decisions.jsonl` ledger, handoff packets, and `npm run watch:meta`'s cross-repo picks (at most 3, each with a brief written before coding). `docs/sources.md`: outside claims with their kind of evidence and a *revisit when* | findings from the field harnesses as an input; drift checks for new models, APIs and prices |
-| Lab | lessons 01–11, `evals/`, `envs/desk/`, 13 guides in `docs/guides/` with `[strength: …]` tags checked by `docs/guides/guides.test.ts`, [lab.md](lab.md) (what's been run and what's open, by category), the queue ([queue.jsonl](queue.jsonl)), and `experiments/`, where agents run queue items | a way to re-run a guide's evidence on a new model (canaries) |
-| Builder | `templates/tool-loop/`, the candidates in `templates/CANDIDATES.md`, `npm run new -- x --from <template>` writing the template, commit, and transitive `kit/` file SHA-256 hashes into the fork's README (`scripts/new.ts`). Customer-ops is the second build of the gated-agent and orchestrator candidates. It moved `gated.ts` (from lesson 06), `subagent.ts` (from lesson 09) and the unscoped half of `glossary.ts` (from lesson 05) into the kit. The scoped half (`lookupScoped`, `resolveScoped`, `detectScopeCollisions`, `checkProposal`) was first written in the kit, with customer-ops as its only user, so it moved to `envs/customer-ops/`, with `describeTerm`, whose prompt wording lesson 05 never measured (decided 2026-12-02 in PR #37, done in step 1b of the walls plan) | everything that chooses. Today you and an agent read the guides and choose |
-| Field | `field/spygame/`: a Player, an LLM Monitor that tags findings `game_bug`, `ux_mismatch`, `perception_error`, `harness_error` or `observation`, and [`DECISIONS.md`](../field/spygame/DECISIONS.md). `field/customer-ops/`: five layers running end to end, [`DECISIONS.md`](../field/customer-ops/DECISIONS.md), `versions.jsonl`, an eval with 5 held-out cases, a reviewer that turns repeated human corrections into proposed checks, and the first of five comparison slices | `spygame` version stamps; counters derived from traces across both harnesses; automated path from field findings back to the lab |
+| Observatory | `watch/`: watchlist (11 repos), per-repo memory, `patterns.md`, `decisions.jsonl`, handoff packets, and `npm run watch:meta` (Top-3 Track B picks), automated twice weekly on `spain` (`observatory-watch.timer`, [docs/observatory.md](observatory.md)) with Haiku vs. local Ollama shadow triage. `scripts/observatory/drift.ts` (deterministic Ollama digest parity, SDK/model drift, `*Revisit when*` & decision-gap inventory) and `scripts/observatory/counters.ts` (privacy-safe trace counters + unqueued field claims), all surfaced in the Private Tasting Room (`:8443`). `docs/sources.md`: outside claims with evidence and `*Revisit when*` | `spygame` Monitor findings flowing into Observatory; canary suite for new models; counterweight sources (ADAS, DGM, GEPA) in `docs/sources.md` |
+| Lab | lessons 01–11, `evals/`, `envs/desk/`, 13 guides in `docs/guides/` with `[strength: …]` tags checked by `docs/guides/guides.test.ts`, [lab.md](lab.md), the queue ([queue.jsonl](queue.jsonl)), `experiments/`, and the automated local-GPU hub (`rioja` on `spain` with budget proxy, NUT UPS preflight, parameterized templates in `docs/sweep-candidates.json`, `rioja-close-done.timer` auto-opening Stage 4 Closing PRs with Summary & Takeaway reports, 4-tab Private Tasting Room `:8443`, and public `gh-pages` snapshot) | a canary suite to re-run a guide's evidence on a new model; additional sweep templates beyond `mixed-model-sweep` |
+| Builder | `templates/tool-loop/`, the candidates in `templates/CANDIDATES.md`, `npm run new -- x --from <template>` writing the template, commit, and transitive `kit/` file SHA-256 hashes into the fork's README (`scripts/new.ts`). Customer-ops is the second build of the gated-agent and orchestrator candidates. It moved `gated.ts` (from lesson 06), `subagent.ts` (from lesson 09) and the unscoped half of `glossary.ts` (from lesson 05) into the kit. The scoped half (`lookupScoped`, `resolveScoped`, `detectScopeCollisions`, `checkProposal`) was first written in the kit, with customer-ops as its only user, so it moved to `envs/customer-ops/`, with `describeTerm`, whose prompt wording lesson 05 never measured (decided 2026-12-02 in PR #37, done in step 1b of the walls plan) | Decision Card schema + Builder v0 (everything that chooses; today you and an agent read the guides and choose) |
+| Field | `field/spygame/`: a Player, an LLM Monitor that tags findings `game_bug`, `ux_mismatch`, `perception_error`, `harness_error` or `observation`, and [`DECISIONS.md`](../field/spygame/DECISIONS.md). `field/customer-ops/`: five layers running end to end, [`DECISIONS.md`](../field/customer-ops/DECISIONS.md), `versions.jsonl`, an eval with 5 held-out cases, a reviewer that turns repeated human corrections into proposed checks, Slice 1–3 comparisons, and privacy-safe trace-derived counters (`scripts/observatory/counters.ts`) | `spygame` version stamps (`versions.jsonl`) and trace counter wiring; `customer-ops` reviewer auto-writing `versions.jsonl` and committing installed patches out of `state/` |
 
 ## Threads
 
@@ -410,15 +410,24 @@ uses, so it costs less.
 
 ## Runs on local GPUs
 
-Draft, decided 2026-12-06. Built: the job file and its check
-(`scripts/rioja/job.ts`), the receipt's `sweep` field, the runner
-(`scripts/rioja.ts`, logic in `scripts/rioja/core.ts`, tested with fakes),
-GitHub reporting (`scripts/rioja/github.ts`), per-worker `.sweep.lock` over
-SSH, token isolation (`RIOJA_*` stripped from child steps), `rioja fetch` for
-Stage 4 log pulls, and the `spain` runbook ([docs/rioja.md](rioja.md)). Sweeps that use local models
-run through `rioja`, a deterministic job runner on spain. It isn't an
-agent. This design came out of PR #70: a hub session wrote its own queue
-lines, which collided with the keeper's (see the seam log).
+Live on `spain` (decided 2026-12-06, completed 2026-12-08–09). Built: the job
+file and its check (`scripts/rioja/job.ts`), the receipt's `sweep` field, the
+runner (`scripts/rioja.ts`, logic in `scripts/rioja/core.ts`, tested with
+fakes), GitHub reporting (`scripts/rioja/github.ts`), per-worker `.sweep.lock`
+over SSH, token isolation (`RIOJA_*` stripped from child steps), budget-capped
+Anthropic proxy (`scripts/rioja/proxy.ts`), optional rootless container sandbox
+(`scripts/rioja/sandbox.ts`), NUT UPS power preflight (`ups@portugal`),
+parameterized sweep templates (`scripts/rioja/templates.ts`,
+`docs/sweep-candidates.json`), deterministic Stage 4 reports with Summary &
+Takeaway + Conclusion & Further Tests (`scripts/rioja/report.ts`), automated
+Closing PR timer (`rioja-close-done.timer` on `spain`, `--auto-merge-no-change`
+off initially), 4-tab Private Tasting Room (`:8443`, `scripts/tasting-room-ctl.ts`)
++ public read-only snapshot (`gh-pages`), cluster-wide log rotation & RAID-1
+archival ([docs/cluster-logging.md](cluster-logging.md)), and the `spain`
+runbook ([docs/rioja.md](rioja.md)). Sweeps that use local models run through
+`rioja`, a deterministic job runner on spain. It isn't an agent. This design
+came out of PR #70: a hub session wrote its own queue lines, which collided
+with the keeper's (see the seam log).
 
 **Who does what.** GitHub holds the canonical repo. Only spain keeps state:
 
@@ -684,27 +693,30 @@ before Stage 0 was done. The stages below are updated for that.
 - *Moved on 2026-12-03:* both decision logs exist and all 13 guides use the
   strength convention.
 
-**Stage 1: the second harness, by hand (active).**
+**Stage 1: the second harness, by hand (active — nearly complete as of 2026-12-09).**
 - Customer-ops is built from the gated-agent and orchestrator candidates, with
-  [`DECISIONS.md`](../field/customer-ops/DECISIONS.md) and `versions.jsonl`.
-  Its trace-derived counters aren't built yet.
+  [`DECISIONS.md`](../field/customer-ops/DECISIONS.md), `versions.jsonl`, and
+  privacy-safe trace-derived counters (`scripts/observatory/counters.ts`,
+  surfaced in `:8443`).
 - Spygame has [`DECISIONS.md`](../field/spygame/DECISIONS.md); its version
-  stamps and counters come next.
+  stamps (`versions.jsonl`) and trace counter wiring come next.
 - Versions for each harness ([Changes made in the field](#changes-made-in-the-field)).
   Customer-ops stamps its traces and has a hand-written `versions.jsonl`.
-  Next: its reviewer writes its own line when it installs a patch, and then
-  spygame gets the same.
-- The code that derives counters from traces, written when both harnesses
-  need it. It splits them by harness version.
-- Harness findings from both harnesses reach the queue as field items.
-- *Moves on when* two decision logs exist and both harnesses report counters.
+  Next: its reviewer writes its own line when it installs a patch (moving
+  installed patches out of `state/`), and spygame gets `versions.jsonl`.
+- Harness findings from customer-ops already flow into the queue (`q-002`–`q-016`)
+  and `observatory:counters` scans `field/*/versions.jsonl` for unqueued claims.
+- *Moves on when* two decision logs exist and both harnesses report counters
+  (only `spygame` version stamps + trace counters remain).
 
 **Stage 2: extract.**
 - A decision card schema built from the fields both logs used.
 - Builder v0: given a situation, print the picks, their evidence and
   strength, and the gaps, including models the runs never used (the model
   check). No scaffolding yet.
-- The canary suite and drift rules.
+- Drift rules (**built 2026-12-09:** `scripts/observatory/drift.ts` — Ollama
+  worker digest parity, SDK/model drift, open `*Revisit when*` & decision gaps)
+  plus the canary suite (3–4 pinned scripts re-run on new models).
 - *Moves on when* a gap from Builder v0 has led to a lab run.
 
 **Stage 3: scaffold and close the loop.**
