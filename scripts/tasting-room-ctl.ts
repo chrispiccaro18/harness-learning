@@ -24,7 +24,7 @@
 //   RIOJA_REPO                     canonical git clone (default /srv/harness-lab/repo)
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { closeSync, existsSync, mkdtempSync, openSync, readdirSync, readSync, rmSync, statSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -32,7 +32,8 @@ import { join } from "node:path";
 import { cancel, retry } from "./rioja/core.ts";
 import { loadSweepCandidates, type SweepCandidate } from "./rioja/candidates.ts";
 import { repoFromRemote } from "./rioja/github.ts";
-import { listStatuses, readLock } from "./rioja/store.ts";
+import { harnessFromPath } from "./rioja/job.ts";
+import { attemptDir, type JobStatus, listStatuses, readLock, readStatus } from "./rioja/store.ts";
 import {
   ALLOWED_MIXED_ARMS,
   ALLOWED_OLLAMA_MODELS,
@@ -52,7 +53,10 @@ import {
 import { realDeps } from "./rioja.ts";
 
 const SAFE_JOB_ID_RE = /^q-\d{3,}(?:\.[a-z0-9-]+)?$/;
+const SAFE_WORKER_RE = /^[a-z][a-z0-9-]*$/;
+const ANSI_RE = /\x1b\[[0-9;]*m/g;
 const MAX_BODY_BYTES = 32 * 1024;
+const MAX_TAIL_READ_BYTES = 64 * 1024;
 
 const SECURITY_HEADERS: Record<string, string> = {
   "x-content-type-options": "nosniff",
@@ -61,17 +65,119 @@ const SECURITY_HEADERS: Record<string, string> = {
   "cache-control": "no-store",
 };
 
+export type PendingLaunch = {
+  queueId: string;
+  claim: string;
+  branch: string;
+  prUrl: string;
+  prNumber?: number;
+  launchedAt: string;
+};
+
+export type WorkerLogInfo = {
+  worker: string;
+  hasMain: boolean;
+  hasPreflight: boolean;
+  mainBytes: number;
+  preflightBytes: number;
+};
+
+export type JobLogTail = {
+  job: string;
+  attempt: number;
+  worker: string;
+  phase: "main" | "preflight";
+  bytes: number;
+  updatedAt: string | null;
+  text: string;
+};
+
 export type TastingRoomCtlDeps = {
   home: string;
   repo: string;
+  ghRepo?: string;
   allowedOrigin?: string;
   loadPlanContext: () => PlanContext;
-  loadCandidates?: () => SweepCandidate[];
+  loadCandidates?: (excludeClaims: ReadonlySet<string>) => SweepCandidate[];
+  /** Optional check for whether a repo-relative path (e.g. findings `.md`) exists on master. */
+  repoFileExists?: (relPath: string) => boolean;
   openLaunchPr: (plan: LaunchPlan) => Promise<{ prUrl: string; prNumber?: number }>;
   retryJob: (job: string) => Promise<string>;
   cancelJob: (job: string) => Promise<string>;
   log?: (msg: string) => void;
 };
+
+/** Inspect worker log files present under a job's attempt directory. */
+export function listJobWorkers(home: string, job: string, attempt: number): WorkerLogInfo[] {
+  const dir = attemptDir(home, job, attempt);
+  if (!existsSync(dir)) return [];
+  const out: WorkerLogInfo[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name.startsWith("worktree") || !SAFE_WORKER_RE.test(entry.name)) continue;
+    const mainFile = join(dir, entry.name, "stdout.log");
+    const preFile = join(dir, entry.name, "preflight", "stdout.log");
+    const hasMain = existsSync(mainFile);
+    const hasPreflight = existsSync(preFile);
+    if (!hasMain && !hasPreflight) continue;
+    out.push({
+      worker: entry.name,
+      hasMain,
+      hasPreflight,
+      mainBytes: hasMain ? statSync(mainFile).size : 0,
+      preflightBytes: hasPreflight ? statSync(preFile).size : 0,
+    });
+  }
+  return out.sort((a, b) => a.worker.localeCompare(b.worker));
+}
+
+/** Read the last `maxLines` (up to 64 KiB) of a worker's stdout.log without spawning a shell. */
+export function readJobLogTail(
+  home: string,
+  job: string,
+  worker: string,
+  phase: "main" | "preflight" = "main",
+  maxLines = 60,
+): JobLogTail | null {
+  if (!SAFE_JOB_ID_RE.test(job) || !SAFE_WORKER_RE.test(worker)) return null;
+  const st = readStatus(home, job);
+  if (!st) return null;
+  const dir = attemptDir(home, job, st.attempt);
+  const file = phase === "preflight" ? join(dir, worker, "preflight", "stdout.log") : join(dir, worker, "stdout.log");
+  if (!existsSync(file)) return null;
+  const stat = statSync(file);
+  const readBytes = Math.min(stat.size, MAX_TAIL_READ_BYTES);
+  const start = Math.max(0, stat.size - readBytes);
+  const buf = Buffer.alloc(readBytes);
+  const fd = openSync(file, "r");
+  try {
+    if (readBytes > 0) readSync(fd, buf, 0, readBytes, start);
+  } finally {
+    closeSync(fd);
+  }
+  const clampedLines = Math.max(1, Math.min(200, Math.round(maxLines)));
+  const cleaned = buf.toString("utf8").replace(ANSI_RE, "");
+  const lines = cleaned.split(/\r?\n/);
+  const tail = lines.slice(-clampedLines).join("\n");
+  return {
+    job,
+    attempt: st.attempt,
+    worker,
+    phase,
+    bytes: stat.size,
+    updatedAt: stat.mtime.toISOString(),
+    text: tail,
+  };
+}
+
+function findReportPath(st: JobStatus, exists: (relPath: string) => boolean): string | null {
+  const harness = harnessFromPath(st.path);
+  if (!harness) return null;
+  const candidates = [
+    `field/${harness}/runs/${st.job}.md`,
+    ...(st.job !== st.queue_id ? [`field/${harness}/runs/${st.queue_id}.md`] : []),
+  ];
+  return candidates.find((p) => exists(p)) ?? null;
+}
 
 /** Validate Origin and Sec-Fetch-Site headers on mutating POST requests. */
 export function checkWriteRequestOrigin(req: IncomingMessage, allowedOrigin?: string): string | null {
@@ -163,6 +269,7 @@ const CTL_HTML = `<!doctype html>
 <main>
   <section class="card">
     <h2>Potential q-NNN Candidates</h2>
+    <div id="pending-launches" style="display:none;margin-bottom:10px"></div>
     <div id="candidates">loading…</div>
   </section>
   <section class="card">
@@ -199,28 +306,56 @@ const CTL_HTML = `<!doctype html>
     <pre id="launch-out" style="display:none;margin-top:12px"></pre>
   </section>
   <section class="card">
-    <h2>Active / Recent rioja Jobs (Retry / Cancel)</h2>
+    <h2>Active / Recent rioja Jobs (Logs · Findings · Retry / Cancel)</h2>
     <div id="jobs">loading…</div>
+  </section>
+  <section class="card" id="log-card" style="display:none">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+      <h2 style="margin:0" id="log-title">Live Log Tail</h2>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span id="log-meta" style="font-size:0.8rem;color:var(--muted)"></span>
+        <select id="log-phase" style="width:auto;padding:4px 8px;font-size:0.82rem"><option value="main">main</option><option value="preflight">preflight</option></select>
+        <button type="button" onclick="refreshTail()">Refresh</button>
+        <button type="button" onclick="closeTail()">Close</button>
+      </div>
+    </div>
+    <div id="log-workers" style="display:flex;gap:8px;margin-bottom:10px"></div>
+    <pre id="log-body" style="max-height:420px;white-space:pre-wrap">loading…</pre>
   </section>
 </main>
 <script>
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 let loadedCandidates = [];
+let pendingLaunches = [];
 let selectedSource = { kind: "field", ref: "customer-ops" };
 let selectedData = "field/customer-ops/compare-mixed-models.ts";
+let activeTail = null;
+let tailTimer = null;
 async function init() {
-  const [tpl, cands] = await Promise.all([
-    fetch("/api/templates").then((r) => r.json()),
-    fetch("/api/candidates").then((r) => r.json()),
-  ]);
+  const tpl = await fetch("/api/templates").then((r) => r.json());
   document.getElementById("ollama_model").innerHTML = tpl.models.map((m) => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join("");
   document.getElementById("workers").innerHTML = tpl.workers.map((w) => '<label><input type="checkbox" name="worker" value="' + esc(w) + '" checked /> ' + esc(w) + '</label>').join("");
   document.getElementById("arms").innerHTML = tpl.arms.map((a) => '<label><input type="checkbox" name="arm" value="' + esc(a) + '" /> ' + esc(a) + '</label>').join("");
-  loadedCandidates = cands.candidates || [];
+  await Promise.all([refreshCandidates(), refreshJobs()]);
+}
+async function refreshCandidates() {
+  const data = await fetch("/api/candidates").then((r) => r.json());
+  loadedCandidates = data.candidates || [];
+  pendingLaunches = data.pendingLaunches || [];
   renderCandidates();
-  await refreshJobs();
 }
 function renderCandidates() {
+  const pendEl = document.getElementById("pending-launches");
+  if (pendingLaunches.length) {
+    pendEl.style.display = "";
+    pendEl.innerHTML = pendingLaunches.map((p) =>
+      '<div style="padding:8px 10px;background:#10131b;border:1px solid var(--border);border-radius:6px;margin-bottom:6px;font-size:0.84rem">' +
+      '<span style="color:var(--warn)">Pending Launch PR</span> <code>' + esc(p.queueId) + '</code> — ' +
+      '<a href="' + esc(p.prUrl) + '" target="_blank" rel="noreferrer" style="color:var(--accent)">' + esc(p.prUrl) + '</a></div>'
+    ).join("");
+  } else {
+    pendEl.style.display = "none";
+  }
   const el = document.getElementById("candidates");
   if (!loadedCandidates.length) { el.textContent = "No unqueued candidates found."; return; }
   el.innerHTML = '<table><thead><tr><th>Origin</th><th>Candidate</th><th>Action</th></tr></thead><tbody>' +
@@ -259,12 +394,70 @@ async function refreshJobs() {
   const st = await (await fetch("/api/status")).json();
   const el = document.getElementById("jobs");
   if (!st.jobs.length) { el.textContent = "No jobs in store."; return; }
-  el.innerHTML = '<table><thead><tr><th>Job</th><th>State</th><th>Attempt</th><th>Actions</th></tr></thead><tbody>' +
-    st.jobs.map((j) => '<tr><td><code>' + esc(j.job) + '</code></td><td>' + esc(j.state) + '</td><td>' + j.attempt + '</td><td>' +
-      (j.state === "failed" || j.state === "cancelled" ? '<button onclick="act(\\'retry\\',\\'' + esc(j.job) + '\\')">Retry</button> ' : '') +
-      (j.state === "queued" || j.state === "preflight" || j.state === "running" ? '<button class="danger" onclick="act(\\'cancel\\',\\'' + esc(j.job) + '\\')">Cancel</button>' : '') +
-      '</td></tr>').join("") + '</tbody></table>';
+  el.innerHTML = '<table><thead><tr><th>Job</th><th>State</th><th>Spend</th><th>Workers / Findings</th><th>Actions</th></tr></thead><tbody>' +
+    st.jobs.map((j) => {
+      const workers = (j.workers || []).map((w) => w.worker);
+      const tailBtn = workers.length
+        ? '<button type="button" onclick="openTail(\\'' + esc(j.job) + '\\', ' + esc(JSON.stringify(workers)) + ', \\'' + esc(j.state) + '\\')">Tail logs</button> '
+        : '';
+      const reportLink = j.reportUrl
+        ? '<a href="' + esc(j.reportUrl) + '" target="_blank" rel="noreferrer" style="color:var(--accent);text-decoration:none;font-weight:500">Findings →</a>'
+        : (j.commitUrl ? '<a href="' + esc(j.commitUrl) + '" target="_blank" rel="noreferrer" style="color:var(--muted);font-size:0.8rem">commit ' + esc((j.sha || "").slice(0, 7)) + '</a>' : '—');
+      const wList = workers.length ? '<div style="color:var(--muted);font-size:0.78rem">' + esc(workers.join(", ")) + '</div>' : '';
+      return '<tr><td><code>' + esc(j.job) + '</code><div style="color:var(--muted);font-size:0.78rem">attempt ' + j.attempt + '</div></td>' +
+        '<td>' + esc(j.state) + (j.error ? '<div style="color:var(--bad);font-size:0.78rem">' + esc(j.error) + '</div>' : '') + '</td>' +
+        '<td>$' + (j.spent_usd || 0).toFixed(4) + '</td>' +
+        '<td>' + reportLink + wList + '</td>' +
+        '<td>' + tailBtn +
+        (j.state === "failed" || j.state === "cancelled" ? '<button type="button" onclick="act(\\'retry\\',\\'' + esc(j.job) + '\\')">Retry</button> ' : '') +
+        (j.state === "queued" || j.state === "preflight" || j.state === "running" ? '<button type="button" class="danger" onclick="act(\\'cancel\\',\\'' + esc(j.job) + '\\')">Cancel</button>' : '') +
+        '</td></tr>';
+    }).join("") + '</tbody></table>';
 }
+window.openTail = (job, workers, state) => {
+  activeTail = { job, workers, worker: workers[0], state };
+  document.getElementById("log-card").style.display = "";
+  document.getElementById("log-title").textContent = "Log Tail · " + job;
+  document.getElementById("log-workers").innerHTML = workers.map((w) =>
+    '<button type="button" data-worker="' + esc(w) + '" onclick="selectWorker(\\'' + esc(w) + '\\')">' + esc(w) + '</button>'
+  ).join("");
+  document.getElementById("log-phase").onchange = () => refreshTail();
+  if (tailTimer) clearInterval(tailTimer);
+  refreshTail();
+  if (state === "running" || state === "preflight") {
+    tailTimer = setInterval(() => { refreshTail(); refreshJobs(); }, 5000);
+  }
+  document.getElementById("log-card").scrollIntoView({ behavior: "smooth" });
+};
+window.selectWorker = (w) => {
+  if (!activeTail) return;
+  activeTail.worker = w;
+  refreshTail();
+};
+window.refreshTail = async () => {
+  if (!activeTail) return;
+  const phase = document.getElementById("log-phase").value;
+  for (const btn of document.querySelectorAll("#log-workers button")) {
+    btn.className = btn.getAttribute("data-worker") === activeTail.worker ? "primary" : "";
+  }
+  const url = "/api/logs?job=" + encodeURIComponent(activeTail.job) + "&worker=" + encodeURIComponent(activeTail.worker) + "&phase=" + encodeURIComponent(phase) + "&lines=80";
+  const res = await fetch(url);
+  const data = await res.json();
+  if (!res.ok) {
+    document.getElementById("log-meta").textContent = "";
+    document.getElementById("log-body").textContent = data.error || "no log file yet";
+    return;
+  }
+  document.getElementById("log-meta").textContent = activeTail.worker + " (" + phase + ") · " + data.bytes + " bytes · " + (data.updatedAt ? new Date(data.updatedAt).toLocaleTimeString() : "");
+  const body = document.getElementById("log-body");
+  body.textContent = data.text || "(empty log)";
+  body.scrollTop = body.scrollHeight;
+};
+window.closeTail = () => {
+  if (tailTimer) { clearInterval(tailTimer); tailTimer = null; }
+  activeTail = null;
+  document.getElementById("log-card").style.display = "none";
+};
 window.act = async (kind, job) => {
   const res = await fetch("/api/" + kind, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ job }) });
   const data = await res.json();
@@ -299,7 +492,9 @@ document.getElementById("launch-form").addEventListener("submit", async (e) => {
   out.style.display = "";
   out.textContent = "Submitting…";
   const res = await fetch("/api/launch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
-  out.textContent = JSON.stringify(await res.json(), null, 2);
+  const data = await res.json();
+  out.textContent = JSON.stringify(data, null, 2);
+  if (res.ok) await refreshCandidates();
 });
 init();
 </script>
@@ -309,6 +504,8 @@ init();
 
 /** Create the private Tasting Room Control HTTP server (does not call `listen`). */
 export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
+  const pendingLaunches = new Map<string, PendingLaunch>();
+  const repoFileExists = deps.repoFileExists ?? ((relPath: string) => existsSync(join(deps.repo, relPath)));
   const sendJson = (res: import("node:http").ServerResponse, code: number, data: unknown) => {
     res.writeHead(code, { ...SECURITY_HEADERS, "content-type": "application/json; charset=utf-8" });
     res.end(`${JSON.stringify(data)}\n`);
@@ -316,7 +513,8 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
 
   return createServer(async (req, res) => {
     const method = req.method ?? "GET";
-    const url = (req.url ?? "/").split("?")[0]!;
+    const parsedUrl = new URL(req.url ?? "/", "http://localhost");
+    const url = parsedUrl.pathname;
 
     if (method === "GET" && url === "/healthz") {
       sendJson(res, 200, { ok: true, service: "tasting-room-ctl" });
@@ -344,15 +542,49 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
       return;
     }
     if (method === "GET" && url === "/api/candidates") {
-      const candidates = deps.loadCandidates ? deps.loadCandidates() : loadSweepCandidates(deps.repo);
-      sendJson(res, 200, { candidates });
+      const ctx = deps.loadPlanContext();
+      const queuedClaims = new Set(ctx.derived.items.map((i) => i.opened.claim.trim()));
+      for (const claim of [...pendingLaunches.keys()]) {
+        if (queuedClaims.has(claim)) pendingLaunches.delete(claim);
+      }
+      const excludeClaims = new Set(pendingLaunches.keys());
+      const candidates = deps.loadCandidates
+        ? deps.loadCandidates(excludeClaims)
+        : loadSweepCandidates(deps.repo, { excludeClaims });
+      sendJson(res, 200, { candidates, pendingLaunches: [...pendingLaunches.values()] });
       return;
     }
     if (method === "GET" && url === "/api/status") {
-      sendJson(res, 200, {
-        lock: readLock(deps.home),
-        jobs: listStatuses(deps.home),
-      });
+      const jobs = listStatuses(deps.home)
+        .sort((a, b) => (b.started_at ?? "").localeCompare(a.started_at ?? "") || b.job.localeCompare(a.job))
+        .map((j) => {
+          const reportPath = findReportPath(j, repoFileExists);
+          return {
+            ...j,
+            workers: listJobWorkers(deps.home, j.job, j.attempt),
+            ...(reportPath ? { reportPath } : {}),
+            ...(reportPath && deps.ghRepo ? { reportUrl: `https://github.com/${deps.ghRepo}/blob/master/${reportPath}` } : {}),
+            ...(deps.ghRepo && j.sha ? { commitUrl: `https://github.com/${deps.ghRepo}/commit/${j.sha}` } : {}),
+          };
+        });
+      sendJson(res, 200, { lock: readLock(deps.home), jobs });
+      return;
+    }
+    if (method === "GET" && url === "/api/logs") {
+      const job = parsedUrl.searchParams.get("job") ?? "";
+      const worker = parsedUrl.searchParams.get("worker") ?? "";
+      const phase = parsedUrl.searchParams.get("phase") === "preflight" ? "preflight" : "main";
+      const lines = Number.parseInt(parsedUrl.searchParams.get("lines") ?? "60", 10);
+      if (!SAFE_JOB_ID_RE.test(job) || !SAFE_WORKER_RE.test(worker)) {
+        sendJson(res, 400, { ok: false, error: "invalid job or worker parameter" });
+        return;
+      }
+      const tail = readJobLogTail(deps.home, job, worker, phase, Number.isFinite(lines) ? lines : 60);
+      if (!tail) {
+        sendJson(res, 404, { ok: false, error: `no ${phase} log found for ${job}/${worker}` });
+        return;
+      }
+      sendJson(res, 200, tail);
       return;
     }
 
@@ -377,8 +609,25 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
           sendJson(res, 400, { ok: false, problems });
           return;
         }
+        const claimKey = plan.openedEvent.claim.trim();
+        const dup = pendingLaunches.get(claimKey);
+        if (dup) {
+          sendJson(res, 409, {
+            ok: false,
+            error: `Launch PR already open for this candidate (${dup.queueId}: ${dup.prUrl})`,
+          });
+          return;
+        }
         try {
           const pr = await deps.openLaunchPr(plan);
+          pendingLaunches.set(claimKey, {
+            queueId: plan.queueId,
+            claim: claimKey,
+            branch: plan.branch,
+            prUrl: pr.prUrl,
+            ...(pr.prNumber !== undefined ? { prNumber: pr.prNumber } : {}),
+            launchedAt: new Date().toISOString(),
+          });
           deps.log?.(`launched ${plan.queueId} -> ${pr.prUrl}`);
           sendJson(res, 201, {
             ok: true,
@@ -469,12 +718,23 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const riojaDeps = realDeps();
   const log = (msg: string) => console.log(`${new Date().toISOString()} tasting-room-ctl: ${msg}`);
 
+  const repoFileExists = (relPath: string): boolean => {
+    try {
+      execFileSync("git", ["-C", repo, "cat-file", "-e", `origin/master:${relPath}`], { stdio: "ignore" });
+      return true;
+    } catch {
+      return existsSync(join(repo, relPath));
+    }
+  };
+
   const server = createTastingRoomCtlServer({
     home,
     repo,
+    ...(ghRepo ? { ghRepo } : {}),
     ...(allowedOrigin ? { allowedOrigin } : {}),
     loadPlanContext: () => loadPlanContextFromDisk(repo),
-    loadCandidates: () => loadSweepCandidates(repo),
+    loadCandidates: (excludeClaims) => loadSweepCandidates(repo, { excludeClaims }),
+    repoFileExists,
     openLaunchPr: async (plan) => {
       if (!token || !ghRepo) {
         throw new Error("TASTING_ROOM_CTL_GITHUB_TOKEN and RIOJA_GITHUB_REPO are required to open Launch PRs");

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { deriveQueue } from "./queue.ts";
-import type { LaunchPlan, PlanContext } from "./rioja/templates.ts";
+import type { LaunchPlan, MixedModelSweepParams, PlanContext } from "./rioja/templates.ts";
 import { createTastingRoomCtlServer } from "./tasting-room-ctl.ts";
 
 const VALID_HARNESS = "44680d0b633a";
@@ -22,7 +22,7 @@ function makeCtx(): PlanContext {
   };
 }
 
-const VALID_LAUNCH = {
+const VALID_LAUNCH: MixedModelSweepParams = {
   template: "mixed-model-sweep",
   ollama_model: "qwen3:8b-lab16k",
   arms: ["haiku+fts5-claims", "qwen3+fts5-prefetch-checked"],
@@ -48,7 +48,13 @@ describe("tasting-room-ctl private HTTP control plane", () => {
     const server = createTastingRoomCtlServer({
       home: tmp,
       repo: tmp,
+      ghRepo: "example/repo",
       loadPlanContext: makeCtx,
+      loadCandidates: (exclude) =>
+        exclude.has("Test claim")
+          ? []
+          : [{ id: "p1", origin: "preset", title: "Preset 1", summary: "Test claim", ready: true, prefill: VALID_LAUNCH }],
+      repoFileExists: (p) => p === "field/customer-ops/runs/q-012.r2.md",
       openLaunchPr: async (plan) => {
         launched.push(plan);
         return { prUrl: "https://github.com/example/repo/pull/200", prNumber: 200 };
@@ -75,8 +81,9 @@ describe("tasting-room-ctl private HTTP control plane", () => {
       const tpl = await (await fetch(`${base}/api/templates`)).json() as { models: string[] };
       assert.ok(tpl.models.includes("qwen3:8b-lab16k"));
 
-      const cands = await (await fetch(`${base}/api/candidates`)).json() as { candidates: unknown[] };
-      assert.ok(Array.isArray(cands.candidates));
+      const cands = await (await fetch(`${base}/api/candidates`)).json() as { candidates: { id: string }[]; pendingLaunches: unknown[] };
+      assert.equal(cands.candidates.length, 1);
+      assert.equal(cands.pendingLaunches.length, 0);
 
       // Cross-site POST must be blocked with 403.
       const csrf = await fetch(`${base}/api/launch`, {
@@ -115,6 +122,51 @@ describe("tasting-room-ctl private HTTP control plane", () => {
       assert.equal(okBody.queueId, "q-001");
       assert.equal(okBody.prUrl, "https://github.com/example/repo/pull/200");
       assert.equal(launched.length, 1);
+
+      // Launched candidate disappears from /api/candidates, appears in pendingLaunches, and duplicate launch returns 409.
+      const candsAfter = await (await fetch(`${base}/api/candidates`)).json() as { candidates: unknown[]; pendingLaunches: { queueId: string }[] };
+      assert.equal(candsAfter.candidates.length, 0);
+      assert.equal(candsAfter.pendingLaunches.length, 1);
+      assert.equal(candsAfter.pendingLaunches[0]!.queueId, "q-001");
+
+      const dupLaunch = await fetch(`${base}/api/launch`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: base, "sec-fetch-site": "same-origin" },
+        body: JSON.stringify(VALID_LAUNCH),
+      });
+      assert.equal(dupLaunch.status, 409);
+
+      // Seed a job status + worker stdout.log and verify /api/status findings link + /api/logs tail.
+      const jobDir = join(tmp, "jobs", "q-012.r2");
+      mkdirSync(join(jobDir, "attempt-1", "france"), { recursive: true });
+      writeFileSync(
+        join(jobDir, "status.json"),
+        JSON.stringify({
+          job: "q-012.r2",
+          queue_id: "q-012",
+          path: "field/customer-ops/runs/q-012.r2.job.json",
+          sha: "abcdef123456",
+          attempt: 1,
+          state: "done",
+          spent_usd: 0.5481,
+        }),
+      );
+      writeFileSync(join(jobDir, "attempt-1", "france", "stdout.log"), "\x1b[36mline 1\x1b[0m\nline 2\nline 3\n");
+
+      const st = await (await fetch(`${base}/api/status`)).json() as {
+        jobs: { job: string; reportUrl?: string; workers: { worker: string }[] }[];
+      };
+      assert.equal(st.jobs[0]!.reportUrl, "https://github.com/example/repo/blob/master/field/customer-ops/runs/q-012.r2.md");
+      assert.deepEqual(st.jobs[0]!.workers.map((w) => w.worker), ["france"]);
+
+      const logRes = await fetch(`${base}/api/logs?job=q-012.r2&worker=france&lines=2`);
+      assert.equal(logRes.status, 200);
+      const logBody = (await logRes.json()) as { text: string };
+      assert.doesNotMatch(logBody.text, /\x1b\[/);
+      assert.match(logBody.text, /line 3/);
+
+      const badLog = await fetch(`${base}/api/logs?job=../etc&worker=france`);
+      assert.equal(badLog.status, 400);
 
       // Retry / cancel reject shell-like job IDs and accept valid ones.
       const badRetry = await fetch(`${base}/api/retry`, {

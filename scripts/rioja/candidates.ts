@@ -8,6 +8,7 @@
 //    `field/*/PLAN.md` open items, and unqueued watch Track B picks) that
 //    pre-fill `source`, `claim`, `detail`, `data`, and `lands_in`.
 
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -39,11 +40,33 @@ type RawPreset = {
   params: Partial<MixedModelSweepParams>;
 };
 
-function loadPresets(repoRoot: string, existingClaims: ReadonlySet<string>): SweepCandidate[] {
-  const file = join(repoRoot, "docs", "sweep-candidates.json");
-  if (!existsSync(file)) return [];
+export type LoadCandidatesOpts = {
+  /** Optional reader for repo-relative files (defaults to `git show origin/master:<path>` with disk fallback). */
+  gitShow?: (relPath: string) => string | null;
+  /** Claims currently in open/pending Launch PRs, excluded so they cannot be queued twice. */
+  excludeClaims?: ReadonlySet<string>;
+};
+
+function defaultGitShow(repoRoot: string): (relPath: string) => string | null {
+  return (relPath: string) => {
+    try {
+      return execFileSync("git", ["-C", repoRoot, "show", `origin/master:${relPath}`], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+        maxBuffer: 16 * 1024 * 1024,
+      });
+    } catch {
+      const localPath = join(repoRoot, relPath);
+      return existsSync(localPath) ? readFileSync(localPath, "utf8") : null;
+    }
+  };
+}
+
+function loadPresets(show: (relPath: string) => string | null, existingClaims: ReadonlySet<string>): SweepCandidate[] {
+  const text = show("docs/sweep-candidates.json");
+  if (!text) return [];
   try {
-    const raw = JSON.parse(readFileSync(file, "utf8")) as unknown;
+    const raw = JSON.parse(text) as unknown;
     if (!Array.isArray(raw)) return [];
     const out: SweepCandidate[] = [];
     for (const item of raw as RawPreset[]) {
@@ -66,13 +89,16 @@ function loadPresets(repoRoot: string, existingClaims: ReadonlySet<string>): Swe
 }
 
 /** Load potential `q-NNN` sweep candidates from presets + live repo digest scanners. */
-export function loadSweepCandidates(repoRoot: string): SweepCandidate[] {
-  const queuePath = join(repoRoot, "docs", "queue.jsonl");
-  const queueText = existsSync(queuePath) ? readFileSync(queuePath, "utf8") : "";
+export function loadSweepCandidates(repoRoot: string, opts: LoadCandidatesOpts = {}): SweepCandidate[] {
+  const show = opts.gitShow ?? defaultGitShow(repoRoot);
+  const queueText = show("docs/queue.jsonl") ?? "";
   const derived = deriveQueue(parseQueueText(queueText).events);
   const existingClaims = new Set(derived.items.map((i) => i.opened.claim.trim()));
+  for (const c of opts.excludeClaims ?? []) {
+    if (c.trim()) existingClaims.add(c.trim());
+  }
 
-  const candidates: SweepCandidate[] = [...loadPresets(repoRoot, existingClaims)];
+  const candidates: SweepCandidate[] = [...loadPresets(show, existingClaims)];
 
   // 1. Unlinked field harness claims (new + watching)
   const harnesses = readFieldHarnesses(repoRoot);
@@ -98,6 +124,7 @@ export function loadSweepCandidates(repoRoot: string): SweepCandidate[] {
 
   // 2. Open items from field/*/PLAN.md
   for (const p of scanFieldPlanOpenItems(repoRoot, derived.items)) {
+    if (existingClaims.has(p.title.trim())) continue;
     candidates.push({
       id: `field-plan:${p.harness}:${p.title}`,
       origin: "field-plan",
@@ -118,6 +145,8 @@ export function loadSweepCandidates(repoRoot: string): SweepCandidate[] {
   // 3. Unqueued Track B watch picks
   const watch = loadUnqueuedWatchPicks(repoRoot, derived.items);
   for (const w of watch.candidates) {
+    const claim = w.minimal_trap_hypothesis || w.title;
+    if (existingClaims.has(claim.trim())) continue;
     const ref = `${w.repo}:${w.id}`;
     candidates.push({
       id: `watch:${ref}`,
@@ -128,7 +157,7 @@ export function loadSweepCandidates(repoRoot: string): SweepCandidate[] {
       prefill: {
         template: "mixed-model-sweep",
         source: { kind: "watch", ref },
-        claim: w.minimal_trap_hypothesis || w.title,
+        claim,
         detail: w.promotion_reason,
         data: watch.meta_file ?? "docs/sources.md",
         lands_in: ["docs/sources.md"],
