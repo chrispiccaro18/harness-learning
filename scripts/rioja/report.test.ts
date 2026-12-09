@@ -136,6 +136,17 @@ describe("rioja deterministic Stage 4 report generator", () => {
       assert.match(out.markdown, /`71\/80` \(`88\.8%`\)/);
       assert.match(out.markdown, /`79\/80` \(`98\.8%`\)/);
 
+      // Summary & Takeaway + Conclusion & Further Tests sections
+      assert.match(out.markdown, /^## Summary & Takeaway$/m);
+      assert.match(out.markdown, /- \*\*Headline:\*\* `gemma4\+fts5-prefetch-checked`|`gemma4\+fts5-prefetch-structured`/);
+      assert.match(out.markdown, /- \*\*Pre-registered bar \(`q-010`\):\*\*/);
+      assert.match(out.markdown, /- \*\*Top failure modes \(`gemma4\+fts5-prefetch-structured`\):\*\* `mm-01-acme-collision` \(8× missing 9% VAT\)/);
+      assert.match(out.markdown, /^## Conclusion & Further Tests$/m);
+      assert.match(out.markdown, /- \*\*Tradeoff vs\. `gemma4\+fts5-prefetch`:\*\*/);
+      assert.match(out.markdown, /- \*\*Tradeoff vs\. `haiku\+fts5-claims`:\*\*/);
+      assert.match(out.markdown, /- \*\*Evidence bar:\*\* `n = 10` batches\/worker .* meets the `n = 10` confirmation bar/);
+      assert.match(out.markdown, /Inspect archived traces under `\/srv\/traces\/q-010\/q-010\/attempt-1\/`/);
+
       // Tampering with worker stdout.log fails SHA-256 verification
       writeFileSync(join(attDir, "france", "stdout.log"), `${franceLog}\ntampered\n`);
       assert.throws(() => generateReport({ fetchedDir, repoRoot, job: "q-010", write: false }), /stdout\.log SHA-256 mismatch/);
