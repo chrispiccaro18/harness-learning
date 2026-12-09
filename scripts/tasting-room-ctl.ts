@@ -131,13 +131,14 @@ export function listJobWorkers(home: string, job: string, attempt: number): Work
   return out.sort((a, b) => a.worker.localeCompare(b.worker));
 }
 
-/** Read the latest Observatory Meta Brief, Digest summary, Drift check, and Haiku-vs-Ollama shadow comparison from `observatoryDir`. */
+/** Read the latest Observatory Meta Brief, Digest summary, Drift check, Field counters, and Haiku-vs-Ollama shadow comparison from `observatoryDir`. */
 export function readObservatorySummary(observatoryDir: string): {
   observatoryDir: string;
   latestMeta: unknown | null;
   latestDigest: unknown | null;
   latestComparison: unknown | null;
   latestDrift: unknown | null;
+  latestCounters: unknown | null;
 } {
   const newestJson = (sub: string): { file: string; data: unknown } | null => {
     const dir = join(observatoryDir, "scratch", sub);
@@ -160,12 +161,14 @@ export function readObservatorySummary(observatoryDir: string): {
   const digest = newestJson("digests");
   const cmp = newestJson("comparisons");
   const drift = newestJson("drift");
+  const counters = newestJson("counters");
   return {
     observatoryDir,
     latestMeta: meta ? { file: meta.file, ...(meta.data as Record<string, unknown>) } : null,
     latestDigest: digest ? { file: digest.file, ...(digest.data as Record<string, unknown>) } : null,
     latestComparison: cmp ? { file: cmp.file, ...(cmp.data as Record<string, unknown>) } : null,
     latestDrift: drift ? { file: drift.file, ...(drift.data as Record<string, unknown>) } : null,
+    latestCounters: counters ? { file: counters.file, ...(counters.data as Record<string, unknown>) } : null,
   };
 }
 
@@ -413,6 +416,15 @@ async function refreshObservatory() {
     parts.push('<p style="color:var(--muted);margin:12px 0 6px">Drift &amp; Revisit Checks (' + esc(d.file) + '): SDK <code>' + esc(d.sdk_version) + '</code> · Model <code>' + esc(d.default_model) + '</code> · ' + revCount + ' open <em>revisit when</em> · ' + gapCount + ' decision gap(s) · <strong style="color:' + (warns.length > 0 ? 'var(--warn)' : 'var(--ok)') + '">' + warns.length + ' warning(s)</strong></p>');
     if (alerts.length > 0) {
       parts.push('<ul style="margin:4px 0 0;padding-left:18px;font-size:0.84rem">' + alerts.slice(0, 8).map((a) => '<li><strong style="color:' + (a.severity === "warn" ? 'var(--warn)' : 'var(--muted)') + '">[' + esc(a.severity) + ']</strong> ' + esc(a.message) + '</li>').join("") + '</ul>');
+    }
+  }
+  if (data.latestCounters && data.latestCounters.totals) {
+    const fc = data.latestCounters;
+    const t = fc.totals;
+    const models = Object.entries(fc.by_model || {});
+    parts.push('<p style="color:var(--muted);margin:12px 0 6px">Field Trace Counters (' + esc(fc.file) + ' · ' + (fc.jobs_scanned || []).length + ' recent sweep(s)): <strong>' + esc(t.turns) + '</strong> turns · <strong>' + esc(t.cache_hit_pct) + '%</strong> cache hit · <strong>' + esc(t.tool_errors) + '</strong> tool errs · <strong>$' + esc(Number(t.est_cost_usd || 0).toFixed(4)) + '</strong> est API · <strong>' + (fc.unqueued_field_claims || []).length + '</strong> unqueued claim(s)</p>');
+    if (models.length > 0) {
+      parts.push('<table><thead><tr><th>Model</th><th>Turns</th><th>Cache Hit</th><th>Tool Calls / Errs</th><th>Mean Turn</th><th>Est API</th></tr></thead><tbody>' + models.map(([m, b]) => '<tr><td><code>' + esc(m) + '</code></td><td>' + esc(b.turns) + '</td><td>' + esc(b.cache_hit_pct) + '%</td><td>' + esc(b.tool_calls) + ' / ' + esc(b.tool_errors) + '</td><td>' + esc(b.mean_ms) + 'ms</td><td>$' + esc(Number(b.est_cost_usd || 0).toFixed(4)) + '</td></tr>').join("") + '</tbody></table>');
     }
   }
   el.innerHTML = parts.length > 0 ? parts.join("") : '<p style="color:var(--muted);margin:0">No Observatory runs yet. Enable <code>observatory-watch.timer</code> on <code>spain</code> (see <code>docs/observatory.md</code>).</p>';

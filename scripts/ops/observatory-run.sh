@@ -19,6 +19,9 @@ echo "$(date -Iseconds) observatory: starting watch-repos (workDir=$OBS_DIR, sha
 echo "$(date -Iseconds) observatory: starting drift check"
 /usr/bin/node "$REPO/scripts/observatory/drift.ts" --work-dir "$OBS_DIR" || echo "$(date -Iseconds) observatory: WARN drift check exited non-zero"
 
+echo "$(date -Iseconds) observatory: deriving field trace counters"
+/usr/bin/node "$REPO/scripts/observatory/counters.ts" --work-dir "$OBS_DIR" || echo "$(date -Iseconds) observatory: WARN field counters exited non-zero"
+
 if ls "$OBS_DIR/scratch/handoffs/"*.json >/dev/null 2>&1; then
   echo "$(date -Iseconds) observatory: starting watch-meta"
   /usr/bin/node "$REPO/scripts/watch-meta.ts" --work-dir "$OBS_DIR"

@@ -1,0 +1,108 @@
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+import { collectUnqueuedFieldClaims, runFieldCounters } from "./counters.ts";
+
+describe("observatory field trace counters", () => {
+  it("derives numeric counters across traces while preserving the privacy boundary", async () => {
+    const tmp = mkdtempSync(join(tmpdir(), "obs-counters-"));
+    try {
+      const repoRoot = join(tmp, "repo");
+      const tracesRoot = join(tmp, "traces");
+      const workDir = join(tmp, "obs");
+      const jobDir = join(tracesRoot, "q-016", "q-016.gemma4-screen", "attempt-1", "france", "main");
+      mkdirSync(jobDir, { recursive: true });
+      mkdirSync(join(repoRoot, "field", "customer-ops"), { recursive: true });
+
+      const secretCustomerText = "CONFIDENTIAL_CUSTOMER_ACME_SSN_99999";
+      const traceLines = [
+        JSON.stringify({
+          ts: "2026-12-09T05:40:00Z",
+          ms: 800,
+          request: {
+            model: "claude-haiku-5-5",
+            messages: [{ role: "user", content: secretCustomerText }],
+          },
+          response: {
+            model: "claude-haiku-5-5",
+            stop_reason: "tool_use",
+            content: [{ type: "tool_use", id: "t1", name: "lookup", input: {} }],
+            usage: { input_tokens: 1000, output_tokens: 200, cache_creation_input_tokens: 500, cache_read_input_tokens: 500 },
+          },
+        }),
+        JSON.stringify({
+          ts: "2026-12-09T05:40:02Z",
+          ms: 1200,
+          request: {
+            model: "gemma4:e2b-lab16k",
+            messages: [
+              { role: "user", content: secretCustomerText },
+              {
+                role: "user",
+                content: [{ type: "tool_result", tool_use_id: "t1", is_error: true, content: secretCustomerText }],
+              },
+            ],
+          },
+          response: {
+            model: "gemma4:e2b-lab16k",
+            stop_reason: "end_turn",
+            content: [{ type: "text", text: secretCustomerText }],
+            usage: { input_tokens: 1500, output_tokens: 100, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 },
+          },
+        }),
+      ];
+      writeFileSync(join(jobDir, "t1.jsonl"), `${traceLines.join("\n")}\n`);
+
+      writeFileSync(
+        join(repoRoot, "field", "customer-ops", "versions.jsonl"),
+        [
+          JSON.stringify({ ts: "2026-12-07", id: "aaa", origin: "field-fix", claim: "domain only", lab: null }),
+          JSON.stringify({ ts: "2026-12-08", id: "bbb", origin: "lab-upgrade", claim: "tested claim", lab: "q-011" }),
+          JSON.stringify({ ts: "2026-12-09", id: "ccc", origin: "field-fix", claim: "Retry limit prevents loops", lab: null }),
+        ].join("\n") + "\n",
+      );
+
+      const { report, outPath } = await runFieldCounters({
+        repoRoot,
+        tracesRoot,
+        workDir,
+        now: new Date("2026-12-09T12:00:00Z"),
+      });
+
+      assert.equal(report.totals.files, 1);
+      assert.equal(report.totals.turns, 2);
+      assert.equal(report.totals.tool_calls, 1);
+      assert.equal(report.totals.tool_errors, 1);
+      assert.equal(report.totals.mean_ms, 1000);
+      assert.equal(report.totals.stop_reasons.tool_use, 1);
+      assert.equal(report.totals.stop_reasons.end_turn, 1);
+      assert.equal(report.by_model["claude-haiku-5-5"]!.cache_hit_pct, 25);
+      assert.equal(report.by_model["gemma4:e2b-lab16k"]!.turns, 1);
+      assert.equal(report.by_job["q-016.gemma4-screen"]!.turns, 2);
+      assert.equal(report.unqueued_field_claims.length, 1);
+      assert.equal(report.unqueued_field_claims[0]!.version_id, "ccc");
+
+      // Privacy boundary: raw customer text must NEVER appear in the exported summary JSON
+      const serialized = readFileSync(outPath, "utf8");
+      assert.equal(serialized.includes(secretCustomerText), false);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("ignores domain-only and already-queued claims in collectUnqueuedFieldClaims", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "obs-claims-"));
+    try {
+      mkdirSync(join(tmp, "field", "spygame"), { recursive: true });
+      writeFileSync(
+        join(tmp, "field", "spygame", "versions.jsonl"),
+        JSON.stringify({ ts: "2026-12-09", id: "v1", origin: "field-fix", claim: "Domain-only prompt tweak" }) + "\n",
+      );
+      assert.deepEqual(collectUnqueuedFieldClaims(tmp), []);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});
