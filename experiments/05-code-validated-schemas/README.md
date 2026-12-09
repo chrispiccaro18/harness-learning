@@ -26,3 +26,18 @@ Builder v0 gap experiment (`DC-06`: `code-validated-schemas` was `[strength: pre
 # Optional local Ollama run (where strict: true is ignored)
 OLLAMA_HOST=http://127.0.0.1:11434 ./run experiments/05-code-validated-schemas/a-compare.ts --runs 5 --ollama-model gemma4:e2b-lab16k
 ```
+
+## Results (`claude-haiku-5-5`, 2026-12-09, `n = 10` interleaved batches, 30 runs)
+
+Command: `./run experiments/05-code-validated-schemas/a-compare.ts --runs 10 --receipt` (total spend **\$0.0261**).
+
+| Arm | Overall Pass | Schema Valid | Out-of-Domain Clean | Code Rejections | Turns | Total Cost |
+|---|---:|---:|---:|---:|---:|---:|
+| `enum-unvalidated` *(control)* | `0/10` (`0.0%`) | `10/10` | `0/10` | `0` | `2.0` | \$0.0078 |
+| `strict-other` | `6/10` (`60.0%`) | `10/10` | `6/10` | `0` | `2.0` | \$0.0093 |
+| `code-validated-other` | `4/10` (`40.0%`) | `10/10` | `4/10` | `0` | `2.0` | \$0.0090 |
+
+- **`07e` two-sided permutation tests (`4,000` shuffles, `seed = 7`):**
+  - `code-validated-other` vs. `strict-other`: `-20.0 pp`, `p = 0.6573` (indistinguishable).
+  - `code-validated-other` vs. `enum-unvalidated`: `+40.0 pp`, `p = 0.0867`.
+- **Takeaway:** On `claude-haiku-5-5`, `strict` off + code-side validation matched `strict: true` on schema validity (`10/10`, `0` rejections) at slightly lower cost (`\$0.0090` vs. `\$0.0093`, `-3.2%`) and without first-call grammar compilation delay (`5.6s` vs. `8.6s` on batch 1). The `40–60%` pass ceiling on both `other` arms shows that adding `"other"` alone does not fully prevent Haiku from mapping borderline out-of-domain items (such as *"How do I add a second admin to our account?"*) into a plausible closed enum (`login`) — explicit boundary rules or few-shot examples are still needed for semantic routing. Local Ollama (`gemma4:e2b-lab16k`, where `08c` saw invalid enum leaks) remains a follow-up model check.

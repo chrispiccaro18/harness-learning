@@ -1,0 +1,9 @@
+{
+  "id": "q-020",
+  "ts": "2026-12-09",
+  "spent_usd": 0.0261,
+  "runs": "experiments/05-code-validated-schemas/README.md",
+  "model": "claude-haiku-5-5",
+  "n": 10,
+  "result": "Interleaved 3-arm sweep (10 batches/arm, 30 runs on claude-haiku-5-5, $0.0261): code-validated-other 4/10 (10/10 schema-valid, 0 rejections, $0.0090) vs strict-other 6/10 (10/10 schema-valid, $0.0093; diff -20.0pp, 07e permutation p=0.6573) vs enum-unvalidated 0/10 (10/10 schema-valid, 0/10 out-of-domain clean, $0.0078; diff +40.0pp, p=0.0867). Haiku 5.5 emitted 0 invalid enum values even with strict off, confirming code-validated-other matches strict-other on validity and cost (-3.2%) without grammar compilation latency, while showing an 'other' escape hatch alone still leaves ambiguous out-of-domain items (e.g. adding a second admin) mapped into closed areas in 40-60% of runs."
+}
