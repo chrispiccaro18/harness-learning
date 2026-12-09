@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
+import { deriveQueue } from "../queue.ts";
 import { loadSweepCandidates } from "./candidates.ts";
 import { buildLaunchPlan, loadPlanContextFromDisk } from "./templates.ts";
 
@@ -22,7 +23,12 @@ describe("rioja sweep candidates loader", () => {
     const presets = candidates.filter((c) => c.origin === "preset");
     assert.ok(presets.length >= 1, "expected at least one committed preset in docs/sweep-candidates.json");
 
-    const ctx = loadPlanContextFromDisk(repoRoot, "2026-12-08");
+    // Isolate from live docs/queue.jsonl so a full (3/3) queue doesn't break preset schema validation.
+    const ctx = {
+      ...loadPlanContextFromDisk(repoRoot, "2026-12-08"),
+      events: [],
+      derived: deriveQueue([]),
+    };
     for (const preset of presets) {
       const { plan, problems } = buildLaunchPlan(preset.prefill, ctx);
       assert.deepEqual(problems, [], `preset "${preset.id}" failed buildLaunchPlan: ${problems.join("; ")}`);

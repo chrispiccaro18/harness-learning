@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { buildRecommendations, renderBuilderMarkdown } from "./builder.ts";
+import { buildRecommendations, draftQueueEnvelopeForGap, renderBuilderMarkdown } from "./builder.ts";
 import { DECISION_CARDS, type HarnessSituation } from "./cards.ts";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
@@ -91,5 +91,29 @@ describe("Stage 2 Decision Cards & Builder v0", () => {
     assert.equal(td.picked.id, "code-mode-or-deferred");
     assert.equal(td.fit, "partial");
     assert.ok(rep.gaps.some((g) => g.category === "tool-design" && g.kind === "preliminary-evidence"));
+  });
+
+  it("emits a valid pre-registered queue draft envelope from a Builder v0 gap", () => {
+    const situation: HarnessSituation = {
+      name: "invoice-auditor",
+      model: "claude-haiku-5-5",
+      worker_model: "gemma4:e2b-lab16k",
+      modality: "text",
+      tool_count: 8,
+      max_turns: 8,
+      glossary_terms: 120,
+      trust_scope: "untrusted",
+      world_lifetime: "in-memory",
+      has_side_effects: true,
+    };
+    const rep = buildRecommendations(situation);
+    const draft = draftQueueEnvelopeForGap(rep, "DC-06");
+    assert.equal(draft.source.kind, "lab");
+    assert.match(draft.source.ref, /DC-06/);
+    assert.ok(draft.claim.length > 20);
+    assert.ok(draft.expect.length > 20);
+    assert.ok(draft.falsified_if.length > 20);
+    assert.ok(draft.lands_in.includes("docs/guides/schemas.md"));
+    assert.throws(() => draftQueueEnvelopeForGap(rep, "DC-01"), /No gap found/);
   });
 });
