@@ -131,12 +131,13 @@ export function listJobWorkers(home: string, job: string, attempt: number): Work
   return out.sort((a, b) => a.worker.localeCompare(b.worker));
 }
 
-/** Read the latest Observatory Meta Brief, Digest summary, and Haiku-vs-Ollama shadow comparison from `observatoryDir`. */
+/** Read the latest Observatory Meta Brief, Digest summary, Drift check, and Haiku-vs-Ollama shadow comparison from `observatoryDir`. */
 export function readObservatorySummary(observatoryDir: string): {
   observatoryDir: string;
   latestMeta: unknown | null;
   latestDigest: unknown | null;
   latestComparison: unknown | null;
+  latestDrift: unknown | null;
 } {
   const newestJson = (sub: string): { file: string; data: unknown } | null => {
     const dir = join(observatoryDir, "scratch", sub);
@@ -158,11 +159,13 @@ export function readObservatorySummary(observatoryDir: string): {
   const meta = newestJson("meta");
   const digest = newestJson("digests");
   const cmp = newestJson("comparisons");
+  const drift = newestJson("drift");
   return {
     observatoryDir,
     latestMeta: meta ? { file: meta.file, ...(meta.data as Record<string, unknown>) } : null,
     latestDigest: digest ? { file: digest.file, ...(digest.data as Record<string, unknown>) } : null,
     latestComparison: cmp ? { file: cmp.file, ...(cmp.data as Record<string, unknown>) } : null,
+    latestDrift: drift ? { file: drift.file, ...(drift.data as Record<string, unknown>) } : null,
   };
 }
 
@@ -400,6 +403,17 @@ async function refreshObservatory() {
   if (data.latestComparison && Array.isArray(data.latestComparison.comparisons) && data.latestComparison.comparisons.length > 0) {
     parts.push('<p style="color:var(--muted);margin:12px 0 6px">Haiku vs. Local Ollama Shadow Triage (' + esc(data.latestComparison.file) + ')</p>');
     parts.push('<table><thead><tr><th>Repo</th><th>Shadow Model</th><th>Overlap</th><th>Haiku-only</th><th>Ollama-only</th><th>Wall (H / O)</th></tr></thead><tbody>' + data.latestComparison.comparisons.map((c) => '<tr><td><code>' + esc(c.repo) + '</code></td><td><code>' + esc(c.shadow_model) + '</code></td><td>' + esc((c.overlap || []).length) + '</td><td>' + esc((c.primary_only || []).length) + '</td><td>' + esc((c.shadow_only || []).length) + '</td><td>' + esc(c.primary_wall_s) + 's / ' + esc(c.shadow_wall_s) + 's' + (c.shadow_error ? ' <span style="color:var(--bad)" title="' + esc(c.shadow_error) + '">ERR</span>' : '') + '</td></tr>').join("") + '</tbody></table>');
+  }
+  if (data.latestDrift) {
+    const d = data.latestDrift;
+    const alerts = Array.isArray(d.alerts) ? d.alerts : [];
+    const warns = alerts.filter((a) => a.severity === "warn");
+    const revCount = Array.isArray(d.revisit_triggers) ? d.revisit_triggers.length : 0;
+    const gapCount = Array.isArray(d.decision_gaps) ? d.decision_gaps.length : 0;
+    parts.push('<p style="color:var(--muted);margin:12px 0 6px">Drift &amp; Revisit Checks (' + esc(d.file) + '): SDK <code>' + esc(d.sdk_version) + '</code> · Model <code>' + esc(d.default_model) + '</code> · ' + revCount + ' open <em>revisit when</em> · ' + gapCount + ' decision gap(s) · <strong style="color:' + (warns.length > 0 ? 'var(--warn)' : 'var(--ok)') + '">' + warns.length + ' warning(s)</strong></p>');
+    if (alerts.length > 0) {
+      parts.push('<ul style="margin:4px 0 0;padding-left:18px;font-size:0.84rem">' + alerts.slice(0, 8).map((a) => '<li><strong style="color:' + (a.severity === "warn" ? 'var(--warn)' : 'var(--muted)') + '">[' + esc(a.severity) + ']</strong> ' + esc(a.message) + '</li>').join("") + '</ul>');
+    }
   }
   el.innerHTML = parts.length > 0 ? parts.join("") : '<p style="color:var(--muted);margin:0">No Observatory runs yet. Enable <code>observatory-watch.timer</code> on <code>spain</code> (see <code>docs/observatory.md</code>).</p>';
 }

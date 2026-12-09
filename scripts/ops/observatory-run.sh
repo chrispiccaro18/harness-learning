@@ -16,6 +16,9 @@ mkdir -p "$OBS_DIR/state" "$OBS_DIR/scratch" "$OBS_DIR/traces/raw"
 echo "$(date -Iseconds) observatory: starting watch-repos (workDir=$OBS_DIR, shadow=${WATCH_SHADOW_OLLAMA_MODEL:-off})"
 /usr/bin/node "$REPO/scripts/watch-repos.ts" --advance --work-dir "$OBS_DIR"
 
+echo "$(date -Iseconds) observatory: starting drift check"
+/usr/bin/node "$REPO/scripts/observatory/drift.ts" --work-dir "$OBS_DIR" || echo "$(date -Iseconds) observatory: WARN drift check exited non-zero"
+
 if ls "$OBS_DIR/scratch/handoffs/"*.json >/dev/null 2>&1; then
   echo "$(date -Iseconds) observatory: starting watch-meta"
   /usr/bin/node "$REPO/scripts/watch-meta.ts" --work-dir "$OBS_DIR"
