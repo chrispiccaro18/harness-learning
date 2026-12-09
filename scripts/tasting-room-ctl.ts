@@ -29,6 +29,7 @@ import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { deriveQueue } from "./queue.ts";
 import { cancel, retry } from "./rioja/core.ts";
 import { loadSweepCandidates, type SweepCandidate } from "./rioja/candidates.ts";
 import { repoFromRemote } from "./rioja/github.ts";
@@ -103,6 +104,7 @@ export type TastingRoomCtlDeps = {
   /** Optional check for whether a repo-relative path (e.g. findings `.md`) exists on master. */
   repoFileExists?: (relPath: string) => boolean;
   openLaunchPr: (plan: LaunchPlan) => Promise<{ prUrl: string; prNumber?: number }>;
+  openBatchLaunchPr?: (plans: LaunchPlan[]) => Promise<{ prUrl: string; prNumber?: number }>;
   retryJob: (job: string) => Promise<string>;
   cancelJob: (job: string) => Promise<string>;
   log?: (msg: string) => void;
@@ -356,8 +358,12 @@ const CTL_HTML = `<!doctype html>
   <!-- TAB 1: LAUNCH -->
   <div class="tab-panel active" id="panel-launch">
     <section class="card">
-      <h2>Potential q-NNN Candidates</h2>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <h2 style="margin:0">Potential q-NNN Candidates</h2>
+        <button type="button" id="batch-launch-btn" class="primary sm" style="display:none" onclick="batchLaunchSelected()">Batch Launch Selected (0)</button>
+      </div>
       <div id="pending-launches" style="display:none;margin-bottom:10px"></div>
+      <pre id="batch-out" style="display:none;margin-bottom:10px"></pre>
       <div class="table-wrap" id="candidates">loading…</div>
     </section>
     <details class="card" id="custom-launch-details">
@@ -581,21 +587,54 @@ function renderCandidates() {
   if (pendingLaunches.length) {
     pendEl.style.display = "";
     pendEl.innerHTML = pendingLaunches.map((p) =>
-      '<div style="padding:8px 10px;background:var(--surface);border:1px solid var(--border);border-radius:6px;margin-bottom:6px;font-size:0.84rem">' +
-      '<span class="pill warn">Pending PR</span> <code>' + esc(p.queueId) + '</code> — ' +
-      '<a href="' + esc(p.prUrl) + '" target="_blank" rel="noreferrer" style="color:var(--accent)">' + esc(p.prUrl) + '</a></div>'
+      '<div style="padding:8px 10px;background:var(--surface);border:1px solid var(--border);border-radius:6px;margin-bottom:6px;font-size:0.84rem;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
+      '<div><span class="pill warn">Pending PR</span> <code>' + esc(p.queueId) + '</code> — ' +
+      '<a href="' + esc(p.prUrl) + '" target="_blank" rel="noreferrer" style="color:var(--accent)">' + esc(p.prUrl) + '</a></div>' +
+      '<button type="button" class="sm" onclick="dismissPending()">Dismiss</button></div>'
     ).join("");
   } else {
     pendEl.style.display = "none";
   }
   const el = document.getElementById("candidates");
-  if (!loadedCandidates.length) { el.innerHTML = '<p style="color:var(--muted);margin:0">No unqueued candidates found.</p>'; return; }
-  el.innerHTML = '<table><thead><tr><th>Origin</th><th>Candidate</th><th>Action</th></tr></thead><tbody>' +
-    loadedCandidates.map((c, idx) => '<tr><td><code>' + esc(c.origin) + '</code>' + (c.ready ? ' <span class="pill ok">ready</span>' : '') + '</td>' +
+  if (!loadedCandidates.length) { el.innerHTML = '<p style="color:var(--muted);margin:0">No unqueued candidates found.</p>'; updateBatchBtn(); return; }
+  el.innerHTML = '<table><thead><tr><th style="width:32px"></th><th>Origin</th><th>Candidate</th><th>Action</th></tr></thead><tbody>' +
+    loadedCandidates.map((c, idx) => '<tr><td>' + (c.ready && c.prefill ? '<input type="checkbox" class="batch-cb" data-idx="' + idx + '" onchange="updateBatchBtn()" style="width:auto;min-height:auto" />' : '') + '</td>' +
+      '<td><code>' + esc(c.origin) + '</code>' + (c.ready ? ' <span class="pill ok">ready</span>' : '') + '</td>' +
       '<td><strong>' + esc(c.title) + '</strong><div style="color:var(--muted);font-size:0.82rem;margin-top:2px">' + esc(c.summary) + '</div></td>' +
       '<td><button type="button" class="primary sm" onclick="loadCandidate(' + idx + ')">Load</button></td></tr>').join("") +
     '</tbody></table>';
+  updateBatchBtn();
 }
+
+window.updateBatchBtn = () => {
+  const checked = [...document.querySelectorAll('.batch-cb:checked')];
+  const btn = document.getElementById("batch-launch-btn");
+  if (checked.length > 0) {
+    btn.style.display = "";
+    btn.textContent = "Batch Launch Selected (" + checked.length + ")";
+    btn.disabled = checked.length > 3;
+  } else {
+    btn.style.display = "none";
+  }
+};
+
+window.batchLaunchSelected = async () => {
+  const idxs = [...document.querySelectorAll('.batch-cb:checked')].map((cb) => Number(cb.getAttribute("data-idx")));
+  const items = idxs.map((i) => loadedCandidates[i] && loadedCandidates[i].prefill).filter(Boolean);
+  if (!items.length) return;
+  const out = document.getElementById("batch-out");
+  out.style.display = "";
+  out.textContent = "Validating & opening batch Launch PR for " + items.length + " sweep(s)…";
+  const res = await fetch("/api/launch-batch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ items }) });
+  const data = await res.json();
+  out.textContent = JSON.stringify(data, null, 2);
+  if (res.ok) await refreshCandidates();
+};
+
+window.dismissPending = async () => {
+  await fetch("/api/pending/clear", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({}) });
+  await refreshCandidates();
+};
 
 window.loadCandidate = (idx) => {
   const c = loadedCandidates[idx];
@@ -844,7 +883,10 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
       return;
     }
 
-    if (method === "POST" && (url === "/api/launch" || url === "/api/retry" || url === "/api/cancel")) {
+    if (
+      method === "POST" &&
+      (url === "/api/launch" || url === "/api/launch-batch" || url === "/api/pending/clear" || url === "/api/retry" || url === "/api/cancel")
+    ) {
       const originErr = checkWriteRequestOrigin(req, deps.allowedOrigin);
       if (originErr) {
         sendJson(res, 403, { ok: false, error: originErr });
@@ -859,21 +901,36 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
         return;
       }
 
+      if (url === "/api/pending/clear") {
+        pendingLaunches.clear();
+        sendJson(res, 200, { ok: true, cleared: true });
+        return;
+      }
+
+      const pruneAndCheckPending = (ctx: PlanContext): PendingLaunch | null => {
+        const queuedClaims = new Set(ctx.derived.items.map((i) => i.opened.claim.trim()));
+        for (const claim of [...pendingLaunches.keys()]) {
+          if (queuedClaims.has(claim)) pendingLaunches.delete(claim);
+        }
+        return pendingLaunches.values().next().value ?? null;
+      };
+
       if (url === "/api/launch") {
-        const { plan, problems } = buildLaunchPlan(body, deps.loadPlanContext());
+        const ctx = deps.loadPlanContext();
+        const existingPending = pruneAndCheckPending(ctx);
+        if (existingPending) {
+          sendJson(res, 409, {
+            ok: false,
+            error: `A Launch PR is already open (${existingPending.queueId}: ${existingPending.prUrl}). Merge or close + dismiss it before opening another so docs/queue.jsonl does not collide.`,
+          });
+          return;
+        }
+        const { plan, problems } = buildLaunchPlan(body, ctx);
         if (!plan) {
           sendJson(res, 400, { ok: false, problems });
           return;
         }
         const claimKey = plan.openedEvent.claim.trim();
-        const dup = pendingLaunches.get(claimKey);
-        if (dup) {
-          sendJson(res, 409, {
-            ok: false,
-            error: `Launch PR already open for this candidate (${dup.queueId}: ${dup.prUrl})`,
-          });
-          return;
-        }
         try {
           const pr = await deps.openLaunchPr(plan);
           pendingLaunches.set(claimKey, {
@@ -890,6 +947,75 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
             queueId: plan.queueId,
             jobPath: plan.jobPath,
             branch: plan.branch,
+            prUrl: pr.prUrl,
+            ...(pr.prNumber !== undefined ? { prNumber: pr.prNumber } : {}),
+          });
+        } catch (err) {
+          sendJson(res, 502, { ok: false, error: (err as Error).message });
+        }
+        return;
+      }
+
+      if (url === "/api/launch-batch") {
+        const items = (body as { items?: unknown })?.items;
+        if (!Array.isArray(items) || items.length === 0 || items.length > 3) {
+          sendJson(res, 400, { ok: false, error: "items must be an array of 1 to 3 sweep parameter objects" });
+          return;
+        }
+        const baseCtx = deps.loadPlanContext();
+        const existingPending = pruneAndCheckPending(baseCtx);
+        if (existingPending) {
+          sendJson(res, 409, {
+            ok: false,
+            error: `A Launch PR is already open (${existingPending.queueId}: ${existingPending.prUrl}). Merge or close + dismiss it before opening another.`,
+          });
+          return;
+        }
+
+        // Roll PlanContext forward across items so each gets sequential q-NNN IDs and obeys the 3/3 open queue limit.
+        const plans: LaunchPlan[] = [];
+        let rollingEvents = [...baseCtx.events];
+        for (let i = 0; i < items.length; i++) {
+          const rollingCtx: PlanContext = {
+            ...baseCtx,
+            events: rollingEvents,
+            derived: deriveQueue(rollingEvents, baseCtx.today),
+          };
+          const { plan, problems } = buildLaunchPlan(items[i], rollingCtx);
+          if (!plan) {
+            sendJson(res, 400, { ok: false, itemIndex: i, problems });
+            return;
+          }
+          plans.push(plan);
+          rollingEvents = [...rollingEvents, plan.openedEvent];
+        }
+
+        try {
+          const pr = deps.openBatchLaunchPr
+            ? await deps.openBatchLaunchPr(plans)
+            : plans.length === 1
+              ? await deps.openLaunchPr(plans[0]!)
+              : (() => {
+                  throw new Error("batch launch handler is not configured");
+                })();
+          const nowIso = new Date().toISOString();
+          for (const plan of plans) {
+            const claimKey = plan.openedEvent.claim.trim();
+            pendingLaunches.set(claimKey, {
+              queueId: plan.queueId,
+              claim: claimKey,
+              branch: plans.length === 1 ? plan.branch : `launch-batch-${plans[0]!.queueId}-${plans[plans.length - 1]!.queueId}`,
+              prUrl: pr.prUrl,
+              ...(pr.prNumber !== undefined ? { prNumber: pr.prNumber } : {}),
+              launchedAt: nowIso,
+            });
+          }
+          const ids = plans.map((p) => p.queueId);
+          deps.log?.(`batch-launched ${ids.join(", ")} -> ${pr.prUrl}`);
+          sendJson(res, 201, {
+            ok: true,
+            queueIds: ids,
+            jobPaths: plans.map((p) => p.jobPath),
             prUrl: pr.prUrl,
             ...(pr.prNumber !== undefined ? { prNumber: pr.prNumber } : {}),
           });
@@ -922,17 +1048,36 @@ function git(repo: string, args: string[]): string {
   return execFileSync("git", ["-C", repo, ...args], { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
 }
 
-/** Real Git-backed Combined Launch PR opener using a temporary worktree + GitHub REST API. */
-async function openGitBackedLaunchPr(repo: string, token: string, ghRepo: string, plan: LaunchPlan): Promise<{ prUrl: string; prNumber: number }> {
+/** Real Git-backed Combined Launch PR opener (1 or more sequential plans in one commit/PR). */
+async function openGitBackedLaunchPr(
+  repo: string,
+  token: string,
+  ghRepo: string,
+  plans: LaunchPlan[],
+): Promise<{ prUrl: string; prNumber: number }> {
+  if (plans.length === 0) throw new Error("at least one launch plan is required");
+  const single = plans.length === 1 ? plans[0]! : null;
+  const branch = single ? single.branch : `launch-batch-${plans[0]!.queueId}-${plans[plans.length - 1]!.queueId}`;
+  const prTitle = single
+    ? single.prTitle
+    : `${plans[0]!.queueId}..${plans[plans.length - 1]!.queueId}: batch launch ${plans.length} sweeps`;
+  const prBody = single
+    ? single.prBody
+    : [
+        `Batch Combined Launch PR generated by Tasting Room Control (${plans.length} sequential sweeps; \`rioja\` runs them back-to-back after merge).`,
+        "",
+        ...plans.flatMap((p) => [`---`, `### \`${p.queueId}\` (\`${p.jobPath}\`)`, p.prBody, ""]),
+      ].join("\n");
+
   git(repo, ["fetch", "--quiet", "origin", "master"]);
-  const wt = mkdtempSync(join(tmpdir(), `tasting-ctl-${plan.queueId}-`));
+  const wt = mkdtempSync(join(tmpdir(), `tasting-ctl-${plans[0]!.queueId}-`));
   try {
-    git(repo, ["worktree", "add", "-B", plan.branch, wt, "origin/master"]);
-    writeLaunchPlan(wt, plan);
-    git(wt, ["add", "docs/queue.jsonl", plan.jobPath]);
-    git(wt, ["-c", "user.name=tasting-room-ctl", "-c", "user.email=tasting-room-ctl@users.noreply.github.com", "commit", "-m", plan.prTitle]);
+    git(repo, ["worktree", "add", "-B", branch, wt, "origin/master"]);
+    for (const plan of plans) writeLaunchPlan(wt, plan);
+    git(wt, ["add", "docs/queue.jsonl", ...plans.map((p) => p.jobPath)]);
+    git(wt, ["-c", "user.name=tasting-room-ctl", "-c", "user.email=tasting-room-ctl@users.noreply.github.com", "commit", "-m", prTitle]);
     const pushUrl = `https://x-access-token:${token}@github.com/${ghRepo}.git`;
-    git(wt, ["push", pushUrl, `HEAD:refs/heads/${plan.branch}`]);
+    git(wt, ["push", pushUrl, `HEAD:refs/heads/${branch}`]);
 
     const res = await fetch(`https://api.github.com/repos/${ghRepo}/pulls`, {
       method: "POST",
@@ -943,10 +1088,10 @@ async function openGitBackedLaunchPr(repo: string, token: string, ghRepo: string
         "user-agent": "harness-lab-tasting-room-ctl",
       },
       body: JSON.stringify({
-        title: plan.prTitle,
-        head: plan.branch,
+        title: prTitle,
+        head: branch,
         base: "master",
-        body: plan.prBody,
+        body: prBody,
       }),
     });
     if (!res.ok) {
@@ -997,7 +1142,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       if (!token || !ghRepo) {
         throw new Error("TASTING_ROOM_CTL_GITHUB_TOKEN and RIOJA_GITHUB_REPO are required to open Launch PRs");
       }
-      return openGitBackedLaunchPr(repo, token, ghRepo, plan);
+      return openGitBackedLaunchPr(repo, token, ghRepo, [plan]);
+    },
+    openBatchLaunchPr: async (plans) => {
+      if (!token || !ghRepo) {
+        throw new Error("TASTING_ROOM_CTL_GITHUB_TOKEN and RIOJA_GITHUB_REPO are required to open Launch PRs");
+      }
+      return openGitBackedLaunchPr(repo, token, ghRepo, plans);
     },
     retryJob: (job) => retry(riojaDeps, job),
     cancelJob: (job) => cancel(riojaDeps, job),
