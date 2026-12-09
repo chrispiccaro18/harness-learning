@@ -17,6 +17,7 @@
     "watch:record": "node scripts/watch-record.ts",
     "observatory:drift": "node scripts/observatory/drift.ts",
     "observatory:counters": "node scripts/observatory/counters.ts",
+    "observatory:canaries": "node scripts/observatory/canaries.ts",
     "ops:manchego": "node scripts/ops/manchego.ts",
     "builder": "node scripts/builder/builder.ts"
   },
