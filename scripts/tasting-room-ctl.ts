@@ -590,8 +590,8 @@ async function refreshObservatory() {
         hostsWithIssues.map((h) =>
           '<div style="margin-top:10px"><strong><code>' + esc(h.host) + '</code></strong>' +
           ((h.failed_units || []).length > 0 ? ' <span class="pill warn">failed: ' + esc(h.failed_units.join(", ")) + '</span>' : '') +
-          '<div style="font-size:0.78rem;color:var(--muted);margin:3px 0">Inspect more: <code>ssh ' + esc(h.host) + ' "sudo journalctl -p err --since \'24 hours ago\' --no-pager"</code></div>' +
-          ((h.recent_errors || []).length > 0 ? '<pre style="margin:4px 0 0;white-space:pre-wrap;max-height:180px">' + esc(h.recent_errors.join("\n")) + '</pre>' : '') +
+          '<div style="font-size:0.78rem;color:var(--muted);margin:3px 0">Inspect more: <code>ssh ' + esc(h.host) + ' "sudo journalctl -p err --since -24h --no-pager"</code></div>' +
+          ((h.recent_errors || []).length > 0 ? '<pre style="margin:4px 0 0;white-space:pre-wrap;max-height:180px">' + esc(h.recent_errors.join("\\n")) + '</pre>' : '') +
           '</div>'
         ).join("") + '</details>'
       : '';

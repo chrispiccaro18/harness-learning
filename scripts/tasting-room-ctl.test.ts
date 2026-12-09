@@ -78,6 +78,11 @@ describe("tasting-room-ctl private HTTP control plane", () => {
       assert.equal(health.status, 200);
       assert.deepEqual(await health.json(), { ok: true, service: "tasting-room-ctl" });
 
+      const html = await (await fetch(`${base}/`)).text();
+      const scriptMatch = /<script>([\s\S]*?)<\/script>/.exec(html);
+      assert.ok(scriptMatch, "expected inline <script> in GET / HTML");
+      assert.doesNotThrow(() => new Function(scriptMatch[1]!), "inline <script> must be valid JS syntax");
+
       const tpl = await (await fetch(`${base}/api/templates`)).json() as { models: string[] };
       assert.ok(tpl.models.includes("qwen3:8b-lab16k"));
 
