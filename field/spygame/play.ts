@@ -14,6 +14,7 @@ import { HeadlessSpygameBridge } from "../../envs/spygame/headless.ts";
 import { LoveSpygameBridge } from "../../envs/spygame/love.ts";
 import { llmMonitor, type MonitorMode, visualMotionCueGenerator } from "./monitor.ts";
 import { defaultPlayerSystem, distillMentalModel, freshPlayerSystem, runSpygamePlayer } from "./player.ts";
+import { spygameStamp } from "./version.ts";
 import type { SpygameBridge } from "../../envs/spygame/protocol.ts";
 import { type AnimationVisibility, type PlayerSurface, toolsForSurface, type WhatHappenedMode } from "../../envs/spygame/tools.ts";
 
@@ -64,8 +65,9 @@ const eventLogPath = resolve(traceDir, `${runTag}-events.jsonl`);
 const screenshotDir = surface === "headless" ? undefined : resolve("scratch", runTag);
 
 const redactImages = surface !== "headless";
+const harness = spygameStamp();
 const playerModel = recording(realModel(client), playerTracePath, {
-  env: { kind: "spygame-player", model: playerModelId, mode, surface, visibility, seed },
+  env: { kind: "spygame-player", model: playerModelId, mode, surface, visibility, seed, harness },
   redactImages,
 });
 
@@ -76,7 +78,7 @@ const needsVisualCue =
   (visibility === "motion-cue" || (visibility === "what-happened" && whatHappenedMode === "visual-narration"));
 if (needsVisualCue) {
   const cueModel = recording(realModel(client), cueTracePath, {
-    env: { kind: "spygame-motion-cue", model: monitorModelId, mode, surface, visibility, seed },
+    env: { kind: "spygame-motion-cue", model: monitorModelId, mode, surface, visibility, seed, harness },
     redactImages,
   });
   motionCueGen = visualMotionCueGenerator({ model: cueModel, modelId: monitorModelId });
@@ -86,7 +88,7 @@ const monitors: Monitor[] = [codeMonitor()];
 let llmMon: ReturnType<typeof llmMonitor> | null = null;
 if (monitorKind === "triggered" || monitorKind === "non-wait" || monitorKind === "always") {
   const monitorModel = recording(realModel(client), monitorTracePath, {
-    env: { kind: "spygame-monitor", model: monitorModelId, mode, surface, visibility, seed },
+    env: { kind: "spygame-monitor", model: monitorModelId, mode, surface, visibility, seed, harness },
     redactImages,
   });
   llmMon = llmMonitor({

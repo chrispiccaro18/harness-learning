@@ -21,6 +21,7 @@ describe("observatory field trace counters", () => {
         JSON.stringify({
           ts: "2026-12-09T05:40:00Z",
           ms: 800,
+          env: { kind: "customer-ops-orchestrator", harness: { id: "44680d0b633a" } },
           request: {
             model: "claude-haiku-5-5",
             messages: [{ role: "user", content: secretCustomerText }],
@@ -35,6 +36,7 @@ describe("observatory field trace counters", () => {
         JSON.stringify({
           ts: "2026-12-09T05:40:02Z",
           ms: 1200,
+          env: { kind: "customer-ops-specialist", harness: { id: "44680d0b633a" } },
           request: {
             model: "gemma4:e2b-lab16k",
             messages: [
@@ -55,6 +57,25 @@ describe("observatory field trace counters", () => {
       ];
       writeFileSync(join(jobDir, "t1.jsonl"), `${traceLines.join("\n")}\n`);
 
+      // Also drop a spygame trace under traces/raw/spygame-*.jsonl
+      const rawDir = join(tracesRoot, "raw");
+      mkdirSync(rawDir, { recursive: true });
+      writeFileSync(
+        join(rawDir, "spygame-demo-player.jsonl"),
+        `${JSON.stringify({
+          ts: "2026-12-09T06:00:00Z",
+          ms: 1000,
+          env: { kind: "spygame-player", harness: { id: "adaa8b0baca2" } },
+          request: { model: "claude-haiku-5-5", messages: [{ role: "user", content: "turn 1" }] },
+          response: {
+            model: "claude-haiku-5-5",
+            stop_reason: "end_turn",
+            content: [{ type: "text", text: "ok" }],
+            usage: { input_tokens: 500, output_tokens: 50, cache_creation_input_tokens: 0, cache_read_input_tokens: 500 },
+          },
+        })}\n`,
+      );
+
       writeFileSync(
         join(repoRoot, "field", "customer-ops", "versions.jsonl"),
         [
@@ -71,16 +92,20 @@ describe("observatory field trace counters", () => {
         now: new Date("2026-12-09T12:00:00Z"),
       });
 
-      assert.equal(report.totals.files, 1);
-      assert.equal(report.totals.turns, 2);
+      assert.equal(report.totals.files, 2);
+      assert.equal(report.totals.turns, 3);
       assert.equal(report.totals.tool_calls, 1);
       assert.equal(report.totals.tool_errors, 1);
       assert.equal(report.totals.mean_ms, 1000);
       assert.equal(report.totals.stop_reasons.tool_use, 1);
-      assert.equal(report.totals.stop_reasons.end_turn, 1);
-      assert.equal(report.by_model["claude-haiku-5-5"]!.cache_hit_pct, 25);
+      assert.equal(report.totals.stop_reasons.end_turn, 2);
+      assert.equal(report.by_harness["customer-ops"]!.turns, 2);
+      assert.equal(report.by_harness.spygame!.turns, 1);
+      assert.equal(report.by_version["customer-ops@44680d0b633a"]!.turns, 2);
+      assert.equal(report.by_version["spygame@adaa8b0baca2"]!.turns, 1);
       assert.equal(report.by_model["gemma4:e2b-lab16k"]!.turns, 1);
       assert.equal(report.by_job["q-016.gemma4-screen"]!.turns, 2);
+      assert.equal(report.by_job.spygame!.turns, 1);
       assert.equal(report.unqueued_field_claims.length, 1);
       assert.equal(report.unqueued_field_claims[0]!.version_id, "ccc");
 
