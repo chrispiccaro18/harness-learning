@@ -70,5 +70,188 @@
         "docs/guides/providers.md"
       ]
     }
+  },
+  {
+    "id": "gemma4-retrieve-gate-screen",
+    "title": "gemma4:e2b-lab16k interactive retrieve-gate screen",
+    "summary": "Tests whether gemma4:e2b-lab16k can drive interactive retrieve-gate tool calls without FTS5 prefetch, compared to haiku+retrieve-gate.",
+    "params": {
+      "template": "mixed-model-sweep",
+      "ollama_model": "gemma4:e2b-lab16k",
+      "arms": [
+        "haiku+retrieve-gate",
+        "gemma4+retrieve-gate"
+      ],
+      "runs": 5,
+      "thinking": false,
+      "workers": [
+        "france",
+        "italy"
+      ],
+      "per_worker": "parallel",
+      "max_usd": 1.5,
+      "timeout_min": 60,
+      "slug": "gemma4-retrieve-gate",
+      "source": {
+        "kind": "field",
+        "ref": "customer-ops"
+      },
+      "claim": "gemma4:e2b-lab16k can drive interactive retrieve-gate tool calls on customer-ops mixed-model scenarios without FTS5 prefetch.",
+      "expect": "gemma4+retrieve-gate reaches >= 85% (>= 34/40) pass rate across france and italy at lower API spend than haiku+retrieve-gate.",
+      "falsified_if": "Pass rate drops below 75% (< 30/40) or mean wall time exceeds 25s/run.",
+      "control": "haiku+retrieve-gate in the same sweep",
+      "detail": "5-run parallel screen comparing interactive retrieve-gate on gemma4:e2b-lab16k vs haiku+retrieve-gate across france and italy.",
+      "data": "field/customer-ops/compare-mixed-models.ts",
+      "lands_in": [
+        "docs/guides/providers.md",
+        "docs/guides/tool-design.md"
+      ]
+    }
+  },
+  {
+    "id": "qwen3-retrieve-gate-thinking-screen",
+    "title": "qwen3:8b-lab16k (thinking=true) interactive retrieve-gate screen",
+    "summary": "Tests whether interactive retrieve-gate fixes qwen3:8b-lab16k's mm-02-harbor-trap failure mode seen under fts5-prefetch-checked in q-015.",
+    "params": {
+      "template": "mixed-model-sweep",
+      "ollama_model": "qwen3:8b-lab16k",
+      "arms": [
+        "haiku+retrieve-gate",
+        "qwen3+retrieve-gate"
+      ],
+      "runs": 5,
+      "thinking": true,
+      "workers": [
+        "france",
+        "italy"
+      ],
+      "per_worker": "parallel",
+      "max_usd": 2,
+      "timeout_min": 120,
+      "slug": "qwen3-retrieve-gate",
+      "source": {
+        "kind": "field",
+        "ref": "customer-ops"
+      },
+      "claim": "Interactive retrieve-gate on qwen3:8b-lab16k (thinking=true) recovers the mm-02-harbor-trap failures observed under fts5-prefetch-checked in q-015 (2/10).",
+      "expect": "qwen3+retrieve-gate with thinking=true reaches >= 90% (>= 36/40) overall and >= 7/10 on mm-02-harbor-trap.",
+      "falsified_if": "mm-02-harbor-trap stays <= 4/10 or overall pass rate stays below 80%.",
+      "control": "haiku+retrieve-gate in the same sweep",
+      "detail": "Follow-up to q-015 testing whether interactive retrieval resolves qwen3:8b's missed sync bug report on mm-02-harbor-trap.",
+      "data": "field/customer-ops/compare-mixed-models.ts",
+      "lands_in": [
+        "docs/guides/providers.md",
+        "docs/guides/tool-design.md"
+      ]
+    }
+  },
+  {
+    "id": "qwen3-thinking-checker-ablation",
+    "title": "qwen3:8b-lab16k (thinking=true) deterministic checker ablation",
+    "summary": "Ablates whether the deterministic post-check (fts5-prefetch-checked) remains load-bearing on qwen3:8b-lab16k when thinking=true (Ground Rule 7).",
+    "params": {
+      "template": "mixed-model-sweep",
+      "ollama_model": "qwen3:8b-lab16k",
+      "arms": [
+        "qwen3+fts5-prefetch",
+        "qwen3+fts5-prefetch-checked"
+      ],
+      "runs": 5,
+      "thinking": true,
+      "workers": [
+        "france",
+        "italy"
+      ],
+      "per_worker": "parallel",
+      "max_usd": 1.5,
+      "timeout_min": 120,
+      "slug": "qwen3-checker-ablation",
+      "source": {
+        "kind": "field",
+        "ref": "customer-ops"
+      },
+      "claim": "The deterministic post-check in fts5-prefetch-checked remains load-bearing on qwen3:8b-lab16k even with thinking=true enabled.",
+      "expect": "qwen3+fts5-prefetch-checked beats unchecked qwen3+fts5-prefetch by >= 10 pp or materially reduces denials/errors when thinking=true.",
+      "falsified_if": "Unchecked qwen3+fts5-prefetch matches or beats qwen3+fts5-prefetch-checked within 5 pp at lower wall time.",
+      "control": "qwen3+fts5-prefetch in the same sweep",
+      "detail": "Ground Rule 7 ablation comparing unchecked vs checked FTS5 prefetch on qwen3:8b-lab16k with thinking=true across france and italy.",
+      "data": "field/customer-ops/compare-mixed-models.ts",
+      "lands_in": [
+        "docs/guides/providers.md",
+        "docs/guides/control.md"
+      ]
+    }
+  },
+  {
+    "id": "gemma4-thinking-mode-screen",
+    "title": "gemma4:e2b-lab16k thinking=true latency & accuracy screen",
+    "summary": "Measures whether enabling thinking=true on gemma4:e2b-lab16k keeps 100% accuracy or adds latency overhead without accuracy gain.",
+    "params": {
+      "template": "mixed-model-sweep",
+      "ollama_model": "gemma4:e2b-lab16k",
+      "arms": [
+        "haiku+fts5-claims",
+        "gemma4+fts5-prefetch-checked"
+      ],
+      "runs": 5,
+      "thinking": true,
+      "workers": [
+        "france",
+        "italy"
+      ],
+      "per_worker": "parallel",
+      "max_usd": 1.5,
+      "timeout_min": 90,
+      "slug": "gemma4-thinking",
+      "source": {
+        "kind": "field",
+        "ref": "customer-ops"
+      },
+      "claim": "Enabling thinking=true on gemma4:e2b-lab16k with fts5-prefetch-checked maintains >= 95% accuracy without excessive wall-time overhead.",
+      "expect": "gemma4+fts5-prefetch-checked (thinking=true) passes >= 38/40 runs with mean wall time <= 20s/run.",
+      "falsified_if": "Pass rate drops below 90% or mean wall time exceeds 25s/run (> 2.8x the 8.7s non-thinking baseline in q-016).",
+      "control": "haiku+fts5-claims in the same sweep",
+      "detail": "5-run parallel screen checking gemma4:e2b-lab16k thinking=true tradeoffs against the q-016 non-thinking baseline.",
+      "data": "field/customer-ops/compare-mixed-models.ts",
+      "lands_in": [
+        "docs/guides/providers.md"
+      ]
+    }
+  },
+  {
+    "id": "gemma4-sequential-latency-confirm",
+    "title": "gemma4:e2b-lab16k n=10 sequential latency & accuracy confirmation",
+    "summary": "Full n=10 sequential confirmation sweep isolating gemma4+fts5-prefetch-checked wall-clock latency from shared Anthropic API concurrency.",
+    "params": {
+      "template": "mixed-model-sweep",
+      "ollama_model": "gemma4:e2b-lab16k",
+      "arms": [
+        "haiku+fts5-claims",
+        "gemma4+fts5-prefetch-checked"
+      ],
+      "runs": 10,
+      "thinking": false,
+      "workers": [
+        "france",
+        "italy"
+      ],
+      "per_worker": "sequential",
+      "max_usd": 2.5,
+      "timeout_min": 120,
+      "slug": "gemma4-seq-confirm",
+      "source": {
+        "kind": "field",
+        "ref": "customer-ops"
+      },
+      "claim": "gemma4:e2b-lab16k with fts5-prefetch-checked holds >= 97.5% accuracy and <= 10s/run latency at n=10 sequential confirmation.",
+      "expect": "gemma4+fts5-prefetch-checked passes >= 78/80 runs with sequential mean wall time <= 10s/run and >= 65% API cost savings vs haiku+fts5-claims.",
+      "falsified_if": "Pass rate drops below 95% (< 76/80) or sequential mean wall time exceeds 12s/run.",
+      "control": "haiku+fts5-claims in the same sweep",
+      "detail": "Full n=10 sequential confirmation sweep on france then italy to verify accuracy and isolated wall-clock latency.",
+      "data": "field/customer-ops/compare-mixed-models.ts",
+      "lands_in": [
+        "docs/guides/providers.md"
+      ]
+    }
   }
 ]
