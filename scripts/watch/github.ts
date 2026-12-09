@@ -51,7 +51,7 @@ function curlApiJson<T>(endpoint: string, token?: string): T {
   }
   const out = execFileSync(
     "curl",
-    ["-sSL", "--max-time", "30", "--config", "-", "-w", `${HTTP_STATUS_MARKER}%{http_code}`, url],
+    ["-sSL", "--connect-timeout", "10", "--max-time", "45", "--retry", "2", "--retry-delay", "2", "--config", "-", "-w", `${HTTP_STATUS_MARKER}%{http_code}`, url],
     {
       input: `${configLines.join("\n")}\n`,
       encoding: "utf8",
