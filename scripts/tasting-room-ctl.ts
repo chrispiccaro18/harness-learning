@@ -29,6 +29,7 @@ import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { runManchego } from "./ops/manchego.ts";
 import { cancel, retry } from "./rioja/core.ts";
 import { loadSweepCandidates, type SweepCandidate } from "./rioja/candidates.ts";
 import { repoFromRemote } from "./rioja/github.ts";
@@ -103,6 +104,7 @@ export type TastingRoomCtlDeps = {
   /** Optional check for whether a repo-relative path (e.g. findings `.md`) exists on master. */
   repoFileExists?: (relPath: string) => boolean;
   openLaunchPr: (plan: LaunchPlan) => Promise<{ prUrl: string; prNumber?: number }>;
+  refreshOpsBrief?: () => Promise<unknown>;
   retryJob: (job: string) => Promise<string>;
   cancelJob: (job: string) => Promise<string>;
   log?: (msg: string) => void;
@@ -139,6 +141,7 @@ export function readObservatorySummary(observatoryDir: string): {
   latestComparison: unknown | null;
   latestDrift: unknown | null;
   latestCounters: unknown | null;
+  latestOpsBrief: unknown | null;
 } {
   const newestJson = (sub: string): { file: string; data: unknown } | null => {
     const dir = join(observatoryDir, "scratch", sub);
@@ -162,6 +165,7 @@ export function readObservatorySummary(observatoryDir: string): {
   const cmp = newestJson("comparisons");
   const drift = newestJson("drift");
   const counters = newestJson("counters");
+  const ops = newestJson("ops");
   return {
     observatoryDir,
     latestMeta: meta ? { file: meta.file, ...(meta.data as Record<string, unknown>) } : null,
@@ -169,6 +173,7 @@ export function readObservatorySummary(observatoryDir: string): {
     latestComparison: cmp ? { file: cmp.file, ...(cmp.data as Record<string, unknown>) } : null,
     latestDrift: drift ? { file: drift.file, ...(drift.data as Record<string, unknown>) } : null,
     latestCounters: counters ? { file: counters.file, ...(counters.data as Record<string, unknown>) } : null,
+    latestOpsBrief: ops ? { file: ops.file, ...(ops.data as Record<string, unknown>) } : null,
   };
 }
 
@@ -436,6 +441,13 @@ const CTL_HTML = `<!doctype html>
   <div class="tab-panel" id="panel-health">
     <div class="kpis" id="health-kpis"></div>
     <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <h2 style="margin:0">Manchego · Cluster Ops Brief</h2>
+        <button type="button" class="primary sm" id="ops-refresh-btn" onclick="refreshOpsBrief()">Refresh Brief</button>
+      </div>
+      <div id="health-ops">loading…</div>
+    </section>
+    <section class="card">
       <h2>Drift &amp; Revisit Checks</h2>
       <div id="health-drift">loading…</div>
     </section>
@@ -467,6 +479,21 @@ window.switchTab = (name) => {
 
 window.refreshAll = async () => {
   await Promise.all([refreshCandidates(), refreshObservatory(), refreshJobs()]);
+};
+
+window.refreshOpsBrief = async () => {
+  const btn = document.getElementById("ops-refresh-btn");
+  btn.disabled = true;
+  btn.textContent = "Collecting…";
+  try {
+    const res = await fetch("/api/ops-brief/refresh", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({}) });
+    const data = await res.json();
+    if (!res.ok) alert("Ops brief refresh failed: " + (data.error || res.status));
+    await refreshObservatory();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Refresh Brief";
+  }
 };
 
 async function init() {
@@ -539,6 +566,24 @@ async function refreshObservatory() {
   document.getElementById("health-kpis").innerHTML = kpis.map((k) =>
     '<div class="kpi"><div class="kpi-label">' + esc(k.label) + '</div><div class="kpi-val" style="' + (k.cls || "") + '">' + esc(k.val) + '</div></div>'
   ).join("");
+
+  const opsEl = document.getElementById("health-ops");
+  const ob = data.latestOpsBrief;
+  if (ob) {
+    const stCls = ob.overall_status === "green" ? "ok" : ob.overall_status === "amber" ? "warn" : "bad";
+    const hosts = (ob.snapshot && ob.snapshot.hosts) || [];
+    const hostRows = hosts.map((h) => {
+      const disk = h.root_disk_pct !== undefined ? h.root_disk_pct + '% (' + (h.root_disk_avail || '?') + ')' : '—';
+      const extra = h.raid_status ? ' · RAID ' + h.raid_status : '';
+      const failed = (h.failed_units || []).length;
+      return '<tr><td><code>' + esc(h.host) + '</code></td><td><span class="pill ' + (h.reachable ? 'ok' : 'bad') + '">' + (h.reachable ? 'up' : 'down') + '</span></td><td>' + esc(disk + extra) + '</td><td>' + (failed > 0 ? '<span class="pill warn">' + failed + ' failed</span>' : '0') + '</td><td>' + esc((h.recent_errors || []).length) + '</td></tr>';
+    }).join("");
+    opsEl.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><span class="pill ' + stCls + '">' + esc((ob.overall_status || "").toUpperCase()) + '</span><span style="color:var(--muted);font-size:0.82rem">' + esc(ob.generated_at || ob.file) + ' · model: <code>' + esc(ob.model || "deterministic") + '</code> (' + esc(ob.wall_s) + 's)</span></div>' +
+      '<pre style="white-space:pre-wrap;margin:0 0 12px;font-family:inherit;font-size:0.88rem">' + esc(ob.summary_markdown || "") + '</pre>' +
+      (hosts.length ? '<div class="table-wrap"><table><thead><tr><th>Host</th><th>State</th><th>Disk / RAID</th><th>Failed Units</th><th>24h Errs</th></tr></thead><tbody>' + hostRows + '</tbody></table></div>' : '');
+  } else {
+    opsEl.innerHTML = '<p style="color:var(--muted);margin:0">No Manchego ops brief yet. Click <strong>Refresh Brief</strong> or enable <code>manchego-ops.timer</code> on <code>spain</code> (see <code>docs/manchego.md</code>).</p>';
+  }
 
   const driftEl = document.getElementById("health-drift");
   if (d) {
@@ -844,7 +889,7 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
       return;
     }
 
-    if (method === "POST" && (url === "/api/launch" || url === "/api/retry" || url === "/api/cancel")) {
+    if (method === "POST" && (url === "/api/launch" || url === "/api/ops-brief/refresh" || url === "/api/retry" || url === "/api/cancel")) {
       const originErr = checkWriteRequestOrigin(req, deps.allowedOrigin);
       if (originErr) {
         sendJson(res, 403, { ok: false, error: originErr });
@@ -856,6 +901,21 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
       } catch (err) {
         const code = (err as { statusCode?: number }).statusCode ?? 400;
         sendJson(res, code, { ok: false, error: (err as Error).message });
+        return;
+      }
+
+      if (url === "/api/ops-brief/refresh") {
+        if (!deps.refreshOpsBrief) {
+          sendJson(res, 501, { ok: false, error: "manchego ops brief refresh not configured" });
+          return;
+        }
+        try {
+          const brief = await deps.refreshOpsBrief();
+          deps.log?.("refreshed manchego ops brief");
+          sendJson(res, 200, { ok: true, brief });
+        } catch (err) {
+          sendJson(res, 500, { ok: false, error: (err as Error).message });
+        }
         return;
       }
 
@@ -999,6 +1059,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       }
       return openGitBackedLaunchPr(repo, token, ghRepo, plan);
     },
+    refreshOpsBrief: async () => (await runManchego({ workDir: observatoryDir })).brief,
     retryJob: (job) => retry(riojaDeps, job),
     cancelJob: (job) => cancel(riojaDeps, job),
     log,
