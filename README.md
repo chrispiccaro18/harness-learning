@@ -74,7 +74,7 @@ the commit you'd use to get it back.
 
 The one-line version. What the lab has run and what's open, by category, is
 [docs/lab.md](docs/lab.md). How the lab, a harness builder and the harnesses
-it builds join into one loop is [docs/ecosystem.md](docs/ecosystem.md) (draft).
+it builds join into one loop is [docs/ecosystem.md](docs/ecosystem.md).
 
 **Phase 1: fundamentals.** One small, self-contained lesson each.
 
