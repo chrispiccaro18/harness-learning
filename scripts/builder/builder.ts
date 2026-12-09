@@ -1,0 +1,255 @@
+// Builder v0 — Stage 2 deterministic decision & gap engine (docs/ecosystem.md#roadmap).
+//
+// Given a `HarnessSituation`, evaluates the Decision Card catalog (`cards.ts`)
+// and prints:
+//   1. Template recommendation (`templates/tool-loop`, `gated-agent`, or `orchestrator`)
+//   2. Per-category picks with guide links, evidence strength, backing runs, and tradeoffs
+//   3. The Gap List (every `outside` or `partial` boundary — including model checks
+//      whenever a behavior decision runs on a model our lab runs didn't test)
+//
+// No scaffolding yet (Stage 3). Zero LLM calls, 100% deterministic.
+//
+// Usage:
+//   npm run builder -- --model claude-haiku-5-5 --worker-model gemma4:e2b-lab16k --tools 8 --turns 8 --terms 346 --trust untrusted --side-effects
+//   npm run builder -- --model claude-opus-5-5 --modality vision --tools 6 --turns 70 --world external-process
+//   npm run builder -- --from situation.json [--json]
+
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import {
+  DECISION_CARDS,
+  type DecisionCard,
+  type DecisionOption,
+  type HarnessSituation,
+  type Modality,
+  type TrustScope,
+  type WorldLifetime,
+} from "./cards.ts";
+
+export type FitLevel = "inside" | "partial" | "outside";
+
+export type BuilderPick = {
+  card_id: string;
+  category: DecisionCard["category"];
+  guide: string;
+  question: string;
+  picked: DecisionOption;
+  alternatives: { id: string; label: string }[];
+  fit: FitLevel;
+  fit_reasons: string[];
+};
+
+export type BuilderGap = {
+  card_id: string;
+  category: DecisionCard["category"];
+  fit: "outside" | "partial";
+  kind: "model-check" | "envelope-boundary" | "preliminary-evidence";
+  guide: string;
+  summary: string;
+  suggested_lab_action: string;
+};
+
+export type BuilderReport = {
+  kind: "builder-v0-report";
+  situation: HarnessSituation;
+  template: "templates/tool-loop" | "templates/gated-agent" | "templates/orchestrator";
+  picks: BuilderPick[];
+  gaps: BuilderGap[];
+};
+
+/** Evaluate whether `situation` falls `inside`, `partial`, or `outside` an option's tested envelope. */
+export function evaluateOptionFit(
+  option: DecisionOption,
+  situation: HarnessSituation,
+): { fit: FitLevel; reasons: string[]; needsModelCheck: string[] } {
+  const env = option.tested_envelope;
+  const outsideReasons: string[] = [];
+  const partialReasons: string[] = [];
+  const needsModelCheck: string[] = [];
+
+  // Mechanisms carry over across models; behavior/cost findings require a model check on untested models.
+  if (option.strength !== "mechanism") {
+    const modelsToCheck = [situation.model, ...(situation.worker_model ? [situation.worker_model] : [])];
+    for (const m of modelsToCheck) {
+      if (!env.models.includes(m)) {
+        needsModelCheck.push(m);
+        outsideReasons.push(`model "${m}" not in tested envelope (${env.models.join(", ")})`);
+      }
+    }
+  }
+
+  if (!env.modalities.includes(situation.modality)) {
+    outsideReasons.push(`modality "${situation.modality}" not tested (tested: ${env.modalities.join(", ")})`);
+  }
+  if (env.max_tools !== undefined && situation.tool_count > env.max_tools) {
+    outsideReasons.push(`tool_count ${situation.tool_count} exceeds tested max ${env.max_tools}`);
+  }
+  if (env.max_turns !== undefined && situation.max_turns > env.max_turns) {
+    outsideReasons.push(`max_turns ${situation.max_turns} exceeds tested max ${env.max_turns}`);
+  }
+  if (env.max_terms !== undefined && situation.glossary_terms > env.max_terms) {
+    outsideReasons.push(`glossary_terms ${situation.glossary_terms} exceeds tested max ${env.max_terms}`);
+  }
+  if (env.trust_scopes && !env.trust_scopes.includes(situation.trust_scope)) {
+    outsideReasons.push(`trust_scope "${situation.trust_scope}" not in tested envelope (${env.trust_scopes.join(", ")})`);
+  }
+  if (env.world_lifetimes && !env.world_lifetimes.includes(situation.world_lifetime)) {
+    outsideReasons.push(`world_lifetime "${situation.world_lifetime}" not in tested envelope (${env.world_lifetimes.join(", ")})`);
+  }
+
+  if (outsideReasons.length > 0) {
+    return { fit: "outside", reasons: outsideReasons, needsModelCheck };
+  }
+  if (option.strength === "preliminary") {
+    partialReasons.push(`evidence is preliminary (n < 5); confirm before locking into production`);
+    return { fit: "partial", reasons: partialReasons, needsModelCheck };
+  }
+  return { fit: "inside", reasons: ["within tested envelope"], needsModelCheck };
+}
+
+/** Run Builder v0 over `situation` using the Decision Card catalog. */
+export function buildRecommendations(
+  situation: HarnessSituation,
+  cards: readonly DecisionCard[] = DECISION_CARDS,
+): BuilderReport {
+  const picks: BuilderPick[] = [];
+  const gaps: BuilderGap[] = [];
+
+  for (const card of cards) {
+    const pickedId = card.pick(situation);
+    const picked = card.options.find((o) => o.id === pickedId) ?? card.options[0]!;
+    const alternatives = card.options.filter((o) => o.id !== picked.id).map((o) => ({ id: o.id, label: o.label }));
+    const { fit, reasons, needsModelCheck } = evaluateOptionFit(picked, situation);
+
+    picks.push({
+      card_id: card.id,
+      category: card.category,
+      guide: card.guide,
+      question: card.question,
+      picked,
+      alternatives,
+      fit,
+      fit_reasons: reasons,
+    });
+
+    if (fit !== "inside") {
+      const kind: BuilderGap["kind"] =
+        needsModelCheck.length > 0
+          ? "model-check"
+          : fit === "partial"
+            ? "preliminary-evidence"
+            : "envelope-boundary";
+      const suggested =
+        needsModelCheck.length > 0
+          ? `Run a 5-run model check on ${needsModelCheck.join(", ")} with ${picked.tested_envelope.models[0] ?? "claude-haiku-5-5"} as in-sweep control (docs/ecosystem.md#how-many-runs-on-which-models).`
+          : fit === "partial"
+            ? `Promote ${picked.id} from preliminary to an n=5 screen (or n=10 confirmation) before relying on it.`
+            : `Open a queue hypothesis testing ${picked.id} at this scale/modality (${reasons.join("; ")}).`;
+      gaps.push({
+        card_id: card.id,
+        category: card.category,
+        fit,
+        kind,
+        guide: card.guide,
+        summary: `${picked.label}: ${reasons.join("; ")}`,
+        suggested_lab_action: suggested,
+      });
+    }
+  }
+
+  const template: BuilderReport["template"] = situation.worker_model
+    ? "templates/orchestrator"
+    : situation.has_side_effects || situation.trust_scope === "untrusted"
+      ? "templates/gated-agent"
+      : "templates/tool-loop";
+
+  return {
+    kind: "builder-v0-report",
+    situation,
+    template,
+    picks,
+    gaps,
+  };
+}
+
+/** Render a concise, human-readable Markdown report from Builder v0. */
+export function renderBuilderMarkdown(report: BuilderReport): string {
+  const s = report.situation;
+  const lines: string[] = [];
+  lines.push(`# Builder v0 Report${s.name ? `: \`${s.name}\`` : ""}`);
+  lines.push("");
+  lines.push(`- **Suggested starting template:** \`${report.template}\``);
+  lines.push(
+    `- **Situation:** model=\`${s.model}\`${s.worker_model ? `, worker=\`${s.worker_model}\`` : ""}, modality=\`${s.modality}\`, tools=\`${s.tool_count}\`, max_turns=\`${s.max_turns}\`, glossary_terms=\`${s.glossary_terms}\`, trust=\`${s.trust_scope}\`, world=\`${s.world_lifetime}\`, side_effects=\`${s.has_side_effects}\``,
+  );
+  lines.push(`- **Envelope summary:** \`${report.picks.filter((p) => p.fit === "inside").length}/${report.picks.length}\` inside · \`${report.gaps.filter((g) => g.fit === "outside").length}\` outside · \`${report.gaps.filter((g) => g.fit === "partial").length}\` partial`);
+  lines.push("");
+
+  lines.push(`## Picks & Evidence`);
+  lines.push("");
+  lines.push(`| Card | Category | Pick | Strength | Fit | Backing Runs |`);
+  lines.push(`|---|---|---|---|---|---|`);
+  for (const p of report.picks) {
+    lines.push(
+      `| \`${p.card_id}\` | [${p.category}](${p.guide}) | ${p.picked.label} | \`${p.picked.strength}\` | **\`${p.fit}\`** | ${p.picked.evidence.join(", ")} |`,
+    );
+  }
+  lines.push("");
+
+  lines.push(`## Gap List (${report.gaps.length} item${report.gaps.length === 1 ? "" : "s"})`);
+  lines.push("");
+  if (report.gaps.length === 0) {
+    lines.push(`None — every decision sits inside the lab's tested envelope.`);
+  } else {
+    for (const g of report.gaps) {
+      lines.push(`- **\`${g.card_id}\` (${g.category}, \`${g.fit}\`, \`${g.kind}\`):** ${g.summary}`);
+      lines.push(`  - *Next:* ${g.suggested_lab_action}`);
+    }
+  }
+  lines.push("");
+  return `${lines.join("\n")}\n`;
+}
+
+const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  const { values } = parseArgs({
+    options: {
+      from: { type: "string" },
+      name: { type: "string" },
+      model: { type: "string", default: "claude-haiku-5-5" },
+      "worker-model": { type: "string" },
+      modality: { type: "string", default: "text" },
+      tools: { type: "string", default: "8" },
+      turns: { type: "string", default: "8" },
+      terms: { type: "string", default: "20" },
+      trust: { type: "string", default: "trusted" },
+      world: { type: "string", default: "in-memory" },
+      "side-effects": { type: "boolean", default: false },
+      json: { type: "boolean", default: false },
+    },
+  });
+
+  const situation: HarnessSituation = values.from
+    ? (JSON.parse(readFileSync(values.from, "utf8")) as HarnessSituation)
+    : {
+        ...(values.name ? { name: values.name } : {}),
+        model: values.model!,
+        ...(values["worker-model"] ? { worker_model: values["worker-model"] } : {}),
+        modality: (values.modality === "vision" ? "vision" : "text") as Modality,
+        tool_count: Number.parseInt(values.tools!, 10) || 0,
+        max_turns: Number.parseInt(values.turns!, 10) || 8,
+        glossary_terms: Number.parseInt(values.terms!, 10) || 0,
+        trust_scope: (values.trust === "untrusted" ? "untrusted" : "trusted") as TrustScope,
+        world_lifetime: (values.world === "external-process" ? "external-process" : "in-memory") as WorldLifetime,
+        has_side_effects: Boolean(values["side-effects"]),
+      };
+
+  const report = buildRecommendations(situation);
+  if (values.json) {
+    console.log(JSON.stringify(report, null, 2));
+  } else {
+    console.log(renderBuilderMarkdown(report));
+  }
+}

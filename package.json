@@ -17,7 +17,8 @@
     "watch:record": "node scripts/watch-record.ts",
     "observatory:drift": "node scripts/observatory/drift.ts",
     "observatory:counters": "node scripts/observatory/counters.ts",
-    "ops:manchego": "node scripts/ops/manchego.ts"
+    "ops:manchego": "node scripts/ops/manchego.ts",
+    "builder": "node scripts/builder/builder.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.13.0",
