@@ -240,11 +240,25 @@ export function renderTastingRoomHtml(opts: { mode?: "live" | "static" } = {}): 
 </main>
 <script>
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function fmtDuration(sec) {
+  if (sec < 60) return Math.max(0, Math.round(sec)) + "s";
+  const m = Math.round(sec / 60);
+  return m < 60 ? m + "m" : Math.floor(m / 60) + "h " + (m % 60) + "m";
+}
 async function load() {
-  const [stRes, chRes] = await Promise.all([fetch("${stateUrl}"), fetch("${changesUrl}")]);
+  const qs = ${JSON.stringify(isStatic)} ? "?t=" + Date.now() : "";
+  const fetchOpts = ${JSON.stringify(isStatic)} ? { cache: "no-store" } : undefined;
+  const [stRes, chRes] = await Promise.all([fetch("${stateUrl}" + qs, fetchOpts), fetch("${changesUrl}" + qs, fetchOpts)]);
   const st = await stRes.json();
   const ch = await chRes.text();
-  document.getElementById("updated").textContent = (${JSON.stringify(isStatic)} ? "Snapshot " : "Updated ") + new Date(st.generated_at).toLocaleString();
+  const genDate = new Date(st.generated_at);
+  if (${JSON.stringify(isStatic)}) {
+    const ageSec = Math.max(0, (Date.now() - genDate.getTime()) / 1000);
+    const cadence = st.publish_cadence_s ? " · publishes every " + fmtDuration(st.publish_cadence_s) : "";
+    document.getElementById("updated").textContent = "Snapshot " + genDate.toLocaleString() + " (" + fmtDuration(ageSec) + " ago" + cadence + ")";
+  } else {
+    document.getElementById("updated").textContent = "Updated " + genDate.toLocaleTimeString();
+  }
   document.getElementById("q-slots").textContent = st.queue.open_count + " / " + st.queue.max_open + " open";
   document.getElementById("q-next").textContent = st.queue.total + " total · next " + st.queue.next_id;
   const lockBusy = st.lock && (st.lock.busy === undefined ? true : st.lock.busy);

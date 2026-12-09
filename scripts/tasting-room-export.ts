@@ -45,6 +45,7 @@ export type PublicJobSummary = {
 
 export type PublicTastingRoomState = {
   generated_at: string;
+  publish_cadence_s?: number;
   lock: { busy: boolean; job?: string; started_at?: string } | null;
   queue: TastingRoomState["queue"];
   jobs: PublicJobSummary[];
@@ -154,6 +155,7 @@ export type ExportOpts = {
   repo: string;
   outDir: string;
   nutUps?: string;
+  cadenceSec?: number;
   now?: () => string;
   gitShow?: (relPath: string) => string | null;
   readPower?: () => Promise<NutPowerHealth>;
@@ -179,7 +181,12 @@ export async function exportPublicTastingRoom(opts: ExportOpts): Promise<{
     rawState.power = await queryNutPower(opts.nutUps, { timeoutMs: 2_000 });
   }
 
-  const publicState = sanitizeStateForPublic(rawState);
+  const publicState: PublicTastingRoomState = {
+    ...sanitizeStateForPublic(rawState),
+    ...(opts.cadenceSec !== undefined && Number.isFinite(opts.cadenceSec) && opts.cadenceSec > 0
+      ? { publish_cadence_s: Math.round(opts.cadenceSec) }
+      : {}),
+  };
   const changesRaw = show("docs/changes.md") ?? "# No docs/changes.md found\n";
   const changesSanitized = sanitizeText(changesRaw);
 
@@ -200,16 +207,20 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       home: { type: "string" },
       repo: { type: "string" },
       nut: { type: "string" },
+      "cadence-sec": { type: "string" },
     },
   });
   const home = values.home ?? process.env.RIOJA_HOME ?? "/srv/chorizo";
   const repo = values.repo ?? process.env.RIOJA_REPO ?? process.cwd();
   const nutUps = (values.nut ?? process.env.NUT_UPS)?.trim() || undefined;
+  const rawCadence = values["cadence-sec"] ?? process.env.TASTING_ROOM_CADENCE_SEC;
+  const cadenceSec = rawCadence ? Number.parseInt(rawCadence, 10) : undefined;
   const res = await exportPublicTastingRoom({
     home,
     repo,
     outDir: values.out,
     ...(nutUps ? { nutUps } : {}),
+    ...(cadenceSec && Number.isFinite(cadenceSec) ? { cadenceSec } : {}),
   });
   console.log(`exported sanitized Tasting Room snapshot to ${res.outDir} (${res.files.join(", ")})`);
 }

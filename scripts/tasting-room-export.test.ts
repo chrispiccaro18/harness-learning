@@ -149,6 +149,7 @@ describe("tasting-room public sanitizer", () => {
         home,
         repo: tmp,
         outDir,
+        cadenceSec: 300,
         now: () => "2026-12-08T15:00:00Z",
         gitShow: (p) => {
           if (p === "docs/queue.jsonl") return "";
@@ -175,8 +176,9 @@ describe("tasting-room public sanitizer", () => {
       for (const f of res.files) assert.ok(existsSync(join(outDir, f)));
 
       const html = readFileSync(join(outDir, "index.html"), "utf8");
-      assert.match(html, /fetch\("\.\/state\.json"\)/);
-      assert.match(html, /fetch\("\.\/changes\.md"\)/);
+      assert.match(html, /fetch\("\.\/state\.json" \+ qs, fetchOpts\)/);
+      assert.match(html, /fetch\("\.\/changes\.md" \+ qs, fetchOpts\)/);
+      assert.match(html, /cache: "no-store"/);
       assert.doesNotMatch(html, /\/srv\/chorizo/);
       assert.doesNotMatch(html, /setInterval/);
 
@@ -187,6 +189,7 @@ describe("tasting-room public sanitizer", () => {
       const stateJson = readFileSync(join(outDir, "state.json"), "utf8");
       assert.doesNotMatch(stateJson, /7777/);
       assert.doesNotMatch(stateJson, /should not appear/);
+      assert.equal(res.state.publish_cadence_s, 300);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
