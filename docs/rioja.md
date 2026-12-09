@@ -26,7 +26,7 @@ Keep secret values **only** in `/etc/rioja/*.env` (`0640 root:agent-worker`) on
 | Token name | GitHub scope (`chrispiccaro18/harness-learning`) | Env file on `spain` | Service to restart | Next rotation due |
 | :--- | :--- | :--- | :--- | :--- |
 | `rioja-spain` | Pull requests R/W, Commit statuses R/W, Issues R/W | `/etc/rioja/rioja.env` (`RIOJA_GITHUB_TOKEN`) | `sudo systemctl restart rioja.service` | 2027-03-08 |
-| `private-tasting-room-automation` | Contents R/W, Pull requests R/W | `/etc/rioja/tasting-room-ctl.env` (`TASTING_ROOM_CTL_GITHUB_TOKEN`) | `sudo systemctl restart tasting-room-ctl.service` | 2027-03-08 |
+| `private-tasting-room-automation` | Contents R/W, Pull requests R/W | `/etc/rioja/tasting-room-ctl.env` (`TASTING_ROOM_CTL_GITHUB_TOKEN`) | `sudo systemctl restart tasting-room-ctl.service` (also read by `rioja-close-done.service`) | 2027-03-08 |
 
 ## 2. One-time directory and clone setup on `spain`
 
@@ -240,5 +240,55 @@ npm run rioja -- close-done [--dry-run] [--keeper-cmd "./run scripts/rioja/keepe
 ```
 
 Override the remote host, input/output dir, or preview without writing using
-`--from <ssh-host>`, `--out <dir>`, `--in <dir>`, `--attempt <N>`,
+`--from <ssh-host|local>`, `--out <dir>`, `--in <dir>`, `--attempt <N>`,
 `--date YYYY-MM-DD`, or `--dry-run`.
+
+## 7. Automated Closing PR timer on `spain` (`rioja-close-done.timer`)
+
+To open Stage 4 Closing PRs automatically on `spain` as soon as a sweep finishes
+(without requiring `gh` CLI or SSH), install a 5-minute `systemd` timer that
+runs `scripts/rioja.ts close-done --from local` using the existing
+`/etc/rioja/tasting-room-ctl.env` (`TASTING_ROOM_CTL_GITHUB_TOKEN`, Contents R/W
++ Pull requests R/W). Start with `--auto-merge-no-change` **off** so every
+Closing PR waits for human review before merge.
+
+```bash
+sudo tee /etc/systemd/system/rioja-close-done.service >/dev/null <<'EOF'
+[Unit]
+Description=Open Stage 4 Closing PRs for completed rioja sweeps
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=agent-worker
+Group=agent-worker
+WorkingDirectory=/srv/harness-lab/repo
+EnvironmentFile=/etc/rioja/tasting-room-ctl.env
+ExecStart=/usr/bin/node /srv/harness-lab/repo/scripts/rioja.ts close-done --from local --keeper-cmd "./run scripts/rioja/keeper-pass2.ts"
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/srv/chorizo /srv/harness-lab/repo/.git
+ProtectHome=true
+PrivateTmp=true
+EOF
+
+sudo tee /etc/systemd/system/rioja-close-done.timer >/dev/null <<'EOF'
+[Unit]
+Description=Poll for completed rioja sweeps and open Closing PRs every 5 minutes
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+RandomizedDelaySec=20s
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now rioja-close-done.timer
+sudo systemctl start rioja-close-done.service
+journalctl -u rioja-close-done.service -n 20 --no-pager
+```

@@ -90,7 +90,8 @@ function readDotEnvKey(filePath: string, key: string): string | undefined {
 /** Build rsync arguments for `rioja fetch <job>`: pulls status.json, run.json and *.log, never raw traces. */
 export function fetchRsyncArgs(job: string, host: string, remoteHome: string, outDir: string): string[] {
   if (!SAFE_JOB_ID_RE.test(job)) throw new Error(`invalid job id "${job}"`);
-  const remote = `${host}:${remoteHome.replace(/\/+$/, "")}/jobs/${job}/`;
+  const base = `${remoteHome.replace(/\/+$/, "")}/jobs/${job}/`;
+  const source = host === "local" || host === "" ? base : `${host}:${base}`;
   return [
     "-av",
     "--include=*/",
@@ -98,7 +99,7 @@ export function fetchRsyncArgs(job: string, host: string, remoteHome: string, ou
     "--include=run.json",
     "--include=*.log",
     "--exclude=*",
-    remote,
+    source,
     `${outDir.replace(/\/+$/, "")}/`,
   ];
 }
@@ -435,10 +436,25 @@ async function daemon(deps: RiojaDeps, pollSec: number): Promise<void> {
 }
 
 function realOrchestrateDeps(opts: { host: string; remoteHome: string; keeperCmd?: string }): OrchestrateDeps {
-  const repoRoot = process.cwd();
+  const repoRoot = process.env.RIOJA_REPO ?? process.cwd();
   const ghRepo = process.env.RIOJA_GITHUB_REPO ?? repoFromRemote(git(repoRoot, ["remote", "get-url", "origin"]));
   if (!ghRepo) throw new Error("can't tell the GitHub repo; set RIOJA_GITHUB_REPO=owner/name");
+  const token = process.env.RIOJA_CLOSE_GITHUB_TOKEN?.trim() || process.env.TASTING_ROOM_CTL_GITHUB_TOKEN?.trim() || undefined;
   const gh = (args: string[]) => execFileSync("gh", args, { cwd: repoRoot, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
+  const ghFetch = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
+    const res = await fetch(`https://api.github.com${path}`, {
+      ...init,
+      headers: {
+        authorization: `Bearer ${token}`,
+        accept: "application/vnd.github+json",
+        "user-agent": "harness-lab-rioja-close-done",
+        ...(init.body ? { "content-type": "application/json" } : {}),
+        ...(init.headers as Record<string, string> | undefined),
+      },
+    });
+    if (!res.ok) throw new Error(`GitHub API ${init.method ?? "GET"} ${path} failed (HTTP ${res.status}): ${await res.text()}`);
+    return (await res.json()) as T;
+  };
   return {
     repoRoot,
     readMasterQueue() {
@@ -446,15 +462,16 @@ function realOrchestrateDeps(opts: { host: string; remoteHome: string; keeperCmd
       return git(repoRoot, ["show", "origin/master:docs/queue.jsonl"]);
     },
     async listRepoComments(): Promise<IssueComment[]> {
+      if (token) {
+        return ghFetch<IssueComment[]>(`/repos/${ghRepo}/issues/comments?sort=updated&direction=desc&per_page=100`);
+      }
       return JSON.parse(gh(["api", `/repos/${ghRepo}/issues/comments?sort=updated&direction=desc&per_page=100`])) as IssueComment[];
     },
     async listOpenPulls(): Promise<OpenPull[]> {
-      const raw = JSON.parse(gh(["api", `/repos/${ghRepo}/pulls?state=open&per_page=100`])) as {
-        number: number;
-        head: { ref: string };
-        body: string | null;
-        html_url: string;
-      }[];
+      type RawPull = { number: number; head: { ref: string }; body: string | null; html_url: string };
+      const raw = token
+        ? await ghFetch<RawPull[]>(`/repos/${ghRepo}/pulls?state=open&per_page=100`)
+        : (JSON.parse(gh(["api", `/repos/${ghRepo}/pulls?state=open&per_page=100`])) as RawPull[]);
       return raw.map((p) => ({ number: p.number, headRef: p.head.ref, body: p.body ?? "", html_url: p.html_url }));
     },
     async fetchJob(job, outDir) {
@@ -509,15 +526,39 @@ function realOrchestrateDeps(opts: { host: string; remoteHome: string; keeperCmd
     },
     async commitAndPush(worktree, branch, message) {
       git(worktree, ["add", "-A"]);
-      git(worktree, ["commit", "-m", message]);
-      git(worktree, ["push", "-u", "origin", branch]);
+      if (token) {
+        git(worktree, ["-c", "user.name=rioja-close-done", "-c", "user.email=rioja-close-done@users.noreply.github.com", "commit", "-m", message]);
+        const pushUrl = `https://x-access-token:${token}@github.com/${ghRepo}.git`;
+        git(worktree, ["push", pushUrl, `HEAD:refs/heads/${branch}`]);
+      } else {
+        git(worktree, ["commit", "-m", message]);
+        git(worktree, ["push", "-u", "origin", branch]);
+      }
     },
     async createPull(input) {
+      if (token) {
+        const pr = await ghFetch<{ number: number; html_url: string }>(`/repos/${ghRepo}/pulls`, {
+          method: "POST",
+          body: JSON.stringify({ title: input.title, head: input.branch, base: "master", body: input.body }),
+        });
+        return { number: pr.number, url: pr.html_url };
+      }
       const url = gh(["pr", "create", "--repo", ghRepo, "--base", "master", "--head", input.branch, "--title", input.title, "--body", input.body]).trim();
       const num = Number.parseInt(url.split("/").at(-1) ?? "0", 10);
       return { number: num, url };
     },
     async enableAutoMerge(prNumber) {
+      if (token) {
+        const pr = await ghFetch<{ node_id: string }>(`/repos/${ghRepo}/pulls/${prNumber}`);
+        await ghFetch("/graphql", {
+          method: "POST",
+          body: JSON.stringify({
+            query: `mutation($id: ID!) { enablePullRequestAutoMerge(input: { pullRequestId: $id, mergeMethod: SQUASH }) { pullRequest { number } } }`,
+            variables: { id: pr.node_id },
+          }),
+        });
+        return;
+      }
       gh(["pr", "merge", String(prNumber), "--repo", ghRepo, "--auto", "--squash"]);
     },
     tempDir: (prefix) => mkdtempSync(join(tmpdir(), prefix)),
@@ -593,7 +634,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       }
     } else if (cmd === "close-done") {
       const host = values.from ?? process.env.RIOJA_SSH_HOST ?? "spain";
-      const remoteHome = process.env.RIOJA_REMOTE_HOME ?? "/srv/chorizo";
+      const remoteHome = process.env.RIOJA_REMOTE_HOME ?? process.env.RIOJA_HOME ?? "/srv/chorizo";
       const deps = realOrchestrateDeps({ host, remoteHome, ...(values["keeper-cmd"] ? { keeperCmd: values["keeper-cmd"] } : {}) });
       await orchestrateCloseDone(deps, {
         dryRun: Boolean(values["dry-run"]),

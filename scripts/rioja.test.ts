@@ -95,6 +95,12 @@ describe("rioja fetchRsyncArgs", () => {
     ]);
   });
 
+  it("supports --from local without SSH host prefix (for running on spain)", () => {
+    const args = fetchRsyncArgs("q-016.gemma4-screen", "local", "/srv/chorizo/", "/tmp/out/");
+    assert.equal(args[args.length - 2], "/srv/chorizo/jobs/q-016.gemma4-screen/");
+    assert.equal(args[args.length - 1], "/tmp/out/");
+  });
+
   it("rejects invalid job ids", () => {
     assert.throws(() => fetchRsyncArgs("../etc", "spain", "/srv/chorizo", "out"), /invalid job id/);
   });
