@@ -174,6 +174,60 @@ export function buildRecommendations(
   };
 }
 
+export type QueueDraftEnvelope = {
+  source: { kind: "lab"; ref: string };
+  claim: string;
+  expect: string;
+  falsified_if: string;
+  control: string;
+  budget_usd: number;
+  estimate_usd: number;
+  lands_in: string[];
+  detail: string;
+};
+
+/**
+ * Convert a Builder v0 gap into a pre-registered `npm run queue -- open --from`
+ * envelope draft (Stage 2 exit loop: Builder gap -> Lab queue).
+ */
+export function draftQueueEnvelopeForGap(report: BuilderReport, cardId: string): QueueDraftEnvelope {
+  const gap = report.gaps.find((g) => g.card_id === cardId);
+  if (!gap) {
+    throw new Error(`No gap found for card ${cardId} (available: ${report.gaps.map((g) => g.card_id).join(", ") || "none"})`);
+  }
+  const pick = report.picks.find((p) => p.card_id === cardId)!;
+  const s = report.situation;
+  const sitName = s.name ?? `${s.model}${s.worker_model ? `+${s.worker_model}` : ""}`;
+  const controlModel = pick.picked.tested_envelope.models[0] ?? "claude-haiku-5-5";
+  const targetModel = s.worker_model ?? s.model;
+
+  if (gap.kind === "model-check") {
+    return {
+      source: { kind: "lab", ref: `builder-v0 gap ${gap.card_id} (${sitName}: model-check on ${targetModel})` },
+      claim: `Decision ${gap.card_id} (${pick.picked.label}) holds when transferred from ${controlModel} to ${targetModel} under ${sitName}'s envelope.`,
+      expect: `At n = 5 runs per arm (model check screen), ${targetModel} matches ${controlModel} within 15 pp (07e permutation p >= 0.05) on the deciding ${gap.category} scenarios.`,
+      falsified_if: `${targetModel} diverges from ${controlModel} by >= 15 pp (p < 0.05) or incurs repeated tool/gate failures, triggering a 10-run confirmation sweep.`,
+      control: `${controlModel} running the same deciding cells in the same interleaved sweep`,
+      budget_usd: 5,
+      estimate_usd: 0.25,
+      lands_in: [gap.guide, "scripts/builder/cards.ts", "docs/lab.md"],
+      detail: `Generated from Builder v0 gap ${gap.card_id} (${gap.summary}). ${gap.suggested_lab_action}`,
+    };
+  }
+
+  return {
+    source: { kind: "lab", ref: `builder-v0 gap ${gap.card_id} (${sitName}: ${gap.kind})` },
+    claim: `${pick.picked.label} (${pick.picked.id}) holds at confirmation sample size (n = 10/arm) for ${sitName}'s situation (${gap.summary}).`,
+    expect: `At n = 10 interleaved batches, ${pick.picked.id} outperforms or matches the unguarded/baseline arm on the deciding ${gap.category} metric with 07e permutation p < 0.05 (or equivalence within 5 pp where cost is the trade).`,
+    falsified_if: `${pick.picked.id} fails to beat the control arm (p >= 0.05) or introduces regression/overhead beyond the guide's tradeoff bar.`,
+    control: `Baseline/unguarded arm for ${gap.category} interleaved in the same sweep`,
+    budget_usd: 5,
+    estimate_usd: 0.2,
+    lands_in: [gap.guide, "scripts/builder/cards.ts", "docs/lab.md"],
+    detail: `Generated from Builder v0 gap ${gap.card_id} (${gap.summary}). ${gap.suggested_lab_action}`,
+  };
+}
+
 /** Render a concise, human-readable Markdown report from Builder v0. */
 export function renderBuilderMarkdown(report: BuilderReport): string {
   const s = report.situation;
@@ -227,6 +281,7 @@ if (isMain) {
       trust: { type: "string", default: "trusted" },
       world: { type: "string", default: "in-memory" },
       "side-effects": { type: "boolean", default: false },
+      "queue-draft": { type: "string" },
       json: { type: "boolean", default: false },
     },
   });
@@ -247,7 +302,9 @@ if (isMain) {
       };
 
   const report = buildRecommendations(situation);
-  if (values.json) {
+  if (values["queue-draft"]) {
+    console.log(JSON.stringify(draftQueueEnvelopeForGap(report, values["queue-draft"]), null, 2));
+  } else if (values.json) {
     console.log(JSON.stringify(report, null, 2));
   } else {
     console.log(renderBuilderMarkdown(report));
