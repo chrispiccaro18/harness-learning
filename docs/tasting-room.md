@@ -157,7 +157,8 @@ trap 'rm -rf "$OUT"' EXIT
   --out "$OUT" \
   --home /srv/chorizo \
   --repo /srv/harness-lab/repo \
-  --nut ups@100.79.55.68
+  --nut ups@100.79.55.68 \
+  --cadence-sec 300
 
 git -C "$OUT" init -q -b gh-pages
 git -C "$OUT" config user.name "tasting-room-bot"
