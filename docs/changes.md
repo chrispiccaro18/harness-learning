@@ -26,6 +26,18 @@ timeout), switched `spain` → `france`/`italy` Tailscale SSH to tagged `accept`
 rules, and opened the `q-012`..`q-014` batch (`#99`).
 
 - **Queue:** `0/3` open (`3` slots free — queue cleared!).
+  - `q-015` launched directly from the new Private Tasting Room Control Plane
+    (`tasting-room-ctl` `:8788`, `#111`), run via `rioja` in parallel across
+    `france` + `italy` (`94e745b`, `80` runs, `$0.2146` against `$2` budget,
+    `run.json` SHA-256 `4c7a9f6b4485b5671d5b4cc63aafd96834204a8f0af58ce7027ab8654e9834dc`,
+    [results](../field/customer-ops/runs/q-015.qwen3-thinking.md)), and **closed
+    (`no-change`)**: enabling `thinking: true` on `qwen3:8b-lab16k` lifted
+    `qwen3+fts5-prefetch-checked` from `60.0%` (`q-012.r2`) to `80.0%` (`32/40`
+    pooled: `10/10` on `mm-01`, `mm-03`, `mm-04`, `2/10` on `mm-02-harbor-trap`,
+    `p = 0.0055` vs. `haiku+fts5-claims` `40/40`), but at `3.2×` slower wall
+    time (`61.4s`/run vs. `19.0s`), missing the `>= 90%` expectation;
+    `gemma4:e2b-lab16k` (`80/80`, `7.4s` in `q-011`) remains the preferred local
+    worker.
   - `q-012` opened (`#99`), run via `rioja` in parallel through Step 4's
     budget-capped Anthropic proxy (`#102`, `ad6c18b`, `isolation.proxy = true`,
     `240` runs across `france` + `italy`, `$0.5481` against `$5` budget,
