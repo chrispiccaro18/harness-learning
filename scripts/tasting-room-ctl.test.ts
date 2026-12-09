@@ -220,4 +220,63 @@ describe("tasting-room-ctl private HTTP control plane", () => {
       rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it("supports batch launch with sequential q-NNN IDs, blocks concurrent unmerged Launch PRs (409), and allows dismiss", async () => {
+    const tmp = mkdtempSync(join(tmpdir(), "tasting-batch-"));
+    const openedBatches: LaunchPlan[][] = [];
+    const server = createTastingRoomCtlServer({
+      home: tmp,
+      repo: tmp,
+      loadPlanContext: makeCtx,
+      openLaunchPr: async (plan) => ({ prUrl: `https://github.com/example/repo/pull/200`, prNumber: 200 }),
+      openBatchLaunchPr: async (plans) => {
+        openedBatches.push(plans);
+        return { prUrl: `https://github.com/example/repo/pull/201`, prNumber: 201 };
+      },
+      retryJob: async () => "ok",
+      cancelJob: async () => "ok",
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const port = (server.address() as AddressInfo).port;
+    const base = `http://127.0.0.1:${port}`;
+    try {
+      const item2 = { ...VALID_LAUNCH, slug: "r2", claim: "Second distinct claim for batch launch." };
+      const batchRes = await fetch(`${base}/api/launch-batch`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ items: [VALID_LAUNCH, item2] }),
+      });
+      assert.equal(batchRes.status, 201);
+      const batchBody = (await batchRes.json()) as { queueIds: string[]; prNumber: number };
+      assert.deepEqual(batchBody.queueIds, ["q-001", "q-002"]);
+      assert.equal(openedBatches.length, 1);
+      assert.equal(openedBatches[0]!.length, 2);
+
+      // Guardrail: concurrent launch while PR #201 is pending must return 409
+      const blocked = await fetch(`${base}/api/launch`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...VALID_LAUNCH, slug: "r3", claim: "Third distinct claim." }),
+      });
+      assert.equal(blocked.status, 409);
+
+      // Dismiss clears the pending guard
+      const clear = await fetch(`${base}/api/pending/clear`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      assert.equal(clear.status, 200);
+
+      const afterClear = await fetch(`${base}/api/launch`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...VALID_LAUNCH, slug: "r3", claim: "Third distinct claim." }),
+      });
+      assert.equal(afterClear.status, 201);
+    } finally {
+      server.close();
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });
