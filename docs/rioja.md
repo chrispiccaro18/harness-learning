@@ -27,6 +27,7 @@ Keep secret values **only** in `/etc/rioja/*.env` (`0640 root:agent-worker`) on
 | :--- | :--- | :--- | :--- | :--- |
 | `rioja-spain` | Pull requests R/W, Commit statuses R/W, Issues R/W | `/etc/rioja/rioja.env` (`RIOJA_GITHUB_TOKEN`) | `sudo systemctl restart rioja.service` | 2027-03-08 |
 | `private-tasting-room-automation` | Contents R/W, Pull requests R/W | `/etc/rioja/tasting-room-ctl.env` (`TASTING_ROOM_CTL_GITHUB_TOKEN`) | `sudo systemctl restart tasting-room-ctl.service` (also read by `rioja-close-done.service`) | 2027-03-08 |
+| `watch-observatory` | Public Repositories (read-only; zero repo write access) | `/etc/rioja/watch.env` (`WATCH_GITHUB_TOKEN`) | Next `observatory-watch.timer` run | 2027-03-09 |
 
 ## 2. One-time directory and clone setup on `spain`
 

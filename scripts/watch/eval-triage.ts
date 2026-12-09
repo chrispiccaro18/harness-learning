@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { client, main, MODEL } from "../../kit/anthropic/client.ts";
 import { realModel, recording } from "../../kit/anthropic/fakes.ts";
+import { OLLAMA_HOST, ollamaModel } from "../../kit/ollama/model.ts";
 import { loadRepoBaselineContext, triageRepoSignals } from "./triage.ts";
 import type { CollectedRepoSignals, RepoTriageResult, Tier2Dossier, WatchDefaults, Watchlist } from "./types.ts";
 
@@ -91,6 +92,8 @@ if (isMain) {
     options: {
       fixture: { type: "string", default: join(ROOT, "watch", "eval", "opencode-sample.json") },
       watchlist: { type: "string", default: join(ROOT, "watch", "watchlist.json") },
+      ollama: { type: "string" },
+      "ollama-host": { type: "string" },
     },
   });
 
@@ -102,28 +105,35 @@ if (isMain) {
     const traceDir = join(ROOT, "traces", "raw");
     mkdirSync(traceDir, { recursive: true });
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-    const traceFile = join(traceDir, `watch-eval-${fixture.name}-${stamp}.jsonl`);
+    const targetModel = values.ollama ?? MODEL;
+    const useOllama = Boolean(values.ollama);
+    const ollamaHost = values["ollama-host"] ?? OLLAMA_HOST;
+    const traceFile = join(traceDir, `watch-eval-${fixture.name}-${targetModel.replace(/[^a-z0-9._-]+/gi, "_")}-${stamp}.jsonl`);
 
-    const model = recording(realModel(client), traceFile, {
-      env: { kind: "watch-eval", model: MODEL, script: "scripts/watch/eval-triage.ts" },
+    const base = useOllama ? ollamaModel({ host: ollamaHost, model: targetModel }) : realModel(client);
+    const model = recording(base, traceFile, {
+      env: { kind: "watch-eval", model: targetModel, provider: useOllama ? "ollama" : "anthropic", script: "scripts/watch/eval-triage.ts" },
     });
 
-    console.log(`Evaluating triage on fixture "${fixture.name}" with ${MODEL}...`);
+    console.log(`Evaluating triage on fixture "${fixture.name}" with ${targetModel}${useOllama ? ` (${ollamaHost})` : ""}...`);
     const baseline = loadRepoBaselineContext(ROOT, fixture.signals.repo);
+    const t0 = Date.now();
     const triage = await triageRepoSignals({
       model,
-      modelName: MODEL,
+      modelName: targetModel,
       signals: fixture.signals,
       baselineContext: baseline,
       defaults,
       ...(fixture.dossier ? { dossier: fixture.dossier } : {}),
+      ...(useOllama ? { jsonFallbackPrompt: true } : {}),
     });
+    const wallS = ((Date.now() - t0) / 1000).toFixed(1);
 
     const validIds = collectFixtureInputIds(fixture);
     const score = gradeTriage(triage, fixture.rubric, validIds);
 
     console.log(
-      `Result: ${score.passed ? "PASS" : "FAIL"} | recall=${score.flagged_must_flag.length}/${fixture.rubric.must_flag.length} (${(score.recall * 100).toFixed(0)}%) | false_positives=${score.false_positives.length} | ungrounded_ids=${score.ungrounded_ids.length} | cost=$${triage.cost_usd.toFixed(4)}`,
+      `Result: ${score.passed ? "PASS" : "FAIL"} | recall=${score.flagged_must_flag.length}/${fixture.rubric.must_flag.length} (${(score.recall * 100).toFixed(0)}%) | false_positives=${score.false_positives.length} | ungrounded_ids=${score.ungrounded_ids.length} | wall=${wallS}s | cost=$${triage.cost_usd.toFixed(4)}`,
     );
     console.log(`  flagged: ${score.actionable_ids.join(", ") || "(none)"}`);
     if (score.missed_must_flag.length > 0) console.log(`  missed must_flag: ${score.missed_must_flag.join(", ")}`);

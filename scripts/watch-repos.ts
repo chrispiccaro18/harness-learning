@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { client, main, MODEL } from "../kit/anthropic/client.ts";
 import { realModel, recording } from "../kit/anthropic/fakes.ts";
+import { OLLAMA_HOST, ollamaModel } from "../kit/ollama/model.ts";
 import { collectRepoSignals, nextCursorFromSignals } from "./watch/collect.ts";
 import { loadSettledIds } from "./watch/decisions.ts";
 import { buildTier2Dossier, renderDossierMarkdown } from "./watch/dossier.ts";
@@ -38,17 +39,21 @@ const { values } = parseArgs({
     "no-dossier": { type: "boolean", default: false },
     advance: { type: "boolean", default: false },
     out: { type: "string" },
+    "work-dir": { type: "string" },
+    "shadow-ollama": { type: "string" },
+    "ollama-host": { type: "string" },
     watchlist: { type: "string", default: join(ROOT, "watch", "watchlist.json") },
-    state: { type: "string", default: join(ROOT, "state", "watch-state.json") },
-    history: { type: "string", default: join(ROOT, "watch", "history.jsonl") },
+    state: { type: "string" },
+    history: { type: "string" },
     decisions: { type: "string", default: join(ROOT, "watch", "decisions.jsonl") },
   },
 });
 
 main(async () => {
+  const workDir = values["work-dir"] ?? process.env.OBSERVATORY_DIR ?? ROOT;
   const watchlistPath = values.watchlist!;
-  const statePath = values.state!;
-  const historyPath = values.history!;
+  const statePath = values.state ?? join(workDir, "state", "watch-state.json");
+  const historyPath = values.history ?? (workDir === ROOT ? join(ROOT, "watch", "history.jsonl") : join(workDir, "state", "history.jsonl"));
   const decisionsPath = values.decisions!;
   const watchlist = JSON.parse(readFileSync(watchlistPath, "utf8")) as Watchlist;
   const state: WatchState = existsSync(statePath)
@@ -67,15 +72,33 @@ main(async () => {
   }
 
   const gh = createGhClient();
-  const gitMirror = createGitMirrorClient(join(ROOT, "state", "mirrors"));
+  const gitMirror = createGitMirrorClient(join(workDir, "state", "mirrors"));
   const now = new Date();
   const generatedAt = now.toISOString();
   const canTriage = !values["no-triage"] && Boolean(process.env.ANTHROPIC_API_KEY);
   const baseModel = canTriage ? realModel(client) : undefined;
+  const shadowOllamaName = values["shadow-ollama"] ?? process.env.WATCH_SHADOW_OLLAMA_MODEL?.trim() ?? undefined;
+  const shadowOllamaHost = values["ollama-host"] ?? process.env.OLLAMA_HOST ?? process.env.OLLAMA_FRANCE_URL ?? OLLAMA_HOST;
+  const shadowModel = !values["no-triage"] && shadowOllamaName ? ollamaModel({ host: shadowOllamaHost, model: shadowOllamaName }) : undefined;
   const traceStamp = generatedAt.replace(/[:.]/g, "-");
 
   const digests: RepoDigest[] = [];
   const historyEntries: WatchHistoryEntry[] = [];
+  type ShadowComparison = {
+    repo: string;
+    primary_model: string;
+    shadow_model: string;
+    primary_wall_s: number;
+    shadow_wall_s: number;
+    primary_cost_usd: number;
+    primary_actionable: string[];
+    shadow_actionable: string[];
+    overlap: string[];
+    primary_only: string[];
+    shadow_only: string[];
+    shadow_error?: string;
+  };
+  const shadowComparisons: ShadowComparison[] = [];
   let failedRepos = 0;
 
   for (const repo of selected) {
@@ -109,14 +132,14 @@ main(async () => {
           defaults: watchlist.defaults,
         });
         const slug = `${repo.name}-${signals.base_sha.slice(0, 7)}..${signals.head_sha.slice(0, 7)}`;
-        const dossierDir = join(ROOT, "scratch", "dossiers");
+        const dossierDir = join(workDir, "scratch", "dossiers");
         mkdirSync(dossierDir, { recursive: true });
         const mdPath = join(dossierDir, `${slug}.md`);
         const jsonPath = join(dossierDir, `${slug}.json`);
         writeFileSync(mdPath, renderDossierMarkdown(built), "utf8");
         writeFileSync(jsonPath, JSON.stringify(built, null, 2) + "\n", "utf8");
-        dossierRelPath = relative(ROOT, mdPath);
-        dossierJsonRelPath = relative(ROOT, jsonPath);
+        dossierRelPath = relative(workDir, mdPath);
+        dossierJsonRelPath = relative(workDir, jsonPath);
         console.log(
           `  Wrote dossier: ${dossierRelPath} (${built.untruncated_commits.length} watched commits across ${built.subsystems.length} subsystems)`,
         );
@@ -142,13 +165,14 @@ main(async () => {
         triageSkippedReason = "no ANTHROPIC_API_KEY";
       } else {
         console.log(`  Triaging with ${MODEL}${dossier ? " (using untruncated Tier-2 dossier)" : ""}...`);
-        const traceDir = join(ROOT, "traces", "raw");
+        const traceDir = join(workDir, "traces", "raw");
         mkdirSync(traceDir, { recursive: true });
         const traceFile = join(traceDir, `watch-${repo.name}-${traceStamp}.jsonl`);
         const model = recording(baseModel, traceFile, {
           env: { kind: "watch-triage", model: MODEL, script: "scripts/watch-repos.ts", repo: repo.repo },
         });
         const baseline = loadRepoBaselineContext(ROOT, repo);
+        const tPrimary0 = Date.now();
         triage = await triageRepoSignals({
           model,
           modelName: MODEL,
@@ -158,9 +182,72 @@ main(async () => {
           ...(dossier ? { dossier } : {}),
           ...(settledIds.size > 0 ? { settledIds } : {}),
         });
+        const primaryWallS = Math.round((Date.now() - tPrimary0) / 100) / 10;
         console.log(
-          `  Triage done: ${triage.items.length} items (in=${triage.input_tokens}, out=${triage.output_tokens}, $${triage.cost_usd.toFixed(4)}, trace=${relative(ROOT, traceFile)})`,
+          `  Triage done: ${triage.items.length} items (in=${triage.input_tokens}, out=${triage.output_tokens}, $${triage.cost_usd.toFixed(4)}, ${primaryWallS}s, trace=${relative(workDir, traceFile)})`,
         );
+
+        if (shadowModel && shadowOllamaName) {
+          const tShadow0 = Date.now();
+          const primaryAct = triage.items.filter((i) => i.verdict === "revisit" || i.verdict === "new-idea").map((i) => i.id);
+          try {
+            const shadowTrace = join(traceDir, `watch-shadow-${repo.name}-${traceStamp}.jsonl`);
+            const sModel = recording(shadowModel, shadowTrace, {
+              env: { kind: "watch-triage-shadow", model: shadowOllamaName, provider: "ollama", repo: repo.repo },
+            });
+            const shadowTriage = await triageRepoSignals({
+              model: sModel,
+              modelName: shadowOllamaName,
+              signals,
+              baselineContext: baseline,
+              defaults: watchlist.defaults,
+              ...(dossier ? { dossier } : {}),
+              ...(settledIds.size > 0 ? { settledIds } : {}),
+              jsonFallbackPrompt: true,
+            });
+            const shadowWallS = Math.round((Date.now() - tShadow0) / 100) / 10;
+            const shadowAct = shadowTriage.items.filter((i) => i.verdict === "revisit" || i.verdict === "new-idea").map((i) => i.id);
+            const pSet = new Set(primaryAct);
+            const sSet = new Set(shadowAct);
+            const overlap = primaryAct.filter((id) => sSet.has(id));
+            const primaryOnly = primaryAct.filter((id) => !sSet.has(id));
+            const shadowOnly = shadowAct.filter((id) => !pSet.has(id));
+            shadowComparisons.push({
+              repo: repo.repo,
+              primary_model: MODEL,
+              shadow_model: shadowOllamaName,
+              primary_wall_s: primaryWallS,
+              shadow_wall_s: shadowWallS,
+              primary_cost_usd: triage.cost_usd,
+              primary_actionable: primaryAct,
+              shadow_actionable: shadowAct,
+              overlap,
+              primary_only: primaryOnly,
+              shadow_only: shadowOnly,
+            });
+            console.log(
+              `  Shadow (${shadowOllamaName}): ${shadowAct.length} actionable (${shadowWallS}s) | overlap=${overlap.length} primary_only=${primaryOnly.length} shadow_only=${shadowOnly.length}`,
+            );
+          } catch (shadowErr) {
+            const shadowWallS = Math.round((Date.now() - tShadow0) / 100) / 10;
+            const msg = shadowErr instanceof Error ? shadowErr.message : String(shadowErr);
+            shadowComparisons.push({
+              repo: repo.repo,
+              primary_model: MODEL,
+              shadow_model: shadowOllamaName,
+              primary_wall_s: primaryWallS,
+              shadow_wall_s: shadowWallS,
+              primary_cost_usd: triage.cost_usd,
+              primary_actionable: primaryAct,
+              shadow_actionable: [],
+              overlap: [],
+              primary_only: primaryAct,
+              shadow_only: [],
+              shadow_error: msg,
+            });
+            console.error(`  Shadow (${shadowOllamaName}) failed (${shadowWallS}s): ${msg}`);
+          }
+        }
       }
 
       const { tier, reasons } = determineEscalationTier(signals, triage, watchlist.defaults);
@@ -187,14 +274,14 @@ main(async () => {
         });
         if (packet) {
           const slug = `${repo.name}-${signals.base_sha.slice(0, 7)}..${signals.head_sha.slice(0, 7)}`;
-          const handoffDir = join(ROOT, "scratch", "handoffs");
+          const handoffDir = join(workDir, "scratch", "handoffs");
           mkdirSync(handoffDir, { recursive: true });
           const mdPath = join(handoffDir, `${slug}.md`);
           const jsonPath = join(handoffDir, `${slug}.json`);
           writeFileSync(mdPath, renderHandoffMarkdown(packet), "utf8");
           writeFileSync(jsonPath, JSON.stringify(packet, null, 2) + "\n", "utf8");
-          handoffRelPath = relative(ROOT, mdPath);
-          handoffJsonRelPath = relative(ROOT, jsonPath);
+          handoffRelPath = relative(workDir, mdPath);
+          handoffJsonRelPath = relative(workDir, jsonPath);
           console.log(
             `  Wrote handoff packet: ${handoffRelPath} (${packet.findings.length} actionable finding(s))`,
           );
@@ -247,7 +334,7 @@ main(async () => {
   const defaultDigestName = values.repo
     ? `${generatedAt.slice(0, 10)}-${selected[0]!.name}.md`
     : `${generatedAt.slice(0, 10)}.md`;
-  const outPath = values.out ?? join(ROOT, "scratch", "digests", defaultDigestName);
+  const outPath = values.out ?? join(workDir, "scratch", "digests", defaultDigestName);
   const jsonOutPath = outPath.endsWith(".md") ? outPath.slice(0, -3) + ".json" : outPath + ".json";
   mkdirSync(dirname(outPath), { recursive: true });
   writeFileSync(outPath, renderDigest(digests, { generatedAt, advanced: Boolean(values.advance) }), "utf8");
@@ -257,6 +344,14 @@ main(async () => {
     "utf8",
   );
 
+  if (shadowComparisons.length > 0) {
+    const cmpDir = join(workDir, "scratch", "comparisons");
+    mkdirSync(cmpDir, { recursive: true });
+    const cmpPath = join(cmpDir, `${generatedAt.slice(0, 10)}.json`);
+    writeFileSync(cmpPath, JSON.stringify({ generated_at: generatedAt, comparisons: shadowComparisons }, null, 2) + "\n", "utf8");
+    console.log(`Wrote shadow comparison: ${relative(workDir, cmpPath)} (${shadowComparisons.length} repo(s))`);
+  }
+
   if (values.advance) {
     mkdirSync(dirname(statePath), { recursive: true });
     writeFileSync(statePath, JSON.stringify(state, null, 2) + "\n", "utf8");
@@ -264,8 +359,8 @@ main(async () => {
     for (const entry of historyEntries) {
       appendFileSync(historyPath, JSON.stringify(entry) + "\n", "utf8");
     }
-    console.log(`Updated cursors: ${relative(ROOT, statePath)} (logged ${historyEntries.length} run(s) to ${relative(ROOT, historyPath)})`);
+    console.log(`Updated cursors: ${relative(workDir, statePath)} (logged ${historyEntries.length} run(s) to ${relative(workDir, historyPath)})`);
   }
 
-  console.log(`Wrote digest: ${relative(ROOT, outPath)} (+ ${relative(ROOT, jsonOutPath)})`);
+  console.log(`Wrote digest: ${relative(workDir, outPath)} (+ ${relative(workDir, jsonOutPath)})`);
 });

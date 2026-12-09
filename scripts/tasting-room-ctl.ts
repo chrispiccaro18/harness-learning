@@ -24,7 +24,7 @@
 //   RIOJA_REPO                     canonical git clone (default /srv/harness-lab/repo)
 
 import { execFileSync } from "node:child_process";
-import { closeSync, existsSync, mkdtempSync, openSync, readdirSync, readSync, rmSync, statSync } from "node:fs";
+import { closeSync, existsSync, mkdtempSync, openSync, readdirSync, readFileSync, readSync, rmSync, statSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -95,6 +95,7 @@ export type JobLogTail = {
 export type TastingRoomCtlDeps = {
   home: string;
   repo: string;
+  observatoryDir?: string;
   ghRepo?: string;
   allowedOrigin?: string;
   loadPlanContext: () => PlanContext;
@@ -128,6 +129,41 @@ export function listJobWorkers(home: string, job: string, attempt: number): Work
     });
   }
   return out.sort((a, b) => a.worker.localeCompare(b.worker));
+}
+
+/** Read the latest Observatory Meta Brief, Digest summary, and Haiku-vs-Ollama shadow comparison from `observatoryDir`. */
+export function readObservatorySummary(observatoryDir: string): {
+  observatoryDir: string;
+  latestMeta: unknown | null;
+  latestDigest: unknown | null;
+  latestComparison: unknown | null;
+} {
+  const newestJson = (sub: string): { file: string; data: unknown } | null => {
+    const dir = join(observatoryDir, "scratch", sub);
+    if (!existsSync(dir)) return null;
+    const files = readdirSync(dir)
+      .filter((f) => f.endsWith(".json"))
+      .sort()
+      .reverse();
+    for (const f of files) {
+      try {
+        return { file: f, data: JSON.parse(readFileSync(join(dir, f), "utf8")) };
+      } catch {
+        // skip unreadable/partial json
+      }
+    }
+    return null;
+  };
+
+  const meta = newestJson("meta");
+  const digest = newestJson("digests");
+  const cmp = newestJson("comparisons");
+  return {
+    observatoryDir,
+    latestMeta: meta ? { file: meta.file, ...(meta.data as Record<string, unknown>) } : null,
+    latestDigest: digest ? { file: digest.file, ...(digest.data as Record<string, unknown>) } : null,
+    latestComparison: cmp ? { file: cmp.file, ...(cmp.data as Record<string, unknown>) } : null,
+  };
 }
 
 /** Read the last `maxLines` (up to 64 KiB) of a worker's stdout.log without spawning a shell. */
@@ -306,6 +342,10 @@ const CTL_HTML = `<!doctype html>
     <pre id="launch-out" style="display:none;margin-top:12px"></pre>
   </section>
   <section class="card">
+    <h2>Observatory (Latest Watch · Track B Picks · Shadow Ollama)</h2>
+    <div id="observatory">loading…</div>
+  </section>
+  <section class="card">
     <h2>Active / Recent rioja Jobs (Logs · Findings · Retry / Cancel)</h2>
     <div id="jobs">loading…</div>
   </section>
@@ -336,7 +376,32 @@ async function init() {
   document.getElementById("ollama_model").innerHTML = tpl.models.map((m) => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join("");
   document.getElementById("workers").innerHTML = tpl.workers.map((w) => '<label><input type="checkbox" name="worker" value="' + esc(w) + '" checked /> ' + esc(w) + '</label>').join("");
   document.getElementById("arms").innerHTML = tpl.arms.map((a) => '<label><input type="checkbox" name="arm" value="' + esc(a) + '" /> ' + esc(a) + '</label>').join("");
-  await Promise.all([refreshCandidates(), refreshJobs()]);
+  await Promise.all([refreshCandidates(), refreshObservatory(), refreshJobs()]);
+}
+async function refreshObservatory() {
+  const el = document.getElementById("observatory");
+  const data = await fetch("/api/observatory").then((r) => r.json());
+  const parts = [];
+  if (data.latestMeta && data.latestMeta.synthesis) {
+    const syn = data.latestMeta.synthesis;
+    const picks = syn.top_track_b_candidates || [];
+    parts.push('<p style="color:var(--muted);margin:0 0 8px">Latest Meta Brief: <strong>' + esc(data.latestMeta.file) + '</strong> (' + esc(data.latestMeta.generated_at || "") + ') · ' + picks.length + ' Track B pick(s) · ' + (syn.convergences || []).length + ' convergence(s)</p>');
+    if (picks.length > 0) {
+      parts.push('<table><thead><tr><th>Track B Pick</th><th>Target</th><th>Claim / Hypothesis</th></tr></thead><tbody>' + picks.map((p) => '<tr><td><strong>' + esc(p.title || p.slug || "") + '</strong></td><td><code>' + esc(p.integration_target || "") + '</code></td><td>' + esc(p.hypothesis || p.claim || p.rationale || "") + '</td></tr>').join("") + '</tbody></table>');
+    }
+  }
+  if (data.latestDigest && Array.isArray(data.latestDigest.repos)) {
+    const active = data.latestDigest.repos.filter((r) => (r.escalation_tier || 0) >= 1);
+    parts.push('<p style="color:var(--muted);margin:12px 0 6px">Latest Watch Digest: <strong>' + esc(data.latestDigest.file) + '</strong> (' + active.length + ' active of ' + data.latestDigest.repos.length + ' repos)</p>');
+    if (active.length > 0) {
+      parts.push('<table><thead><tr><th>Repo</th><th>Tier</th><th>Score</th><th>Triage</th></tr></thead><tbody>' + active.map((r) => '<tr><td><code>' + esc(r.signals && r.signals.repo ? r.signals.repo : r.repo || "") + '</code></td><td>T' + esc(r.escalation_tier) + '</td><td>' + esc(r.signals ? r.signals.total_score : "") + '</td><td>' + esc(r.triage ? r.triage.items.length + " items" : (r.triage_skipped_reason || "—")) + '</td></tr>').join("") + '</tbody></table>');
+    }
+  }
+  if (data.latestComparison && Array.isArray(data.latestComparison.comparisons) && data.latestComparison.comparisons.length > 0) {
+    parts.push('<p style="color:var(--muted);margin:12px 0 6px">Haiku vs. Local Ollama Shadow Triage (' + esc(data.latestComparison.file) + ')</p>');
+    parts.push('<table><thead><tr><th>Repo</th><th>Shadow Model</th><th>Overlap</th><th>Haiku-only</th><th>Ollama-only</th><th>Wall (H / O)</th></tr></thead><tbody>' + data.latestComparison.comparisons.map((c) => '<tr><td><code>' + esc(c.repo) + '</code></td><td><code>' + esc(c.shadow_model) + '</code></td><td>' + esc((c.overlap || []).length) + '</td><td>' + esc((c.primary_only || []).length) + '</td><td>' + esc((c.shadow_only || []).length) + '</td><td>' + esc(c.primary_wall_s) + 's / ' + esc(c.shadow_wall_s) + 's' + (c.shadow_error ? ' <span style="color:var(--bad)">ERR</span>' : '') + '</td></tr>').join("") + '</tbody></table>');
+  }
+  el.innerHTML = parts.length > 0 ? parts.join("") : '<p style="color:var(--muted);margin:0">No Observatory runs yet. Enable <code>observatory-watch.timer</code> on <code>spain</code> (see <code>docs/observatory.md</code>).</p>';
 }
 async function refreshCandidates() {
   const data = await fetch("/api/candidates").then((r) => r.json());
@@ -554,6 +619,11 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
       sendJson(res, 200, { candidates, pendingLaunches: [...pendingLaunches.values()] });
       return;
     }
+    if (method === "GET" && url === "/api/observatory") {
+      const obsDir = deps.observatoryDir ?? deps.repo;
+      sendJson(res, 200, readObservatorySummary(obsDir));
+      return;
+    }
     if (method === "GET" && url === "/api/status") {
       const jobs = listStatuses(deps.home)
         .sort((a, b) => (b.started_at ?? "").localeCompare(a.started_at ?? "") || b.job.localeCompare(a.job))
@@ -712,6 +782,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const port = Number.parseInt(process.env.TASTING_ROOM_CTL_PORT ?? "8788", 10);
   const home = process.env.RIOJA_HOME ?? "/srv/chorizo";
   const repo = process.env.RIOJA_REPO ?? "/srv/harness-lab/repo";
+  const observatoryDir = process.env.OBSERVATORY_DIR?.trim() || "/srv/observatory";
   const allowedOrigin = process.env.TASTING_ROOM_CTL_ORIGIN?.trim() || undefined;
   const token = process.env.TASTING_ROOM_CTL_GITHUB_TOKEN?.trim() || undefined;
   const ghRepo = process.env.RIOJA_GITHUB_REPO ?? repoFromRemote(git(repo, ["remote", "get-url", "origin"])) ?? undefined;
@@ -730,6 +801,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const server = createTastingRoomCtlServer({
     home,
     repo,
+    observatoryDir,
     ...(ghRepo ? { ghRepo } : {}),
     ...(allowedOrigin ? { allowedOrigin } : {}),
     loadPlanContext: () => loadPlanContextFromDisk(repo),
