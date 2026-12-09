@@ -708,13 +708,17 @@ before Stage 0 was done. The stages below are updated for that.
   commit installed patches out of `state/`.)*
 
 **Stage 2: extract (active).**
-- A decision card schema built from the fields both logs used.
-- Builder v0: given a situation, print the picks, their evidence and
-  strength, and the gaps, including models the runs never used (the model
-  check). No scaffolding yet.
+- A decision card schema built from the fields both logs used (**built
+  2026-12-09:** `scripts/builder/cards.ts`, 9 cards covering composition,
+  providers, vocabulary, tool-design, control, schemas, caching, long-sessions,
+  and recovery).
+- Builder v0 (**built 2026-12-09:** `scripts/builder/builder.ts`,
+  `npm run builder`): given a situation, prints the starting template, picks
+  with evidence and strength, and the gap list including 5-run model checks for
+  untested models. No scaffolding yet.
 - Drift rules (**built 2026-12-09:** `scripts/observatory/drift.ts` — Ollama
   worker digest parity, SDK/model drift, open `*Revisit when*` & decision gaps)
-  plus the canary suite (3–4 pinned scripts re-run on new models).
+  plus the canary suite (3–4 pinned scripts re-run on new models — open).
 - *Moves on when* a gap from Builder v0 has led to a lab run.
 
 **Stage 3: scaffold and close the loop.**

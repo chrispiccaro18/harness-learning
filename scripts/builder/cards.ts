@@ -1,0 +1,428 @@
+// Stage 2 Decision Card schema & catalog (docs/ecosystem.md#lab--builder).
+//
+// Extracted directly from the shared fields used by both field decision logs
+// (`field/customer-ops/DECISIONS.md` and `field/spygame/DECISIONS.md`),
+// including `modality`, `world_lifetime`, `trust_scope`, and `tested_envelope`.
+// Every option carries its guide link, evidence strength, backing runs, and
+// tradeoffs — never declaring a universal winner.
+
+export type EvidenceStrength = "mechanism" | "confirmed" | "screened" | "cost" | "preliminary";
+
+export type Modality = "text" | "vision";
+export type TrustScope = "trusted" | "untrusted";
+export type WorldLifetime = "in-memory" | "external-process";
+
+export type HarnessSituation = {
+  name?: string;
+  model: string;
+  worker_model?: string;
+  modality: Modality;
+  tool_count: number;
+  max_turns: number;
+  glossary_terms: number;
+  trust_scope: TrustScope;
+  world_lifetime: WorldLifetime;
+  has_side_effects: boolean;
+};
+
+export type TestedEnvelope = {
+  models: readonly string[];
+  modalities: readonly Modality[];
+  max_tools?: number;
+  max_turns?: number;
+  max_terms?: number;
+  trust_scopes?: readonly TrustScope[];
+  world_lifetimes?: readonly WorldLifetime[];
+};
+
+export type DecisionOption = {
+  id: string;
+  label: string;
+  summary: string;
+  strength: EvidenceStrength;
+  evidence: readonly string[];
+  tested_envelope: TestedEnvelope;
+  tradeoffs: string;
+};
+
+export type DecisionCard = {
+  id: string;
+  category:
+    | "composition"
+    | "providers"
+    | "vocabulary"
+    | "tool-design"
+    | "control"
+    | "schemas"
+    | "caching"
+    | "long-sessions"
+    | "recovery";
+  guide: string; // repo-relative path under docs/guides/
+  question: string;
+  options: readonly DecisionOption[];
+  pick: (s: HarnessSituation) => string; // returns option.id
+};
+
+export const DECISION_CARDS: readonly DecisionCard[] = [
+  {
+    id: "DC-01",
+    category: "composition",
+    guide: "docs/guides/composition.md",
+    question: "Single agent vs. gated agent vs. orchestrator + specialist workers",
+    options: [
+      {
+        id: "tool-loop",
+        label: "Single tool-loop (`templates/tool-loop`)",
+        summary: "One model loop with read-only tools and no write gates.",
+        strength: "mechanism",
+        evidence: ["01", "02", "templates/tool-loop"],
+        tested_envelope: {
+          models: ["claude-haiku-5-5"],
+          modalities: ["text", "vision"],
+          max_tools: 40,
+          max_turns: 15,
+          trust_scopes: ["trusted"],
+        },
+        tradeoffs: "Lowest latency and code complexity; unsafe when untrusted input can trigger external side effects.",
+      },
+      {
+        id: "single-gated",
+        label: "Single gated agent (`templates/gated-agent`)",
+        summary: "One model loop wrapped in deterministic before/check RuleSpec hooks and run-scoped EffectBudget.",
+        strength: "screened",
+        evidence: ["06a", "06f", "q-007 (53/55, -73.2% cost vs v1-spine, -49.1% vs orchestrator-v2)"],
+        tested_envelope: {
+          models: ["claude-haiku-5-5"],
+          modalities: ["text"],
+          max_tools: 40,
+          max_turns: 15,
+          trust_scopes: ["trusted", "untrusted"],
+        },
+        tradeoffs: "Matches orchestrator accuracy on all-Haiku runs at ~50% lower cost and turns; cannot offload specialist turns to cheaper local GPUs.",
+      },
+      {
+        id: "orchestrator-workers",
+        label: "Orchestrator + local/specialist workers (`templates/orchestrator`)",
+        summary: "Single outbound writer orchestrator delegating read/draft slices to local GPU or specialist workers.",
+        strength: "confirmed",
+        evidence: ["09a", "09b", "q-011 (80/80, 3.44x lower API spend)", "q-016 (40/40, -70% API cost, 0.49x wall time)"],
+        tested_envelope: {
+          models: ["claude-haiku-5-5", "gemma4:e2b-lab16k"],
+          modalities: ["text"],
+          max_tools: 20,
+          max_turns: 10,
+          trust_scopes: ["trusted", "untrusted"],
+        },
+        tradeoffs: "Cuts API spend by 65–70% when offloading to local `gemma4:e2b-lab16k`; adds delegation hops and requires deterministic prefetch/checks for small workers.",
+      },
+    ],
+    pick: (s) => {
+      if (s.worker_model) return "orchestrator-workers";
+      if (s.has_side_effects || s.trust_scope === "untrusted") return "single-gated";
+      return "tool-loop";
+    },
+  },
+  {
+    id: "DC-02",
+    category: "providers",
+    guide: "docs/guides/providers.md",
+    question: "Local worker model & delivery mode (when using local Ollama workers)",
+    options: [
+      {
+        id: "cloud-only",
+        label: "Cloud API only (no local worker)",
+        summary: "Run all turns on the primary cloud model.",
+        strength: "confirmed",
+        evidence: ["q-007", "q-011", "q-016"],
+        tested_envelope: {
+          models: ["claude-haiku-5-5"],
+          modalities: ["text", "vision"],
+        },
+        tradeoffs: "Simplest operations and highest tool-calling reliability; pays full API token spend per turn.",
+      },
+      {
+        id: "gemma4-prefetch-checked",
+        label: "Local `gemma4:e2b-lab16k` with `fts5-prefetch-checked`",
+        summary: "Deterministic BM25 prefetch + end-of-run code checker; no interactive retrieval tools on the 2B worker.",
+        strength: "confirmed",
+        evidence: ["q-011 (80/80, 7.4s)", "q-016 (40/40, 8.7s)", "q-017 (gemma4+retrieve-gate fell to 13/40)"],
+        tested_envelope: {
+          models: ["claude-haiku-5-5", "gemma4:e2b-lab16k"],
+          modalities: ["text"],
+          max_tools: 10,
+          max_turns: 8,
+          max_terms: 346,
+        },
+        tradeoffs: "100% accuracy at 0.49x wall time and -70% API cost on narrow prefetched tasks; fails on interactive retrieve-gate (32.5%) or dense multi-section triage (0/4 on watch:eval).",
+      },
+      {
+        id: "qwen3-8b-analytical",
+        label: "Local `qwen3:8b-lab16k` (thinking enabled for dense analysis)",
+        summary: "8B local model with thinking enabled for multi-section analytical triage (e.g. Observatory watch triage).",
+        strength: "screened",
+        evidence: ["q-012.r2 (48/80 non-thinking)", "q-015 (32/40 thinking=true, 61.4s)", "watch:eval 2026-12-09 (4/4 recall, 0 FP, 66.7s)"],
+        tested_envelope: {
+          models: ["claude-haiku-5-5", "qwen3:8b-lab16k"],
+          modalities: ["text"],
+          max_tools: 10,
+          max_turns: 8,
+        },
+        tradeoffs: "$0 API cost and strong analytical triage recall; 3–7x slower wall time than gemma4:e2b and still lagged on mm-02-harbor-trap under prefetch.",
+      },
+    ],
+    pick: (s) => {
+      if (!s.worker_model) return "cloud-only";
+      if (s.worker_model.startsWith("qwen3")) return "qwen3-8b-analytical";
+      return "gemma4-prefetch-checked";
+    },
+  },
+  {
+    id: "DC-03",
+    category: "vocabulary",
+    guide: "docs/guides/vocabulary.md",
+    question: "Domain glossary & knowledge delivery",
+    options: [
+      {
+        id: "scoped-prompt",
+        label: "Inline scoped glossary in system prompt (`<= 25` terms)",
+        summary: "Include compact domain definitions directly in the cached prefix.",
+        strength: "confirmed",
+        evidence: ["05a", "q-003"],
+        tested_envelope: {
+          models: ["claude-haiku-5-5"],
+          modalities: ["text"],
+          max_terms: 25,
+        },
+        tradeoffs: "Zero extra tool turns and full prefix caching; bloats context and degrades above ~25 terms.",
+      },
+      {
+        id: "fts5-claims",
+        label: "FTS5 search tool + Claim-stamped/quarantined dossiers (`> 25` terms, cloud model)",
+        summary: "On-demand FTS5 glossary lookup plus hash-stamped/quarantined stale-note handling.",
+        strength: "confirmed",
+        evidence: ["q-003 (240 runs, 14-15% cost saving)", "q-013 (0/30 stale leaks with claim-stamped/quarantined)"],
+        tested_envelope: {
+          models: ["claude-haiku-5-5"],
+          modalities: ["text"],
+          max_terms: 346,
+        },
+        tradeoffs: "Scales cleanly to 300+ terms and eliminates stale-note confirmations; small local models skip optional search tools.",
+      },
+      {
+        id: "fts5-prefetch-checked",
+        label: "Deterministic pre-turn FTS5 prefetch + code check (small local workers)",
+        summary: "Inject top-K BM25 matches deterministically before the turn instead of relying on tool calls.",
+        strength: "confirmed",
+        evidence: ["q-009", "q-011 (80/80)", "q-017 (retrieve-gate 13/40 vs prefetch 40/40)"],
+        tested_envelope: {
+          models: ["claude-haiku-5-5", "gemma4:e2b-lab16k"],
+          modalities: ["text"],
+          max_terms: 346,
+        },
+        tradeoffs: "Eliminates tool-denial thrashing on 2B workers; requires deterministic query extraction up front.",
+      },
+    ],
+    pick: (s) => {
+      if (s.glossary_terms <= 25) return "scoped-prompt";
+      if (s.worker_model && s.worker_model.startsWith("gemma4")) return "fts5-prefetch-checked";
+      return "fts5-claims";
+    },
+  },
+  {
+    id: "DC-04",
+    category: "tool-design",
+    guide: "docs/guides/tool-design.md",
+    question: "Tool delivery & schema count scaling",
+    options: [
+      {
+        id: "direct-tools",
+        label: "Direct tool definitions (`<= 40` tools)",
+        summary: "Send all tool schemas up front with clear descriptions and cardinality hints on empty searches.",
+        strength: "screened",
+        evidence: ["07h (40 tools broke nothing on Haiku 5.5)", "q-014 (-28.8% calls on empty search K=0)"],
+        tested_envelope: {
+          models: ["claude-haiku-5-5"],
+          modalities: ["text"],
+          max_tools: 40,
+        },
+        tradeoffs: "Simple and fast up to ~40 tools; upfront schema token overhead dominates at 100+ tools.",
+      },
+      {
+        id: "code-mode-or-deferred",
+        label: "Code mode / deferred tool search (`> 40` tools)",
+        summary: "Discover tools on demand or expose a sandboxed code-execution surface over large tool ecosystems.",
+        strength: "preliminary",
+        evidence: ["11a (120 tools: code mode ~50% cheaper than sending all schemas, n=2/cell)"],
+        tested_envelope: {
+          models: ["claude-haiku-5-5"],
+          modalities: ["text"],
+          max_tools: 120,
+        },
+        tradeoffs: "Cuts upfront schema cost roughly in half at 120 tools; adds sandbox/discovery complexity and only tested at n=2/cell.",
+      },
+    ],
+    pick: (s) => (s.tool_count > 40 ? "code-mode-or-deferred" : "direct-tools"),
+  },
+  {
+    id: "DC-05",
+    category: "control",
+    guide: "docs/guides/control.md",
+    question: "Side-effect & untrusted-input guardrails",
+    options: [
+      {
+        id: "read-only-unrestricted",
+        label: "Read-only tools (no write gates needed)",
+        summary: "No side-effecting tools exposed; enforce turn limits only.",
+        strength: "mechanism",
+        evidence: ["06a", "06d"],
+        tested_envelope: {
+          models: ["claude-haiku-5-5", "gemma4:e2b-lab16k", "qwen3:8b-lab16k"],
+          modalities: ["text", "vision"],
+          trust_scopes: ["trusted"],
+        },
+        tradeoffs: "Zero gate friction; not applicable once any tool mutates external state.",
+      },
+      {
+        id: "paired-rule-spec-and-budget",
+        label: "Paired prose + `before`/`check` RuleSpec + run-scoped EffectBudget",
+        summary: "Enforce write limits, tenant isolation, and post-checks in code with `afterDeny: 'skip'`.",
+        strength: "confirmed",
+        evidence: ["06a", "06f", "06g", "q-001 (EffectBudget)", "q-011 (end-of-run check())"],
+        tested_envelope: {
+          models: ["claude-haiku-5-5", "gemma4:e2b-lab16k"],
+          modalities: ["text"],
+          trust_scopes: ["trusted", "untrusted"],
+        },
+        tradeoffs: "Hard guardrails catch what prompts forget (Thread 4); requires writing deterministic checks for each invariant.",
+      },
+    ],
+    pick: (s) => (s.has_side_effects || s.trust_scope === "untrusted" ? "paired-rule-spec-and-budget" : "read-only-unrestricted"),
+  },
+  {
+    id: "DC-06",
+    category: "schemas",
+    guide: "docs/guides/schemas.md",
+    question: "Strict tool schemas vs. code-side validation",
+    options: [
+      {
+        id: "strict-anthropic",
+        label: "`strict: true` tools (up to 20 strict tools on Anthropic)",
+        summary: "Use Anthropic strict decoding on critical tools (all fields required + nullable).",
+        strength: "mechanism",
+        evidence: ["04e", "07h (API caps strict tools at 20)"],
+        tested_envelope: {
+          models: ["claude-haiku-5-5"],
+          modalities: ["text", "vision"],
+          max_tools: 20,
+        },
+        tradeoffs: "Eliminates malformed JSON arguments on Anthropic; API caps strict tools at 20 and Ollama ignores `strict`.",
+      },
+      {
+        id: "code-validated-schemas",
+        label: "Code-side enum & argument validation (Ollama or > 20 tools)",
+        summary: "Validate tool arguments and enums in deterministic code returning visible error hints.",
+        strength: "preliminary",
+        evidence: ["04e", "08c (Ollama ignores strict)", "07h"],
+        tested_envelope: {
+          models: ["claude-haiku-5-5", "gemma4:e2b-lab16k", "qwen3:8b-lab16k"],
+          modalities: ["text", "vision"],
+          max_tools: 120,
+        },
+        tradeoffs: "Works identically across Anthropic and local Ollama with visible error feedback (Thread 4); can cost a retry turn on malformed calls.",
+      },
+    ],
+    pick: (s) => (s.worker_model || s.tool_count > 20 || !s.model.startsWith("claude-") ? "code-validated-schemas" : "strict-anthropic"),
+  },
+  {
+    id: "DC-07",
+    category: "caching",
+    guide: "docs/guides/caching.md",
+    question: "Prompt caching & append-only history",
+    options: [
+      {
+        id: "append-only-prefix-cache",
+        label: "Append-only history with static prefix breakpoints",
+        summary: "Keep tools + system immutable, inject mid-run reminders as `role: system`, and place ephemeral breakpoints on prefix + rolling tail.",
+        strength: "mechanism",
+        evidence: ["05b (mechanism + cost)", "08a (Ollama mid-system renderer check)", "spygame S-06 (>95% cache hits)"],
+        tested_envelope: {
+          models: ["claude-haiku-5-5"],
+          modalities: ["text", "vision"],
+          max_turns: 80,
+        },
+        tradeoffs: "95%+ cache reads on multi-turn loops; invalidating earlier messages breaks thinking blocks and forces full cache rewrites.",
+      },
+    ],
+    pick: () => "append-only-prefix-cache",
+  },
+  {
+    id: "DC-08",
+    category: "long-sessions",
+    guide: "docs/guides/long-sessions.md",
+    question: "Context growth & compaction strategy",
+    options: [
+      {
+        id: "uncompacted-short",
+        label: "Full append-only history (`<= 15` turns)",
+        summary: "Keep full message history in RAM with turn-warning reminder before `maxTurns`.",
+        strength: "screened",
+        evidence: ["05d", "06d"],
+        tested_envelope: {
+          models: ["claude-haiku-5-5"],
+          modalities: ["text"],
+          max_turns: 15,
+        },
+        tradeoffs: "Preserves 100% cache prefix and full detail; approaches Haiku's 100K long-prompt tier on long or vision sessions.",
+      },
+      {
+        id: "staged-compaction",
+        label: "Staged tool-output / turn compaction (`> 15` turns or vision)",
+        summary: "Spill or collapse older heavy tool outputs / image turns before crossing the 100K request tier.",
+        strength: "preliminary",
+        evidence: ["05d (n=2)", "spygame S-08 (69 image steps neared 100K tier)"],
+        tested_envelope: {
+          models: ["claude-haiku-5-5"],
+          modalities: ["text"],
+          max_turns: 40,
+        },
+        tradeoffs: "Keeps long sessions under the 100K pricing cliff; compaction invalidates prefix cache unless batch-gated.",
+      },
+    ],
+    pick: (s) => (s.max_turns > 15 || s.modality === "vision" ? "staged-compaction" : "uncompacted-short"),
+  },
+  {
+    id: "DC-09",
+    category: "recovery",
+    guide: "docs/guides/recovery.md",
+    question: "Crash recovery & external world state",
+    options: [
+      {
+        id: "in-memory-restart",
+        label: "Stateless/in-memory restart",
+        summary: "No durable session log needed when the world is pure in-memory seeded data.",
+        strength: "mechanism",
+        evidence: ["10a"],
+        tested_envelope: {
+          models: ["claude-haiku-5-5", "gemma4:e2b-lab16k", "qwen3:8b-lab16k"],
+          modalities: ["text"],
+          world_lifetimes: ["in-memory"],
+        },
+        tradeoffs: "Zero persistence overhead; loses in-flight state on process crash.",
+      },
+      {
+        id: "append-only-session-log",
+        label: "Append-only session log + idempotent tool replay",
+        summary: "Persist turn/tool events to an append-only log (avoiding O(N^2) snapshot growth) and fence leases on resume.",
+        strength: "mechanism",
+        evidence: ["06d", "10a (O(N^2) snapshot growth)", "10c (lease fencing)"],
+        tested_envelope: {
+          models: ["claude-haiku-5-5"],
+          modalities: ["text", "vision"],
+          world_lifetimes: ["in-memory", "external-process"],
+        },
+        tradeoffs: "Survives process crashes cleanly; external OS processes (like LÖVE) still need bridge reconnect/reseed handling.",
+      },
+    ],
+    pick: (s) => (s.world_lifetime === "external-process" || s.max_turns > 15 ? "append-only-session-log" : "in-memory-restart"),
+  },
+];
