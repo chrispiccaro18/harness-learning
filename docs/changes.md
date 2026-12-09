@@ -18,6 +18,48 @@ change was good. That's the reader's call.
 
 ---
 
+## 2026-12-09
+
+Automated the remaining Observatory and cluster operations loops on `spain`
+(`rioja-close-done.timer` `#119`, cluster-wide log rotation & RAID-1 archival
+`#120`, twice-weekly `observatory-watch.timer` with Haiku vs. local Ollama
+shadow triage `#122`/`#123`, deterministic drift & revisit checks `#124`,
+privacy-safe field trace counters `#125`, 4-tab mobile-friendly Private Tasting
+Room UI + Batch Launch `#126`/`#131`, and `manchego` local-GPU cluster ops brief
+`#132`/`#135`/`#136`).
+
+- **Queue:** `0/3` open (`3` slots free — `17` total, next `q-018`).
+  - `q-016` launched from mobile over Tailscale (`#115`), run via `rioja` in
+    parallel across `france` + `italy` (`cfd33b6`, `80` runs, `$0.2189` against
+    `$1.5` budget, `run.json` SHA-256
+    `af47c9b463413c034c440298b123c112695383f312b90bc54230dbcd9a0dc465`,
+    [results](../field/customer-ops/runs/q-016.gemma4-screen.md)), and **closed
+    (`no-change`, `#118`)**: `gemma4+fts5-prefetch-checked` passed `40/40`
+    (`100.0%`, `8.7s`/run, `$0.0012`/run) vs. `haiku+fts5-claims` `40/40`
+    (`100.0%`, `17.8s`/run, `$0.0042`/run; `0.0 pp`, `p = 1.0000`, `-70%` API
+    cost, `0.49×` wall time).
+  - `q-017` launched from `:8443` (`#128`), run via `rioja` in parallel across
+    `france` + `italy` (`948fd77`, `80` runs, `$0.2308` against `$1.5` budget,
+    `run.json` SHA-256
+    `a9ee724f49eba69cc5536bbf26a199510695928f5b72c328ec91fc7fae7e3f3e`,
+    [results](../field/customer-ops/runs/q-017.gemma4-retrieve-gate.md)),
+    auto-reported by `rioja-close-done.service`, and **closed (`no-change`)**:
+    pre-registered falsifier met decisively — `gemma4+retrieve-gate` scored
+    `13/40` (`32.5%`, `6.13` mean denials / `7.00` errors per run, `16.6s`/run)
+    vs. `haiku+retrieve-gate` `39/40` (`97.5%`, `0.00` denials/errors,
+    `17.7s`/run; `-65.0 pp`, `p < 0.0001`), confirming `docs/guides/providers.md`
+    that small non-thinking local models require deterministic `fts5-prefetch-checked`.
+- **Moved:** None (`q-016` and `q-017` both confirmed existing `providers.md`
+  guidance).
+- **Seams:** None new; synced [ecosystem.md](ecosystem.md) (`#127`) with live
+  Observatory, `rioja`, and Stage 1/2 status.
+- **Needs you:** Queue is `0/3` open — ready to batch-launch `q-018`..`q-020`
+  from `:8443` (e.g., `qwen3-retrieve-gate`, `qwen3-checker-ablation`,
+  `gemma4-thinking`), or close Stage 1 (`field/spygame/` `versions.jsonl` +
+  trace counters).
+
+---
+
 ## 2026-12-08
 
 Hardened `rioja` with Step 4's local budget-capped Anthropic proxy and optional
