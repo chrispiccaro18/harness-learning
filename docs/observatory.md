@@ -29,6 +29,9 @@ ANTHROPIC_API_KEY=sk-ant-REPLACE_ME
 # Optional: shadow-run local Ollama alongside Haiku triage to measure agreement/cost/latency
 WATCH_SHADOW_OLLAMA_MODEL=gemma4:e2b-lab16k
 OLLAMA_HOST=http://100.64.92.4:11434
+# Optional: GPU workers for deterministic Ollama digest parity & drift checks
+OLLAMA_FRANCE_URL=http://100.64.92.4:11434
+OLLAMA_ITALY_URL=http://100.98.166.20:11434
 EOF
 ```
 
