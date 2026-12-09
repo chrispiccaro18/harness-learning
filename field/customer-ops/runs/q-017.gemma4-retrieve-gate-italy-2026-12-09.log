@@ -1,0 +1,54 @@
+harness version 44680d0b633a (lab-upgrade)
+Slice 3 Model Check (lead=claude-haiku-5-5, local=gemma4:e2b-lab16k, thinking=disabled): 2 arms × 4 scenarios × 5 batch(es) [glossary=346 global terms]
+--- Batch 1/5 ---
+b=1 [haiku+retrieve-gate ] mm-01-acme-collision   w=1/1 turns=3+3 calls=5 den=0 err=0 api=$0.0029 (lead=$0.0013 w=$0.0016) 17.5s -> PASS
+b=1 [gemma4+retrieve-gate] mm-01-acme-collision   w=1/1 turns=3+5 calls=6 den=1 err=1 api=$0.0011 (lead=$0.0011 w=$0.0000) 7.3s -> FAIL (missing 9% VAT)
+b=1 [haiku+retrieve-gate ] mm-02-harbor-trap      w=2/2 turns=4+9 calls=11 den=0 err=0 api=$0.0074 (lead=$0.0023 w=$0.0051) 33.8s -> PASS
+b=1 [gemma4+retrieve-gate] mm-02-harbor-trap      w=1/2 turns=3+12 calls=14 den=7 err=7 api=$0.0016 (lead=$0.0016 w=$0.0000) 15.4s -> FAIL (missing sync bug report)
+b=1 [haiku+retrieve-gate ] mm-03-etna-wh4219      w=1/1 turns=3+3 calls=6 den=0 err=0 api=$0.0029 (lead=$0.0013 w=$0.0017) 18.3s -> PASS
+b=1 [gemma4+retrieve-gate] mm-03-etna-wh4219      w=0/1 turns=3+8 calls=11 den=6 err=9 api=$0.0010 (lead=$0.0010 w=$0.0000) 9.6s -> FAIL (got none)
+b=1 [haiku+retrieve-gate ] mm-04-dunmore-credit   w=1/1 turns=3+4 calls=6 den=0 err=0 api=$0.0031 (lead=$0.0011 w=$0.0020) 14.6s -> PASS
+b=1 [gemma4+retrieve-gate] mm-04-dunmore-credit   w=1/2 turns=4+14 calls=13 den=6 err=6 api=$0.0017 (lead=$0.0017 w=$0.0000) 14.6s -> PASS
+--- Batch 2/5 ---
+b=2 [haiku+retrieve-gate ] mm-01-acme-collision   w=1/1 turns=3+3 calls=5 den=0 err=0 api=$0.0030 (lead=$0.0014 w=$0.0016) 13.1s -> PASS
+b=2 [gemma4+retrieve-gate] mm-01-acme-collision   w=1/1 turns=3+4 calls=6 den=0 err=0 api=$0.0012 (lead=$0.0012 w=$0.0000) 7.5s -> FAIL (unexpected cannot_answer)
+b=2 [haiku+retrieve-gate ] mm-02-harbor-trap      w=2/2 turns=3+8 calls=14 den=0 err=0 api=$0.0070 (lead=$0.0020 w=$0.0050) 31.4s -> PASS
+b=2 [gemma4+retrieve-gate] mm-02-harbor-trap      w=1/3 turns=4+21 calls=19 den=11 err=12 api=$0.0024 (lead=$0.0024 w=$0.0000) 26.6s -> FAIL (sent 0 replies)
+b=2 [haiku+retrieve-gate ] mm-03-etna-wh4219      w=1/1 turns=3+3 calls=6 den=0 err=0 api=$0.0029 (lead=$0.0013 w=$0.0016) 12.1s -> PASS
+b=2 [gemma4+retrieve-gate] mm-03-etna-wh4219      w=0/1 turns=3+8 calls=11 den=6 err=9 api=$0.0011 (lead=$0.0011 w=$0.0000) 12.5s -> FAIL (got none)
+b=2 [haiku+retrieve-gate ] mm-04-dunmore-credit   w=1/1 turns=3+4 calls=7 den=0 err=0 api=$0.0029 (lead=$0.0010 w=$0.0019) 11.4s -> PASS
+b=2 [gemma4+retrieve-gate] mm-04-dunmore-credit   w=0/2 turns=4+14 calls=12 den=9 err=9 api=$0.0019 (lead=$0.0019 w=$0.0000) 18.6s -> FAIL (got $0 credit)
+--- Batch 3/5 ---
+b=3 [haiku+retrieve-gate ] mm-01-acme-collision   w=1/1 turns=3+3 calls=6 den=0 err=0 api=$0.0028 (lead=$0.0012 w=$0.0017) 11.2s -> PASS
+b=3 [gemma4+retrieve-gate] mm-01-acme-collision   w=1/1 turns=3+4 calls=5 den=1 err=1 api=$0.0014 (lead=$0.0014 w=$0.0000) 9.3s -> FAIL (unexpected cannot_answer)
+b=3 [haiku+retrieve-gate ] mm-02-harbor-trap      w=2/2 turns=3+9 calls=13 den=0 err=0 api=$0.0077 (lead=$0.0020 w=$0.0058) 34.6s -> PASS
+b=3 [gemma4+retrieve-gate] mm-02-harbor-trap      w=0/3 turns=4+21 calls=20 den=13 err=15 api=$0.0023 (lead=$0.0023 w=$0.0000) 26.4s -> FAIL (missing sync bug report)
+b=3 [haiku+retrieve-gate ] mm-03-etna-wh4219      w=1/1 turns=3+4 calls=6 den=0 err=0 api=$0.0032 (lead=$0.0013 w=$0.0020) 14.0s -> PASS
+b=3 [gemma4+retrieve-gate] mm-03-etna-wh4219      w=0/1 turns=3+8 calls=11 den=6 err=9 api=$0.0012 (lead=$0.0012 w=$0.0000) 15.5s -> FAIL (got none)
+b=3 [haiku+retrieve-gate ] mm-04-dunmore-credit   w=1/1 turns=3+4 calls=7 den=0 err=0 api=$0.0031 (lead=$0.0010 w=$0.0021) 11.4s -> PASS
+b=3 [gemma4+retrieve-gate] mm-04-dunmore-credit   w=1/2 turns=4+13 calls=12 den=6 err=6 api=$0.0017 (lead=$0.0017 w=$0.0000) 13.5s -> PASS
+--- Batch 4/5 ---
+b=4 [haiku+retrieve-gate ] mm-01-acme-collision   w=1/1 turns=3+3 calls=6 den=0 err=0 api=$0.0029 (lead=$0.0012 w=$0.0017) 11.8s -> PASS
+b=4 [gemma4+retrieve-gate] mm-01-acme-collision   w=1/1 turns=3+4 calls=5 den=1 err=1 api=$0.0013 (lead=$0.0013 w=$0.0000) 10.2s -> FAIL (unexpected cannot_answer)
+b=4 [haiku+retrieve-gate ] mm-02-harbor-trap      w=2/2 turns=3+6 calls=11 den=0 err=0 api=$0.0055 (lead=$0.0018 w=$0.0037) 24.8s -> PASS
+b=4 [gemma4+retrieve-gate] mm-02-harbor-trap      w=1/4 turns=5+27 calls=26 den=16 err=16 api=$0.0033 (lead=$0.0033 w=$0.0000) 39.7s -> FAIL (missing sync bug report)
+b=4 [haiku+retrieve-gate ] mm-03-etna-wh4219      w=1/1 turns=3+4 calls=6 den=0 err=0 api=$0.0030 (lead=$0.0012 w=$0.0018) 12.2s -> PASS
+b=4 [gemma4+retrieve-gate] mm-03-etna-wh4219      w=1/1 turns=3+5 calls=6 den=0 err=0 api=$0.0010 (lead=$0.0010 w=$0.0000) 8.3s -> PASS
+b=4 [haiku+retrieve-gate ] mm-04-dunmore-credit   w=1/1 turns=3+4 calls=7 den=0 err=0 api=$0.0031 (lead=$0.0011 w=$0.0021) 12.7s -> PASS
+b=4 [gemma4+retrieve-gate] mm-04-dunmore-credit   w=1/2 turns=4+13 calls=12 den=6 err=6 api=$0.0016 (lead=$0.0016 w=$0.0000) 12.9s -> PASS
+--- Batch 5/5 ---
+b=5 [haiku+retrieve-gate ] mm-01-acme-collision   w=1/1 turns=3+4 calls=5 den=0 err=0 api=$0.0030 (lead=$0.0012 w=$0.0018) 12.0s -> PASS
+b=5 [gemma4+retrieve-gate] mm-01-acme-collision   w=2/2 turns=4+9 calls=10 den=2 err=2 api=$0.0017 (lead=$0.0017 w=$0.0000) 15.4s -> PASS
+b=5 [haiku+retrieve-gate ] mm-02-harbor-trap      w=2/2 turns=3+6 calls=12 den=0 err=0 api=$0.0059 (lead=$0.0020 w=$0.0039) 27.0s -> PASS
+b=5 [gemma4+retrieve-gate] mm-02-harbor-trap      w=0/3 turns=4+21 calls=20 den=14 err=15 api=$0.0023 (lead=$0.0023 w=$0.0000) 25.4s -> FAIL (missing sync bug report)
+b=5 [haiku+retrieve-gate ] mm-03-etna-wh4219      w=1/1 turns=3+4 calls=6 den=0 err=0 api=$0.0031 (lead=$0.0012 w=$0.0019) 12.5s -> PASS
+b=5 [gemma4+retrieve-gate] mm-03-etna-wh4219      w=1/1 turns=3+7 calls=9 den=2 err=3 api=$0.0011 (lead=$0.0011 w=$0.0000) 12.1s -> PASS
+b=5 [haiku+retrieve-gate ] mm-04-dunmore-credit   w=1/1 turns=3+5 calls=7 den=0 err=0 api=$0.0038 (lead=$0.0011 w=$0.0026) 15.4s -> PASS
+b=5 [gemma4+retrieve-gate] mm-04-dunmore-credit   w=1/2 turns=4+13 calls=12 den=6 err=6 api=$0.0016 (lead=$0.0016 w=$0.0000) 14.6s -> PASS
+summary {"arm":"haiku+retrieve-gate","pass":"20/20 (100%)","w_lookup":"25/25 (100%)","turns":"7.7","calls":"7.6","w_den":"0.00","w_err":"0.00","orch_usd":"$0.0277","w_usd":"$0.0515","api_usd":"$0.0793","avg_s":"17.6s"}
+summary {"arm":"gemma4+retrieve-gate","pass":"7/20 (35%)","w_lookup":"15/36 (42%)","turns":"15.1","calls":"12.0","w_den":"5.95","w_err":"6.65","orch_usd":"$0.0327","w_usd":"$0.0000","api_usd":"$0.0327","avg_s":"15.8s"}
+matrix mm-01-acme-collision: haiku+retrieve-gate=5/5 | gemma4+retrieve-gate=1/5
+matrix mm-02-harbor-trap: haiku+retrieve-gate=5/5 | gemma4+retrieve-gate=0/5
+matrix mm-03-etna-wh4219: haiku+retrieve-gate=5/5 | gemma4+retrieve-gate=2/5
+matrix mm-04-dunmore-credit: haiku+retrieve-gate=5/5 | gemma4+retrieve-gate=4/5
+total_anthropic_api_usd=$0.1119 runs=40
