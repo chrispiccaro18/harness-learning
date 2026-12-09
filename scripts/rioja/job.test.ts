@@ -141,4 +141,30 @@ describe("checkJobFiles", () => {
       rmSync(root, { recursive: true, force: true });
     }
   });
+
+  it("allows an open queue item's already-ran job file even when max_usd equals original budget_usd", () => {
+    const root = mkdtempSync(join(tmpdir(), "rioja-job-ran-"));
+    try {
+      const runs = join(root, "field", "customer-ops", "runs");
+      mkdirSync(runs, { recursive: true });
+      writeFileSync(join(root, SCRIPT), "");
+      writeFileSync(join(root, "field", "customer-ops", "versions.jsonl"), `${JSON.stringify({ id: "800395fc10ab" })}\n`);
+      writeFileSync(join(runs, "q-009.job.json"), JSON.stringify(job({ max_usd: 2 })));
+      const ranLine = JSON.stringify({
+        ts: TODAY,
+        id: "q-009",
+        event: "ran",
+        spent_usd: 0.23,
+        runs: "field/customer-ops/runs/q-009.md",
+        model: "claude-haiku-5-5",
+        n: 5,
+        result: "ok",
+        sweep: { job: "q-009", attempt: 1, run_sha256: "a".repeat(64) },
+      });
+      const derived = deriveQueue(parseQueueText(`${opened("q-009")}\n${ranLine}\n`).events, TODAY);
+      assert.deepEqual(checkJobFiles(root, derived), []);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 });

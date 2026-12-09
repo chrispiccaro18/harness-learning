@@ -105,8 +105,11 @@ export function validateJob(raw: unknown, relPath: string, ctx: JobContext): { j
     if (!item) {
       problems.push(`${where}: ${j.queue_id} isn't in docs/queue.jsonl; the keeper opens it in Pass 1 first`);
     } else if (item.status === "open" && isNum(j.max_usd)) {
-      const left = Math.round((item.opened.budget_usd - item.spent_usd) * 1e4) / 1e4;
-      if (j.max_usd > left) problems.push(`${where}: max_usd $${j.max_usd} exceeds ${j.queue_id}'s remaining budget $${left}`);
+      const alreadyRan = Boolean(fileId && item.runs.some((r) => r.sweep?.job === fileId));
+      if (!alreadyRan) {
+        const left = Math.round((item.opened.budget_usd - item.spent_usd) * 1e4) / 1e4;
+        if (j.max_usd > left) problems.push(`${where}: max_usd $${j.max_usd} exceeds ${j.queue_id}'s remaining budget $${left}`);
+      }
     }
   }
 
