@@ -15,7 +15,8 @@
     "watch:meta": "node --env-file-if-exists=.env scripts/watch-meta.ts",
     "watch:eval": "node --env-file-if-exists=.env scripts/watch/eval-triage.ts",
     "watch:record": "node scripts/watch-record.ts",
-    "observatory:drift": "node scripts/observatory/drift.ts"
+    "observatory:drift": "node scripts/observatory/drift.ts",
+    "observatory:counters": "node scripts/observatory/counters.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.13.0",
