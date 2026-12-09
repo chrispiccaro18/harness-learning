@@ -386,6 +386,172 @@ function fmtP(p: number): string {
   return p < 0.0001 ? "p < 0.0001" : `p = ${p.toFixed(4)}`;
 }
 
+function fmtCostDelta(treatmentUsd: number, controlUsd: number): string {
+  if (controlUsd <= 0) return "n/a";
+  const pctDelta = ((treatmentUsd - controlUsd) / controlUsd) * 100;
+  const sign = pctDelta > 0 ? "+" : "";
+  return `${sign}${pctDelta.toFixed(0)}% API cost`;
+}
+
+function fmtWallRatio(treatmentWallS: number, controlWallS: number): string {
+  if (controlWallS <= 0) return "n/a";
+  const ratio = treatmentWallS / controlWallS;
+  return `${ratio.toFixed(2)}× wall time`;
+}
+
+type FailureModeEntry = {
+  scenario: string;
+  arm: string;
+  reason: string;
+  count: number;
+};
+
+function collectTopFailureModes(summary: SweepSummary, armFilter?: string): FailureModeEntry[] {
+  const entries: FailureModeEntry[] = [];
+  for (const sc of summary.scenarios) {
+    const armsToCheck = armFilter ? [armFilter] : summary.arms;
+    for (const arm of armsToCheck) {
+      const cell = summary.matrix[sc]?.[arm];
+      if (!cell) continue;
+      for (const [reason, count] of Object.entries(cell.failureReasons)) {
+        entries.push({ scenario: sc, arm, reason, count });
+      }
+    }
+  }
+  return entries.sort((a, b) => b.count - a.count || a.scenario.localeCompare(b.scenario) || a.reason.localeCompare(b.reason));
+}
+
+function renderSummaryTakeaway(bundle: VerifiedJobBundle, summary: SweepSummary): string[] {
+  const lines: string[] = [];
+  if (summary.armStats.length === 0) return lines;
+
+  const treatment = summary.armStats[summary.armStats.length - 1]!;
+  const primaryControl = summary.armStats.length >= 2 ? summary.armStats[summary.armStats.length - 2]! : null;
+  const overallCmp = primaryControl
+    ? summary.comparisons.find((c) => c.scope === "Overall" && c.arm === treatment.arm && c.control === primaryControl.arm)
+    : undefined;
+
+  lines.push(`## Summary & Takeaway`);
+  lines.push("");
+
+  if (primaryControl) {
+    const gapText = overallCmp ? `${fmtPp(overallCmp.pooled.diffPp)} (${fmtP(overallCmp.pooled.p)})` : "n/a";
+    lines.push(
+      `- **Headline:** \`${treatment.arm}\` passed **\`${treatment.passed}/${treatment.total}\` (\`${pct(treatment.passed, treatment.total)}\`)** at \`${treatment.meanWallS.toFixed(1)}s\`/run and \`${fmtUsd(treatment.meanApiUsd)}\`/run vs. \`${primaryControl.arm}\` at **\`${primaryControl.passed}/${primaryControl.total}\` (\`${pct(primaryControl.passed, primaryControl.total)}\`)** (\`${primaryControl.meanWallS.toFixed(1)}s\`/run, \`${fmtUsd(primaryControl.meanApiUsd)}\`/run) — \`${gapText}\`, \`${fmtCostDelta(treatment.meanApiUsd, primaryControl.meanApiUsd)}\`, \`${fmtWallRatio(treatment.meanWallS, primaryControl.meanWallS)}\`.`,
+    );
+  } else {
+    lines.push(
+      `- **Headline:** \`${treatment.arm}\` passed **\`${treatment.passed}/${treatment.total}\` (\`${pct(treatment.passed, treatment.total)}\`)** at \`${treatment.meanWallS.toFixed(1)}s\`/run and \`${fmtUsd(treatment.meanApiUsd)}\`/run.`,
+    );
+  }
+
+  if (bundle.opened) {
+    const barParts: string[] = [];
+    if (bundle.opened.expect) barParts.push(`**Expect:** ${bundle.opened.expect}`);
+    if (bundle.opened.falsified_if) barParts.push(`**Falsified if:** ${bundle.opened.falsified_if}`);
+    if (barParts.length > 0) {
+      lines.push(
+        `- **Pre-registered bar (\`${bundle.run.queue_id}\`):** Observed \`${treatment.passed}/${treatment.total}\` (\`${pct(treatment.passed, treatment.total)}\`), \`${treatment.meanWallS.toFixed(1)}s\`/run. ${barParts.join(" · ")}`,
+      );
+    }
+  }
+
+  const treatmentFailures = collectTopFailureModes(summary, treatment.arm);
+  if (treatmentFailures.length === 0) {
+    lines.push(`- **Top failure modes (\`${treatment.arm}\`):** None (\`0\` failures across \`${summary.scenarios.length}\` scenarios).`);
+  } else {
+    const top = treatmentFailures
+      .slice(0, 3)
+      .map((f) => `\`${f.scenario}\` (${f.count}× ${f.reason})`)
+      .join("; ");
+    lines.push(`- **Top failure modes (\`${treatment.arm}\`):** ${top}.`);
+  }
+
+  lines.push("");
+  return lines;
+}
+
+function renderConclusionAndFollowUps(bundle: VerifiedJobBundle, summary: SweepSummary): string[] {
+  const lines: string[] = [];
+  if (summary.armStats.length === 0) return lines;
+
+  const { run } = bundle;
+  const treatment = summary.armStats[summary.armStats.length - 1]!;
+  const controls = summary.armStats.slice(0, -1).reverse();
+
+  lines.push(`## Conclusion & Further Tests`);
+  lines.push("");
+
+  // Tradeoff snapshot
+  if (controls.length > 0) {
+    for (const ctrl of controls) {
+      const cmp = summary.comparisons.find((c) => c.scope === "Overall" && c.arm === treatment.arm && c.control === ctrl.arm);
+      const gapText = cmp ? `${fmtPp(cmp.pooled.diffPp)} (${fmtP(cmp.pooled.p)})` : "n/a";
+      lines.push(
+        `- **Tradeoff vs. \`${ctrl.arm}\`:** Accuracy \`${gapText}\`, API spend \`${fmtCostDelta(treatment.meanApiUsd, ctrl.meanApiUsd)}\` (\`${fmtUsd(treatment.meanApiUsd)}\` vs. \`${fmtUsd(ctrl.meanApiUsd)}\`/run), latency \`${fmtWallRatio(treatment.meanWallS, ctrl.meanWallS)}\` (\`${treatment.meanWallS.toFixed(1)}s\` vs. \`${ctrl.meanWallS.toFixed(1)}s\`/run).`,
+      );
+    }
+  }
+
+  // Sample-size bar note (docs/ecosystem.md#how-many-runs-on-which-models)
+  const perCellPooled = summary.batchesPerWorker * summary.workers.length;
+  if (summary.batchesPerWorker < 10) {
+    lines.push(
+      `- **Evidence bar:** \`n = ${summary.batchesPerWorker}\` batches/worker (\`n = ${perCellPooled}\`/scenario pooled) is a **screen**. Per \`docs/ecosystem.md\`, run a fresh \`n = 10\` confirmation sweep before changing a guide's recommendation.`,
+    );
+  } else {
+    lines.push(
+      `- **Evidence bar:** \`n = ${summary.batchesPerWorker}\` batches/worker (\`n = ${perCellPooled}\`/scenario pooled) meets the \`n = 10\` confirmation bar for guide updates.`,
+    );
+  }
+
+  // Data-driven follow-ups
+  const followUps: string[] = [];
+  const treatmentFailures = collectTopFailureModes(summary, treatment.arm);
+  if (treatmentFailures.length > 0) {
+    const topFail = treatmentFailures
+      .slice(0, 3)
+      .map((f) => `\`${f.scenario}\` (${f.count}× ${f.reason})`)
+      .join(", ");
+    followUps.push(
+      `Inspect archived traces under \`/srv/traces/${run.queue_id}/${run.job}/attempt-${run.attempt}/\` for top failure mode(s): ${topFail}.`,
+    );
+  }
+
+  if (summary.workers.length >= 2) {
+    const workerRates = summary.workers.map((w) => {
+      const s = treatment.byWorker[w] ?? { passed: 0, total: 0 };
+      return { w, rate: s.total > 0 ? (s.passed / s.total) * 100 : 0, passed: s.passed, total: s.total };
+    });
+    const minW = workerRates.reduce((a, b) => (b.rate < a.rate ? b : a));
+    const maxW = workerRates.reduce((a, b) => (b.rate > a.rate ? b : a));
+    if (maxW.rate - minW.rate >= 15) {
+      followUps.push(
+        `Check worker variance on \`${treatment.arm}\`: \`${maxW.w}\` (${maxW.passed}/${maxW.total}) vs. \`${minW.w}\` (${minW.passed}/${minW.total}).`,
+      );
+    }
+  }
+
+  if (summary.batchesPerWorker < 10) {
+    followUps.push(
+      treatmentFailures.length === 0
+        ? `Screen passed cleanly (\`0\` failures on \`${treatment.arm}\`); promote to an \`n = 10\` confirmation sweep if updating \`docs/guides/\`, or keep as a regression baseline.`
+        : `Decide whether to iterate on the failing scenario(s) or promote to an \`n = 10\` confirmation sweep.`,
+    );
+  }
+
+  if (followUps.length === 0) {
+    followUps.push(`No immediate failure modes flagged; review against \`docs/guides/\` and close \`${run.queue_id}\` in Pass 2.`);
+  }
+
+  lines.push(`- **Further tests / follow-ups:**`);
+  for (const item of followUps) {
+    lines.push(`  - ${item}`);
+  }
+  lines.push("");
+  return lines;
+}
+
 /** Deterministically render `field/<harness>/runs/<job>.md`. */
 export function renderReportMarkdown(input: {
   bundle: VerifiedJobBundle;
@@ -405,6 +571,9 @@ export function renderReportMarkdown(input: {
 
   const lines: string[] = [];
   lines.push(`# Sweep Report (\`${run.job}\`): ${summary.arms.join(" vs. ")} on ${summary.workers.map((w) => `\`${w}\``).join(" + ")}`);
+  lines.push("");
+  lines.push(...renderSummaryTakeaway(bundle, summary));
+  lines.push(`## Run Metadata`);
   lines.push("");
   lines.push(`- **Date:** \`${date}\``);
   lines.push(`- **Runner:** \`rioja\` on \`spain\` (\`attempt ${run.attempt}\`, \`per_worker: "${perWorkerMode}"\`, commit \`${run.sha}\`)`);
@@ -514,6 +683,8 @@ export function renderReportMarkdown(input: {
     }
     lines.push("");
   }
+
+  lines.push(...renderConclusionAndFollowUps(bundle, summary));
 
   return `${lines.join("\n")}\n`;
 }
