@@ -28,7 +28,15 @@ privacy-safe field trace counters `#125`, 4-tab mobile-friendly Private Tasting
 Room UI + Batch Launch `#126`/`#131`, and `manchego` local-GPU cluster ops brief
 `#132`/`#135`/`#136`).
 
-- **Queue:** `0/3` open (`3` slots free — `17` total, next `q-018`).
+- **Queue:** `2/3` open (`q-018` + `q-019` running via `rioja` batch `#138`; `20` total, next `q-021`).
+  - `q-020` opened directly from Builder v0's `DC-06` gap (`#142`,
+    `code-validated-schemas`), run at `n = 10` interleaved batches (`30` runs on
+    `claude-haiku-5-5`, `$0.0261` against `$5` budget,
+    [results](../experiments/05-code-validated-schemas/README.md)), and **closed
+    (`no-change`)**: `code-validated-other` (`4/10` overall, `10/10` valid, `0`
+    rejections, `$0.0090`) matched `strict-other` (`6/10`, `10/10` valid,
+    `$0.0093`; `p = 0.6573`) vs. `enum-unvalidated` (`0/10` out-of-domain clean,
+    `$0.0078`). Cleared Stage 2's exit bar (Stage 2 done → Stage 3 active).
   - `q-016` launched from mobile over Tailscale (`#115`), run via `rioja` in
     parallel across `france` + `italy` (`cfd33b6`, `80` runs, `$0.2189` against
     `$1.5` budget, `run.json` SHA-256

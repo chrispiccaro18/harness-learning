@@ -97,6 +97,14 @@ with more context, or with a bigger model.
   sole-call `stopWhen` code guard (`59/60`), showing all `15/15` false declines
   were co-batched `[draft_customer_reply, cannot_answer]` turns (`20/20` true
   declines on every arm).
+- [`q-020` · experiment 05 (code-side enum validation vs. `strict: true`)](https://github.com/chrispiccaro18/harness-learning/tree/f5dc109/experiments/05-code-validated-schemas) `[strength: cost + behavior: confirmed · n=10/arm (30 runs, $0.0261) · 1 session · claude-haiku-5-5]`:
+  `code-validated-other` (`4/10` overall, `10/10` schema-valid, `0` rejections,
+  `$0.0090`) matched `strict-other` (`6/10`, `10/10` valid, `$0.0093`; `-20.0 pp`,
+  `p = 0.6573`) vs. `enum-unvalidated` (`0/10` out-of-domain clean, `10/10` valid,
+  `$0.0078`). Confirms `strict`-off + code validation has zero validity or cost
+  penalty on Haiku 5.5, while `"other"` alone still leaves borderline out-of-domain
+  items mapped into closed areas in `40–60%` of runs. *Revisit when* run on local
+  Ollama (`gemma4:e2b-lab16k`, where `08c` saw invalid enum leaks).
 
 **Revisit when:** weaker models (lesson 08), where `strict` should matter
 more, and the gated agent (lesson 06), where an answer can be an action.

@@ -707,7 +707,7 @@ before Stage 0 was done. The stages below are updated for that.
   left for later: having customer-ops' reviewer auto-write `versions.jsonl` and
   commit installed patches out of `state/`.)*
 
-**Stage 2: extract (active).**
+**Stage 2: extract (done, 2026-12-09).**
 - A decision card schema built from the fields both logs used (**built
   2026-12-09:** `scripts/builder/cards.ts`, 9 cards covering composition,
   providers, vocabulary, tool-design, control, schemas, caching, long-sessions,
@@ -715,19 +715,26 @@ before Stage 0 was done. The stages below are updated for that.
 - Builder v0 (**built 2026-12-09:** `scripts/builder/builder.ts`,
   `npm run builder`): given a situation, prints the starting template, picks
   with evidence and strength, and the gap list including 5-run model checks for
-  untested models. No scaffolding yet.
+  untested models, plus `--queue-draft <card_id>` to emit pre-registered queue
+  envelopes directly from gaps.
 - Drift rules (**built 2026-12-09:** `scripts/observatory/drift.ts` — Ollama
   worker digest parity, SDK/model drift, open `*Revisit when*` & decision gaps)
   and the Canary Suite (**built 2026-12-09:** `scripts/observatory/canaries.ts`,
   `npm run observatory:canaries` — 4 pinned scripts `06a`, `07h`, `07i`, `09c`,
   est. `$0.90` for new model + Haiku 5.5 control, with deterministic `07e`
   permutation + `>= 25%` cost-shift reopen rules).
-- *Moves on when* a gap from Builder v0 has led to a lab run.
+- *Moved on 2026-12-09:* Builder v0's `DC-06` gap (`invoice-auditor`,
+  `code-validated-schemas` preliminary) emitted `q-020` via `--queue-draft DC-06`,
+  ran at `n = 10` interleaved batches (`30` runs on `claude-haiku-5-5`, `$0.0261`),
+  and closed cleanly (`10/10` valid on both `code-validated-other` and `strict-other`,
+  `p = 0.6573`).
 
-**Stage 3: scaffold and close the loop.**
+**Stage 3: scaffold and close the loop (active).**
 - The Builder scaffolds a fork: template, kit files, decision log,
-  fake-model tests, counters.
-- Upgrades to harnesses in use go through PRs with the eval gate.
+  fake-model tests, counters (and PII-free sidecar `episodes.jsonl` for human
+  overrides, dead-rule hook counters, and verdicts).
+- Upgrades to harnesses in use go through PRs with the eval gate (plus periodic
+  `07i`-style subtraction/ablation passes when models improve).
 - Split the repo only if the seam log calls for it.
 
 ## Before this spec is final
