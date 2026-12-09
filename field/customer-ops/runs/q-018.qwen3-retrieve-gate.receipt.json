@@ -1,0 +1,19 @@
+{
+  "id": "q-018",
+  "ts": "2026-12-09",
+  "spent_usd": 0.2134,
+  "spent_note": "$0.1056 france main (40 runs) + $0.0010 france preflight + $0.1056 italy main (40 runs) + $0.0012 italy preflight",
+  "runs": "field/customer-ops/runs/q-018.qwen3-retrieve-gate.md",
+  "model": [
+    "claude-haiku-5-5",
+    "qwen3:8b-lab16k"
+  ],
+  "harness": "44680d0b633a",
+  "n": 5,
+  "sweep": {
+    "job": "q-018.qwen3-retrieve-gate",
+    "attempt": 1,
+    "run_sha256": "7227c465b2a899f95ff84cb8f82008b4f049969efd0353bdde4948a57c4d63f1"
+  },
+  "result": "80 runs (2 arms x 4 scenarios x n=5 batches/worker across france + italy, per_worker=parallel, $0.2134 total): haiku+retrieve-gate 40/40 (100.0%; 20/20 france, 20/20 italy; $0.0040/run, 16.5s); qwen3+retrieve-gate 29/40 (72.5%; 16/20 france, 13/20 italy; $0.0013/run, 106.3s). 07e permutation tests: Overall qwen3+retrieve-gate vs haiku+retrieve-gate: -27.5 pp (p = 0.0005); mm-01-acme-collision qwen3+retrieve-gate vs haiku+retrieve-gate: -10.0 pp (p = 1.0000); mm-02-harbor-trap qwen3+retrieve-gate vs haiku+retrieve-gate: -90.0 pp (p < 0.0001); mm-04-dunmore-credit qwen3+retrieve-gate vs haiku+retrieve-gate: -10.0 pp (p = 1.0000)."
+}
