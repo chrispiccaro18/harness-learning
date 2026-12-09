@@ -584,9 +584,21 @@ async function refreshObservatory() {
       const failed = (h.failed_units || []).length;
       return '<tr><td><code>' + esc(h.host) + '</code></td><td><span class="pill ' + (h.reachable ? 'ok' : 'bad') + '">' + (h.reachable ? 'up' : 'down') + '</span></td><td>' + esc(disk + extra) + '</td><td>' + (failed > 0 ? '<span class="pill warn">' + failed + ' failed</span>' : '0') + '</td><td>' + esc((h.recent_errors || []).length) + '</td></tr>';
     }).join("");
+    const hostsWithIssues = hosts.filter((h) => (h.recent_errors || []).length > 0 || (h.failed_units || []).length > 0);
+    const issueDetails = hostsWithIssues.length > 0
+      ? '<details style="margin-top:10px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px"><summary style="cursor:pointer;font-size:0.84rem;color:var(--warn);font-weight:500">Inspect 24h Journal Errors &amp; Failed Units (' + hostsWithIssues.length + ' host(s))</summary>' +
+        hostsWithIssues.map((h) =>
+          '<div style="margin-top:10px"><strong><code>' + esc(h.host) + '</code></strong>' +
+          ((h.failed_units || []).length > 0 ? ' <span class="pill warn">failed: ' + esc(h.failed_units.join(", ")) + '</span>' : '') +
+          '<div style="font-size:0.78rem;color:var(--muted);margin:3px 0">Inspect more: <code>ssh ' + esc(h.host) + ' "sudo journalctl -p err --since \'24 hours ago\' --no-pager"</code></div>' +
+          ((h.recent_errors || []).length > 0 ? '<pre style="margin:4px 0 0;white-space:pre-wrap;max-height:180px">' + esc(h.recent_errors.join("\n")) + '</pre>' : '') +
+          '</div>'
+        ).join("") + '</details>'
+      : '';
     opsEl.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><span class="pill ' + stCls + '">' + esc((ob.overall_status || "").toUpperCase()) + '</span><span style="color:var(--muted);font-size:0.82rem">' + esc(ob.generated_at || ob.file) + ' · model: <code>' + esc(ob.model || "deterministic") + '</code> (' + esc(ob.wall_s) + 's)</span></div>' +
       '<pre style="white-space:pre-wrap;margin:0 0 12px;font-family:inherit;font-size:0.88rem">' + esc(ob.summary_markdown || "") + '</pre>' +
-      (hosts.length ? '<div class="table-wrap"><table><thead><tr><th>Host</th><th>State</th><th>Disk / RAID</th><th>Failed Units</th><th>24h Errs</th></tr></thead><tbody>' + hostRows + '</tbody></table></div>' : '');
+      (hosts.length ? '<div class="table-wrap"><table><thead><tr><th>Host</th><th>State</th><th>Disk / RAID</th><th>Failed Units</th><th>24h Errs</th></tr></thead><tbody>' + hostRows + '</tbody></table></div>' : '') +
+      issueDetails;
   } else {
     opsEl.innerHTML = '<p style="color:var(--muted);margin:0">No Manchego ops brief yet. Click <strong>Refresh Brief</strong> or enable <code>manchego-ops.timer</code> on <code>spain</code> (see <code>docs/manchego.md</code>).</p>';
   }

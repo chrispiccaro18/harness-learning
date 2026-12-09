@@ -295,7 +295,8 @@ export async function generateManchegoBrief(opts: {
     try {
       const res = await opts.model({
         model: opts.modelName,
-        max_tokens: 512,
+        max_tokens: 1024,
+        thinking: { type: "disabled" },
         system: MANCHEGO_SYSTEM,
         messages: [
           {
