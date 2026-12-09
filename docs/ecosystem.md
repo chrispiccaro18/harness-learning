@@ -1,10 +1,10 @@
-# Ecosystem loop: draft spec and roadmap
+# Ecosystem loop: spec and roadmap
 
-**Status: draft.** This isn't final until the to-dos in
-[Before this spec is final](#before-this-spec-is-final) are worked through.
-It started on 2026-12-01 as a brainstorm drafted with Gemini, then reviewed
-against the repo. Nothing here is built unless it links to code that exists.
-Decisions made so far are recorded in that section, with their dates.
+**Status: active** (finalized 2026-12-09; all pre-final decisions, investigations,
+and reconciliations in [Spec completion record](#before-this-spec-is-final) are
+checked off). It started on 2026-12-01 as a brainstorm drafted with Gemini, then
+reviewed against the repo. Nothing here is built unless it links to code that
+exists. Decisions made so far are recorded in that section, with their dates.
 
 Numbers quoted below come from the guides and lesson READMEs, which give the
 setup. Most of them are 2–10 runs on one model.
@@ -821,25 +821,63 @@ before Stage 0 was done. The stages below are updated for that.
   cells are phrased as *"seen in k of n"*, `docs/guides/README.md` qualifies code
   mode's `n = 4` (`2×2`) and `11c`'s `n = 2`/cell figures, and the cross-guide
   rerun table is in [`docs/guides/README.md`](guides/README.md#evidence-strength).
-- [ ] **The spygame Monitor's findings by category so far.** Is the
-  `harness_error` and `perception_error` stream big enough to feed the lab?
-- [ ] **Counters a trace can't give.** Human corrections and gate decisions
-  are likely candidates. Does the trace format need a field or a sidecar file?
+- [x] **The spygame Monitor's findings by category so far** (2026-12-09):
+  Across [`q-008`](../field/spygame/runs/q-008.md)'s 15 live fights (`seeds 42..46`,
+  3 shapes, `claude-haiku-5-5`), the Monitor logged `0` `game_bug`, `0`
+  `perception_error`, `1` `harness_error` (`vision-semantic-gated` seed 46 calling
+  `pick_option` on a handler tip unsupported by `love_bridge.lua`, plus 1 pre-sweep
+  smoke `click({ x: null, y: null })`), `21` `ux_mismatch` (`6` control, `6`
+  `vision-semantic-gated`, `9` `headless-gated`), and `1` `observation`. **Verdict:**
+  the `harness_error` + `perception_error` stream (`1/23` findings) is too sparse on
+  its own to feed the lab queue; real lab questions came from deterministic counters
+  and arm comparisons (`0` `what_happened` calls across both Haiku and Opus in
+  [`field/spygame/README.md`](../field/spygame/README.md), and `6.1%` vs. `1.4%` vs.
+  `0.0%` invalid/no-op action rates in `q-008`). Keep Monitor `harness_error` /
+  `perception_error` wired as a low-volume tripwire rather than a primary queue feed.
+- [x] **Counters a trace can't give** (2026-12-09): `kit/anthropic/trace.ts`
+  (`TraceRecord`) already supports deriving turns, tokens, cache reads, cost, stop
+  reasons, tool `is_error` rates, and `cannot_answer` counts (`scripts/observatory/counters.ts`).
+  Three signals cannot be derived from raw API traffic: (1) **human corrections,
+  approvals, rejections, and mid-run steers**, (2) **named code-side gate outcomes**
+  (`{ rule_id, outcome: "allowed" | "denied" | "warned" }`, needed to spot dead rules
+  that never fire as well as frequent denials), and (3) **post-run grader verdicts &
+  `heldOutLooks`**. **Design pick:** keep `TraceRecord` pure 1:1 wire records (so
+  `03b` replay never drifts) and emit a tiny PII-free **sidecar JSONL** keyed by
+  `trace_id` (e.g. `episodes.jsonl`) in Stage 3 for human overrides, hook outcomes,
+  and verdicts.
 - [x] **Canaries** (2026-12-09): picked 4 pinned scripts (`06a` `afterDeny`,
   `07h` tool count, `07i` ablation, `09c` fork cache) in
   `scripts/observatory/canaries.ts` (`npm run observatory:canaries`), estimated
   at `$0.90` per candidate+control sweep, with deterministic reopen rules
   (`|diff| >= 15 pp` & `07e` `p < 0.05` for behavior; `>= 25%` shift for cost).
-- [ ] **Counterweight sources.** Read ADAS, the Darwin Gödel Machine and
-  GEPA, and add each to `docs/sources.md` as a claim to test. Decide whether
-  one becomes a lab question, such as an optimizer against a guide's pick on
-  one decision.
-- [ ] **Re-runnable evidence.** Which guide evidence has golden traces (it
-  can be re-graded), and which of the models it relies on have retirement
-  dates?
-- [ ] **The original brainstorm.** Re-read the Gemini draft
-  (`~/.gemini/antigravity/brain/6083c651-630c-42f6-9513-56d0d059a95a/ecosystem_spec_roadmap.md`)
-  for anything this spec dropped that should come back.
+- [x] **Counterweight sources** (2026-12-09): read and added **ADAS**
+  (`arXiv:2408.08435`), **Darwin Gödel Machine** (Sakana AI / UBC), and **GEPA**
+  (`arXiv:2507.19457`) to [`docs/sources.md`](sources.md#automated-harness--prompt-optimizers-counterweight-to-manual-guides)
+  as untested counterweight claims against manual guides and Decision Cards.
+  **Lab-question verdict:** ADAS and DGM require large search budgets and scalar
+  benchmark oracles outside our `$10` cap, whereas **GEPA** (`~20–100` reflective
+  trace rollouts) fits our queue budget and is a concrete future lab candidate:
+  comparing GEPA reflective prompt evolution against a guide's code-hook pick
+  (e.g., `q-004` `sole-call stopWhen` or `q-011` end-of-run `check()`).
+- [x] **Re-runnable evidence** (2026-12-09): only **3** golden traces are committed
+  under `traces/golden/` (`desk-eval-mobile-app.jsonl`, `desk-eval-most-open-bugs.jsonl`,
+  `guess-seed7.jsonl` — all `claude-haiku-5-5`, covering `03b` replay and `07a` desk
+  evals). Guide evidence (`docs/guides/*.md`) relies on `claude-haiku-5-5` (64 refs),
+  local Ollama `gemma4:e2b` / `gemma4:e2b-lab16k` (69 refs), `qwen3:4b` (9 refs), and
+  `qwen3:8b-lab16k` (4 refs). Local Ollama models never retire while digests stay
+  pinned (`observatory:drift`); cloud `claude-haiku-5-5` has no committed golden
+  sweeps, so re-runnability relies on committed sweep scripts + running
+  `npm run observatory:canaries -- --model <successor> --control claude-haiku-5-5`
+  *before* any Anthropic retirement cutoff while both models can still run in one sweep.
+- [x] **The original brainstorm** (2026-12-09): re-read
+  `ecosystem_spec_roadmap.md`; nearly every component (Decision Cards, Builder v0,
+  Drift Sensors, Canary Suite, privacy-safe trace summaries, monorepo-first rule) is
+  now built or captured here. **Three items worth carrying into Stage 3:** (1) a
+  **subtraction/ablation pass** (`07i`) alongside additions so harnesses shrink when
+  models improve, (2) **dead-rule tracking** in hook counters (`allowed`/`denied`/`warned`)
+  to flag guardrails that never fire, and (3) an explicit **fix preference order**
+  (`deterministic tool/env fix -> harness step / hard hook -> prompt/glossary line`,
+  matching what `q-009`–`q-011` and `q-017` already bore out).
 
 - [x] **A check over the queue** (2026-12-02): `scripts/queue.ts` enforces the
   format, pre-registered expectations and limits (open count, spend, age) on
@@ -853,10 +891,23 @@ before Stage 0 was done. The stages below are updated for that.
 
 ### Reconciling
 
-- [ ] Line up Stages 0–1 with spygame's steps 5–6 and customer-ops' step 4,
-  so work on findings and self-improvement isn't planned twice. Customer-ops'
-  reviewer is built now: compare its `ProposalPatch` with the queue's
-  envelope, and its held-out counter with the held-out rule in
-  [How you'd know the loop helps](#how-youd-know-the-loop-helps).
-- [ ] Once the decisions above are made, drop "draft" from this spec's title
-  and from its link in the README.
+- [x] **Stages 0–1 reconciled with spygame steps 5–6 and customer-ops step 4**
+  (2026-12-09):
+  - **Spygame steps 5–6** (domain findings store and turning game bugs into
+    `PATH//HACK` regression tests) stay domain-local; only its `versions.jsonl`
+    claims and privacy-safe trace counters (`scripts/observatory/counters.ts`)
+    feed Stage 1's Observatory.
+  - **Customer-ops step 4 (`reviewer.ts`) `ProposalPatch` vs. queue envelope:**
+    `ProposalPatch` (`id`, `incidentId`, `kind: check > tool > prompt`, `role`,
+    `title`, `rationale`, `checkSpec`) drives the fast local **field-fix** loop
+    (gated by local evals + `HumanReviewer`), whereas `docs/queue.jsonl`'s
+    envelope (`source`, `claim`, `expect`, `falsified_if`, `control`,
+    `budget_usd`, `lands_in`) drives the slow general **guide-change** loop.
+    A `ProposalPatch` enters `docs/queue.jsonl` only when its `versions.jsonl`
+    claim challenges a guide or recurs in a second harness.
+  - **Held-out counter vs. held-out rule:** `customer-ops`'s `heldOutLooks`
+    counter (`evals/customer-ops.jsonl`, 5 held-out cases, still `heldOutLooks = 0`
+    through `q-007`) directly implements `#how-youd-know-the-loop-helps`'s
+    held-out discipline.
+- [x] **Dropped "draft"** (2026-12-09) from this spec's title and from its links
+  in `README.md` and `AGENTS.md`.
