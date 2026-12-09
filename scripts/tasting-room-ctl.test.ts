@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { deriveQueue } from "./queue.ts";
 import type { LaunchPlan, MixedModelSweepParams, PlanContext } from "./rioja/templates.ts";
-import { createTastingRoomCtlServer } from "./tasting-room-ctl.ts";
+import { createTastingRoomCtlServer, readObservatorySummary } from "./tasting-room-ctl.ts";
 
 const VALID_HARNESS = "44680d0b633a";
 const SCRIPT = "field/customer-ops/compare-mixed-models.ts";
@@ -192,6 +192,31 @@ describe("tasting-room-ctl private HTTP control plane", () => {
       assert.deepEqual(actions, ["retry:q-012.r2", "cancel:q-012.r2"]);
     } finally {
       server.close();
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("reads latest Observatory meta brief, digest, and shadow comparison JSON", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "tasting-obs-"));
+    try {
+      const empty = readObservatorySummary(tmp);
+      assert.equal(empty.latestMeta, null);
+      assert.equal(empty.latestDigest, null);
+      assert.equal(empty.latestComparison, null);
+
+      mkdirSync(join(tmp, "scratch", "meta"), { recursive: true });
+      mkdirSync(join(tmp, "scratch", "comparisons"), { recursive: true });
+      writeFileSync(join(tmp, "scratch", "meta", "2026-12-08.json"), JSON.stringify({ generated_at: "2026-12-08T06:00:00Z" }));
+      writeFileSync(join(tmp, "scratch", "meta", "2026-12-09.json"), JSON.stringify({ generated_at: "2026-12-09T06:00:00Z", synthesis: { top_track_b_candidates: [] } }));
+      writeFileSync(join(tmp, "scratch", "comparisons", "2026-12-09.json"), JSON.stringify({ comparisons: [{ repo: "openai/codex" }] }));
+
+      const res = readObservatorySummary(tmp) as {
+        latestMeta: { file: string; generated_at: string } | null;
+        latestComparison: { file: string; comparisons: { repo: string }[] } | null;
+      };
+      assert.equal(res.latestMeta?.file, "2026-12-09.json");
+      assert.equal(res.latestComparison?.comparisons[0]?.repo, "openai/codex");
+    } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
   });

@@ -298,6 +298,20 @@ export function hasAnySignal(signals: CollectedRepoSignals): boolean {
   );
 }
 
+/** Extract a JSON object from raw model text (handles markdown code fences for local models without strict json_schema). */
+export function extractJsonObject(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed.startsWith("{") && trimmed.endsWith("}")) return trimmed;
+  const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(trimmed);
+  if (fenced) return fenced[1]!.trim();
+  const start = trimmed.indexOf("{");
+  const end = trimmed.lastIndexOf("}");
+  if (start !== -1 && end > start) return trimmed.slice(start, end + 1);
+  return trimmed;
+}
+
+const JSON_FALLBACK_SUFFIX = `\n\nRespond with ONLY a single raw JSON object (no markdown fences or commentary) matching:\n{"summary":"string","items":[{"id":"string","kind":"code|release|pr|issue","verdict":"revisit|new-idea|skip","title":"string","reason":"string","related_claim":"string","pattern_tag":"string","suggested_action":"string"}]}`;
+
 export async function triageRepoSignals(opts: {
   model: Model;
   modelName?: string;
@@ -306,15 +320,17 @@ export async function triageRepoSignals(opts: {
   defaults: WatchDefaults;
   dossier?: Tier2Dossier;
   settledIds?: ReadonlySet<string>;
+  jsonFallbackPrompt?: boolean;
 }): Promise<RepoTriageResult> {
   const modelName = opts.modelName ?? MODEL;
-  const prompt = buildTriageUserPrompt(
+  const basePrompt = buildTriageUserPrompt(
     opts.signals,
     opts.baselineContext,
     opts.defaults,
     opts.dossier,
     opts.settledIds,
   );
+  const prompt = opts.jsonFallbackPrompt ? `${basePrompt}${JSON_FALLBACK_SUFFIX}` : basePrompt;
 
   const response = await opts.model({
     model: modelName,
@@ -337,11 +353,11 @@ export async function triageRepoSignals(opts: {
   const raw = textOf(response);
   let parsed: { summary: string; items: TriageItem[] };
   try {
-    parsed = JSON.parse(raw) as { summary: string; items: TriageItem[] };
+    parsed = JSON.parse(extractJsonObject(raw)) as { summary: string; items: TriageItem[] };
   } catch (err) {
     throw new Error(`Failed to parse triage JSON (stop_reason=${response.stop_reason}, len=${raw.length}): ${(err as Error).message}`);
   }
-  const items: TriageItem[] = parsed.items.map((item) => ({
+  const items: TriageItem[] = (Array.isArray(parsed.items) ? parsed.items : []).map((item) => ({
     id: item.id,
     kind: item.kind,
     verdict: item.verdict,
@@ -353,7 +369,7 @@ export async function triageRepoSignals(opts: {
   }));
 
   return {
-    summary: parsed.summary,
+    summary: parsed.summary ?? "",
     items,
     input_tokens: response.usage.input_tokens,
     output_tokens: response.usage.output_tokens,

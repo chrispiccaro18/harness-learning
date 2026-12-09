@@ -33,24 +33,28 @@ const { values } = parseArgs({
     model: { type: "string" },
     "no-llm": { type: "boolean", default: false },
     out: { type: "string" },
-    handoffs: { type: "string", default: join(ROOT, "scratch", "handoffs") },
-    digests: { type: "string", default: join(ROOT, "scratch", "digests") },
+    "work-dir": { type: "string" },
+    handoffs: { type: "string" },
+    digests: { type: "string" },
   },
 });
 
 const META_MODEL = values.model ?? process.env.META_MODEL ?? MODEL;
 
 main(async () => {
-  const packets = loadLatestHandoffPackets(values.handoffs!);
+  const workDir = values["work-dir"] ?? process.env.OBSERVATORY_DIR ?? ROOT;
+  const handoffsDir = values.handoffs ?? join(workDir, "scratch", "handoffs");
+  const digestsDir = values.digests ?? join(workDir, "scratch", "digests");
+  const packets = loadLatestHandoffPackets(handoffsDir);
   if (packets.length === 0) {
-    console.error(`No handoff JSON packets found in ${relative(ROOT, values.handoffs!)}. Run "npm run watch" first.`);
+    console.error(`No handoff JSON packets found in ${relative(workDir, handoffsDir)}. Run "npm run watch" first.`);
     process.exitCode = 1;
     return;
   }
 
   const now = new Date();
   const generatedAt = now.toISOString();
-  const digestTelemetry = loadLatestDigestTelemetry(values.digests!);
+  const digestTelemetry = loadLatestDigestTelemetry(digestsDir);
   const { knownSlugs, patternsIndex } = loadPatternsContext(ROOT);
   const revisitTriggers = loadSourcesTriggers(ROOT);
   const telemetry = analyzeCrossRepoTelemetry(packets, knownSlugs, digestTelemetry);
@@ -67,7 +71,7 @@ main(async () => {
   } else if (!process.env.ANTHROPIC_API_KEY) {
     skippedReason = "no ANTHROPIC_API_KEY";
   } else {
-    const traceDir = join(ROOT, "traces", "raw");
+    const traceDir = join(workDir, "traces", "raw");
     mkdirSync(traceDir, { recursive: true });
     const stamp = generatedAt.replace(/[:.]/g, "-");
     const traceFile = join(traceDir, `watch-meta-${stamp}.jsonl`);
@@ -84,7 +88,7 @@ main(async () => {
       revisitTriggers,
     });
     console.log(
-      `Meta done: ${synthesis.convergences.length} convergences, ${synthesis.top_track_b_candidates.length} Track B picks, ${synthesis.proposed_patterns.length} proposed patterns (in=${synthesis.input_tokens}, out=${synthesis.output_tokens}, $${synthesis.cost_usd.toFixed(4)}, trace=${relative(ROOT, traceFile)})`,
+      `Meta done: ${synthesis.convergences.length} convergences, ${synthesis.top_track_b_candidates.length} Track B picks, ${synthesis.proposed_patterns.length} proposed patterns (in=${synthesis.input_tokens}, out=${synthesis.output_tokens}, $${synthesis.cost_usd.toFixed(4)}, trace=${relative(workDir, traceFile)})`,
     );
   }
 
@@ -96,10 +100,10 @@ main(async () => {
     ...(skippedReason ? { synthesis_skipped_reason: skippedReason } : {}),
   };
 
-  const outPath = values.out ?? join(ROOT, "scratch", "meta", `${generatedAt.slice(0, 10)}.md`);
+  const outPath = values.out ?? join(workDir, "scratch", "meta", `${generatedAt.slice(0, 10)}.md`);
   const jsonPath = outPath.endsWith(".md") ? outPath.slice(0, -3) + ".json" : outPath + ".json";
   mkdirSync(dirname(outPath), { recursive: true });
   writeFileSync(outPath, renderMetaMarkdown(artifact), "utf8");
   writeFileSync(jsonPath, JSON.stringify(artifact, null, 2) + "\n", "utf8");
-  console.log(`Wrote meta brief: ${relative(ROOT, outPath)} (+ ${relative(ROOT, jsonPath)})`);
+  console.log(`Wrote meta brief: ${relative(workDir, outPath)} (+ ${relative(workDir, jsonPath)})`);
 });

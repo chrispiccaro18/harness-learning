@@ -19,7 +19,7 @@ import {
   matchesAnyGlob,
 } from "./filter.ts";
 import { parseGitNumstatLog, type GitMirrorClient } from "./git-mirror.ts";
-import type { GitHubClient } from "./github.ts";
+import { type GitHubClient, parseCurlResponse } from "./github.ts";
 import { buildHandoffPacket, formatFilePatchesBudgeted, inferIntegrationTarget, renderHandoffMarkdown } from "./handoff.ts";
 import {
   analyzeCrossRepoTelemetry,
@@ -32,7 +32,7 @@ import {
   VALID_INTEGRATION_TARGETS,
 } from "./meta.ts";
 import { buildDigestJson, renderDigest } from "./render.ts";
-import { buildTriageUserPrompt, extractSourcesSection, summarizePatternsIndex, triageRepoSignals } from "./triage.ts";
+import { buildTriageUserPrompt, extractJsonObject, extractSourcesSection, summarizePatternsIndex, triageRepoSignals } from "./triage.ts";
 import type {
   GitHubCompareResult,
   GitHubIssue,
@@ -868,4 +868,23 @@ test("triageRepoSignals fails cleanly when response stops at max_tokens", async 
       }),
     /truncated at max_tokens/,
   );
+});
+
+test("parseCurlResponse extracts body and numeric HTTP status", () => {
+  const ok = parseCurlResponse('{"sha":"abc123"}\n__WATCH_HTTP_STATUS__:200');
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body, '{"sha":"abc123"}');
+
+  const notFound = parseCurlResponse('{"message":"Not Found"}\n__WATCH_HTTP_STATUS__:404');
+  assert.equal(notFound.status, 404);
+  assert.throws(() => parseCurlResponse("no marker"), /missing HTTP status marker/);
+});
+
+test("extractJsonObject unwraps fenced or prose-wrapped JSON for local Ollama models", () => {
+  assert.equal(extractJsonObject('{"summary":"ok","items":[]}'), '{"summary":"ok","items":[]}');
+  assert.equal(
+    extractJsonObject('Here is the JSON:\n```json\n{"summary":"ok","items":[]}\n```\nDone.'),
+    '{"summary":"ok","items":[]}',
+  );
+  assert.equal(extractJsonObject('Prefix {"summary":"ok","items":[]} suffix'), '{"summary":"ok","items":[]}');
 });
