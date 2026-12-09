@@ -282,179 +282,321 @@ const CTL_HTML = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Harness Lab · Tasting Room Control (Private)</title>
 <style>
-  :root { color-scheme: dark; --bg: #0f1117; --card: #171a23; --border: #272c3a; --text: #e6e9f2; --muted: #8b93a7; --ok: #34d399; --warn: #fbbf24; --bad: #f87171; --accent: #60a5fa; }
+  :root { color-scheme: dark; --bg: #0c0e14; --card: #151924; --surface: #10131c; --border: #252b3b; --text: #e8ebf5; --muted: #8b94aa; --ok: #34d399; --warn: #fbbf24; --bad: #f87171; --accent: #60a5fa; }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
-  header { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; border-bottom: 1px solid var(--border); background: var(--card); }
-  header h1 { margin: 0; font-size: 1.15rem; }
-  main { max-width: 980px; margin: 20px auto; padding: 0 20px 40px; display: grid; gap: 20px; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
-  .card h2 { margin: 0 0 12px; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .topbar { position: sticky; top: 0; z-index: 20; background: rgba(21,25,36,0.96); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+  header { max-width: 1040px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 16px 8px; }
+  header h1 { margin: 0; font-size: 1.05rem; letter-spacing: -0.01em; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 0.76rem; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); white-space: nowrap; }
+  .pill.ok { border-color: rgba(52,211,153,0.4); color: var(--ok); }
+  .pill.warn { border-color: rgba(251,191,36,0.45); color: var(--warn); }
+  .pill.bad { border-color: rgba(248,113,113,0.45); color: var(--bad); }
+  .tabs { max-width: 1040px; margin: 0 auto; display: flex; gap: 4px; padding: 0 12px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab-btn { background: transparent; border: none; border-bottom: 2px solid transparent; border-radius: 0; color: var(--muted); padding: 10px 14px; font-size: 0.88rem; font-weight: 500; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { color: var(--text); border-bottom-color: var(--accent); }
+  .badge { font-size: 0.72rem; padding: 1px 6px; border-radius: 999px; background: #22283a; color: var(--muted); }
+  .tab-btn.active .badge { background: rgba(96,165,250,0.2); color: var(--accent); }
+  main { max-width: 1040px; margin: 16px auto; padding: 0 16px 48px; }
+  .tab-panel { display: none; gap: 16px; }
+  .tab-panel.active { display: grid; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .card h2 { margin: 0 0 12px; font-size: 0.88rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+  .kpi-label { font-size: 0.74rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi-val { font-size: 1.05rem; font-weight: 600; margin-top: 2px; }
   label { display: block; font-size: 0.84rem; color: var(--muted); margin: 10px 0 4px; }
-  input, select, textarea { width: 100%; background: #10131b; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-size: 0.9rem; }
+  input, select, textarea { width: 100%; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-size: 0.9rem; min-height: 38px; }
   .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
   .checks { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 6px; }
   .checks label { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: var(--text); }
-  .checks input { width: auto; }
-  button { background: #232838; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px 14px; cursor: pointer; font-size: 0.88rem; }
+  .checks input { width: auto; min-height: auto; }
+  button { background: #232838; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 7px 13px; cursor: pointer; font-size: 0.86rem; min-height: 36px; }
   button.primary { background: #1d4ed8; border-color: #2563eb; }
   button.danger { border-color: var(--bad); color: var(--bad); }
-  table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
-  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
-  pre { background: #10131b; padding: 12px; border-radius: 8px; overflow: auto; font-size: 0.82rem; }
+  button.sm { padding: 4px 10px; font-size: 0.8rem; min-height: 30px; }
+  details.card > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-size: 0.88rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+  details.card > summary::-webkit-details-marker { display: none; }
+  details.card[open] > summary { margin-bottom: 12px; }
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; min-width: 480px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  pre { background: var(--surface); padding: 12px; border-radius: 8px; overflow: auto; font-size: 0.8rem; border: 1px solid var(--border); }
+  code { font-size: 0.84em; }
+  @media (max-width: 640px) {
+    header { padding: 10px 12px 6px; }
+    main { padding: 0 10px 40px; }
+    .card { padding: 13px; }
+    .tab-btn { padding: 9px 10px; font-size: 0.84rem; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>Harness Lab · Tasting Room Control <span style="color:var(--warn);font-weight:400">(private · Tailscale only)</span></h1>
-</header>
-<main>
-  <section class="card">
-    <h2>Potential q-NNN Candidates</h2>
-    <div id="pending-launches" style="display:none;margin-bottom:10px"></div>
-    <div id="candidates">loading…</div>
-  </section>
-  <section class="card">
-    <h2>Launch Parameterized Sweep (Opens Combined Launch PR)</h2>
-    <form id="launch-form">
-      <div class="row">
-        <div><label>Ollama Model</label><select id="ollama_model"></select></div>
-        <div><label>Runs / Worker</label><select id="runs"><option value="5">5 (screen)</option><option value="10">10 (guide-change)</option></select></div>
-        <div><label>Max USD</label><input id="max_usd" type="number" step="0.1" min="0.5" max="5" value="2" /></div>
-        <div><label>Timeout (min)</label><input id="timeout_min" type="number" min="15" max="180" value="90" /></div>
-        <div><label>Slug (optional)</label><input id="slug" placeholder="e.g. r2" /></div>
-      </div>
-      <div class="checks" style="margin-top:10px">
-        <label><input type="checkbox" id="thinking" /> Enable local model thinking (<code>--thinking</code>)</label>
-      </div>
-      <label>Workers</label>
-      <div class="checks" id="workers"></div>
-      <label>Arms (pick at least 2: treatment + in-sweep control)</label>
-      <div class="checks" id="arms"></div>
-      <div class="row">
-        <div><label>Claim (Ground Rule 8)</label><input id="claim" required /></div>
-        <div><label>Control</label><input id="control" required placeholder="e.g. haiku+fts5-claims in same sweep" /></div>
-      </div>
-      <div class="row">
-        <div><label>Expect</label><input id="expect" required /></div>
-        <div><label>Falsified If</label><input id="falsified_if" required /></div>
-      </div>
-      <div class="row">
-        <div><label>Detail</label><input id="detail" required value="Parameterized mixed-model sweep launched from Tasting Room Control." /></div>
-        <div><label>Lands In (comma-separated)</label><input id="lands_in" required value="docs/guides/providers.md" /></div>
-      </div>
-      <div style="margin-top:14px"><button class="primary" type="submit">Validate &amp; Open Launch PR</button></div>
-    </form>
-    <pre id="launch-out" style="display:none;margin-top:12px"></pre>
-  </section>
-  <section class="card">
-    <h2>Observatory (Latest Watch · Track B Picks · Shadow Ollama)</h2>
-    <div id="observatory">loading…</div>
-  </section>
-  <section class="card">
-    <h2>Active / Recent rioja Jobs (Logs · Findings · Retry / Cancel)</h2>
-    <div id="jobs">loading…</div>
-  </section>
-  <section class="card" id="log-card" style="display:none">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px">
-      <h2 style="margin:0" id="log-title">Live Log Tail</h2>
-      <div style="display:flex;gap:8px;align-items:center">
-        <span id="log-meta" style="font-size:0.8rem;color:var(--muted)"></span>
-        <select id="log-phase" style="width:auto;padding:4px 8px;font-size:0.82rem"><option value="main">main</option><option value="preflight">preflight</option></select>
-        <button type="button" onclick="refreshTail()">Refresh</button>
-        <button type="button" onclick="closeTail()">Close</button>
-      </div>
+<div class="topbar">
+  <header>
+    <h1>Harness Lab · Tasting Room <span class="pill warn">private</span></h1>
+    <div class="header-right">
+      <span id="lock-pill" class="pill">lock: …</span>
+      <button type="button" class="sm" onclick="refreshAll()">Refresh</button>
     </div>
-    <div id="log-workers" style="display:flex;gap:8px;margin-bottom:10px"></div>
-    <pre id="log-body" style="max-height:420px;white-space:pre-wrap">loading…</pre>
-  </section>
+  </header>
+  <nav class="tabs" role="tablist">
+    <button type="button" class="tab-btn active" data-tab="launch" onclick="switchTab('launch')">Launch <span class="badge" id="badge-launch">0</span></button>
+    <button type="button" class="tab-btn" data-tab="jobs" onclick="switchTab('jobs')">Jobs &amp; Logs <span class="badge" id="badge-jobs">0</span></button>
+    <button type="button" class="tab-btn" data-tab="observatory" onclick="switchTab('observatory')">Observatory <span class="badge" id="badge-observatory">0</span></button>
+    <button type="button" class="tab-btn" data-tab="health" onclick="switchTab('health')">Health &amp; Telemetry <span class="badge" id="badge-health">0</span></button>
+  </nav>
+</div>
+<main>
+  <!-- TAB 1: LAUNCH -->
+  <div class="tab-panel active" id="panel-launch">
+    <section class="card">
+      <h2>Potential q-NNN Candidates</h2>
+      <div id="pending-launches" style="display:none;margin-bottom:10px"></div>
+      <div class="table-wrap" id="candidates">loading…</div>
+    </section>
+    <details class="card" id="custom-launch-details">
+      <summary>Custom Parameterized Sweep (Opens Combined Launch PR) <span style="font-size:0.78rem;text-transform:none;letter-spacing:0">click to expand</span></summary>
+      <form id="launch-form">
+        <div class="row">
+          <div><label>Ollama Model</label><select id="ollama_model"></select></div>
+          <div><label>Runs / Worker</label><select id="runs"><option value="5">5 (screen)</option><option value="10">10 (guide-change)</option></select></div>
+          <div><label>Max USD</label><input id="max_usd" type="number" step="0.1" min="0.5" max="5" value="2" /></div>
+          <div><label>Timeout (min)</label><input id="timeout_min" type="number" min="15" max="180" value="90" /></div>
+          <div><label>Slug (optional)</label><input id="slug" placeholder="e.g. r2" /></div>
+        </div>
+        <div class="checks" style="margin-top:10px">
+          <label><input type="checkbox" id="thinking" /> Enable local model thinking (<code>--thinking</code>)</label>
+        </div>
+        <label>Workers</label>
+        <div class="checks" id="workers"></div>
+        <label>Arms (pick at least 2: treatment + in-sweep control)</label>
+        <div class="checks" id="arms"></div>
+        <div class="row">
+          <div><label>Claim (Ground Rule 8)</label><input id="claim" required /></div>
+          <div><label>Control</label><input id="control" required placeholder="e.g. haiku+fts5-claims in same sweep" /></div>
+        </div>
+        <div class="row">
+          <div><label>Expect</label><input id="expect" required /></div>
+          <div><label>Falsified If</label><input id="falsified_if" required /></div>
+        </div>
+        <div class="row">
+          <div><label>Detail</label><input id="detail" required value="Parameterized mixed-model sweep launched from Tasting Room Control." /></div>
+          <div><label>Lands In (comma-separated)</label><input id="lands_in" required value="docs/guides/providers.md" /></div>
+        </div>
+        <div style="margin-top:14px"><button class="primary" type="submit">Validate &amp; Open Launch PR</button></div>
+      </form>
+      <pre id="launch-out" style="display:none;margin-top:12px"></pre>
+    </details>
+  </div>
+
+  <!-- TAB 2: JOBS & LOGS -->
+  <div class="tab-panel" id="panel-jobs">
+    <section class="card">
+      <h2>Active &amp; Recent rioja Jobs</h2>
+      <div class="table-wrap" id="jobs">loading…</div>
+    </section>
+    <section class="card" id="log-card" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <h2 style="margin:0" id="log-title">Live Log Tail</h2>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <span id="log-meta" style="font-size:0.8rem;color:var(--muted)"></span>
+          <select id="log-phase" style="width:auto;padding:4px 8px;font-size:0.82rem;min-height:30px"><option value="main">main</option><option value="preflight">preflight</option></select>
+          <button type="button" class="sm" onclick="refreshTail()">Refresh</button>
+          <button type="button" class="sm" onclick="closeTail()">Close</button>
+        </div>
+      </div>
+      <div id="log-workers" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"></div>
+      <pre id="log-body" style="max-height:420px;white-space:pre-wrap">loading…</pre>
+    </section>
+  </div>
+
+  <!-- TAB 3: OBSERVATORY -->
+  <div class="tab-panel" id="panel-observatory">
+    <section class="card">
+      <h2>Meta Brief · Track B Picks</h2>
+      <div id="obs-meta">loading…</div>
+    </section>
+    <section class="card">
+      <h2>Watch Digest · Active Repos</h2>
+      <div id="obs-digest">loading…</div>
+    </section>
+    <section class="card">
+      <h2>Haiku vs. Local Ollama Shadow Triage</h2>
+      <div id="obs-shadow">loading…</div>
+    </section>
+  </div>
+
+  <!-- TAB 4: HEALTH & TELEMETRY -->
+  <div class="tab-panel" id="panel-health">
+    <div class="kpis" id="health-kpis"></div>
+    <section class="card">
+      <h2>Drift &amp; Revisit Checks</h2>
+      <div id="health-drift">loading…</div>
+    </section>
+    <section class="card">
+      <h2>Field Trace Counters (Privacy-Safe Summary)</h2>
+      <div id="health-counters">loading…</div>
+    </section>
+  </div>
 </main>
 <script>
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const VALID_TABS = ["launch", "jobs", "observatory", "health"];
 let loadedCandidates = [];
 let pendingLaunches = [];
 let selectedSource = { kind: "field", ref: "customer-ops" };
 let selectedData = "field/customer-ops/compare-mixed-models.ts";
 let activeTail = null;
 let tailTimer = null;
+
+window.switchTab = (name) => {
+  if (!VALID_TABS.includes(name)) name = "launch";
+  for (const t of VALID_TABS) {
+    document.getElementById("panel-" + t).classList.toggle("active", t === name);
+    const btn = document.querySelector('.tab-btn[data-tab="' + t + '"]');
+    if (btn) btn.classList.toggle("active", t === name);
+  }
+  if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
+};
+
+window.refreshAll = async () => {
+  await Promise.all([refreshCandidates(), refreshObservatory(), refreshJobs()]);
+};
+
 async function init() {
+  const initialTab = location.hash.replace(/^#/, "");
+  if (VALID_TABS.includes(initialTab)) switchTab(initialTab);
   const tpl = await fetch("/api/templates").then((r) => r.json());
   document.getElementById("ollama_model").innerHTML = tpl.models.map((m) => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join("");
   document.getElementById("workers").innerHTML = tpl.workers.map((w) => '<label><input type="checkbox" name="worker" value="' + esc(w) + '" checked /> ' + esc(w) + '</label>').join("");
   document.getElementById("arms").innerHTML = tpl.arms.map((a) => '<label><input type="checkbox" name="arm" value="' + esc(a) + '" /> ' + esc(a) + '</label>').join("");
-  await Promise.all([refreshCandidates(), refreshObservatory(), refreshJobs()]);
+  await refreshAll();
 }
+
 async function refreshObservatory() {
-  const el = document.getElementById("observatory");
   const data = await fetch("/api/observatory").then((r) => r.json());
-  const parts = [];
+  // Meta Brief
+  const metaEl = document.getElementById("obs-meta");
+  const picks = (data.latestMeta && data.latestMeta.synthesis && data.latestMeta.synthesis.top_track_b_candidates) || [];
+  document.getElementById("badge-observatory").textContent = String(picks.length);
   if (data.latestMeta && data.latestMeta.synthesis) {
     const syn = data.latestMeta.synthesis;
-    const picks = syn.top_track_b_candidates || [];
-    parts.push('<p style="color:var(--muted);margin:0 0 8px">Latest Meta Brief: <strong>' + esc(data.latestMeta.file) + '</strong> (' + esc(data.latestMeta.generated_at || "") + ') · ' + picks.length + ' Track B pick(s) · ' + (syn.convergences || []).length + ' convergence(s)</p>');
-    if (picks.length > 0) {
-      parts.push('<table><thead><tr><th>Track B Pick</th><th>Target</th><th>Hypothesis</th></tr></thead><tbody>' + picks.map((p) => '<tr><td><strong>' + esc(p.title || p.slug || "") + '</strong>' + (p.repo ? '<div style="font-size:0.78rem;color:var(--muted)"><code>' + esc(p.repo) + (p.id ? " · " + esc(p.id) : "") + '</code></div>' : '') + '</td><td><code>' + esc(p.lesson_or_template || p.integration_target || "") + '</code></td><td>' + esc(p.minimal_trap_hypothesis || p.hypothesis || p.claim || p.promotion_reason || "") + '</td></tr>').join("") + '</tbody></table>');
-    }
+    const hdr = '<p style="color:var(--muted);margin:0 0 10px;font-size:0.84rem"><strong>' + esc(data.latestMeta.file) + '</strong> · ' + picks.length + ' Track B pick(s) · ' + (syn.convergences || []).length + ' convergence(s)</p>';
+    metaEl.innerHTML = hdr + (picks.length > 0
+      ? '<div class="table-wrap"><table><thead><tr><th>Track B Pick</th><th>Target</th><th>Hypothesis</th></tr></thead><tbody>' + picks.map((p) => '<tr><td><strong>' + esc(p.title || p.slug || "") + '</strong>' + (p.repo ? '<div style="font-size:0.78rem;color:var(--muted)"><code>' + esc(p.repo) + (p.id ? " · " + esc(p.id) : "") + '</code></div>' : '') + '</td><td><code>' + esc(p.lesson_or_template || p.integration_target || "") + '</code></td><td>' + esc(p.minimal_trap_hypothesis || p.hypothesis || p.claim || p.promotion_reason || "") + '</td></tr>').join("") + '</tbody></table></div>'
+      : '<p style="color:var(--muted);margin:0">No Track B picks in latest Meta Brief.</p>');
+  } else {
+    metaEl.innerHTML = '<p style="color:var(--muted);margin:0">No Meta Brief yet. Enable <code>observatory-watch.timer</code> on <code>spain</code>.</p>';
   }
+
+  // Watch Digest
+  const digEl = document.getElementById("obs-digest");
   if (data.latestDigest && Array.isArray(data.latestDigest.repos)) {
     const active = data.latestDigest.repos.filter((r) => (r.escalation_tier || 0) >= 1);
-    parts.push('<p style="color:var(--muted);margin:12px 0 6px">Latest Watch Digest: <strong>' + esc(data.latestDigest.file) + '</strong> (' + active.length + ' active of ' + data.latestDigest.repos.length + ' repos)</p>');
-    if (active.length > 0) {
-      parts.push('<table><thead><tr><th>Repo</th><th>Tier</th><th>Score</th><th>Triage</th></tr></thead><tbody>' + active.map((r) => { const score = r.total_score !== undefined ? r.total_score : (r.signals ? r.signals.total_score : ""); return '<tr><td><code>' + esc(r.repo || (r.signals && r.signals.repo) || "") + '</code></td><td>T' + esc(r.escalation_tier) + '</td><td>' + esc(typeof score === "number" ? score.toFixed(1) : score) + '</td><td>' + esc(r.triage ? r.triage.items.length + " items" : (r.triage_skipped_reason || "—")) + '</td></tr>'; }).join("") + '</tbody></table>');
-    }
+    digEl.innerHTML = '<p style="color:var(--muted);margin:0 0 10px;font-size:0.84rem"><strong>' + esc(data.latestDigest.file) + '</strong> · ' + active.length + ' active of ' + data.latestDigest.repos.length + ' watched repos</p>' +
+      (active.length > 0
+        ? '<div class="table-wrap"><table><thead><tr><th>Repo</th><th>Tier</th><th>Score</th><th>Triage</th></tr></thead><tbody>' + active.map((r) => { const score = r.total_score !== undefined ? r.total_score : (r.signals ? r.signals.total_score : ""); return '<tr><td><code>' + esc(r.repo || (r.signals && r.signals.repo) || "") + '</code></td><td><span class="pill">T' + esc(r.escalation_tier) + '</span></td><td>' + esc(typeof score === "number" ? score.toFixed(1) : score) + '</td><td>' + esc(r.triage ? r.triage.items.length + " items" : (r.triage_skipped_reason || "—")) + '</td></tr>'; }).join("") + '</tbody></table></div>'
+        : '<p style="color:var(--muted);margin:0">All watched repos quiet (Tier 0).</p>');
+  } else {
+    digEl.innerHTML = '<p style="color:var(--muted);margin:0">No watch digest yet.</p>';
   }
+
+  // Shadow Ollama comparison
+  const shEl = document.getElementById("obs-shadow");
   if (data.latestComparison && Array.isArray(data.latestComparison.comparisons) && data.latestComparison.comparisons.length > 0) {
-    parts.push('<p style="color:var(--muted);margin:12px 0 6px">Haiku vs. Local Ollama Shadow Triage (' + esc(data.latestComparison.file) + ')</p>');
-    parts.push('<table><thead><tr><th>Repo</th><th>Shadow Model</th><th>Overlap</th><th>Haiku-only</th><th>Ollama-only</th><th>Wall (H / O)</th></tr></thead><tbody>' + data.latestComparison.comparisons.map((c) => '<tr><td><code>' + esc(c.repo) + '</code></td><td><code>' + esc(c.shadow_model) + '</code></td><td>' + esc((c.overlap || []).length) + '</td><td>' + esc((c.primary_only || []).length) + '</td><td>' + esc((c.shadow_only || []).length) + '</td><td>' + esc(c.primary_wall_s) + 's / ' + esc(c.shadow_wall_s) + 's' + (c.shadow_error ? ' <span style="color:var(--bad)" title="' + esc(c.shadow_error) + '">ERR</span>' : '') + '</td></tr>').join("") + '</tbody></table>');
+    shEl.innerHTML = '<p style="color:var(--muted);margin:0 0 10px;font-size:0.84rem"><strong>' + esc(data.latestComparison.file) + '</strong> · ' + data.latestComparison.comparisons.length + ' repo(s) compared</p>' +
+      '<div class="table-wrap"><table><thead><tr><th>Repo</th><th>Shadow Model</th><th>Overlap</th><th>Haiku-only</th><th>Ollama-only</th><th>Wall (H / O)</th></tr></thead><tbody>' + data.latestComparison.comparisons.map((c) => '<tr><td><code>' + esc(c.repo) + '</code></td><td><code>' + esc(c.shadow_model) + '</code></td><td>' + esc((c.overlap || []).length) + '</td><td>' + esc((c.primary_only || []).length) + '</td><td>' + esc((c.shadow_only || []).length) + '</td><td>' + esc(c.primary_wall_s) + 's / ' + esc(c.shadow_wall_s) + 's' + (c.shadow_error ? ' <span class="pill bad" title="' + esc(c.shadow_error) + '">ERR</span>' : '') + '</td></tr>').join("") + '</tbody></table></div>';
+  } else {
+    shEl.innerHTML = '<p style="color:var(--muted);margin:0">No shadow Ollama comparison yet.</p>';
   }
-  if (data.latestDrift) {
-    const d = data.latestDrift;
-    const alerts = Array.isArray(d.alerts) ? d.alerts : [];
-    const warns = alerts.filter((a) => a.severity === "warn");
-    const revCount = Array.isArray(d.revisit_triggers) ? d.revisit_triggers.length : 0;
-    const gapCount = Array.isArray(d.decision_gaps) ? d.decision_gaps.length : 0;
-    parts.push('<p style="color:var(--muted);margin:12px 0 6px">Drift &amp; Revisit Checks (' + esc(d.file) + '): SDK <code>' + esc(d.sdk_version) + '</code> · Model <code>' + esc(d.default_model) + '</code> · ' + revCount + ' open <em>revisit when</em> · ' + gapCount + ' decision gap(s) · <strong style="color:' + (warns.length > 0 ? 'var(--warn)' : 'var(--ok)') + '">' + warns.length + ' warning(s)</strong></p>');
-    if (alerts.length > 0) {
-      parts.push('<ul style="margin:4px 0 0;padding-left:18px;font-size:0.84rem">' + alerts.slice(0, 8).map((a) => '<li><strong style="color:' + (a.severity === "warn" ? 'var(--warn)' : 'var(--muted)') + '">[' + esc(a.severity) + ']</strong> ' + esc(a.message) + '</li>').join("") + '</ul>');
-    }
+
+  // Health & Telemetry Tab
+  const d = data.latestDrift;
+  const fc = data.latestCounters;
+  const alerts = (d && Array.isArray(d.alerts)) ? d.alerts : [];
+  const warns = alerts.filter((a) => a.severity === "warn");
+  document.getElementById("badge-health").textContent = String(warns.length);
+
+  const kpis = [];
+  if (d) {
+    kpis.push({ label: "SDK Version", val: d.sdk_version || "—" });
+    kpis.push({ label: "Default Model", val: d.default_model || "—" });
+    kpis.push({ label: "Drift Warnings", val: String(warns.length), cls: warns.length > 0 ? "color:var(--warn)" : "color:var(--ok)" });
+    kpis.push({ label: "Open Revisit When", val: String((d.revisit_triggers || []).length) });
   }
-  if (data.latestCounters && data.latestCounters.totals) {
-    const fc = data.latestCounters;
-    const t = fc.totals;
+  if (fc && fc.totals) {
+    kpis.push({ label: "Cache Hit Rate", val: fc.totals.cache_hit_pct + "%" });
+    kpis.push({ label: "Recent Turns", val: String(fc.totals.turns) });
+    kpis.push({ label: "Est API Spend", val: "$" + Number(fc.totals.est_cost_usd || 0).toFixed(4) });
+    kpis.push({ label: "Unqueued Claims", val: String((fc.unqueued_field_claims || []).length) });
+  }
+  document.getElementById("health-kpis").innerHTML = kpis.map((k) =>
+    '<div class="kpi"><div class="kpi-label">' + esc(k.label) + '</div><div class="kpi-val" style="' + (k.cls || "") + '">' + esc(k.val) + '</div></div>'
+  ).join("");
+
+  const driftEl = document.getElementById("health-drift");
+  if (d) {
+    const gapCount = (d.decision_gaps || []).length;
+    const workerSummary = (d.ollama || []).map((w) => '<span class="pill ' + (w.reachable ? 'ok' : 'bad') + '">' + esc(w.worker) + ': ' + (w.reachable ? Object.keys(w.models || {}).length + ' models' : 'unreachable') + '</span>').join(" ");
+    driftEl.innerHTML = '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><span style="color:var(--muted);font-size:0.84rem">' + esc(d.file) + ' · ' + gapCount + ' decision gap(s)</span> ' + workerSummary + '</div>' +
+      (alerts.length > 0
+        ? '<ul style="margin:0;padding-left:18px;font-size:0.85rem">' + alerts.map((a) => '<li style="margin-bottom:4px"><strong style="color:' + (a.severity === "warn" ? 'var(--warn)' : 'var(--muted)') + '">[' + esc(a.severity) + ']</strong> ' + esc(a.message) + '</li>').join("") + '</ul>'
+        : '<p style="color:var(--ok);margin:0">No drift alerts.</p>');
+  } else {
+    driftEl.innerHTML = '<p style="color:var(--muted);margin:0">No drift report yet. Run <code>npm run observatory:drift</code> on <code>spain</code>.</p>';
+  }
+
+  const cntEl = document.getElementById("health-counters");
+  if (fc && fc.totals) {
     const models = Object.entries(fc.by_model || {});
-    parts.push('<p style="color:var(--muted);margin:12px 0 6px">Field Trace Counters (' + esc(fc.file) + ' · ' + (fc.jobs_scanned || []).length + ' recent sweep(s)): <strong>' + esc(t.turns) + '</strong> turns · <strong>' + esc(t.cache_hit_pct) + '%</strong> cache hit · <strong>' + esc(t.tool_errors) + '</strong> tool errs · <strong>$' + esc(Number(t.est_cost_usd || 0).toFixed(4)) + '</strong> est API · <strong>' + (fc.unqueued_field_claims || []).length + '</strong> unqueued claim(s)</p>');
-    if (models.length > 0) {
-      parts.push('<table><thead><tr><th>Model</th><th>Turns</th><th>Cache Hit</th><th>Tool Calls / Errs</th><th>Mean Turn</th><th>Est API</th></tr></thead><tbody>' + models.map(([m, b]) => '<tr><td><code>' + esc(m) + '</code></td><td>' + esc(b.turns) + '</td><td>' + esc(b.cache_hit_pct) + '%</td><td>' + esc(b.tool_calls) + ' / ' + esc(b.tool_errors) + '</td><td>' + esc(b.mean_ms) + 'ms</td><td>$' + esc(Number(b.est_cost_usd || 0).toFixed(4)) + '</td></tr>').join("") + '</tbody></table>');
-    }
+    const jobs = Object.entries(fc.by_job || {});
+    const modelTbl = models.length > 0
+      ? '<div class="table-wrap"><table><thead><tr><th>Model</th><th>Turns</th><th>Cache Hit</th><th>Tool Calls / Errs</th><th>Mean Turn</th><th>Est API</th></tr></thead><tbody>' + models.map(([m, b]) => '<tr><td><code>' + esc(m) + '</code></td><td>' + esc(b.turns) + '</td><td>' + esc(b.cache_hit_pct) + '%</td><td>' + esc(b.tool_calls) + ' / ' + esc(b.tool_errors) + '</td><td>' + esc(b.mean_ms) + 'ms</td><td>$' + esc(Number(b.est_cost_usd || 0).toFixed(4)) + '</td></tr>').join("") + '</tbody></table></div>'
+      : '';
+    const jobTbl = jobs.length > 0
+      ? '<p style="color:var(--muted);margin:14px 0 6px;font-size:0.82rem">By Recent Sweep Job</p><div class="table-wrap"><table><thead><tr><th>Job</th><th>Files</th><th>Turns</th><th>Cache Hit</th><th>Tool Errs</th><th>Est API</th></tr></thead><tbody>' + jobs.map(([j, b]) => '<tr><td><code>' + esc(j) + '</code></td><td>' + esc(b.files) + '</td><td>' + esc(b.turns) + '</td><td>' + esc(b.cache_hit_pct) + '%</td><td>' + esc(b.tool_errors) + '</td><td>$' + esc(Number(b.est_cost_usd || 0).toFixed(4)) + '</td></tr>').join("") + '</tbody></table></div>'
+      : '';
+    cntEl.innerHTML = '<p style="color:var(--muted);margin:0 0 10px;font-size:0.84rem"><strong>' + esc(fc.file) + '</strong> · ' + (fc.jobs_scanned || []).length + ' sweep(s) scanned · ' + esc(fc.totals.files) + ' trace files</p>' + modelTbl + jobTbl;
+  } else {
+    cntEl.innerHTML = '<p style="color:var(--muted);margin:0">No field trace counters yet. Run <code>npm run observatory:counters</code> on <code>spain</code>.</p>';
   }
-  el.innerHTML = parts.length > 0 ? parts.join("") : '<p style="color:var(--muted);margin:0">No Observatory runs yet. Enable <code>observatory-watch.timer</code> on <code>spain</code> (see <code>docs/observatory.md</code>).</p>';
 }
+
 async function refreshCandidates() {
   const data = await fetch("/api/candidates").then((r) => r.json());
   loadedCandidates = data.candidates || [];
   pendingLaunches = data.pendingLaunches || [];
+  document.getElementById("badge-launch").textContent = String(loadedCandidates.length);
   renderCandidates();
 }
+
 function renderCandidates() {
   const pendEl = document.getElementById("pending-launches");
   if (pendingLaunches.length) {
     pendEl.style.display = "";
     pendEl.innerHTML = pendingLaunches.map((p) =>
-      '<div style="padding:8px 10px;background:#10131b;border:1px solid var(--border);border-radius:6px;margin-bottom:6px;font-size:0.84rem">' +
-      '<span style="color:var(--warn)">Pending Launch PR</span> <code>' + esc(p.queueId) + '</code> — ' +
+      '<div style="padding:8px 10px;background:var(--surface);border:1px solid var(--border);border-radius:6px;margin-bottom:6px;font-size:0.84rem">' +
+      '<span class="pill warn">Pending PR</span> <code>' + esc(p.queueId) + '</code> — ' +
       '<a href="' + esc(p.prUrl) + '" target="_blank" rel="noreferrer" style="color:var(--accent)">' + esc(p.prUrl) + '</a></div>'
     ).join("");
   } else {
     pendEl.style.display = "none";
   }
   const el = document.getElementById("candidates");
-  if (!loadedCandidates.length) { el.textContent = "No unqueued candidates found."; return; }
+  if (!loadedCandidates.length) { el.innerHTML = '<p style="color:var(--muted);margin:0">No unqueued candidates found.</p>'; return; }
   el.innerHTML = '<table><thead><tr><th>Origin</th><th>Candidate</th><th>Action</th></tr></thead><tbody>' +
-    loadedCandidates.map((c, idx) => '<tr><td><code>' + esc(c.origin) + '</code>' + (c.ready ? ' <span style="color:var(--ok);font-size:0.78rem">ready</span>' : '') + '</td>' +
-      '<td><strong>' + esc(c.title) + '</strong><div style="color:var(--muted);font-size:0.82rem">' + esc(c.summary) + '</div></td>' +
-      '<td><button type="button" onclick="loadCandidate(' + idx + ')">Load into form</button></td></tr>').join("") +
+    loadedCandidates.map((c, idx) => '<tr><td><code>' + esc(c.origin) + '</code>' + (c.ready ? ' <span class="pill ok">ready</span>' : '') + '</td>' +
+      '<td><strong>' + esc(c.title) + '</strong><div style="color:var(--muted);font-size:0.82rem;margin-top:2px">' + esc(c.summary) + '</div></td>' +
+      '<td><button type="button" class="primary sm" onclick="loadCandidate(' + idx + ')">Load</button></td></tr>').join("") +
     '</tbody></table>';
 }
+
 window.loadCandidate = (idx) => {
   const c = loadedCandidates[idx];
   if (!c || !c.prefill) return;
@@ -479,29 +621,47 @@ window.loadCandidate = (idx) => {
   if (Array.isArray(p.lands_in)) document.getElementById("lands_in").value = p.lands_in.join(", ");
   selectedSource = p.source || { kind: "field", ref: "customer-ops" };
   selectedData = p.data || "field/customer-ops/compare-mixed-models.ts";
-  document.getElementById("launch-form").scrollIntoView({ behavior: "smooth" });
+  const details = document.getElementById("custom-launch-details");
+  details.open = true;
+  details.scrollIntoView({ behavior: "smooth" });
 };
+
+function statePill(state) {
+  const cls = state === "done" ? "ok" : (state === "running" || state === "preflight" || state === "queued") ? "warn" : (state === "failed" || state === "cancelled") ? "bad" : "";
+  return '<span class="pill ' + cls + '">' + esc(state) + '</span>';
+}
+
 async function refreshJobs() {
   const st = await (await fetch("/api/status")).json();
+  const lockEl = document.getElementById("lock-pill");
+  if (st.lock && st.lock.job) {
+    lockEl.className = "pill warn";
+    lockEl.textContent = "running: " + st.lock.job;
+  } else {
+    lockEl.className = "pill ok";
+    lockEl.textContent = "lock: free";
+  }
+  const activeCount = (st.jobs || []).filter((j) => j.state === "running" || j.state === "preflight" || j.state === "queued").length;
+  document.getElementById("badge-jobs").textContent = activeCount > 0 ? activeCount + " live" : String((st.jobs || []).length);
   const el = document.getElementById("jobs");
-  if (!st.jobs.length) { el.textContent = "No jobs in store."; return; }
+  if (!st.jobs.length) { el.innerHTML = '<p style="color:var(--muted);margin:0">No jobs in store.</p>'; return; }
   el.innerHTML = '<table><thead><tr><th>Job</th><th>State</th><th>Spend</th><th>Workers / Findings</th><th>Actions</th></tr></thead><tbody>' +
     st.jobs.map((j) => {
       const workers = (j.workers || []).map((w) => w.worker);
       const tailBtn = workers.length
-        ? '<button type="button" onclick="openTail(\\'' + esc(j.job) + '\\', ' + esc(JSON.stringify(workers)) + ', \\'' + esc(j.state) + '\\')">Tail logs</button> '
+        ? '<button type="button" class="sm" onclick="openTail(\\'' + esc(j.job) + '\\', ' + esc(JSON.stringify(workers)) + ', \\'' + esc(j.state) + '\\')">Logs</button> '
         : '';
       const reportLink = j.reportUrl
         ? '<a href="' + esc(j.reportUrl) + '" target="_blank" rel="noreferrer" style="color:var(--accent);text-decoration:none;font-weight:500">Findings →</a>'
         : (j.commitUrl ? '<a href="' + esc(j.commitUrl) + '" target="_blank" rel="noreferrer" style="color:var(--muted);font-size:0.8rem">commit ' + esc((j.sha || "").slice(0, 7)) + '</a>' : '—');
-      const wList = workers.length ? '<div style="color:var(--muted);font-size:0.78rem">' + esc(workers.join(", ")) + '</div>' : '';
+      const wList = workers.length ? '<div style="color:var(--muted);font-size:0.78rem;margin-top:2px">' + esc(workers.join(", ")) + '</div>' : '';
       return '<tr><td><code>' + esc(j.job) + '</code><div style="color:var(--muted);font-size:0.78rem">attempt ' + j.attempt + '</div></td>' +
-        '<td>' + esc(j.state) + (j.error ? '<div style="color:var(--bad);font-size:0.78rem">' + esc(j.error) + '</div>' : '') + '</td>' +
+        '<td>' + statePill(j.state) + (j.error ? '<div style="color:var(--bad);font-size:0.78rem;margin-top:3px">' + esc(j.error) + '</div>' : '') + '</td>' +
         '<td>$' + (j.spent_usd || 0).toFixed(4) + '</td>' +
         '<td>' + reportLink + wList + '</td>' +
-        '<td>' + tailBtn +
-        (j.state === "failed" || j.state === "cancelled" ? '<button type="button" onclick="act(\\'retry\\',\\'' + esc(j.job) + '\\')">Retry</button> ' : '') +
-        (j.state === "queued" || j.state === "preflight" || j.state === "running" ? '<button type="button" class="danger" onclick="act(\\'cancel\\',\\'' + esc(j.job) + '\\')">Cancel</button>' : '') +
+        '<td style="white-space:nowrap">' + tailBtn +
+        (j.state === "failed" || j.state === "cancelled" ? '<button type="button" class="sm" onclick="act(\\'retry\\',\\'' + esc(j.job) + '\\')">Retry</button> ' : '') +
+        (j.state === "queued" || j.state === "preflight" || j.state === "running" ? '<button type="button" class="sm danger" onclick="act(\\'cancel\\',\\'' + esc(j.job) + '\\')">Cancel</button>' : '') +
         '</td></tr>';
     }).join("") + '</tbody></table>';
 }
