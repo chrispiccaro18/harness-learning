@@ -693,23 +693,21 @@ before Stage 0 was done. The stages below are updated for that.
 - *Moved on 2026-12-03:* both decision logs exist and all 13 guides use the
   strength convention.
 
-**Stage 1: the second harness, by hand (active — nearly complete as of 2026-12-09).**
-- Customer-ops is built from the gated-agent and orchestrator candidates, with
-  [`DECISIONS.md`](../field/customer-ops/DECISIONS.md), `versions.jsonl`, and
-  privacy-safe trace-derived counters (`scripts/observatory/counters.ts`,
+**Stage 1: the second harness, by hand (done 2026-12-09).**
+- Both field harnesses (`customer-ops` and `spygame`) have decision logs
+  ([`field/customer-ops/DECISIONS.md`](../field/customer-ops/DECISIONS.md),
+  [`field/spygame/DECISIONS.md`](../field/spygame/DECISIONS.md)), version
+  stamping (`version.ts` + `versions.jsonl`), and privacy-safe trace-derived
+  counters split by harness and version (`scripts/observatory/counters.ts`,
   surfaced in `:8443`).
-- Spygame has [`DECISIONS.md`](../field/spygame/DECISIONS.md); its version
-  stamps (`versions.jsonl`) and trace counter wiring come next.
-- Versions for each harness ([Changes made in the field](#changes-made-in-the-field)).
-  Customer-ops stamps its traces and has a hand-written `versions.jsonl`.
-  Next: its reviewer writes its own line when it installs a patch (moving
-  installed patches out of `state/`), and spygame gets `versions.jsonl`.
-- Harness findings from customer-ops already flow into the queue (`q-002`–`q-016`)
+- Harness findings from customer-ops already flow into the queue (`q-002`–`q-017`)
   and `observatory:counters` scans `field/*/versions.jsonl` for unqueued claims.
-- *Moves on when* two decision logs exist and both harnesses report counters
-  (only `spygame` version stamps + trace counters remain).
+- *Moved on 2026-12-09:* two decision logs exist, both harnesses stamp traces
+  with `versions.jsonl`, and both report privacy-safe trace counters. *(Follow-up
+  left for later: having customer-ops' reviewer auto-write `versions.jsonl` and
+  commit installed patches out of `state/`.)*
 
-**Stage 2: extract.**
+**Stage 2: extract (active).**
 - A decision card schema built from the fields both logs used.
 - Builder v0: given a situation, print the picks, their evidence and
   strength, and the gaps, including models the runs never used (the model

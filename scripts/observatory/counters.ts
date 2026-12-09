@@ -52,6 +52,8 @@ export type FieldCountersReport = {
   traces_root: string;
   jobs_scanned: string[];
   totals: CounterBucket;
+  by_harness: Record<string, CounterBucket>;
+  by_version: Record<string, CounterBucket>;
   by_model: Record<string, CounterBucket>;
   by_job: Record<string, CounterBucket>;
   unqueued_field_claims: UnqueuedFieldClaim[];
@@ -87,6 +89,10 @@ export function finalizeBucket(b: CounterBucket): CounterBucket {
 type RawTraceLine = {
   ms?: number;
   error?: unknown;
+  env?: {
+    kind?: string;
+    harness?: { id?: string };
+  };
   request?: {
     model?: string;
     messages?: { role?: string; content?: unknown }[];
@@ -103,6 +109,13 @@ type RawTraceLine = {
     };
   };
 };
+
+function inferHarnessName(line: RawTraceLine, defaultHarness: string): string {
+  const kind = line.env?.kind ?? "";
+  if (kind.startsWith("spygame")) return "spygame";
+  if (kind.startsWith("customer-ops")) return "customer-ops";
+  return defaultHarness;
+}
 
 /** Count `tool_result` blocks with `is_error === true` on the latest user message only (avoids double-counting history). */
 function countLatestToolErrors(messages: readonly { role?: string; content?: unknown }[] | undefined): number {
@@ -169,18 +182,23 @@ export function accumulateTraceLine(bucket: CounterBucket, line: RawTraceLine): 
   return model;
 }
 
-/** Stream-read a single `.jsonl` trace file into totals, by-model, and job buckets. */
+/** Stream-read a single `.jsonl` trace file into totals, by-harness, by-version, by-model, and job buckets. */
 export async function processTraceFile(
   filePath: string,
   jobKey: string,
+  defaultHarness: string,
   totals: CounterBucket,
+  byHarness: Record<string, CounterBucket>,
+  byVersion: Record<string, CounterBucket>,
   byModel: Record<string, CounterBucket>,
   byJob: Record<string, CounterBucket>,
 ): Promise<void> {
   totals.files += 1;
   const jobBucket = (byJob[jobKey] ??= emptyBucket());
   jobBucket.files += 1;
-  const modelsSeenInFile = new Set<string>();
+  const modelsSeen = new Set<string>();
+  const harnessesSeen = new Set<string>();
+  const versionsSeen = new Set<string>();
 
   const rl = createInterface({ input: createReadStream(filePath, { encoding: "utf8" }), crlfDelay: Infinity });
   for await (const raw of rl) {
@@ -196,11 +214,22 @@ export async function processTraceFile(
     accumulateTraceLine(jobBucket, parsed);
     const modelBucket = (byModel[model] ??= emptyBucket());
     accumulateTraceLine(modelBucket, parsed);
-    modelsSeenInFile.add(model);
+    modelsSeen.add(model);
+
+    const harness = inferHarnessName(parsed, defaultHarness);
+    const harnessBucket = (byHarness[harness] ??= emptyBucket());
+    accumulateTraceLine(harnessBucket, parsed);
+    harnessesSeen.add(harness);
+
+    const versionId = parsed.env?.harness?.id ?? "unversioned";
+    const versionKey = `${harness}@${versionId}`;
+    const versionBucket = (byVersion[versionKey] ??= emptyBucket());
+    accumulateTraceLine(versionBucket, parsed);
+    versionsSeen.add(versionKey);
   }
-  for (const m of modelsSeenInFile) {
-    byModel[m]!.files += 1;
-  }
+  for (const m of modelsSeen) byModel[m]!.files += 1;
+  for (const h of harnessesSeen) byHarness[h]!.files += 1;
+  for (const v of versionsSeen) byVersion[v]!.files += 1;
 }
 
 function walkJsonlFiles(dir: string, out: string[]): void {
@@ -265,12 +294,14 @@ export async function runFieldCounters(opts: {
   const recentJobs = opts.recentJobs ?? 8;
 
   const totals = emptyBucket();
+  const byHarness: Record<string, CounterBucket> = {};
+  const byVersion: Record<string, CounterBucket> = {};
   const byModel: Record<string, CounterBucket> = {};
   const byJob: Record<string, CounterBucket> = {};
   const jobsScanned: string[] = [];
 
   if (existsSync(opts.tracesRoot)) {
-    // Select the most recent `q-*` sweep trace directories by mtime (newest first).
+    // 1. Most recent `q-*` sweep trace directories by mtime (newest first).
     const qDirs = readdirSync(opts.tracesRoot, { withFileTypes: true })
       .filter((e) => e.isDirectory() && /^q-\d+/.test(e.name))
       .map((e) => ({ name: e.name, path: join(opts.tracesRoot, e.name), mtime: statSync(join(opts.tracesRoot, e.name)).mtimeMs }))
@@ -282,16 +313,35 @@ export async function runFieldCounters(opts: {
       const files: string[] = [];
       walkJsonlFiles(qd.path, files);
       for (const f of files) {
-        // Group by job subdir (e.g. q-016.gemma4-screen) when present, else q-NNN
         const rel = relative(qd.path, f);
         const firstSeg = rel.split(/[\\/]/)[0] ?? qd.name;
         const jobKey = firstSeg.endsWith(".jsonl") ? qd.name : basename(firstSeg);
-        await processTraceFile(f, jobKey, totals, byModel, byJob);
+        await processTraceFile(f, jobKey, "customer-ops", totals, byHarness, byVersion, byModel, byJob);
+      }
+    }
+
+    // 2. Spygame trace files under `<tracesRoot>/spygame/` or `<tracesRoot>/raw/spygame-*.jsonl`.
+    const spyFiles: string[] = [];
+    walkJsonlFiles(join(opts.tracesRoot, "spygame"), spyFiles);
+    const rawDir = join(opts.tracesRoot, "raw");
+    if (existsSync(rawDir)) {
+      for (const entry of readdirSync(rawDir, { withFileTypes: true })) {
+        if (entry.isFile() && entry.name.startsWith("spygame-") && entry.name.endsWith(".jsonl")) {
+          spyFiles.push(join(rawDir, entry.name));
+        }
+      }
+    }
+    if (spyFiles.length > 0) {
+      jobsScanned.push("spygame");
+      for (const f of spyFiles) {
+        await processTraceFile(f, "spygame", "spygame", totals, byHarness, byVersion, byModel, byJob);
       }
     }
   }
 
   finalizeBucket(totals);
+  for (const b of Object.values(byHarness)) finalizeBucket(b);
+  for (const b of Object.values(byVersion)) finalizeBucket(b);
   for (const b of Object.values(byModel)) finalizeBucket(b);
   for (const b of Object.values(byJob)) finalizeBucket(b);
 
@@ -303,6 +353,8 @@ export async function runFieldCounters(opts: {
     traces_root: opts.tracesRoot,
     jobs_scanned: jobsScanned,
     totals,
+    by_harness: byHarness,
+    by_version: byVersion,
     by_model: byModel,
     by_job: byJob,
     unqueued_field_claims: unqueuedClaims,
