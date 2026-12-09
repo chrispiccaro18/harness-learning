@@ -718,7 +718,10 @@ before Stage 0 was done. The stages below are updated for that.
   untested models. No scaffolding yet.
 - Drift rules (**built 2026-12-09:** `scripts/observatory/drift.ts` — Ollama
   worker digest parity, SDK/model drift, open `*Revisit when*` & decision gaps)
-  plus the canary suite (3–4 pinned scripts re-run on new models — open).
+  and the Canary Suite (**built 2026-12-09:** `scripts/observatory/canaries.ts`,
+  `npm run observatory:canaries` — 4 pinned scripts `06a`, `07h`, `07i`, `09c`,
+  est. `$0.90` for new model + Haiku 5.5 control, with deterministic `07e`
+  permutation + `>= 25%` cost-shift reopen rules).
 - *Moves on when* a gap from Builder v0 has led to a lab run.
 
 **Stage 3: scaffold and close the loop.**
@@ -822,9 +825,11 @@ before Stage 0 was done. The stages below are updated for that.
   `harness_error` and `perception_error` stream big enough to feed the lab?
 - [ ] **Counters a trace can't give.** Human corrections and gate decisions
   are likely candidates. Does the trace format need a field or a sidecar file?
-- [ ] **Canaries.** Pick three or four. Candidates: `07i` (ablation), `07h`
-  (tool count), `09c` (fork cost), `06a` (`afterDeny`). Cost one sweep on
-  Haiku 5.5 with a control, and write down the rule for reopening a guide.
+- [x] **Canaries** (2026-12-09): picked 4 pinned scripts (`06a` `afterDeny`,
+  `07h` tool count, `07i` ablation, `09c` fork cache) in
+  `scripts/observatory/canaries.ts` (`npm run observatory:canaries`), estimated
+  at `$0.90` per candidate+control sweep, with deterministic reopen rules
+  (`|diff| >= 15 pp` & `07e` `p < 0.05` for behavior; `>= 25%` shift for cost).
 - [ ] **Counterweight sources.** Read ADAS, the Darwin Gödel Machine and
   GEPA, and add each to `docs/sources.md` as a claim to test. Decide whether
   one becomes a lab question, such as an optimizer against a guide's pick on
