@@ -28,7 +28,31 @@ privacy-safe field trace counters `#125`, 4-tab mobile-friendly Private Tasting
 Room UI + Batch Launch `#126`/`#131`, and `manchego` local-GPU cluster ops brief
 `#132`/`#135`/`#136`).
 
-- **Queue:** `2/3` open (`q-018` + `q-019` running via `rioja` batch `#138`; `20` total, next `q-021`).
+- **Queue:** `0/3` open (`20` total, next `q-021` — queue cleared!).
+  - `q-018` launched in batch `#138`, run via `rioja` in parallel across
+    `france` + `italy` (`b4b873a`, `#145`, `80` runs, `$0.2134` against `$2`
+    budget, `run.json` SHA-256
+    `7227c465b2a899f95ff84cb8f82008b4f049969efd0353bdde4948a57c4d63f1`,
+    [results](../field/customer-ops/runs/q-018.qwen3-retrieve-gate.md)), and
+    **closed (`no-change`)**: pre-registered falsifier met decisively —
+    `qwen3+retrieve-gate` (`thinking=true`) scored `29/40` (`72.5%`, `1/10` on
+    `mm-02-harbor-trap` with `8×` missed `T-106`, `1.27` denials / `1.73`
+    errors per run, `106.3s`/run = `6.44×` slower) vs. `haiku+retrieve-gate`
+    `40/40` (`100.0%`, `16.5s`/run; `-27.5 pp`, `p = 0.0005`, `-67%` API cost).
+    Interactive retrieval did not recover `mm-02` on `qwen3:8b-lab16k`;
+    `gemma4:e2b-lab16k` + `fts5-prefetch-checked` remains preferred.
+  - `q-019` launched in batch `#138`, run via `rioja` in parallel across
+    `france` + `italy` (`1008c0e`, `#146`, `80` runs, `$0.1061` against `$1.5`
+    budget, `run.json` SHA-256
+    `fb60adf6ab492c583c95ce667d641f6bdde9a1c3344aee5cb2ff0065be40214a`,
+    [results](../field/customer-ops/runs/q-019.qwen3-checker-ablation.md)), and
+    **closed (`no-change`)**: Ground Rule 7 checker ablation on thinking-enabled
+    `qwen3:8b-lab16k` — unchecked `qwen3+fts5-prefetch` (`32/40` = `80.0%`,
+    `70.5s`/run, `9/10` on `mm-01`, `3/10` on `mm-02`) matched/beat
+    `qwen3+fts5-prefetch-checked` (`30/40` = `75.0%`, `61.0s`/run, `10/10` on
+    `mm-01`, `0/10` on `mm-02`; `-5.0 pp`, `p = 0.7937`), confirming `08d`'s
+    rule that a check's load-bearing value depends on the *(harness, model)*
+    pair without changing the `gemma4:e2b-lab16k` recommendation.
   - `q-020` opened directly from Builder v0's `DC-06` gap (`#142`,
     `code-validated-schemas`), run at `n = 10` interleaved batches (`30` runs on
     `claude-haiku-5-5`, `$0.0261` against `$5` budget,
@@ -57,14 +81,22 @@ Room UI + Batch Launch `#126`/`#131`, and `manchego` local-GPU cluster ops brief
     vs. `haiku+retrieve-gate` `39/40` (`97.5%`, `0.00` denials/errors,
     `17.7s`/run; `-65.0 pp`, `p < 0.0001`), confirming `docs/guides/providers.md`
     that small non-thinking local models require deterministic `fts5-prefetch-checked`.
-- **Moved:** None (`q-016` and `q-017` both confirmed existing `providers.md`
-  guidance).
-- **Seams:** None new; synced [ecosystem.md](ecosystem.md) (`#127`) with live
-  Observatory, `rioja`, and Stage 1/2 status.
-- **Needs you:** Queue is `0/3` open — ready to batch-launch `q-018`..`q-020`
-  from `:8443` (e.g., `qwen3-retrieve-gate`, `qwen3-checker-ablation`,
-  `gemma4-thinking`), or close Stage 1 (`field/spygame/` `versions.jsonl` +
-  trace counters).
+- **Moved:** None (`q-016`–`q-020` all closed `no-change`; added `q-015`,
+  `q-018`, `q-019` evidence to [providers](guides/providers.md) and
+  [control](guides/control.md) and updated `providers.md`'s *Revisit when*).
+- **Seams:** Logged `2026-12-09` seam in [ecosystem.md](ecosystem.md#seam-log):
+  batch `rioja` Closing PRs (`#145` + `#146`) collided on `docs/queue.jsonl`.
+  Immediate fix removes `docs/queue.jsonl` writes from `rioja close-done`
+  (file-disjoint runner PRs + receipt dedup on `origin/master`); structural
+  follow-up will evaluate moving operational queue/run state out of this repo
+  (to `spain` or a dedicated ops/runs repo).
+- **Walls:** `0` `walls-change`, `0` `kit-reviewed`, `0` `big-slice` PR label
+  overrides since `2026-12-09`.
+- **Needs you:** Queue is `0/3` open with 3 ready `gemma4` sweep candidates in
+  `docs/sweep-candidates.json` (`gemma4-thinking-mode-screen`,
+  `gemma4-sequential-latency-confirm`, `gemma4-thinking-retrieve-gate-screen`)
+  — ready to batch-launch `q-021`..`q-023` from `:8443`, or start Stage 3
+  (`Builder v1` scaffolding) / operational queue extraction.
 
 ---
 
