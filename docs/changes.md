@@ -21,13 +21,49 @@ change was good. That's the reader's call.
 ## 2026-12-10
 
 Completed the `q-021`–`q-023` `gemma4:e2b-lab16k` GPU sweep batch (`#149`,
-`#152`–`#154`, `#156`) and the `q-024`–`q-026` field harness batch (`#159`,
-`#163`, `#166`–`#168`), ingested three new outside sources (`#150`), completed
-Stage 3 Builder v1 + Observatory episodes/locks + `rioja` batch close & PAT
-hardening (`#151`, `#157`, `#158`, `#162`, `#164`), and documented the
-`spain` cloud/Haiku-only sweep roadmap for `:8443` (`#161`).
+`#152`–`#154`, `#156`), the `q-024`–`q-026` field harness batch (`#159`,
+`#163`, `#166`–`#168`), and the `q-027`–`q-029` new-model-family GPU screen
+batch (`#175`–`#178`), ingested four new outside sources (`#150`, `#179`),
+completed Stage 3 Builder v1 + Observatory episodes/locks + `rioja` batch
+close/wait & PAT hardening (`#151`, `#157`, `#158`, `#162`, `#164`, `#173`,
+`#174`, `#180`), and implemented `spain` cloud/Haiku-only sweep mode (`#161`).
 
-- **Queue:** `0/3` open (`26` total, next `q-027` — queue cleared!).
+- **Queue:** `0/3` open (`29` total, next `q-030` — queue cleared!).
+  - `q-027` launched in batch `#175`, run via `rioja` in parallel across
+    `france` + `italy` (`2ebeebe`, `#176`, `80` runs on `f9c1ba0b82e7`,
+    `$0.2411` against `$1.5` budget, `run.json` SHA-256
+    `1e6c225cc2ee30b868030de3418fe5b2cd9ace7838595a22d22eb736351c7bc5`,
+    [results](../field/customer-ops/runs/q-027.llama31-8b-screen.md)), and
+    **closed (`no-change`)**: pre-registered falsifier met on both accuracy
+    and latency — `llama3.1:8b-lab16k` (`as-user`, `thinking=false`) passed
+    `10/40` (`25.0%`; `3/20` `france`, `7/20` `italy`, `0.30` denials / `0.57`
+    errors per run, `41.2s`/run, `$0.0019`/run) vs. `haiku+fts5-claims`
+    `40/40` (`100.0%`, `22.7s`/run, `$0.0041`/run; `-75.0 pp`, `p < 0.0001`,
+    `-54%` API cost).
+  - `q-028` launched in batch `#175`, run via `rioja` in parallel across
+    `france` + `italy` (`2ebae23`, `#177`, `80` runs on `f9c1ba0b82e7`,
+    `$0.2185` against `$1.5` budget, `run.json` SHA-256
+    `c5f9e75e46cd270036014d3098c4bb607ab211bfcfd5b43247cf27027d5832a3`,
+    [results](../field/customer-ops/runs/q-028.gemma4-e4b-screen.md)), and
+    **closed (`no-change`)**: pre-registered pass-rate falsifier met by 1 run
+    (`35/40` < `36/40`) — `gemma4:e4b-lab16k` (`in-place`, `thinking=false`)
+    passed `35/40` (`87.5%`; `17/20` `france`, `18/20` `italy`; `10/10` on
+    `mm-03`/`mm-04`, `9/10` on `mm-01`, `6/10` on `mm-02`, `0.00`
+    denials/errors) vs. `haiku+fts5-claims` `39/40` (`97.5%`; `-10.0 pp`,
+    `p = 0.1913`), cutting API spend `-68%` (`$0.0013` vs. `$0.0041`/run) at
+    `12.7s`/run (`0.57×` Haiku's `22.4s`/run, no VRAM spill on 8 GB `italy`).
+    `gemma4:e2b-lab16k` (`80/80`, `8.5s` in `q-022`) remains the default.
+  - `q-029` launched in batch `#175`, run via `rioja` sequentially on `france`
+    (`da33ef1`, `#178`, `40` runs on `f9c1ba0b82e7`, `$0.1125` against `$1`
+    budget, `run.json` SHA-256
+    `589f002074c0d294d21d952bd8b0bd90441c935c6f5ee6fde16a6026db40d7dd`,
+    [results](../field/customer-ops/runs/q-029.mistral-nemo-12b-screen.md)),
+    and **closed (`no-change`)**: pre-registered falsifier met on both accuracy
+    and latency — `mistral-nemo:12b-lab16k` (`as-user`, `thinking=false`)
+    passed `11/20` (`55.0%`; `4/5` on `mm-01`/`mm-03`, `2/5` on `mm-04`, `1/5`
+    on `mm-02`, `0.00` denials/errors, `59.8s`/run, `$0.0016`/run) vs.
+    `haiku+fts5-claims` `20/20` (`100.0%`, `19.0s`/run, `$0.0040`/run;
+    `-45.0 pp`, `p = 0.0018`, `-59%` API cost).
   - `q-024` opened in `#159`, run at `n = 10` (`eb6d1ad`, `#166`, `330`
     interleaved Haiku 5.5 runs on harness `f9c1ba0b82e7`, `$0.8048` against
     `$3` budget, [results](../field/customer-ops/runs/q-024.md)), and **closed
@@ -101,23 +137,22 @@ hardening (`#151`, `#157`, `#158`, `#162`, `#164`), and documented the
     promoted `single-gated` (`templates/gated-agent/`) from `screened` (`q-007`)
     to `confirmed` (`q-024`, `n = 10`, `330` runs) and closed
     `field/customer-ops/PLAN.md#open` (`f9c1ba0b82e7`).
-  - Added `q-021`–`q-023` evidence to [providers](guides/providers.md), `q-023`
-    + `q-026` evidence to [tool-design](guides/tool-design.md), `q-025` evidence
-    to [control](guides/control.md), `q-026` evidence to
+  - Added `q-021`–`q-023` and `q-027`–`q-029` evidence to
+    [providers](guides/providers.md), `q-023` + `q-026` evidence to
+    [tool-design](guides/tool-design.md), `q-025` evidence to
+    [control](guides/control.md), `q-026` evidence to
     [caching](guides/caching.md), updated `DECISIONS.md` (`D-01`, `D-03`,
-    `D-06`, `D-07`, `S-02`), and ingested 3 new outside sources in
-    [sources.md](sources.md) (`#150`).
-- **Seams:** No new seams logged (batch `#149` + `#152`–`#154` and parallel
-  field runners `#163`/`#166`–`#168` merged with `0` conflicts on
-  `docs/queue.jsonl`).
+    `D-06`, `D-07`, `S-02`) and [lab.md](lab.md), and ingested 4 new outside
+    sources in [sources.md](sources.md) (`#150`, `#179`).
+- **Seams:** No new seams logged (batch `#149` + `#152`–`#154`, parallel
+  field runners `#163`/`#166`–`#168`, and batch `#175` + `#176`–`#178` merged
+  with `0` conflicts on `docs/queue.jsonl`).
 - **Walls:** `0` `walls-change`, `0` `kit-reviewed`, `0` `big-slice` PR label
   overrides since `2026-12-09` (`#165` split cleanly into `#167` + `#168`).
-- **Needs you:** Queue is `0/3` open (next `q-027`). New Ollama models are
-  pulled and probed on `france`/`italy` (`llama3.1:8b-lab16k`,
-  `gemma4:e4b-lab16k`, `mistral-nemo:12b-lab16k`, `qwen3:14b-lab16k`) — ready
-  to add them to `ALLOWED_OLLAMA_MODELS` + `docs/sweep-candidates.json` for a
-  new-family `:8443` GPU batch, or implement `docs/rioja.md` §8 (`spain`
-  cloud/Haiku-only sweeps from `:8443`).
+- **Needs you:** Queue is `0/3` open (next `q-030`). `qwen3:14b-lab16k`
+  remains unscreened on `france`, and `spain` cloud/Haiku-only sweeps are live
+  on `:8443` — ready for the next batch of hypotheses whenever you want to
+  kick off Pass 1.
 
 ---
 

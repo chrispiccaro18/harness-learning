@@ -702,6 +702,18 @@ Swap the model behind the `Model` seam and watch what breaks. Guide:
   `21.4s`/run, `p = 0.0053` in `q-021`) and failed to rescue interactive
   `retrieve-gate` (`12/40` = `30.0%`, `2.63` denials/run, `33.4s`/run in
   `q-023`).
+- `q-027`–`q-029` ([`q-027`](../field/customer-ops/runs/q-027.llama31-8b-screen.md),
+  [`q-028`](../field/customer-ops/runs/q-028.gemma4-e4b-screen.md),
+  [`q-029`](../field/customer-ops/runs/q-029.mistral-nemo-12b-screen.md),
+  `200` runs across `france` + `italy`, `$0.5721`, all closed `no-change`):
+  screened three additional local models under `fts5-prefetch-checked`
+  (`thinking: disabled`) against `haiku+fts5-claims`. `gemma4:e4b-lab16k`
+  scored `35/40` (`87.5%`, `12.7s`/run, `-68%` API cost, `0.00` denials,
+  `p = 0.1913` vs. Haiku `39/40`, no VRAM spill on 8 GB `italy`), while
+  `mistral-nemo:12b-lab16k` (`11/20` = `55.0%`, `59.8s`/run, `p = 0.0018` on
+  `france`) and `llama3.1:8b-lab16k` (`10/40` = `25.0%`, `41.2s`/run,
+  `p < 0.0001`) fell well short; `gemma4:e2b-lab16k` (`80/80`, `8.5s`) stays
+  the default local GPU worker.
 
 **Open:**
 - **Comparisons on another Claude model.** Every comparison so far ran on
