@@ -179,6 +179,33 @@ seen in 3 of 3 on `gemma4:e2b`).
   2×2 matrix (`q-017`/`q-018`/`q-023`), deterministic `fts5-prefetch` beats
   interactive `retrieve-gate` on both `gemma4:e2b-lab16k` and
   `qwen3:8b-lab16k` regardless of thinking mode.
+- [`q-027` · `llama3.1:8b-lab16k` (`as-user`, `thinking: disabled`) `fts5-prefetch-checked` GPU screen (`france` + `italy`)](../../field/customer-ops/runs/q-027.llama31-8b-screen.md) `[strength: cost + behavior: screened · n=5/scenario per GPU (40/arm, 80 runs) · 1 parallel sweep across 2 GPUs · claude-haiku-5-5, llama3.1:8b-lab16k]`:
+  on a third local family, `llama3+fts5-prefetch-checked` passed `10/40`
+  (`25.0%`; `3/20` `france`, `7/20` `italy`; `mm-01` `6/10`, `mm-02` `1/10`,
+  `mm-03` `3/10`, `mm-04` `0/10`, `0.30` denials / `0.57` errors per run,
+  `41.2s`/run = `1.82×` slower, `-54%` API spend at `$0.0019`/run) vs.
+  `haiku+fts5-claims` `40/40` (`100.0%`, `22.7s`/run, `$0.0041`/run;
+  `-75.0 pp`, `p < 0.0001`). High `08a` KV-cache hit rate (`93%` under
+  `as-user`) did not translate to multi-tool specialist reliability.
+- [`q-028` · `gemma4:e4b-lab16k` (`in-place`, `thinking: disabled`) `fts5-prefetch-checked` GPU screen (`france` + `italy`)](../../field/customer-ops/runs/q-028.gemma4-e4b-screen.md) `[strength: cost + behavior: screened · n=5/scenario per GPU (40/arm, 80 runs) · 1 parallel sweep across 2 GPUs · claude-haiku-5-5, gemma4:e4b-lab16k]`:
+  scaling within Gemma 4 from `e2b` to `e4b` passed `35/40` (`87.5%`; `17/20`
+  `france`, `18/20` `italy`; `10/10` on `mm-03`/`mm-04`, `9/10` on `mm-01`,
+  `6/10` on `mm-02-harbor-trap` with `3×` missing sync bug report, `0.00`
+  denials/errors) vs. `haiku+fts5-claims` `39/40` (`97.5%`; `-10.0 pp`,
+  `p = 0.1913`), cutting API spend `-68%` (`$0.0013` vs. `$0.0041`/run) and
+  holding `12.7s`/run (`0.57×` Haiku's `22.4s`/run) with no VRAM spill on
+  `italy`'s 8 GB GPU. `gemma4:e2b-lab16k` (`80/80`, `8.5s` in `q-022`) stays
+  faster and cleaner on these scenarios while `e4b` remains a viable option if
+  a harder task needs extra capacity within an 8 GB VRAM budget.
+- [`q-029` · `mistral-nemo:12b-lab16k` (`as-user`, `thinking: disabled`) `fts5-prefetch-checked` GPU screen (`france`)](../../field/customer-ops/runs/q-029.mistral-nemo-12b-screen.md) `[strength: cost + behavior: screened · n=5/scenario (20/arm, 40 runs) · 1 sequential sweep on france · claude-haiku-5-5, mistral-nemo:12b-lab16k]`:
+  on a fourth local family at 12B, `mistral+fts5-prefetch-checked` passed
+  `11/20` (`55.0%`; `4/5` on `mm-01`/`mm-03`, `2/5` on `mm-04`, `1/5` on
+  `mm-02`, `0.00` denials/errors, `59.8s`/run = `3.14×` slower, `-59%` API
+  spend at `$0.0016`/run) vs. `haiku+fts5-claims` `20/20` (`100.0%`,
+  `19.0s`/run, `$0.0040`/run; `-45.0 pp`, `p = 0.0018`). Across four local
+  families (`gemma4`, `qwen3`, `llama3.1`, `mistral-nemo`), `gemma4:e2b-lab16k`
+  with `thinking: disabled` remains the strongest accuracy/latency tradeoff on
+  customer-ops' pre-fetched specialist tasks.
 
 **Revisit when:** a larger or newer local model family (e.g., 14B–32B) is
 tested on GPU, a second cloud provider (OpenAI/Gemini native SDK) tests what
