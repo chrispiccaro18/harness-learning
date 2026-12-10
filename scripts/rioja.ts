@@ -63,13 +63,51 @@ function workerEnvKey(prefix: string, name: string): string {
   return `${prefix}_${name.toUpperCase().replaceAll("-", "_")}`;
 }
 
-/** Build a child step's env: strip daemon-only RIOJA_* vars and host ANTHROPIC_API_KEY, then apply step vars. */
+const SENSITIVE_ENV_KEYS = new Set([
+  "ANTHROPIC_API_KEY",
+  "GH_TOKEN",
+  "GITHUB_TOKEN",
+  "WATCH_GITHUB_TOKEN",
+]);
+
+/** Build a child step's env: strip daemon-only RIOJA_* and TASTING_ROOM_CTL_* vars plus API/GitHub secrets, then apply step vars. */
 export function childEnv(base: NodeJS.ProcessEnv, extra: Record<string, string>): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(base)) {
-    if (v !== undefined && !k.startsWith("RIOJA_") && k !== "ANTHROPIC_API_KEY") out[k] = v;
+    if (
+      v !== undefined &&
+      !k.startsWith("RIOJA_") &&
+      !k.startsWith("TASTING_ROOM_CTL_") &&
+      !SENSITIVE_ENV_KEYS.has(k)
+    ) {
+      out[k] = v;
+    }
   }
   return { ...out, ...extra };
+}
+
+/** Build git subprocess env passing GitHub PAT via GIT_CONFIG_* extraheader (never in argv/URL). */
+export function gitAuthEnv(token: string, base: NodeJS.ProcessEnv = process.env): Record<string, string> {
+  const basic = Buffer.from(`x-access-token:${token}`, "utf8").toString("base64");
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(base)) {
+    if (v !== undefined) out[k] = v;
+  }
+  return {
+    ...out,
+    GIT_TERMINAL_PROMPT: "0",
+    GIT_CONFIG_COUNT: "1",
+    GIT_CONFIG_KEY_0: "http.https://github.com/.extraheader",
+    GIT_CONFIG_VALUE_0: `Authorization: Basic ${basic}`,
+  };
+}
+
+/** Scrub GitHub PATs, Anthropic API keys, and Basic/Bearer auth tokens from error or log strings. */
+export function redactSecrets(text: string): string {
+  return text
+    .replace(/x-access-token:[^@\s"']+@/gi, "x-access-token:[REDACTED]@")
+    .replace(/\b(github_pat_[A-Za-z0-9_]{10,}|ghp_[A-Za-z0-9]{10,}|sk-ant-[A-Za-z0-9_-]{10,})\b/g, "[REDACTED]")
+    .replace(/\b(Authorization:\s*(?:Bearer|Basic)\s+)\S+/gi, "$1[REDACTED]");
 }
 
 /** Read a single KEY=VALUE entry from a .env file without mutating process.env. */
@@ -108,9 +146,9 @@ function git(repo: string, args: string[]): string {
   return execFileSync("git", ["-C", repo, ...args], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 }
 
-function run(cmd: string, args: string[], cwd: string): Promise<void> {
+function run(cmd: string, args: string[], cwd: string, env?: NodeJS.ProcessEnv): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawn(cmd, args, { cwd, stdio: ["ignore", "inherit", "inherit"] });
+    const child = spawn(cmd, args, { cwd, ...(env ? { env } : {}), stdio: ["ignore", "inherit", "inherit"] });
     child.on("error", reject);
     child.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`${cmd} ${args.join(" ")} exited ${code}`))));
   });
@@ -520,13 +558,12 @@ function realOrchestrateDeps(opts: { host: string; remoteHome: string; keeperCmd
             await new Promise<void>((resolve, reject) => {
               const child = spawn("bash", ["-lc", opts.keeperCmd!], {
                 cwd: ctx.worktree,
-                env: {
-                  ...process.env,
+                env: childEnv(process.env, {
                   RIOJA_JOB: ctx.job,
                   RIOJA_QUEUE_ID: ctx.queueId,
                   RIOJA_REPORT_MD: ctx.mdPath,
                   RIOJA_RECEIPT_JSON: ctx.receiptPath,
-                },
+                }),
                 stdio: "inherit",
               });
               child.on("error", reject);
@@ -536,8 +573,8 @@ function realOrchestrateDeps(opts: { host: string; remoteHome: string; keeperCmd
         }
       : {}),
     async verifyWorktree(worktree) {
-      await run("npm", ["run", "check"], worktree);
-      await run("npm", ["run", "walls"], worktree);
+      await run("npm", ["run", "check"], worktree, childEnv(process.env, {}));
+      await run("npm", ["run", "walls"], worktree, childEnv(process.env, {}));
     },
     async changedFiles(worktree) {
       const out = git(worktree, ["status", "--porcelain"]);
@@ -550,8 +587,16 @@ function realOrchestrateDeps(opts: { host: string; remoteHome: string; keeperCmd
       git(worktree, ["add", "-A"]);
       if (token) {
         git(worktree, ["-c", "user.name=rioja-close-done", "-c", "user.email=rioja-close-done@users.noreply.github.com", "commit", "-m", message]);
-        const pushUrl = `https://x-access-token:${token}@github.com/${ghRepo}.git`;
-        git(worktree, ["push", pushUrl, `HEAD:refs/heads/${branch}`]);
+        const cleanUrl = `https://github.com/${ghRepo}.git`;
+        try {
+          execFileSync("git", ["push", cleanUrl, `HEAD:refs/heads/${branch}`], {
+            cwd: worktree,
+            encoding: "utf8",
+            env: gitAuthEnv(token, process.env),
+          });
+        } catch (err) {
+          throw new Error(redactSecrets(err instanceof Error ? err.message : String(err)));
+        }
       } else {
         git(worktree, ["commit", "-m", message]);
         git(worktree, ["push", "-u", "origin", branch]);

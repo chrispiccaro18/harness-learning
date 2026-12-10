@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { checkNutPower, childEnv, fetchRsyncArgs, runStep, sshLockArgs } from "./rioja.ts";
+import { checkNutPower, childEnv, fetchRsyncArgs, gitAuthEnv, redactSecrets, runStep, sshLockArgs } from "./rioja.ts";
 
 const HANG = "console.log('RIOJA_SPENT_USD=0.5'); console.error('err line'); setInterval(() => {}, 1000)";
 
@@ -52,15 +52,41 @@ describe("rioja runStep (real child processes, no API)", () => {
     }
   });
 
-  it("strips RIOJA_GITHUB_TOKEN and other daemon RIOJA_* vars from child processes", async () => {
+  it("strips RIOJA_GITHUB_TOKEN, TASTING_ROOM_CTL_*, GH_TOKEN, and ANTHROPIC_API_KEY from child processes", async () => {
     const env = childEnv(
-      { PATH: "/usr/bin", RIOJA_GITHUB_TOKEN: "ghp_secret", RIOJA_HOME: "/srv/chorizo", ANTHROPIC_API_KEY: "sk-ant" },
+      {
+        PATH: "/usr/bin",
+        RIOJA_GITHUB_TOKEN: "ghp_secret",
+        RIOJA_HOME: "/srv/chorizo",
+        TASTING_ROOM_CTL_GITHUB_TOKEN: "github_pat_secret",
+        GH_TOKEN: "ghp_gh",
+        GITHUB_TOKEN: "ghp_ci",
+        WATCH_GITHUB_TOKEN: "ghp_watch",
+        ANTHROPIC_API_KEY: "sk-ant-secret",
+      },
       { OLLAMA_HOST: "http://france:11434", RIOJA_JOB: "q-009" },
     );
     assert.equal(env.RIOJA_GITHUB_TOKEN, undefined);
     assert.equal(env.RIOJA_HOME, undefined);
+    assert.equal(env.TASTING_ROOM_CTL_GITHUB_TOKEN, undefined);
+    assert.equal(env.GH_TOKEN, undefined);
+    assert.equal(env.GITHUB_TOKEN, undefined);
+    assert.equal(env.WATCH_GITHUB_TOKEN, undefined);
+    assert.equal(env.ANTHROPIC_API_KEY, undefined);
     assert.equal(env.RIOJA_JOB, "q-009");
     assert.equal(env.OLLAMA_HOST, "http://france:11434");
+
+    const authEnv = gitAuthEnv("github_pat_example123456", { PATH: "/usr/bin" });
+    assert.equal(authEnv.GIT_CONFIG_COUNT, "1");
+    assert.equal(authEnv.GIT_CONFIG_KEY_0, "http.https://github.com/.extraheader");
+    assert.match(authEnv.GIT_CONFIG_VALUE_0!, /^Authorization: Basic /);
+
+    const scrubbed = redactSecrets(
+      "fatal: push failed https://x-access-token:github_pat_abc123456789@github.com/o/r.git sk-ant-api03-1234567890 Authorization: Bearer secret123",
+    );
+    assert.equal(scrubbed.includes("github_pat_"), false);
+    assert.equal(scrubbed.includes("sk-ant-"), false);
+    assert.equal(scrubbed.includes("secret123"), false);
 
     const dir = mkdtempSync(join(tmpdir(), "rioja-step-"));
     const prev = process.env.RIOJA_GITHUB_TOKEN;
