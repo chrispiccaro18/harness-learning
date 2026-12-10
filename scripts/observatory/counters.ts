@@ -20,6 +20,7 @@ import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { cost } from "../../kit/anthropic/usage.ts";
+import { templateKitHashes } from "../new.ts";
 
 export type CounterBucket = {
   files: number;
@@ -46,6 +47,25 @@ export type UnqueuedFieldClaim = {
   claim: string;
 };
 
+export type HarnessEpisodeTelemetry = {
+  total_episodes: number;
+  verdict_passed: number;
+  verdict_total: number;
+  human_overrides: number;
+  override_rate_pct: number;
+  overrides_by_kind: Record<"approved" | "rejected" | "corrected" | "steered", number>;
+  active_rules: number;
+  dead_rules: string[];
+};
+
+export type HarnessLockfileStatus = {
+  template: string;
+  locked_commit: string;
+  kit_files_total: number;
+  drifted_kit_files: string[];
+  status: "up-to-date" | "drift-detected";
+};
+
 export type FieldCountersReport = {
   kind: "observatory-field-counters";
   generated_at: string;
@@ -57,6 +77,8 @@ export type FieldCountersReport = {
   by_model: Record<string, CounterBucket>;
   by_job: Record<string, CounterBucket>;
   unqueued_field_claims: UnqueuedFieldClaim[];
+  episodes_by_harness: Record<string, HarnessEpisodeTelemetry>;
+  lockfiles_by_harness: Record<string, HarnessLockfileStatus>;
 };
 
 export function emptyBucket(): CounterBucket {
@@ -282,6 +304,151 @@ export function collectUnqueuedFieldClaims(repoRoot: string): UnqueuedFieldClaim
   return claims;
 }
 
+type RawEpisodeLine = {
+  human_override?: { kind?: string };
+  rule_outcomes?: { rule_id?: string; outcome?: string }[];
+  verdict?: { passed?: boolean };
+};
+
+/**
+ * Scan PII-free sidecar `episodes.jsonl` files under `field/<harness>/`,
+ * `field/<harness>/state/`, and `<tracesRoot>/<harness>/` to derive
+ * dead-rule (`07i`) and human-override telemetry per harness.
+ */
+export function collectEpisodeTelemetry(
+  repoRoot: string,
+  tracesRoot: string,
+  minEpisodes = 10,
+): Record<string, HarnessEpisodeTelemetry> {
+  const candidatesByHarness = new Map<string, Set<string>>();
+  const addCandidate = (harness: string, filePath: string) => {
+    if (!existsSync(filePath)) return;
+    const set = candidatesByHarness.get(harness) ?? new Set<string>();
+    set.add(resolve(filePath));
+    candidatesByHarness.set(harness, set);
+  };
+
+  const fieldDir = join(repoRoot, "field");
+  if (existsSync(fieldDir)) {
+    for (const entry of readdirSync(fieldDir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      addCandidate(entry.name, join(fieldDir, entry.name, "episodes.jsonl"));
+      addCandidate(entry.name, join(fieldDir, entry.name, "state", "episodes.jsonl"));
+      addCandidate(entry.name, join(tracesRoot, entry.name, "episodes.jsonl"));
+    }
+  }
+  if (existsSync(tracesRoot)) {
+    for (const entry of readdirSync(tracesRoot, { withFileTypes: true })) {
+      if (!entry.isDirectory() || /^q-\d+/.test(entry.name) || entry.name === "raw") continue;
+      addCandidate(entry.name, join(tracesRoot, entry.name, "episodes.jsonl"));
+    }
+  }
+
+  const out: Record<string, HarnessEpisodeTelemetry> = {};
+  for (const [harness, paths] of [...candidatesByHarness.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+    let total = 0;
+    let verdictPassed = 0;
+    let verdictTotal = 0;
+    let overrides = 0;
+    const overridesByKind: Record<"approved" | "rejected" | "corrected" | "steered", number> = {
+      approved: 0,
+      rejected: 0,
+      corrected: 0,
+      steered: 0,
+    };
+    const ruleMap = new Map<string, { allowed: number; denied: number; warned: number }>();
+
+    for (const p of paths) {
+      for (const raw of readFileSync(p, "utf8").split(/\r?\n/)) {
+        const line = raw.trim();
+        if (!line) continue;
+        let rec: RawEpisodeLine;
+        try {
+          rec = JSON.parse(line) as RawEpisodeLine;
+        } catch {
+          continue;
+        }
+        total += 1;
+        if (rec.verdict && typeof rec.verdict.passed === "boolean") {
+          verdictTotal += 1;
+          if (rec.verdict.passed) verdictPassed += 1;
+        }
+        if (rec.human_override) {
+          overrides += 1;
+          const k = rec.human_override.kind;
+          if (k === "approved" || k === "rejected" || k === "corrected" || k === "steered") {
+            overridesByKind[k] += 1;
+          }
+        }
+        for (const ro of rec.rule_outcomes ?? []) {
+          if (!ro?.rule_id) continue;
+          const b = ruleMap.get(ro.rule_id) ?? { allowed: 0, denied: 0, warned: 0 };
+          if (ro.outcome === "allowed" || ro.outcome === "denied" || ro.outcome === "warned") {
+            b[ro.outcome] += 1;
+          }
+          ruleMap.set(ro.rule_id, b);
+        }
+      }
+    }
+
+    if (total === 0) continue;
+    const allRules = [...ruleMap.entries()].sort(([a], [b]) => a.localeCompare(b));
+    const deadRules =
+      total >= minEpisodes ? allRules.filter(([, c]) => c.denied === 0 && c.warned === 0).map(([id]) => id) : [];
+    const activeRules = allRules.filter(([, c]) => c.denied > 0 || c.warned > 0).length;
+
+    out[harness] = {
+      total_episodes: total,
+      verdict_passed: verdictPassed,
+      verdict_total: verdictTotal,
+      human_overrides: overrides,
+      override_rate_pct: Math.round((overrides / total) * 1000) / 10,
+      overrides_by_kind: overridesByKind,
+      active_rules: activeRules,
+      dead_rules: deadRules,
+    };
+  }
+  return out;
+}
+
+/**
+ * Scan `field/<harness>/harness.lock.json` files and compare locked `kit_files`
+ * hashes against live `templateKitHashes(lock.template, repoRoot)`.
+ */
+export function collectLockfileDrift(repoRoot: string): Record<string, HarnessLockfileStatus> {
+  const fieldDir = join(repoRoot, "field");
+  if (!existsSync(fieldDir)) return {};
+  const out: Record<string, HarnessLockfileStatus> = {};
+
+  for (const entry of readdirSync(fieldDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    if (!entry.isDirectory()) continue;
+    const lockPath = join(fieldDir, entry.name, "harness.lock.json");
+    if (!existsSync(lockPath)) continue;
+    try {
+      const lock = JSON.parse(readFileSync(lockPath, "utf8")) as {
+        template?: string;
+        template_commit?: string;
+        kit_files?: { path: string; sha256: string }[];
+      };
+      if (!lock.template || !Array.isArray(lock.kit_files)) continue;
+      const liveHashes = new Map(templateKitHashes(lock.template, repoRoot).map((k) => [k.path, k.sha256]));
+      const lockedMap = new Map(lock.kit_files.map((k) => [k.path, k.sha256]));
+      const allPaths = [...new Set([...liveHashes.keys(), ...lockedMap.keys()])].sort();
+      const drifted = allPaths.filter((p) => liveHashes.get(p) !== lockedMap.get(p));
+      out[entry.name] = {
+        template: lock.template,
+        locked_commit: lock.template_commit ?? "unknown",
+        kit_files_total: lock.kit_files.length,
+        drifted_kit_files: drifted,
+        status: drifted.length === 0 ? "up-to-date" : "drift-detected",
+      };
+    } catch {
+      // skip malformed lockfile
+    }
+  }
+  return out;
+}
+
 export async function runFieldCounters(opts: {
   repoRoot: string;
   tracesRoot: string;
@@ -346,6 +513,8 @@ export async function runFieldCounters(opts: {
   for (const b of Object.values(byJob)) finalizeBucket(b);
 
   const unqueuedClaims = collectUnqueuedFieldClaims(opts.repoRoot);
+  const episodesByHarness = collectEpisodeTelemetry(opts.repoRoot, opts.tracesRoot);
+  const lockfilesByHarness = collectLockfileDrift(opts.repoRoot);
 
   const report: FieldCountersReport = {
     kind: "observatory-field-counters",
@@ -358,6 +527,8 @@ export async function runFieldCounters(opts: {
     by_model: byModel,
     by_job: byJob,
     unqueued_field_claims: unqueuedClaims,
+    episodes_by_harness: episodesByHarness,
+    lockfiles_by_harness: lockfilesByHarness,
   };
 
   const outPath = join(opts.workDir, "scratch", "counters", `${generatedAt.slice(0, 10)}.json`);
@@ -383,8 +554,10 @@ if (isMain) {
 
   runFieldCounters({ repoRoot: ROOT, tracesRoot, workDir, recentJobs }).then(({ report, outPath }) => {
     const t = report.totals;
+    const totalEpisodes = Object.values(report.episodes_by_harness).reduce((s, e) => s + e.total_episodes, 0);
+    const lockDrifts = Object.values(report.lockfiles_by_harness).filter((l) => l.status === "drift-detected").length;
     console.log(
-      `observatory-counters: jobs=${report.jobs_scanned.length}, files=${t.files}, turns=${t.turns}, cache_hit=${t.cache_hit_pct}%, tool_calls=${t.tool_calls}, tool_errors=${t.tool_errors}, api_errors=${t.api_errors}, est_cost=$${t.est_cost_usd.toFixed(4)}, unqueued_claims=${report.unqueued_field_claims.length}`,
+      `observatory-counters: jobs=${report.jobs_scanned.length}, files=${t.files}, turns=${t.turns}, cache_hit=${t.cache_hit_pct}%, tool_calls=${t.tool_calls}, tool_errors=${t.tool_errors}, api_errors=${t.api_errors}, est_cost=$${t.est_cost_usd.toFixed(4)}, unqueued_claims=${report.unqueued_field_claims.length}, episodes=${totalEpisodes}, lock_drifts=${lockDrifts}`,
     );
     console.log(`wrote ${relative(workDir, outPath)}`);
   });
