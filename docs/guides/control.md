@@ -228,6 +228,14 @@ the hooks had only been run apart.
   Tradeoff: `check()` requires a deterministic ground-truth record to verify
   against (e.g., billing ledger or ticket IDs) and does not replace prose for
   open-ended judgment.
+- [`q-019` · End-of-run `check()` ablation on thinking-enabled `qwen3:8b-lab16k`](../../field/customer-ops/runs/q-019.qwen3-checker-ablation.md) `[strength: cost + behavior: screened · n=5/scenario per GPU (40/arm, 80 runs) · 1 parallel sweep across 2 GPUs · claude-haiku-5-5, qwen3:8b-lab16k]`:
+  with `thinking: true` enabled on `qwen3:8b-lab16k`, unchecked
+  `qwen3+fts5-prefetch` (`32/40`, `80.0%`, `9/10` on `mm-01`, `70.5s`/run)
+  matched `qwen3+fts5-prefetch-checked` (`30/40`, `75.0%`, `10/10` on `mm-01`,
+  `61.0s`/run; `-5.0 pp`, `p = 0.7937`) while `mm-02-harbor-trap` remained the
+  shared bottleneck (`3/10` vs. `0/10`), showing that a post-check that is
+  load-bearing on one local model (`gemma4:e2b-lab16k`, `+55.0 pp` on `mm-01`
+  in `q-011`) can be neutral on another.
 - [`q-008` · Paired `RuleSpec` affordability preconditions on PATH//HACK](../../field/spygame/runs/q-008.md) `[strength: cost + behavior: screened · n=5 matched seeds (15 fights) · 1 session · claude-haiku-5-5]`:
   adding hand-membership and affordability `before` preconditions (`templates/gated-agent/`)
   cut invalid/no-op actions `-76.3%` on `vision-semantic-gated` (`1/69`, `5/5`

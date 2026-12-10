@@ -88,6 +88,21 @@ describe("selectPendingDoneJobs", () => {
     ];
     assert.deepEqual(selectPendingDoneJobs({ comments, openPulls, queueText }), []);
   });
+
+  it("skips jobs whose receipt is already committed on origin/master even before queue.jsonl logs ran", () => {
+    const shaA = "a".repeat(64);
+    const shaB = "b".repeat(64);
+    const queueText = [openedLine("q-018"), openedLine("q-019")].join("\n");
+    const comments = [doneComment("q-018", "q-018", 1, shaA, 138), doneComment("q-019", "q-019", 1, shaB, 138)];
+    const pending = selectPendingDoneJobs({
+      comments,
+      openPulls: [],
+      queueText,
+      committedReceipts: [{ job: "q-018", runSha256: shaA }],
+    });
+    assert.equal(pending.length, 1);
+    assert.equal(pending[0]!.marker.job, "q-019");
+  });
 });
 
 describe("canAutoMergeNoChange", () => {
@@ -210,6 +225,25 @@ describe("orchestrateCloseDone end-to-end (offline fakes)", () => {
         autoMerged: false,
       });
       assert.match(openBody, /awaiting Keeper Pass 2/);
+
+      // Without runKeeperPass2, orchestrateCloseDone leaves docs/queue.jsonl untouched so batch Closing PRs never conflict
+      let ranCalled = false;
+      let noKeeperPr: { branch: string; title: string; body: string } | null = null;
+      const noKeeperDeps: OrchestrateDeps = {
+        ...deps,
+        runKeeperPass2: undefined,
+        async logRanFromReceipt() {
+          ranCalled = true;
+        },
+        async createPull(input) {
+          noKeeperPr = input;
+          return { number: 102, url: "https://github.com/o/r/pull/102" };
+        },
+      };
+      const noKeeperRes = await orchestrateCloseDone(noKeeperDeps, { autoMergeNoChange: false });
+      assert.equal(noKeeperRes.length, 1);
+      assert.equal(ranCalled, false);
+      assert.match(noKeeperPr!.body, /docs\/queue\.jsonl.*untouched/);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }

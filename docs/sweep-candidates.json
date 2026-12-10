@@ -253,5 +253,42 @@
         "docs/guides/providers.md"
       ]
     }
+  },
+  {
+    "id": "gemma4-thinking-retrieve-gate-screen",
+    "title": "gemma4:e2b-lab16k (thinking=true) interactive retrieve-gate screen",
+    "summary": "Tests whether enabling thinking=true on gemma4:e2b-lab16k recovers interactive retrieve-gate tool calling from the 32.5% non-thinking collapse in q-017.",
+    "params": {
+      "template": "mixed-model-sweep",
+      "ollama_model": "gemma4:e2b-lab16k",
+      "arms": [
+        "haiku+retrieve-gate",
+        "gemma4+retrieve-gate"
+      ],
+      "runs": 5,
+      "thinking": true,
+      "workers": [
+        "france",
+        "italy"
+      ],
+      "per_worker": "parallel",
+      "max_usd": 1.5,
+      "timeout_min": 90,
+      "slug": "gemma4-thinking-retrieve-gate",
+      "source": {
+        "kind": "field",
+        "ref": "customer-ops"
+      },
+      "claim": "Enabling thinking=true on gemma4:e2b-lab16k recovers interactive retrieve-gate accuracy above the 32.5% non-thinking collapse observed in q-017.",
+      "expect": "gemma4+retrieve-gate with thinking=true reaches >= 80% (>= 32/40) pass rate across france and italy with <= 1.0 mean denials/run.",
+      "falsified_if": "Pass rate stays below 70% (< 28/40) or mean wall time exceeds 40s/run.",
+      "control": "haiku+retrieve-gate in the same sweep",
+      "detail": "Follow-up to q-017 (13/40 non-thinking) and q-018 (qwen3 29/40 thinking) completing the 2x2 matrix of local models x thinking mode on interactive retrieve-gate.",
+      "data": "field/customer-ops/compare-mixed-models.ts",
+      "lands_in": [
+        "docs/guides/providers.md",
+        "docs/guides/tool-design.md"
+      ]
+    }
   }
 ]

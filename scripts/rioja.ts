@@ -461,6 +461,28 @@ function realOrchestrateDeps(opts: { host: string; remoteHome: string; keeperCmd
       git(repoRoot, ["fetch", "--quiet", "origin", "master"]);
       return git(repoRoot, ["show", "origin/master:docs/queue.jsonl"]);
     },
+    listMasterReceipts() {
+      const files = git(repoRoot, ["ls-tree", "-r", "--name-only", "origin/master", "field", "experiments"])
+        .split(/\r?\n/)
+        .filter((p) => p.endsWith(".receipt.json") || p.endsWith("/receipt.json"));
+      const refs: { job: string; runSha256?: string }[] = [];
+      for (const path of files) {
+        try {
+          const parsed = JSON.parse(git(repoRoot, ["show", `origin/master:${path}`])) as {
+            sweep?: { job?: string; run_sha256?: string };
+          };
+          if (parsed.sweep?.job) {
+            refs.push({
+              job: parsed.sweep.job,
+              ...(parsed.sweep.run_sha256 ? { runSha256: parsed.sweep.run_sha256 } : {}),
+            });
+          }
+        } catch {
+          // Ignore malformed or non-sweep receipts.
+        }
+      }
+      return refs;
+    },
     async listRepoComments(): Promise<IssueComment[]> {
       if (token) {
         return ghFetch<IssueComment[]>(`/repos/${ghRepo}/issues/comments?sort=updated&direction=desc&per_page=100`);

@@ -61,10 +61,17 @@ export type PendingDoneJob = {
   createdAt: string;
 };
 
+export type CommittedReceiptRef = {
+  job: string;
+  runSha256?: string;
+};
+
 export type OrchestrateDeps = {
   repoRoot: string;
   /** Read `docs/queue.jsonl` at origin/master (or local repo). */
   readMasterQueue(): string;
+  /** Optional list of receipts already committed on `origin/master` (for dedup when Closing PRs don't touch `docs/queue.jsonl`). */
+  listMasterReceipts?(): readonly CommittedReceiptRef[];
   /** List recent issue/PR comments in the repo (newest first). */
   listRepoComments(): Promise<IssueComment[]>;
   /** List currently open PRs in the repo. */
@@ -107,6 +114,7 @@ export function selectPendingDoneJobs(input: {
   comments: readonly IssueComment[];
   openPulls: readonly OpenPull[];
   queueText: string;
+  committedReceipts?: readonly CommittedReceiptRef[];
   jobFilter?: string;
 }): PendingDoneJob[] {
   const derived = deriveQueue(parseQueueText(input.queueText).events);
@@ -143,6 +151,13 @@ export function selectPendingDoneJobs(input: {
     if (run_sha256 && qItem.runs.some((r) => r.sweep?.job === job && r.sweep?.run_sha256 === run_sha256)) {
       continue;
     }
+    if (
+      input.committedReceipts?.some(
+        (r) => r.job === job && (!run_sha256 || !r.runSha256 || r.runSha256 === run_sha256),
+      )
+    ) {
+      continue;
+    }
     pending.push(item);
   }
 
@@ -170,9 +185,10 @@ export function buildClosingPrBody(input: {
   pending: PendingDoneJob;
   receipt: QueueReceipt;
   outcome?: ClosedOutcome;
+  ranLogged?: boolean;
   autoMerged: boolean;
 }): string {
-  const { pending, receipt, outcome, autoMerged } = input;
+  const { pending, receipt, outcome, ranLogged = true, autoMerged } = input;
   const { marker, sourcePr } = pending;
   const closeMarker: CloseMarker = {
     job: marker.job,
@@ -182,12 +198,18 @@ export function buildClosingPrBody(input: {
     ...(outcome ? { outcome } : {}),
   };
 
+  const queueStatusText = outcome
+    ? `\`closed\` (\`${outcome}\`)`
+    : ranLogged
+      ? "`ran` logged (awaiting Keeper Pass 2 `closed` decision)"
+      : "receipt committed (awaiting Keeper Pass 2 `ran` + `closed` — `docs/queue.jsonl` untouched to keep batch Closing PRs conflict-free)";
+
   const lines = [
     `## Closing PR for \`${marker.job}\` (\`${marker.queue_id}\`)`,
     "",
     `- **Source sweep:** ${sourcePr ? `#${sourcePr}` : `\`${marker.sha.slice(0, 7)}\``} (\`attempt ${marker.attempt}\`, \`$${receipt.spent_usd}\`, \`run.json\` SHA-256 \`${closeMarker.run_sha256}\`)`,
     `- **Report & receipt:** \`${receipt.runs}\`, \`${receipt.runs.replace(/\.md$/, ".receipt.json")}\``,
-    `- **Queue status:** ${outcome ? `\`closed\` (\`${outcome}\`)` : "`ran` logged (awaiting Keeper Pass 2 `closed` decision)"}`,
+    `- **Queue status:** ${queueStatusText}`,
     ...(autoMerged ? ["- **Auto-merge:** enabled (`no-change`, waiting for `walls` + `walls-gate`)."] : []),
     "",
     "### Result Summary",
@@ -222,6 +244,7 @@ export async function orchestrateCloseDone(
     comments,
     openPulls,
     queueText: deps.readMasterQueue(),
+    ...(deps.listMasterReceipts ? { committedReceipts: deps.listMasterReceipts() } : {}),
     ...(opts.jobFilter ? { jobFilter: opts.jobFilter } : {}),
   });
 
@@ -247,9 +270,10 @@ export async function orchestrateCloseDone(
       await deps.fetchJob(job, fetchedDir);
       const rep = generateReport({ fetchedDir, repoRoot: worktree, job, attempt });
       const receiptRel = rep.receipt.runs.replace(/\.md$/, ".receipt.json");
-      await deps.logRanFromReceipt(worktree, receiptRel);
-
+      let ranLogged = false;
       if (deps.runKeeperPass2) {
+        await deps.logRanFromReceipt(worktree, receiptRel);
+        ranLogged = true;
         await deps.runKeeperPass2({
           worktree,
           job,
@@ -269,14 +293,16 @@ export async function orchestrateCloseDone(
       const changed = await deps.changedFiles(worktree);
       const commitMsg = outcome
         ? `${job}: add Stage 4 sweep report and close ${queue_id} (${outcome})`
-        : `${job}: add Stage 4 sweep report, receipt, and ran event`;
+        : ranLogged
+          ? `${job}: add Stage 4 sweep report, receipt, and ran event`
+          : `${job}: add Stage 4 sweep report and receipt`;
       await deps.commitAndPush(worktree, branch, commitMsg);
 
       const autoCheck = opts.autoMergeNoChange ? canAutoMergeNoChange(outcome, changed) : { ok: false, reason: "flag off" };
       const title = outcome
         ? `${job}: Stage 4 results & close ${queue_id} (${outcome})`
         : `${job}: Stage 4 results & receipt for ${queue_id}`;
-      const body = buildClosingPrBody({ pending: item, receipt: rep.receipt, ...(outcome ? { outcome } : {}), autoMerged: autoCheck.ok });
+      const body = buildClosingPrBody({ pending: item, receipt: rep.receipt, ...(outcome ? { outcome } : {}), ranLogged, autoMerged: autoCheck.ok });
       const pr = await deps.createPull({ branch, title, body });
       deps.log(`close-done: opened PR #${pr.number} (${pr.url}) for ${job}`);
 

@@ -130,8 +130,33 @@ seen in 3 of 3 on `gemma4:e2b`).
   false `cannot_answer` declines (`13×` on `mm-01`/`mm-03`). Parameter count
   alone does not predict non-thinking tool-use reliability — run a model check
   even when moving to a larger local model.
+- [`q-015` · `qwen3:8b-lab16k` (`thinking: enabled`) GPU screen (`france` + `italy`)](../../field/customer-ops/runs/q-015.qwen3-thinking.md) `[strength: cost + behavior: screened · n=5/scenario per GPU (40/arm, 80 runs) · 1 parallel sweep across 2 GPUs · claude-haiku-5-5, qwen3:8b-lab16k]`:
+  enabling `thinking: true` lifted `qwen3+fts5-prefetch-checked` from `60.0%`
+  (`q-012.r2`) to `32/40` (`80.0%`; `10/10` on `mm-01`/`mm-03`/`mm-04`, `2/10`
+  on `mm-02-harbor-trap`, `p = 0.0055` vs. `haiku+fts5-claims` `40/40`) at
+  `3.2×` slower wall time (`61.4s` vs. `19.0s`), remaining below
+  `gemma4:e2b-lab16k` (`80/80`, `7.4s` in `q-011`; `40/40`, `8.7s` in
+  [`q-016`](../../field/customer-ops/runs/q-016.gemma4-screen.md)).
+- [`q-018` · `qwen3:8b-lab16k` (`thinking: enabled`) interactive `retrieve-gate` GPU screen (`france` + `italy`)](../../field/customer-ops/runs/q-018.qwen3-retrieve-gate.md) `[strength: cost + behavior: screened · n=5/scenario per GPU (40/arm, 80 runs) · 1 parallel sweep across 2 GPUs · claude-haiku-5-5, qwen3:8b-lab16k]`:
+  interactive `retrieve-gate` did not recover `mm-02-harbor-trap` on
+  thinking-enabled `qwen3:8b-lab16k`: `qwen3+retrieve-gate` scored `29/40`
+  (`72.5%`; `1/10` on `mm-02`, `8×` missed `T-106`, `1.27` denials / `1.73`
+  errors per run, `106.3s`/run = `6.44×` slower) vs. `haiku+retrieve-gate`
+  `40/40` (`100.0%`, `16.5s`/run; `-27.5 pp`, `p = 0.0005`, `-67%` API cost).
+  Together with [`q-017`](../../field/customer-ops/runs/q-017.gemma4-retrieve-gate.md)
+  (`gemma4+retrieve-gate` `13/40` = `32.5%`, `6.13` denials/run), deterministic
+  `fts5-prefetch` remains the stronger retrieval path on local models tested so
+  far.
+- [`q-019` · `qwen3:8b-lab16k` (`thinking: enabled`) checker ablation GPU screen (`france` + `italy`)](../../field/customer-ops/runs/q-019.qwen3-checker-ablation.md) `[strength: cost + behavior: screened · n=5/scenario per GPU (40/arm, 80 runs) · 1 parallel sweep across 2 GPUs · claude-haiku-5-5, qwen3:8b-lab16k]`:
+  ablating the deterministic VAT post-check on thinking-enabled
+  `qwen3:8b-lab16k` showed unchecked `qwen3+fts5-prefetch` (`32/40`, `80.0%`,
+  `70.5s`/run) matching/beating `qwen3+fts5-prefetch-checked` (`30/40`,
+  `75.0%`, `61.0s`/run; `-5.0 pp`, `p = 0.7937`), with `mm-01` at `9/10` vs.
+  `10/10` and `mm-02-harbor-trap` failing on both (`3/10` vs. `0/10`) —
+  echoing `08d`'s rule that whether a guardrail is load-bearing depends on the
+  *(harness, model)* pair.
 
-**Revisit when:** `qwen3:8b-lab16k` is tested with `thinking: enabled` on GPU,
+**Revisit when:** `gemma4:e2b-lab16k` is tested with `thinking: enabled` on GPU,
 a second cloud provider (OpenAI/Gemini native SDK) tests what should move into
 neutral `kit/`, or a task has no deterministic ledger/record oracle for
 end-of-run `check()` verification.
