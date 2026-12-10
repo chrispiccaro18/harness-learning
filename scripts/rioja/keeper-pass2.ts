@@ -2,6 +2,8 @@
 //
 // Usage:
 //   npm run rioja -- close-done --keeper-cmd "./run scripts/rioja/keeper-pass2.ts" --auto-merge-no-change
+//   ./run scripts/rioja/keeper-pass2.ts --receipts a.receipt.json,b.receipt.json [--json]
+//   ./run scripts/rioja/keeper-pass2.ts --all-pending [--json]
 //
 // Policy (safe by default, zero LLM calls):
 // - If the Stage 4 receipt proposes `outcome: "no-change"` with no guide, kit,
@@ -11,8 +13,12 @@
 // - For `guide-changed`, `inconclusive`, or missing `proposed_close`, leaves
 //   the queue item open (only `ran` is logged) so the Closing PR opens for
 //   human/keeper guide review rather than auto-editing guides blindly.
+// - Batch mode (`runHeadlessPass2Batch` / `--receipts` / `--all-pending`) runs
+//   sequentially in one process (single-writer on `docs/queue.jsonl`) and
+//   reports `closed` vs. `deferred` counts so an outer dispatcher knows whether
+//   an LLM/human Keeper Pass 2 session is needed.
 
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import {
@@ -121,23 +127,129 @@ export function runHeadlessPass2(opts: {
   return decision;
 }
 
+export type BatchPass2Entry = {
+  receiptPath: string;
+  id: string;
+  decision: HeadlessPass2Decision;
+};
+
+export type BatchPass2Summary = {
+  entries: BatchPass2Entry[];
+  closed: number;
+  deferred: number;
+  needsAgentPass2: boolean;
+};
+
+// Find receipt files under field/<harness>/runs/*.receipt.json and experiments/<slug>/receipt.json for currently-open queue items.
+export function findOpenReceiptPaths(repoRoot: string): string[] {
+  const queuePath = join(repoRoot, "docs", "queue.jsonl");
+  if (!existsSync(queuePath)) return [];
+  const derived = deriveQueue(parseQueueText(readFileSync(queuePath, "utf8")).events);
+  const openIds = new Set([...derived.byId.values()].filter((i) => i.status === "open").map((i) => i.id));
+  if (openIds.size === 0) return [];
+
+  const candidates: string[] = [];
+  const fieldDir = join(repoRoot, "field");
+  if (existsSync(fieldDir)) {
+    for (const h of readdirSync(fieldDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      if (!h.isDirectory()) continue;
+      const runsDir = join(fieldDir, h.name, "runs");
+      if (!existsSync(runsDir)) continue;
+      for (const f of readdirSync(runsDir).sort()) {
+        if (f.endsWith(".receipt.json")) candidates.push(join(runsDir, f));
+      }
+    }
+  }
+  const expDir = join(repoRoot, "experiments");
+  if (existsSync(expDir)) {
+    for (const d of readdirSync(expDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      if (!d.isDirectory()) continue;
+      const r = join(expDir, d.name, "receipt.json");
+      if (existsSync(r)) candidates.push(r);
+    }
+  }
+
+  return candidates.filter((p) => {
+    try {
+      const parsed = JSON.parse(readFileSync(p, "utf8")) as { id?: string };
+      return Boolean(parsed.id && openIds.has(parsed.id));
+    } catch {
+      return false;
+    }
+  });
+}
+
+/** Run headless Pass 2 sequentially across multiple receipts (single-writer on `docs/queue.jsonl`). */
+export function runHeadlessPass2Batch(opts: {
+  repoRoot: string;
+  receiptPaths: readonly string[];
+  today?: string;
+}): BatchPass2Summary {
+  const entries: BatchPass2Entry[] = [];
+  let closed = 0;
+  let deferred = 0;
+  for (const receiptPath of opts.receiptPaths) {
+    const receipt = JSON.parse(readFileSync(receiptPath, "utf8")) as QueueReceipt;
+    const decision = runHeadlessPass2({
+      repoRoot: opts.repoRoot,
+      receiptPath,
+      ...(opts.today ? { today: opts.today } : {}),
+    });
+    if (decision.action === "close-no-change") closed += 1;
+    else deferred += 1;
+    entries.push({ receiptPath, id: receipt.id, decision });
+  }
+  return { entries, closed, deferred, needsAgentPass2: deferred > 0 };
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const { values } = parseArgs({
     options: {
       receipt: { type: "string" },
+      receipts: { type: "string" },
+      "all-pending": { type: "boolean", default: false },
       date: { type: "string" },
+      json: { type: "boolean", default: false },
     },
   });
-  const receiptPath = values.receipt ?? process.env.RIOJA_RECEIPT_JSON;
-  if (!receiptPath) {
-    console.error("keeper-pass2: set --receipt <path> or RIOJA_RECEIPT_JSON");
-    process.exitCode = 1;
-  } else {
+  const receiptList = values.receipts
+    ? values.receipts.split(",").map((s) => s.trim()).filter(Boolean)
+    : values["all-pending"]
+      ? findOpenReceiptPaths(process.cwd())
+      : (values.receipt ?? process.env.RIOJA_RECEIPT_JSON)
+        ? [values.receipt ?? process.env.RIOJA_RECEIPT_JSON!]
+        : [];
+
+  if (receiptList.length === 0) {
+    if (values["all-pending"]) {
+      const empty: BatchPass2Summary = { entries: [], closed: 0, deferred: 0, needsAgentPass2: false };
+      console.log(values.json ? JSON.stringify(empty, null, 2) : "keeper-pass2: 0 open receipts found");
+    } else {
+      console.error("keeper-pass2: set --receipt <path>, --receipts <p1,p2>, --all-pending, or RIOJA_RECEIPT_JSON");
+      process.exitCode = 1;
+    }
+  } else if (receiptList.length === 1 && !values.receipts && !values["all-pending"]) {
     const res = runHeadlessPass2({
       repoRoot: process.cwd(),
-      receiptPath,
+      receiptPath: receiptList[0]!,
       ...(values.date ? { today: values.date } : {}),
     });
-    console.log(`keeper-pass2: ${res.action} — ${res.reason}`);
+    console.log(values.json ? JSON.stringify(res, null, 2) : `keeper-pass2: ${res.action} — ${res.reason}`);
+  } else {
+    const batch = runHeadlessPass2Batch({
+      repoRoot: process.cwd(),
+      receiptPaths: receiptList,
+      ...(values.date ? { today: values.date } : {}),
+    });
+    if (values.json) {
+      console.log(JSON.stringify(batch, null, 2));
+    } else {
+      console.log(
+        `keeper-pass2 batch: ${batch.closed} closed, ${batch.deferred} deferred (needsAgentPass2=${batch.needsAgentPass2})`,
+      );
+      for (const e of batch.entries) {
+        console.log(`  - ${e.id}: ${e.decision.action} — ${e.decision.reason}`);
+      }
+    }
   }
 }

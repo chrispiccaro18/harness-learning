@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { deriveQueue, parseQueueText, type QueueReceipt } from "../queue.ts";
-import { evaluateHeadlessPass2, runHeadlessPass2 } from "./keeper-pass2.ts";
+import { evaluateHeadlessPass2, findOpenReceiptPaths, runHeadlessPass2, runHeadlessPass2Batch } from "./keeper-pass2.ts";
 
 const OPEN_LINE = JSON.stringify({
   ts: "2026-12-08",
@@ -103,6 +103,41 @@ describe("headless Keeper Pass 2 runner", () => {
       assert.equal(res.action, "close-no-change");
       const derived = deriveQueue(parseQueueText(readFileSync(queuePath, "utf8")).events, "2026-12-08");
       assert.equal(derived.byId.get("q-015")?.status, "closed");
+      assert.deepEqual(derived.problems, []);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("processes a batch of receipts sequentially, closing safe no-change items and flagging deferred items for agent Pass 2", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "keeper-pass2-batch-"));
+    try {
+      mkdirSync(join(tmp, "docs"), { recursive: true });
+      mkdirSync(join(tmp, "field", "customer-ops", "runs"), { recursive: true });
+      const open16 = OPEN_LINE.replaceAll("q-015", "q-016");
+      const ran16 = RAN_LINE.replaceAll("q-015", "q-016");
+      const queuePath = join(tmp, "docs", "queue.jsonl");
+      writeFileSync(queuePath, `${OPEN_LINE}\n${open16}\n${RAN_LINE}\n${ran16}\n`, "utf8");
+
+      const r15 = join(tmp, "field", "customer-ops", "runs", "q-015.receipt.json");
+      const r16 = join(tmp, "field", "customer-ops", "runs", "q-016.receipt.json");
+      writeFileSync(r15, JSON.stringify(baseReceipt({ id: "q-015", proposed_close: { outcome: "no-change", changed: [] } })));
+      writeFileSync(
+        r16,
+        JSON.stringify(baseReceipt({ id: "q-016", proposed_close: { outcome: "guide-changed", changed: ["docs/guides/providers.md"] } })),
+      );
+
+      const found = findOpenReceiptPaths(tmp);
+      assert.deepEqual(found, [r15, r16]);
+
+      const batch = runHeadlessPass2Batch({ repoRoot: tmp, receiptPaths: found, today: "2026-12-10" });
+      assert.equal(batch.closed, 1);
+      assert.equal(batch.deferred, 1);
+      assert.equal(batch.needsAgentPass2, true);
+
+      const derived = deriveQueue(parseQueueText(readFileSync(queuePath, "utf8")).events, "2026-12-10");
+      assert.equal(derived.byId.get("q-015")?.status, "closed");
+      assert.equal(derived.byId.get("q-016")?.status, "open");
       assert.deepEqual(derived.problems, []);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
