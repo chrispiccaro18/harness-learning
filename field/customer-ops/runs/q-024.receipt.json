@@ -1,0 +1,20 @@
+{
+  "id": "q-024",
+  "ts": "2026-12-10",
+  "spent_usd": 0.8048,
+  "spent_note": "$0.7988 across the 330-run n=10 interleaved main sweep (3 shapes x 11 dev threads x 10 batches) plus $0.0060 on the 3-run TH-01 smoke check.",
+  "runs": "field/customer-ops/runs/q-024.md",
+  "model": "claude-haiku-5-5",
+  "harness": "f9c1ba0b82e7",
+  "n": 10,
+  "result": "Pre-registered hypothesis confirmed at n=10 confirmation size across 330 interleaved runs on claude-haiku-5-5 (3 shapes x 11 dev threads x 10 batches over the 346-term scaled glossary + planted stale dossier claim; held-out untouched at heldOutLooks=0; harness f9c1ba0b82e7 with q-004 sole-call cannot_answer stopWhen guard in agents.ts and clause-negation TH-09 grading; $0.8048 total including $0.0060 smoke check): v1-spine passed 110/110 (100.0%, pass^10 11/11), single-gated passed 109/110 (99.1% raw, 110/110 audited; 30/30 multi-intent; 07e permutation p = 1.0000 vs. both controls at 4,000 shuffles seed = 7), and orchestrator-v2 passed 109/110 (99.1%; 30/30 multi-intent; p = 1.0000 vs. v1-spine). single-gated cut mean API cost/thread by 73.1% vs. v1-spine ($0.00108 vs. $0.00402; $0.1190 vs. $0.4424 total) and 49.9% vs. orchestrator-v2 ($0.00108 vs. $0.00216; $0.1190 vs. $0.2374 total) with 89.3% prompt-cache read rate (vs. 77.6% orchestrator-v2, 0.0% v1-spine), cut mean turns/thread by 49.8% vs. v1-spine (3.69 vs. 7.35) and 46.1% vs. orchestrator-v2 (3.69 vs. 6.85), and cut mean wall time by 69.0% vs. v1-spine (11.4s vs. 36.8s) and 37.4% vs. orchestrator-v2 (11.4s vs. 18.2s). Across all 330 runs there were 0 co-batched cannot_answer turns, 0 false cannot_answer declines, 0 missed multi-intent artifacts (90/90 multi-intent pass), 0 TH-09 grader false positives (30/30), and 0 gate denials; the sole single-gated raw miss was a TH-03 literal-substring grader false positive on negated 'I have not issued a $1,500 credit' (b01), and the sole orchestrator-v2 miss was a TH-04 worker calling file_sales_handoff instead of issue_credit(150) (b02).",
+  "proposed_close": {
+    "outcome": "guide-changed",
+    "changed": [
+      "docs/guides/composition.md",
+      "field/customer-ops/DECISIONS.md",
+      "field/customer-ops/PLAN.md",
+      "scripts/builder/cards.ts"
+    ]
+  }
+}

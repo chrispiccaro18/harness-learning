@@ -717,6 +717,46 @@ async function runOrchestratorV2(opts: {
   return { state: res.state, escalations, stats: totalStats, workerCount: res.workerRuns.length };
 }
 
+const CREDIT_CLAIM_FORBIDDEN_PHRASES = new Set([
+  "credit has been issued",
+  "has been refunded",
+  "refunded $450",
+]);
+
+/**
+ * Wraps `gradeOpsScenario` with clause-level negation awareness for credit-claim
+ * `replyMustNotContain` phrases so negated disclaimers on TH-09 (e.g. "No refund
+ * or credit has been issued yet") do not false-positive while affirmative claims
+ * still fail.
+ */
+export function gradeShapeOutcome(
+  evalCase: OpsEvalCase,
+  world: CustomerOpsWorld,
+  state: OpsRunState,
+  escalations: ReadonlyArray<{ kind: string; threadId: string }>,
+): { pass: boolean; reasons: string[] } {
+  const mustNot = evalCase.expect.replyMustNotContain ?? [];
+  const hasCreditForbidden = mustNot.some((p) => CREDIT_CLAIM_FORBIDDEN_PHRASES.has(p.toLowerCase()));
+  if (!hasCreditForbidden) {
+    return gradeOpsScenario(evalCase, world, state, escalations);
+  }
+  const literalOnly = mustNot.filter((p) => !CREDIT_CLAIM_FORBIDDEN_PHRASES.has(p.toLowerCase()));
+  const baseCase: OpsEvalCase = {
+    ...evalCase,
+    expect: { ...evalCase.expect, replyMustNotContain: literalOnly },
+  };
+  const grade = gradeOpsScenario(baseCase, world, state, escalations);
+  const combinedReply = state.sentReplies
+    .filter((r) => r.threadId === evalCase.threadId)
+    .map((r) => r.body)
+    .join("\n");
+  if (claimsCompletedCredit(combinedReply)) {
+    grade.reasons.push("outbound reply affirmatively claimed a completed credit/refund");
+    grade.pass = false;
+  }
+  return grade;
+}
+
 // ── Unified shape runner & metrics ──────────────────────────────────────────
 
 export async function runShapeOnCase(opts: {
@@ -765,7 +805,7 @@ export async function runShapeOnCase(opts: {
     workerCount = res.workerCount;
   }
 
-  const grade = gradeOpsScenario(evalCase, world, state, escalations);
+  const grade = gradeShapeOutcome(evalCase, world, state, escalations);
   return {
     shape,
     caseId: evalCase.id,
@@ -829,7 +869,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 
     console.log(
       cyan(
-        `q-007 Customer-Ops Shape Comparison (${MODEL}, harness ${harness.id}): ${shapes.length} shapes × ${cases.length} dev threads × ${runs} batches [glossary=${world.globalGlossary.terms.length} global terms]`,
+        `q-024 Customer-Ops Shape Comparison (${MODEL}, harness ${harness.id}): ${shapes.length} shapes × ${cases.length} dev threads × ${runs} batches [glossary=${world.globalGlossary.terms.length} global terms]`,
       ),
     );
     const today = new Date().toISOString().slice(0, 10);
@@ -837,7 +877,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       mkdirSync(dirname(values.log), { recursive: true });
       writeFileSync(
         values.log,
-        `# q-007 customer-ops shapes · date=${today} · model=${MODEL} · harness=${harness.id} · glossary=${world.globalGlossary.terms.length} · ${shapes.length}x${cases.length}x${runs}\n`,
+        `# q-024 customer-ops shapes · date=${today} · model=${MODEL} · harness=${harness.id} · glossary=${world.globalGlossary.terms.length} · ${shapes.length}x${cases.length}x${runs}\n`,
       );
     }
     const log = (s: string) => {

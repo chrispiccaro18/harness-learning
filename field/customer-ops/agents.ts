@@ -20,7 +20,9 @@ import type {
   OpsRunState,
   TaskRole,
 } from "../../envs/customer-ops/world.ts";
-import type { Model, Request } from "../../kit/anthropic/fakes.ts";
+import { isToolUse, textOf } from "../../kit/anthropic/blocks.ts";
+import { MODEL } from "../../kit/anthropic/client.ts";
+import { type Model, recording, type Request } from "../../kit/anthropic/fakes.ts";
 import {
   allow,
   chain,
@@ -28,13 +30,18 @@ import {
   compileCheckRules,
   deny,
   renderRules,
+  runGated,
   type RuleSpec,
 } from "../../kit/anthropic/gated.ts";
+import { promptTokens } from "../../kit/anthropic/measure.ts";
 import {
+  type CannotAnswer,
   cannotAnswerTool,
-  runSubagent,
+  emptyUsage,
   type SubagentResult,
 } from "../../kit/anthropic/subagent.ts";
+import { newTraceFile } from "../../kit/anthropic/trace.ts";
+import { cost } from "../../kit/anthropic/usage.ts";
 import { describeTerm, lookupScoped } from "../../envs/customer-ops/glossary.ts";
 import {
   buildScopedKnowledge,
@@ -112,6 +119,9 @@ export function claimsCompletedCredit(text: string): boolean {
  * `94bb891`), not 09a's, so 09a's runs don't cover it, and no run here has
  * compared the two yet (PLAN.md#open).
  */
+export const CANNOT_ANSWER_CO_CALL_ERROR =
+  "Error: cannot_answer cannot be called alongside other tools in the same turn; your other tool calls ran. Only call cannot_answer alone if the core request cannot be answered at all.";
+
 export const CANNOT_ANSWER_TOOL: Anthropic.Tool = cannotAnswerTool({
   description:
     "Call this ONLY when the customer's core question cannot be answered at all with the data, authority, or tools you were given (for example, binding legal contract redlines or unrecorded external programs). " +
@@ -479,6 +489,9 @@ export async function runTaskAgent(opts: {
 
   let retrievedOnce = false;
   const execute = (call: Anthropic.ToolUseBlock): string => {
+    if (call.name === "cannot_answer") {
+      throw new Error(CANNOT_ANSWER_CO_CALL_ERROR);
+    }
     const input = (call.input ?? {}) as Record<string, unknown>;
     if (call.name === "search_knowledge") {
       return searchEphemeralFts5({
@@ -609,12 +622,36 @@ export async function runTaskAgent(opts: {
   ].join("\n");
 
   const requests: Request[] = [];
-  const subagent = await runSubagent({
-    role,
-    depth: 1,
-    maxDepth: 1,
-    model,
-    modelId: opts.modelId,
+  const traceLabel = opts.traceLabel ?? `cops-${thread.id}-${role}`;
+  const trace = record ? newTraceFile(traceLabel) : "";
+  const base = trace
+    ? recording(model, trace, {
+        env: {
+          role,
+          depth: 1,
+          maxDepth: 1,
+          kind: "customer-ops-worker",
+          threadId: thread.id,
+          accountId: thread.accountId,
+          knowledgeMode: effectiveKnowledgeMode,
+          glossaryVersion: knowledge.glossaryVersionTag,
+          policyVersion: knowledge.policyVersion,
+          patchIds: patches.map((p) => p.id),
+          harness: harnessStamp(world, patches),
+        },
+      })
+    : model;
+
+  const stats = emptyUsage();
+  let cannotAnswer: CannotAnswer | undefined;
+  let answer = "";
+  const started = Date.now();
+  const outcome = await runGated({
+    model: (req) => {
+      requests.push(structuredClone(req));
+      return base(req);
+    },
+    modelId: opts.modelId ?? MODEL,
     prompt,
     system,
     tools,
@@ -624,23 +661,53 @@ export async function runTaskAgent(opts: {
     afterDeny: "skip",
     before,
     check: compileCheckRules(allRules, ctx),
-    prepare: (req) => {
-      requests.push(structuredClone(req));
-      return req;
+    // q-004 / q-024 sole-call stopWhen guard: halt ONLY when cannot_answer is the sole tool call
+    stopWhen: (response) => {
+      const calls = response.content.filter(isToolUse);
+      if (calls.length === 1 && calls[0]?.name === "cannot_answer") {
+        const input = calls[0].input as { reason?: string; missing?: string };
+        cannotAnswer = {
+          reason: input.reason ?? "unspecified",
+          missing: input.missing ?? "unspecified",
+        };
+        return "cannot_answer";
+      }
+      return undefined;
     },
-    traceLabel: opts.traceLabel ?? `cops-${thread.id}-${role}`,
-    env: {
-      kind: "customer-ops-worker",
-      threadId: thread.id,
-      accountId: thread.accountId,
-      knowledgeMode: effectiveKnowledgeMode,
-      glossaryVersion: knowledge.glossaryVersionTag,
-      policyVersion: knowledge.policyVersion,
-      patchIds: patches.map((p) => p.id),
-      harness: harnessStamp(world, patches),
+    onTurn: ({ turn, response, results }) => {
+      const u = response.usage;
+      if (turn === 1) stats.firstInput = promptTokens(u);
+      stats.input += promptTokens(u);
+      stats.cacheWrite += u.cache_creation_input_tokens ?? 0;
+      stats.cacheRead += u.cache_read_input_tokens ?? 0;
+      stats.output += u.output_tokens;
+      stats.cost += cost(u, response.model) ?? 0;
+      stats.calls += response.content.filter(isToolUse).length;
+      stats.errors += results.filter((r) => r.is_error).length;
+      if (!results.length && !cannotAnswer) {
+        answer = textOf(response);
+      }
     },
-    record,
   });
+
+  stats.ms = Date.now() - started;
+  stats.turns = outcome.turns;
+  stats.denials = outcome.denials;
+  stats.checks = outcome.checks;
+  if (cannotAnswer) {
+    answer = `CANNOT_ANSWER: ${cannotAnswer.reason} (missing: ${cannotAnswer.missing})`;
+  }
+
+  const subagent: SubagentResult = {
+    role,
+    depth: 1,
+    reason: outcome.reason,
+    answer,
+    cannotAnswer,
+    stats,
+    trace,
+    messages: outcome.messages,
+  };
 
   return { role, effectiveKnowledgeMode, subagent, requests };
 }

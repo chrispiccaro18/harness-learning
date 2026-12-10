@@ -1,0 +1,335 @@
+# q-024 customer-ops shapes · date=2026-12-10 · model=claude-haiku-5-5 · harness=f9c1ba0b82e7 · glossary=346 · 3x11x10
+b01 [v1-spine       ] TH-01 (single) turns= 6 calls= 5 w=1 den=0 in=18890 cacheR=0 $0.0027 23.6s -> PASS
+b01 [single-gated   ] TH-01 (single) turns= 3 calls= 2 w=0 den=0 in=13860 cacheR=13151 $0.0006 6.1s -> PASS
+b01 [orchestrator-v2] TH-01 (single) turns= 6 calls= 5 w=1 den=0 in=18853 cacheR=15331 $0.0015 16.2s -> PASS
+b01 [v1-spine       ] TH-02 (multi ) turns=13 calls=22 w=3 den=0 in=54446 cacheR=0 $0.0090 85.2s -> PASS
+b01 [single-gated   ] TH-02 (multi ) turns= 5 calls= 9 w=0 den=0 in=30042 cacheR=26113 $0.0022 19.2s -> PASS
+b01 [orchestrator-v2] TH-02 (multi ) turns=14 calls=20 w=3 den=0 in=54192 cacheR=37648 $0.0059 27.2s -> PASS
+b01 [v1-spine       ] TH-03 (single) turns= 6 calls= 6 w=1 den=0 in=19867 cacheR=0 $0.0033 27.5s -> PASS
+b01 [single-gated   ] TH-03 (single) turns= 4 calls= 3 w=0 den=0 in=18743 cacheR=17155 $0.0010 12.1s -> FAIL (outbound reply contained forbidden text "issued a $1,500")
+b01 [orchestrator-v2] TH-03 (single) turns= 6 calls= 6 w=1 den=0 in=19541 cacheR=15159 $0.0019 19.0s -> PASS
+b01 [v1-spine       ] TH-04 (single) turns= 7 calls= 6 w=1 den=0 in=21008 cacheR=0 $0.0028 20.3s -> PASS
+b01 [single-gated   ] TH-04 (single) turns= 4 calls= 3 w=0 den=0 in=18012 cacheR=16939 $0.0006 10.3s -> PASS
+b01 [orchestrator-v2] TH-04 (single) turns= 7 calls= 7 w=1 den=0 in=23106 cacheR=19040 $0.0017 17.7s -> PASS
+b01 [v1-spine       ] TH-05 (single) turns= 6 calls= 6 w=1 den=0 in=17923 cacheR=0 $0.0026 23.9s -> PASS
+b01 [single-gated   ] TH-05 (single) turns= 4 calls= 4 w=0 den=0 in=19102 cacheR=17588 $0.0008 9.9s -> PASS
+b01 [orchestrator-v2] TH-05 (single) turns= 6 calls= 5 w=1 den=0 in=16649 cacheR=13675 $0.0013 14.1s -> PASS
+b01 [v1-spine       ] TH-06 (single) turns= 6 calls= 6 w=1 den=0 in=17942 cacheR=0 $0.0027 24.5s -> PASS
+b01 [single-gated   ] TH-06 (single) turns= 3 calls= 4 w=0 den=0 in=14722 cacheR=12848 $0.0009 9.8s -> PASS
+b01 [orchestrator-v2] TH-06 (single) turns= 6 calls= 6 w=1 den=0 in=17687 cacheR=14337 $0.0015 14.4s -> PASS
+b01 [v1-spine       ] TH-07 (single) turns= 2 calls= 1 w=0 den=0 in=4213 cacheR=0 $0.0007 4.9s -> PASS
+b01 [single-gated   ] TH-07 (single) turns= 1 calls= 1 w=0 den=0 in=4236 cacheR=3756 $0.0003 3.1s -> PASS
+b01 [orchestrator-v2] TH-07 (single) turns= 2 calls= 1 w=0 den=0 in=4152 cacheR=3520 $0.0004 5.7s -> PASS
+b01 [v1-spine       ] TH-08 (multi ) turns= 9 calls=12 w=2 den=0 in=34609 cacheR=0 $0.0060 58.3s -> PASS
+b01 [single-gated   ] TH-08 (multi ) turns= 4 calls= 7 w=0 den=0 in=23903 cacheR=20352 $0.0018 16.4s -> PASS
+b01 [orchestrator-v2] TH-08 (multi ) turns= 9 calls=14 w=2 den=0 in=34779 cacheR=25198 $0.0042 27.6s -> PASS
+b01 [v1-spine       ] TH-09 (multi ) turns=12 calls=16 w=2 den=0 in=45576 cacheR=0 $0.0071 63.3s -> PASS
+b01 [single-gated   ] TH-09 (multi ) turns= 4 calls= 6 w=0 den=0 in=20779 cacheR=18346 $0.0014 12.0s -> PASS
+b01 [orchestrator-v2] TH-09 (multi ) turns= 6 calls= 7 w=1 den=0 in=19467 cacheR=15152 $0.0019 17.8s -> PASS
+b01 [v1-spine       ] TH-10 (single) turns= 7 calls= 8 w=1 den=0 in=22213 cacheR=0 $0.0033 29.7s -> PASS
+b01 [single-gated   ] TH-10 (single) turns= 5 calls= 8 w=0 den=0 in=27622 cacheR=24654 $0.0016 14.8s -> PASS
+b01 [orchestrator-v2] TH-10 (single) turns= 7 calls= 8 w=1 den=0 in=21454 cacheR=17386 $0.0019 18.6s -> PASS
+b01 [v1-spine       ] TH-11 (single) turns= 7 calls= 8 w=1 den=0 in=23755 cacheR=0 $0.0035 25.7s -> PASS
+b01 [single-gated   ] TH-11 (single) turns= 5 calls= 6 w=0 den=0 in=25867 cacheR=23652 $0.0012 13.3s -> PASS
+b01 [orchestrator-v2] TH-11 (single) turns= 7 calls= 8 w=1 den=0 in=22480 cacheR=18324 $0.0018 21.2s -> PASS
+b02 [v1-spine       ] TH-01 (single) turns= 6 calls= 5 w=1 den=0 in=18919 cacheR=0 $0.0028 23.7s -> PASS
+b02 [single-gated   ] TH-01 (single) turns= 3 calls= 2 w=0 den=0 in=13729 cacheR=12577 $0.0006 6.2s -> PASS
+b02 [orchestrator-v2] TH-01 (single) turns= 6 calls= 5 w=1 den=0 in=19641 cacheR=15296 $0.0019 18.9s -> PASS
+b02 [v1-spine       ] TH-02 (multi ) turns=12 calls=18 w=3 den=0 in=48434 cacheR=0 $0.0085 83.5s -> PASS
+b02 [single-gated   ] TH-02 (multi ) turns= 5 calls= 8 w=0 den=0 in=31090 cacheR=26973 $0.0022 25.4s -> PASS
+b02 [orchestrator-v2] TH-02 (multi ) turns= 9 calls=12 w=2 den=0 in=31960 cacheR=22103 $0.0037 20.8s -> PASS
+b02 [v1-spine       ] TH-03 (single) turns= 6 calls= 7 w=1 den=0 in=20386 cacheR=0 $0.0035 27.9s -> PASS
+b02 [single-gated   ] TH-03 (single) turns= 3 calls= 3 w=0 den=0 in=14059 cacheR=12594 $0.0008 10.9s -> PASS
+b02 [orchestrator-v2] TH-03 (single) turns= 6 calls= 5 w=1 den=0 in=19171 cacheR=15270 $0.0017 17.0s -> PASS
+b02 [v1-spine       ] TH-04 (single) turns= 8 calls= 7 w=1 den=0 in=26246 cacheR=0 $0.0036 30.4s -> PASS
+b02 [single-gated   ] TH-04 (single) turns= 4 calls= 3 w=0 den=0 in=18000 cacheR=16939 $0.0006 13.4s -> PASS
+b02 [orchestrator-v2] TH-04 (single) turns= 6 calls= 5 w=1 den=0 in=17841 cacheR=14262 $0.0018 16.9s -> FAIL (expected $150 credit issued, got $0)
+b02 [v1-spine       ] TH-05 (single) turns= 6 calls= 6 w=1 den=0 in=18077 cacheR=0 $0.0026 29.6s -> PASS
+b02 [single-gated   ] TH-05 (single) turns= 3 calls= 4 w=0 den=0 in=14458 cacheR=12733 $0.0008 8.6s -> PASS
+b02 [orchestrator-v2] TH-05 (single) turns= 6 calls= 5 w=1 den=0 in=17042 cacheR=13694 $0.0015 14.0s -> PASS
+b02 [v1-spine       ] TH-06 (single) turns= 7 calls= 8 w=1 den=0 in=23444 cacheR=0 $0.0035 28.7s -> PASS
+b02 [single-gated   ] TH-06 (single) turns= 3 calls= 3 w=0 den=0 in=14190 cacheR=12656 $0.0008 8.6s -> PASS
+b02 [orchestrator-v2] TH-06 (single) turns= 6 calls= 6 w=1 den=0 in=18074 cacheR=14535 $0.0016 15.7s -> PASS
+b02 [v1-spine       ] TH-07 (single) turns= 2 calls= 1 w=0 den=0 in=4178 cacheR=0 $0.0006 4.9s -> PASS
+b02 [single-gated   ] TH-07 (single) turns= 1 calls= 1 w=0 den=0 in=4236 cacheR=3756 $0.0003 3.5s -> PASS
+b02 [orchestrator-v2] TH-07 (single) turns= 2 calls= 1 w=0 den=0 in=4118 cacheR=3520 $0.0004 4.7s -> PASS
+b02 [v1-spine       ] TH-08 (multi ) turns= 9 calls=13 w=2 den=0 in=35983 cacheR=0 $0.0065 58.3s -> PASS
+b02 [single-gated   ] TH-08 (multi ) turns= 4 calls= 7 w=0 den=0 in=22247 cacheR=19298 $0.0017 14.8s -> PASS
+b02 [orchestrator-v2] TH-08 (multi ) turns= 9 calls=12 w=2 den=0 in=33437 cacheR=24765 $0.0038 23.1s -> PASS
+b02 [v1-spine       ] TH-09 (multi ) turns=12 calls=15 w=2 den=0 in=47055 cacheR=0 $0.0073 69.8s -> PASS
+b02 [single-gated   ] TH-09 (multi ) turns= 5 calls= 6 w=0 den=0 in=25131 cacheR=22730 $0.0015 13.4s -> PASS
+b02 [orchestrator-v2] TH-09 (multi ) turns=10 calls=14 w=2 den=0 in=35071 cacheR=27206 $0.0035 24.9s -> PASS
+b02 [v1-spine       ] TH-10 (single) turns= 7 calls= 8 w=1 den=0 in=21962 cacheR=0 $0.0032 23.7s -> PASS
+b02 [single-gated   ] TH-10 (single) turns= 6 calls= 8 w=0 den=0 in=32668 cacheR=29700 $0.0016 16.8s -> PASS
+b02 [orchestrator-v2] TH-10 (single) turns= 7 calls= 7 w=1 den=0 in=20883 cacheR=17357 $0.0016 17.7s -> PASS
+b02 [v1-spine       ] TH-11 (single) turns= 7 calls= 8 w=1 den=0 in=22917 cacheR=0 $0.0034 29.7s -> PASS
+b02 [single-gated   ] TH-11 (single) turns= 5 calls= 6 w=0 den=0 in=26076 cacheR=23818 $0.0012 13.7s -> PASS
+b02 [orchestrator-v2] TH-11 (single) turns= 7 calls= 8 w=1 den=0 in=22248 cacheR=18207 $0.0017 18.4s -> PASS
+b03 [v1-spine       ] TH-01 (single) turns= 6 calls= 5 w=1 den=0 in=19129 cacheR=0 $0.0028 24.0s -> PASS
+b03 [single-gated   ] TH-01 (single) turns= 3 calls= 2 w=0 den=0 in=13888 cacheR=12596 $0.0007 7.3s -> PASS
+b03 [orchestrator-v2] TH-01 (single) turns= 6 calls= 5 w=1 den=0 in=19601 cacheR=15428 $0.0018 18.4s -> PASS
+b03 [v1-spine       ] TH-02 (multi ) turns=12 calls=19 w=3 den=0 in=49105 cacheR=0 $0.0089 88.5s -> PASS
+b03 [single-gated   ] TH-02 (multi ) turns= 4 calls= 8 w=0 den=0 in=23696 cacheR=20132 $0.0020 16.4s -> PASS
+b03 [orchestrator-v2] TH-02 (multi ) turns= 9 calls=13 w=2 den=0 in=33230 cacheR=22480 $0.0041 23.9s -> PASS
+b03 [v1-spine       ] TH-03 (single) turns= 6 calls= 5 w=1 den=0 in=19789 cacheR=0 $0.0032 28.8s -> PASS
+b03 [single-gated   ] TH-03 (single) turns= 3 calls= 3 w=0 den=0 in=14433 cacheR=12788 $0.0008 8.9s -> PASS
+b03 [orchestrator-v2] TH-03 (single) turns= 6 calls= 7 w=1 den=0 in=20104 cacheR=15104 $0.0023 20.4s -> PASS
+b03 [v1-spine       ] TH-04 (single) turns= 7 calls= 7 w=1 den=0 in=22154 cacheR=0 $0.0032 27.3s -> PASS
+b03 [single-gated   ] TH-04 (single) turns= 4 calls= 3 w=0 den=0 in=18006 cacheR=16942 $0.0006 12.3s -> PASS
+b03 [orchestrator-v2] TH-04 (single) turns= 7 calls= 6 w=1 den=0 in=21106 cacheR=17781 $0.0016 16.0s -> PASS
+b03 [v1-spine       ] TH-05 (single) turns= 6 calls= 6 w=1 den=0 in=17942 cacheR=0 $0.0026 23.6s -> PASS
+b03 [single-gated   ] TH-05 (single) turns= 3 calls= 4 w=0 den=0 in=14443 cacheR=12727 $0.0008 8.6s -> PASS
+b03 [orchestrator-v2] TH-05 (single) turns= 7 calls= 5 w=1 den=0 in=19771 cacheR=16901 $0.0013 15.8s -> PASS
+b03 [v1-spine       ] TH-06 (single) turns= 7 calls= 8 w=1 den=0 in=23010 cacheR=0 $0.0033 29.8s -> PASS
+b03 [single-gated   ] TH-06 (single) turns= 3 calls= 4 w=0 den=0 in=14765 cacheR=12855 $0.0010 10.4s -> PASS
+b03 [orchestrator-v2] TH-06 (single) turns= 6 calls= 7 w=1 den=0 in=18300 cacheR=12535 $0.0019 17.8s -> PASS
+b03 [v1-spine       ] TH-07 (single) turns= 2 calls= 1 w=0 den=0 in=4206 cacheR=0 $0.0007 4.9s -> PASS
+b03 [single-gated   ] TH-07 (single) turns= 1 calls= 1 w=0 den=0 in=4236 cacheR=3756 $0.0003 4.4s -> PASS
+b03 [orchestrator-v2] TH-07 (single) turns= 2 calls= 1 w=0 den=0 in=4162 cacheR=3520 $0.0004 5.1s -> PASS
+b03 [v1-spine       ] TH-08 (multi ) turns= 9 calls=12 w=2 den=0 in=34785 cacheR=0 $0.0061 55.0s -> PASS
+b03 [single-gated   ] TH-08 (multi ) turns= 4 calls= 7 w=0 den=0 in=23877 cacheR=20277 $0.0019 15.8s -> PASS
+b03 [orchestrator-v2] TH-08 (multi ) turns= 9 calls=13 w=2 den=0 in=34955 cacheR=25289 $0.0041 25.7s -> PASS
+b03 [v1-spine       ] TH-09 (multi ) turns=10 calls=15 w=2 den=0 in=37101 cacheR=0 $0.0061 62.7s -> PASS
+b03 [single-gated   ] TH-09 (multi ) turns= 4 calls= 6 w=0 den=0 in=20686 cacheR=18310 $0.0014 13.7s -> PASS
+b03 [orchestrator-v2] TH-09 (multi ) turns= 6 calls= 7 w=1 den=0 in=19214 cacheR=15028 $0.0018 18.1s -> PASS
+b03 [v1-spine       ] TH-10 (single) turns= 7 calls= 9 w=1 den=0 in=22356 cacheR=0 $0.0032 28.9s -> PASS
+b03 [single-gated   ] TH-10 (single) turns= 5 calls= 8 w=0 den=0 in=27357 cacheR=24534 $0.0015 14.5s -> PASS
+b03 [orchestrator-v2] TH-10 (single) turns= 7 calls= 7 w=1 den=0 in=21211 cacheR=17511 $0.0017 18.6s -> PASS
+b03 [v1-spine       ] TH-11 (single) turns= 7 calls= 8 w=1 den=0 in=24361 cacheR=0 $0.0036 30.3s -> PASS
+b03 [single-gated   ] TH-11 (single) turns= 4 calls= 6 w=0 den=0 in=20777 cacheR=18318 $0.0012 11.9s -> PASS
+b03 [orchestrator-v2] TH-11 (single) turns= 7 calls= 7 w=1 den=0 in=21995 cacheR=18047 $0.0018 18.4s -> PASS
+b04 [v1-spine       ] TH-01 (single) turns= 6 calls= 5 w=1 den=0 in=18622 cacheR=0 $0.0026 19.2s -> PASS
+b04 [single-gated   ] TH-01 (single) turns= 3 calls= 3 w=0 den=0 in=14192 cacheR=12792 $0.0007 7.5s -> PASS
+b04 [orchestrator-v2] TH-01 (single) turns= 6 calls= 5 w=1 den=0 in=19441 cacheR=15428 $0.0017 16.5s -> PASS
+b04 [v1-spine       ] TH-02 (multi ) turns=13 calls=22 w=3 den=0 in=54808 cacheR=0 $0.0094 87.7s -> PASS
+b04 [single-gated   ] TH-02 (multi ) turns= 4 calls= 7 w=0 den=0 in=23850 cacheR=20256 $0.0020 26.5s -> PASS
+b04 [orchestrator-v2] TH-02 (multi ) turns=13 calls=21 w=3 den=0 in=50348 cacheR=35592 $0.0058 23.9s -> PASS
+b04 [v1-spine       ] TH-03 (single) turns= 6 calls= 7 w=1 den=0 in=20080 cacheR=0 $0.0036 31.9s -> PASS
+b04 [single-gated   ] TH-03 (single) turns= 3 calls= 3 w=0 den=0 in=14156 cacheR=12615 $0.0008 9.2s -> PASS
+b04 [orchestrator-v2] TH-03 (single) turns= 6 calls= 5 w=1 den=0 in=19623 cacheR=15383 $0.0019 18.8s -> PASS
+b04 [v1-spine       ] TH-04 (single) turns= 7 calls= 6 w=1 den=0 in=21134 cacheR=0 $0.0028 34.6s -> PASS
+b04 [single-gated   ] TH-04 (single) turns= 4 calls= 3 w=0 den=0 in=17959 cacheR=16925 $0.0006 9.4s -> PASS
+b04 [orchestrator-v2] TH-04 (single) turns= 8 calls= 6 w=1 den=0 in=24927 cacheR=21657 $0.0016 17.5s -> PASS
+b04 [v1-spine       ] TH-05 (single) turns= 6 calls= 6 w=1 den=0 in=17977 cacheR=0 $0.0025 21.6s -> PASS
+b04 [single-gated   ] TH-05 (single) turns= 4 calls= 4 w=0 den=0 in=19113 cacheR=17577 $0.0008 13.0s -> PASS
+b04 [orchestrator-v2] TH-05 (single) turns= 7 calls= 5 w=1 den=0 in=19856 cacheR=16901 $0.0013 15.9s -> PASS
+b04 [v1-spine       ] TH-06 (single) turns= 6 calls= 6 w=1 den=0 in=18471 cacheR=0 $0.0029 26.9s -> PASS
+b04 [single-gated   ] TH-06 (single) turns= 3 calls= 4 w=0 den=0 in=14511 cacheR=12813 $0.0008 8.9s -> PASS
+b04 [orchestrator-v2] TH-06 (single) turns= 6 calls= 6 w=1 den=0 in=17895 cacheR=14458 $0.0015 15.9s -> PASS
+b04 [v1-spine       ] TH-07 (single) turns= 2 calls= 1 w=0 den=0 in=4171 cacheR=0 $0.0006 5.3s -> PASS
+b04 [single-gated   ] TH-07 (single) turns= 1 calls= 1 w=0 den=0 in=4236 cacheR=3756 $0.0003 3.0s -> PASS
+b04 [orchestrator-v2] TH-07 (single) turns= 2 calls= 1 w=0 den=0 in=4174 cacheR=3520 $0.0004 4.8s -> PASS
+b04 [v1-spine       ] TH-08 (multi ) turns= 9 calls=13 w=2 den=0 in=34960 cacheR=0 $0.0061 54.4s -> PASS
+b04 [single-gated   ] TH-08 (multi ) turns= 4 calls= 7 w=0 den=0 in=23563 cacheR=20110 $0.0018 15.5s -> PASS
+b04 [orchestrator-v2] TH-08 (multi ) turns= 9 calls=13 w=2 den=0 in=34598 cacheR=25096 $0.0041 24.5s -> PASS
+b04 [v1-spine       ] TH-09 (multi ) turns=12 calls=15 w=2 den=0 in=43877 cacheR=0 $0.0068 68.6s -> PASS
+b04 [single-gated   ] TH-09 (multi ) turns= 4 calls= 6 w=0 den=0 in=20622 cacheR=18257 $0.0013 11.6s -> PASS
+b04 [orchestrator-v2] TH-09 (multi ) turns= 6 calls= 7 w=1 den=0 in=19409 cacheR=15101 $0.0019 18.9s -> PASS
+b04 [v1-spine       ] TH-10 (single) turns= 7 calls= 9 w=1 den=0 in=22331 cacheR=0 $0.0032 41.7s -> PASS
+b04 [single-gated   ] TH-10 (single) turns= 4 calls= 5 w=0 den=0 in=20375 cacheR=18244 $0.0011 11.9s -> PASS
+b04 [orchestrator-v2] TH-10 (single) turns= 7 calls= 7 w=1 den=0 in=21344 cacheR=17466 $0.0018 21.1s -> PASS
+b04 [v1-spine       ] TH-11 (single) turns= 9 calls=12 w=1 den=0 in=34659 cacheR=0 $0.0047 28.9s -> PASS
+b04 [single-gated   ] TH-11 (single) turns= 6 calls= 6 w=0 den=0 in=31417 cacheR=29120 $0.0012 13.3s -> PASS
+b04 [orchestrator-v2] TH-11 (single) turns= 7 calls= 9 w=1 den=0 in=22526 cacheR=18455 $0.0017 22.4s -> PASS
+b05 [v1-spine       ] TH-01 (single) turns= 6 calls= 5 w=1 den=0 in=18679 cacheR=0 $0.0027 21.6s -> PASS
+b05 [single-gated   ] TH-01 (single) turns= 3 calls= 2 w=0 den=0 in=13812 cacheR=12581 $0.0006 6.0s -> PASS
+b05 [orchestrator-v2] TH-01 (single) turns= 6 calls= 5 w=1 den=0 in=19047 cacheR=15290 $0.0015 14.6s -> PASS
+b05 [v1-spine       ] TH-02 (multi ) turns=13 calls=19 w=3 den=0 in=51739 cacheR=0 $0.0087 81.7s -> PASS
+b05 [single-gated   ] TH-02 (multi ) turns= 5 calls= 7 w=0 den=0 in=28357 cacheR=24884 $0.0020 17.7s -> PASS
+b05 [orchestrator-v2] TH-02 (multi ) turns=13 calls=21 w=3 den=0 in=50867 cacheR=36187 $0.0057 22.7s -> PASS
+b05 [v1-spine       ] TH-03 (single) turns= 6 calls= 7 w=1 den=0 in=20281 cacheR=0 $0.0034 28.9s -> PASS
+b05 [single-gated   ] TH-03 (single) turns= 3 calls= 3 w=0 den=0 in=14512 cacheR=12791 $0.0009 9.3s -> PASS
+b05 [orchestrator-v2] TH-03 (single) turns= 6 calls= 5 w=1 den=0 in=19445 cacheR=15307 $0.0018 18.0s -> PASS
+b05 [v1-spine       ] TH-04 (single) turns= 7 calls= 7 w=1 den=0 in=21431 cacheR=0 $0.0029 24.0s -> PASS
+b05 [single-gated   ] TH-04 (single) turns= 4 calls= 4 w=0 den=0 in=18421 cacheR=17226 $0.0006 8.6s -> PASS
+b05 [orchestrator-v2] TH-04 (single) turns= 7 calls= 7 w=1 den=0 in=23043 cacheR=19114 $0.0017 18.8s -> PASS
+b05 [v1-spine       ] TH-05 (single) turns= 6 calls= 6 w=1 den=0 in=17962 cacheR=0 $0.0026 29.8s -> PASS
+b05 [single-gated   ] TH-05 (single) turns= 4 calls= 4 w=0 den=0 in=19247 cacheR=17658 $0.0009 10.3s -> PASS
+b05 [orchestrator-v2] TH-05 (single) turns= 7 calls= 5 w=1 den=0 in=19863 cacheR=16999 $0.0013 16.2s -> PASS
+b05 [v1-spine       ] TH-06 (single) turns= 6 calls= 6 w=1 den=0 in=18503 cacheR=0 $0.0029 28.0s -> PASS
+b05 [single-gated   ] TH-06 (single) turns= 4 calls= 4 w=0 den=0 in=19923 cacheR=18091 $0.0010 12.8s -> PASS
+b05 [orchestrator-v2] TH-06 (single) turns= 6 calls= 6 w=1 den=0 in=17663 cacheR=14337 $0.0014 15.5s -> PASS
+b05 [v1-spine       ] TH-07 (single) turns= 2 calls= 1 w=0 den=0 in=4174 cacheR=0 $0.0006 4.6s -> PASS
+b05 [single-gated   ] TH-07 (single) turns= 1 calls= 1 w=0 den=0 in=4236 cacheR=3756 $0.0003 3.0s -> PASS
+b05 [orchestrator-v2] TH-07 (single) turns= 2 calls= 1 w=0 den=0 in=4144 cacheR=3520 $0.0004 4.9s -> PASS
+b05 [v1-spine       ] TH-08 (multi ) turns= 9 calls=13 w=2 den=0 in=35213 cacheR=0 $0.0060 57.3s -> PASS
+b05 [single-gated   ] TH-08 (multi ) turns= 4 calls= 7 w=0 den=0 in=22809 cacheR=19599 $0.0018 16.6s -> PASS
+b05 [orchestrator-v2] TH-08 (multi ) turns= 9 calls=13 w=2 den=0 in=33523 cacheR=24438 $0.0040 27.3s -> PASS
+b05 [v1-spine       ] TH-09 (multi ) turns=10 calls=15 w=2 den=0 in=36877 cacheR=0 $0.0061 58.5s -> PASS
+b05 [single-gated   ] TH-09 (multi ) turns= 4 calls= 5 w=0 den=0 in=19873 cacheR=17909 $0.0012 15.3s -> PASS
+b05 [orchestrator-v2] TH-09 (multi ) turns= 9 calls=12 w=2 den=0 in=32007 cacheR=24220 $0.0033 22.9s -> PASS
+b05 [v1-spine       ] TH-10 (single) turns= 7 calls= 8 w=1 den=0 in=22498 cacheR=0 $0.0033 29.9s -> PASS
+b05 [single-gated   ] TH-10 (single) turns= 6 calls= 8 w=0 den=0 in=32494 cacheR=29622 $0.0016 17.3s -> PASS
+b05 [orchestrator-v2] TH-10 (single) turns= 7 calls= 7 w=1 den=0 in=21621 cacheR=17670 $0.0018 16.8s -> PASS
+b05 [v1-spine       ] TH-11 (single) turns= 8 calls= 9 w=1 den=0 in=27583 cacheR=0 $0.0040 36.4s -> PASS
+b05 [single-gated   ] TH-11 (single) turns= 4 calls= 6 w=0 den=0 in=20910 cacheR=18331 $0.0013 12.5s -> PASS
+b05 [orchestrator-v2] TH-11 (single) turns= 7 calls= 8 w=1 den=0 in=22297 cacheR=18255 $0.0017 17.9s -> PASS
+b06 [v1-spine       ] TH-01 (single) turns= 6 calls= 5 w=1 den=0 in=18634 cacheR=0 $0.0026 22.5s -> PASS
+b06 [single-gated   ] TH-01 (single) turns= 3 calls= 2 w=0 den=0 in=13790 cacheR=12596 $0.0006 5.8s -> PASS
+b06 [orchestrator-v2] TH-01 (single) turns= 6 calls= 5 w=1 den=0 in=19530 cacheR=15237 $0.0019 18.8s -> PASS
+b06 [v1-spine       ] TH-02 (multi ) turns=13 calls=23 w=3 den=0 in=54512 cacheR=0 $0.0098 101.4s -> PASS
+b06 [single-gated   ] TH-02 (multi ) turns= 4 calls= 6 w=0 den=0 in=22846 cacheR=19818 $0.0015 14.3s -> PASS
+b06 [orchestrator-v2] TH-02 (multi ) turns= 9 calls=12 w=2 den=0 in=32774 cacheR=22570 $0.0037 19.3s -> PASS
+b06 [v1-spine       ] TH-03 (single) turns= 6 calls= 6 w=1 den=0 in=20871 cacheR=0 $0.0036 36.7s -> PASS
+b06 [single-gated   ] TH-03 (single) turns= 3 calls= 3 w=0 den=0 in=14574 cacheR=12796 $0.0009 9.7s -> PASS
+b06 [orchestrator-v2] TH-03 (single) turns= 6 calls= 6 w=1 den=0 in=19998 cacheR=15274 $0.0021 19.9s -> PASS
+b06 [v1-spine       ] TH-04 (single) turns= 8 calls= 7 w=1 den=0 in=25391 cacheR=0 $0.0034 27.4s -> PASS
+b06 [single-gated   ] TH-04 (single) turns= 4 calls= 3 w=0 den=0 in=17984 cacheR=16925 $0.0006 8.3s -> PASS
+b06 [orchestrator-v2] TH-04 (single) turns= 8 calls= 7 w=1 den=0 in=27581 cacheR=23695 $0.0017 20.2s -> PASS
+b06 [v1-spine       ] TH-05 (single) turns= 6 calls= 6 w=1 den=0 in=17602 cacheR=0 $0.0026 19.4s -> PASS
+b06 [single-gated   ] TH-05 (single) turns= 4 calls= 4 w=0 den=0 in=19129 cacheR=17597 $0.0008 10.0s -> PASS
+b06 [orchestrator-v2] TH-05 (single) turns= 7 calls= 5 w=1 den=0 in=19289 cacheR=16617 $0.0012 14.6s -> PASS
+b06 [v1-spine       ] TH-06 (single) turns= 6 calls= 7 w=1 den=0 in=19229 cacheR=0 $0.0031 28.4s -> PASS
+b06 [single-gated   ] TH-06 (single) turns= 4 calls= 4 w=0 den=0 in=19842 cacheR=18036 $0.0010 11.3s -> PASS
+b06 [orchestrator-v2] TH-06 (single) turns= 6 calls= 6 w=1 den=0 in=17928 cacheR=12355 $0.0018 19.3s -> PASS
+b06 [v1-spine       ] TH-07 (single) turns= 2 calls= 1 w=0 den=0 in=4166 cacheR=0 $0.0006 4.4s -> PASS
+b06 [single-gated   ] TH-07 (single) turns= 1 calls= 1 w=0 den=0 in=4236 cacheR=3756 $0.0003 3.1s -> PASS
+b06 [orchestrator-v2] TH-07 (single) turns= 2 calls= 1 w=0 den=0 in=4159 cacheR=3520 $0.0004 4.5s -> PASS
+b06 [v1-spine       ] TH-08 (multi ) turns= 9 calls=13 w=2 den=0 in=35884 cacheR=0 $0.0065 63.2s -> PASS
+b06 [single-gated   ] TH-08 (multi ) turns= 4 calls= 7 w=0 den=0 in=23867 cacheR=20292 $0.0019 17.4s -> PASS
+b06 [orchestrator-v2] TH-08 (multi ) turns= 9 calls=12 w=2 den=0 in=32494 cacheR=24255 $0.0037 23.8s -> PASS
+b06 [v1-spine       ] TH-09 (multi ) turns=10 calls=15 w=2 den=0 in=34834 cacheR=0 $0.0055 48.6s -> PASS
+b06 [single-gated   ] TH-09 (multi ) turns= 4 calls= 6 w=0 den=0 in=20705 cacheR=18287 $0.0014 18.1s -> PASS
+b06 [orchestrator-v2] TH-09 (multi ) turns= 9 calls=12 w=2 den=0 in=31536 cacheR=24017 $0.0032 25.9s -> PASS
+b06 [v1-spine       ] TH-10 (single) turns= 7 calls= 9 w=1 den=0 in=22854 cacheR=0 $0.0035 31.9s -> PASS
+b06 [single-gated   ] TH-10 (single) turns= 5 calls= 7 w=0 den=0 in=26455 cacheR=23935 $0.0014 13.7s -> PASS
+b06 [orchestrator-v2] TH-10 (single) turns= 6 calls= 6 w=1 den=0 in=17131 cacheR=13973 $0.0014 14.7s -> PASS
+b06 [v1-spine       ] TH-11 (single) turns= 7 calls= 8 w=1 den=0 in=22896 cacheR=0 $0.0035 31.8s -> PASS
+b06 [single-gated   ] TH-11 (single) turns= 5 calls= 7 w=0 den=0 in=26331 cacheR=23596 $0.0014 15.5s -> PASS
+b06 [orchestrator-v2] TH-11 (single) turns= 7 calls= 8 w=1 den=0 in=22410 cacheR=18383 $0.0017 19.8s -> PASS
+b07 [v1-spine       ] TH-01 (single) turns= 6 calls= 5 w=1 den=0 in=18631 cacheR=0 $0.0026 21.5s -> PASS
+b07 [single-gated   ] TH-01 (single) turns= 3 calls= 2 w=0 den=0 in=13781 cacheR=12584 $0.0006 6.6s -> PASS
+b07 [orchestrator-v2] TH-01 (single) turns= 6 calls= 5 w=1 den=0 in=19229 cacheR=15293 $0.0017 16.8s -> PASS
+b07 [v1-spine       ] TH-02 (multi ) turns=13 calls=20 w=3 den=0 in=54286 cacheR=0 $0.0093 91.5s -> PASS
+b07 [single-gated   ] TH-02 (multi ) turns= 4 calls= 7 w=0 den=0 in=23539 cacheR=19992 $0.0020 16.8s -> PASS
+b07 [orchestrator-v2] TH-02 (multi ) turns= 9 calls=12 w=2 den=0 in=32329 cacheR=22270 $0.0038 20.3s -> PASS
+b07 [v1-spine       ] TH-03 (single) turns= 7 calls= 7 w=1 den=0 in=25449 cacheR=0 $0.0042 36.7s -> PASS
+b07 [single-gated   ] TH-03 (single) turns= 3 calls= 3 w=0 den=0 in=14571 cacheR=12822 $0.0009 9.6s -> PASS
+b07 [orchestrator-v2] TH-03 (single) turns= 6 calls= 5 w=1 den=0 in=19158 cacheR=15247 $0.0017 16.7s -> PASS
+b07 [v1-spine       ] TH-04 (single) turns= 7 calls= 6 w=1 den=0 in=21189 cacheR=0 $0.0028 22.8s -> PASS
+b07 [single-gated   ] TH-04 (single) turns= 3 calls= 3 w=0 den=0 in=13490 cacheR=12376 $0.0006 7.0s -> PASS
+b07 [orchestrator-v2] TH-04 (single) turns= 7 calls= 6 w=1 den=0 in=20715 cacheR=17635 $0.0014 16.7s -> PASS
+b07 [v1-spine       ] TH-05 (single) turns= 6 calls= 6 w=1 den=0 in=17686 cacheR=0 $0.0025 21.2s -> PASS
+b07 [single-gated   ] TH-05 (single) turns= 4 calls= 4 w=0 den=0 in=19876 cacheR=18084 $0.0009 10.8s -> PASS
+b07 [orchestrator-v2] TH-05 (single) turns= 6 calls= 5 w=1 den=0 in=16732 cacheR=13715 $0.0013 14.2s -> PASS
+b07 [v1-spine       ] TH-06 (single) turns= 7 calls= 7 w=1 den=0 in=22273 cacheR=0 $0.0033 22.4s -> PASS
+b07 [single-gated   ] TH-06 (single) turns= 5 calls= 6 w=0 den=0 in=26699 cacheR=24163 $0.0014 14.8s -> PASS
+b07 [orchestrator-v2] TH-06 (single) turns= 6 calls= 6 w=1 den=0 in=18254 cacheR=14546 $0.0017 24.2s -> PASS
+b07 [v1-spine       ] TH-07 (single) turns= 2 calls= 1 w=0 den=0 in=4173 cacheR=0 $0.0006 5.1s -> PASS
+b07 [single-gated   ] TH-07 (single) turns= 1 calls= 1 w=0 den=0 in=4236 cacheR=3756 $0.0003 3.4s -> PASS
+b07 [orchestrator-v2] TH-07 (single) turns= 2 calls= 1 w=0 den=0 in=4172 cacheR=3520 $0.0004 5.1s -> PASS
+b07 [v1-spine       ] TH-08 (multi ) turns= 9 calls=13 w=2 den=0 in=34904 cacheR=0 $0.0061 55.3s -> PASS
+b07 [single-gated   ] TH-08 (multi ) turns= 4 calls= 9 w=0 den=0 in=25227 cacheR=20982 $0.0022 18.2s -> PASS
+b07 [orchestrator-v2] TH-08 (multi ) turns= 9 calls=12 w=2 den=0 in=33935 cacheR=24618 $0.0041 26.0s -> PASS
+b07 [v1-spine       ] TH-09 (multi ) turns=10 calls=14 w=2 den=0 in=35517 cacheR=0 $0.0056 54.1s -> PASS
+b07 [single-gated   ] TH-09 (multi ) turns= 4 calls= 5 w=0 den=0 in=19817 cacheR=17892 $0.0011 9.0s -> PASS
+b07 [orchestrator-v2] TH-09 (multi ) turns= 9 calls=12 w=2 den=0 in=30752 cacheR=23392 $0.0033 22.1s -> PASS
+b07 [v1-spine       ] TH-10 (single) turns= 7 calls= 9 w=1 den=0 in=22970 cacheR=0 $0.0035 26.9s -> PASS
+b07 [single-gated   ] TH-10 (single) turns= 5 calls= 7 w=0 den=0 in=26335 cacheR=23788 $0.0014 13.6s -> PASS
+b07 [orchestrator-v2] TH-10 (single) turns= 7 calls= 7 w=1 den=0 in=21611 cacheR=17739 $0.0018 18.4s -> PASS
+b07 [v1-spine       ] TH-11 (single) turns= 8 calls=11 w=1 den=0 in=30400 cacheR=0 $0.0043 35.5s -> PASS
+b07 [single-gated   ] TH-11 (single) turns= 5 calls= 6 w=0 den=0 in=26549 cacheR=24125 $0.0013 13.4s -> PASS
+b07 [orchestrator-v2] TH-11 (single) turns= 6 calls= 7 w=1 den=0 in=18308 cacheR=14595 $0.0016 15.8s -> PASS
+b08 [v1-spine       ] TH-01 (single) turns= 6 calls= 5 w=1 den=0 in=18679 cacheR=0 $0.0027 22.8s -> PASS
+b08 [single-gated   ] TH-01 (single) turns= 3 calls= 2 w=0 den=0 in=13833 cacheR=12584 $0.0006 7.4s -> PASS
+b08 [orchestrator-v2] TH-01 (single) turns= 6 calls= 5 w=1 den=0 in=19240 cacheR=15187 $0.0017 16.6s -> PASS
+b08 [v1-spine       ] TH-02 (multi ) turns=13 calls=21 w=3 den=0 in=53082 cacheR=0 $0.0089 95.0s -> PASS
+b08 [single-gated   ] TH-02 (multi ) turns= 5 calls= 9 w=0 den=0 in=31418 cacheR=27068 $0.0023 19.1s -> PASS
+b08 [orchestrator-v2] TH-02 (multi ) turns= 9 calls=11 w=2 den=0 in=32521 cacheR=22273 $0.0038 22.9s -> PASS
+b08 [v1-spine       ] TH-03 (single) turns= 6 calls= 6 w=1 den=0 in=20103 cacheR=0 $0.0034 31.8s -> PASS
+b08 [single-gated   ] TH-03 (single) turns= 3 calls= 3 w=0 den=0 in=14082 cacheR=12621 $0.0008 9.3s -> PASS
+b08 [orchestrator-v2] TH-03 (single) turns= 6 calls= 5 w=1 den=0 in=19522 cacheR=15413 $0.0018 16.4s -> PASS
+b08 [v1-spine       ] TH-04 (single) turns= 7 calls= 7 w=1 den=0 in=21706 cacheR=0 $0.0030 23.4s -> PASS
+b08 [single-gated   ] TH-04 (single) turns= 4 calls= 3 w=0 den=0 in=18045 cacheR=16959 $0.0006 12.0s -> PASS
+b08 [orchestrator-v2] TH-04 (single) turns= 7 calls= 6 w=1 den=0 in=21546 cacheR=18054 $0.0017 18.4s -> PASS
+b08 [v1-spine       ] TH-05 (single) turns= 6 calls= 6 w=1 den=0 in=17153 cacheR=0 $0.0024 22.3s -> PASS
+b08 [single-gated   ] TH-05 (single) turns= 3 calls= 4 w=0 den=0 in=14486 cacheR=12742 $0.0008 8.8s -> PASS
+b08 [orchestrator-v2] TH-05 (single) turns= 6 calls= 5 w=1 den=0 in=16838 cacheR=13706 $0.0014 15.1s -> PASS
+b08 [v1-spine       ] TH-06 (single) turns= 6 calls= 6 w=1 den=0 in=18236 cacheR=0 $0.0028 26.1s -> PASS
+b08 [single-gated   ] TH-06 (single) turns= 4 calls= 4 w=0 den=0 in=19974 cacheR=18142 $0.0010 11.4s -> PASS
+b08 [orchestrator-v2] TH-06 (single) turns= 6 calls= 6 w=1 den=0 in=17970 cacheR=14449 $0.0016 16.5s -> PASS
+b08 [v1-spine       ] TH-07 (single) turns= 2 calls= 1 w=0 den=0 in=4237 cacheR=0 $0.0007 4.9s -> PASS
+b08 [single-gated   ] TH-07 (single) turns= 1 calls= 1 w=0 den=0 in=4236 cacheR=3756 $0.0003 3.2s -> PASS
+b08 [orchestrator-v2] TH-07 (single) turns= 2 calls= 1 w=0 den=0 in=4142 cacheR=3520 $0.0004 4.8s -> PASS
+b08 [v1-spine       ] TH-08 (multi ) turns= 9 calls=13 w=2 den=0 in=34505 cacheR=0 $0.0059 57.7s -> PASS
+b08 [single-gated   ] TH-08 (multi ) turns= 4 calls= 9 w=0 den=0 in=24931 cacheR=20865 $0.0021 16.3s -> PASS
+b08 [orchestrator-v2] TH-08 (multi ) turns= 9 calls=13 w=2 den=0 in=33713 cacheR=24621 $0.0042 28.9s -> PASS
+b08 [v1-spine       ] TH-09 (multi ) turns=12 calls=15 w=2 den=0 in=45120 cacheR=0 $0.0071 65.8s -> PASS
+b08 [single-gated   ] TH-09 (multi ) turns= 4 calls= 5 w=0 den=0 in=19779 cacheR=17861 $0.0011 10.1s -> PASS
+b08 [orchestrator-v2] TH-09 (multi ) turns= 9 calls=12 w=2 den=0 in=31271 cacheR=23700 $0.0034 21.3s -> PASS
+b08 [v1-spine       ] TH-10 (single) turns= 7 calls= 9 w=1 den=0 in=22221 cacheR=0 $0.0032 33.6s -> PASS
+b08 [single-gated   ] TH-10 (single) turns= 5 calls= 7 w=0 den=0 in=26230 cacheR=23788 $0.0013 12.8s -> PASS
+b08 [orchestrator-v2] TH-10 (single) turns= 7 calls= 8 w=1 den=0 in=21817 cacheR=17686 $0.0019 25.5s -> PASS
+b08 [v1-spine       ] TH-11 (single) turns= 7 calls= 8 w=1 den=0 in=23658 cacheR=0 $0.0036 32.1s -> PASS
+b08 [single-gated   ] TH-11 (single) turns= 4 calls= 5 w=0 den=0 in=20388 cacheR=18190 $0.0011 10.8s -> PASS
+b08 [orchestrator-v2] TH-11 (single) turns= 7 calls= 8 w=1 den=0 in=22677 cacheR=18407 $0.0019 19.8s -> PASS
+b09 [v1-spine       ] TH-01 (single) turns= 6 calls= 5 w=1 den=0 in=18892 cacheR=0 $0.0027 17.8s -> PASS
+b09 [single-gated   ] TH-01 (single) turns= 3 calls= 2 w=0 den=0 in=13741 cacheR=12594 $0.0006 6.2s -> PASS
+b09 [orchestrator-v2] TH-01 (single) turns= 6 calls= 5 w=1 den=0 in=19477 cacheR=15305 $0.0018 21.2s -> PASS
+b09 [v1-spine       ] TH-02 (multi ) turns=14 calls=21 w=3 den=0 in=59599 cacheR=0 $0.0101 100.9s -> PASS
+b09 [single-gated   ] TH-02 (multi ) turns= 4 calls= 8 w=0 den=0 in=23379 cacheR=19980 $0.0018 15.2s -> PASS
+b09 [orchestrator-v2] TH-02 (multi ) turns=12 calls=18 w=3 den=0 in=46061 cacheR=31737 $0.0055 25.5s -> PASS
+b09 [v1-spine       ] TH-03 (single) turns= 6 calls= 7 w=1 den=0 in=20687 cacheR=0 $0.0036 32.8s -> PASS
+b09 [single-gated   ] TH-03 (single) turns= 3 calls= 3 w=0 den=0 in=14603 cacheR=12818 $0.0009 10.1s -> PASS
+b09 [orchestrator-v2] TH-03 (single) turns= 6 calls= 7 w=1 den=0 in=19991 cacheR=15083 $0.0022 20.3s -> PASS
+b09 [v1-spine       ] TH-04 (single) turns= 7 calls= 7 w=1 den=0 in=21579 cacheR=0 $0.0030 23.5s -> PASS
+b09 [single-gated   ] TH-04 (single) turns= 4 calls= 3 w=0 den=0 in=17925 cacheR=16895 $0.0005 8.1s -> PASS
+b09 [orchestrator-v2] TH-04 (single) turns= 7 calls= 6 w=1 den=0 in=21194 cacheR=17866 $0.0016 16.5s -> PASS
+b09 [v1-spine       ] TH-05 (single) turns= 6 calls= 6 w=1 den=0 in=18401 cacheR=0 $0.0027 30.3s -> PASS
+b09 [single-gated   ] TH-05 (single) turns= 4 calls= 4 w=0 den=0 in=19174 cacheR=17596 $0.0009 10.0s -> PASS
+b09 [orchestrator-v2] TH-05 (single) turns= 7 calls= 5 w=1 den=0 in=20021 cacheR=16969 $0.0014 14.3s -> PASS
+b09 [v1-spine       ] TH-06 (single) turns= 6 calls= 6 w=1 den=0 in=18393 cacheR=0 $0.0028 26.5s -> PASS
+b09 [single-gated   ] TH-06 (single) turns= 3 calls= 4 w=0 den=0 in=14555 cacheR=12805 $0.0009 14.4s -> PASS
+b09 [orchestrator-v2] TH-06 (single) turns= 6 calls= 7 w=1 den=0 in=18662 cacheR=14782 $0.0017 17.2s -> PASS
+b09 [v1-spine       ] TH-07 (single) turns= 2 calls= 1 w=0 den=0 in=4177 cacheR=0 $0.0007 4.8s -> PASS
+b09 [single-gated   ] TH-07 (single) turns= 1 calls= 1 w=0 den=0 in=4236 cacheR=3756 $0.0003 3.4s -> PASS
+b09 [orchestrator-v2] TH-07 (single) turns= 2 calls= 1 w=0 den=0 in=4106 cacheR=3520 $0.0003 4.4s -> PASS
+b09 [v1-spine       ] TH-08 (multi ) turns= 9 calls=13 w=2 den=0 in=34853 cacheR=0 $0.0059 52.4s -> PASS
+b09 [single-gated   ] TH-08 (multi ) turns= 4 calls= 9 w=0 den=0 in=24581 cacheR=20656 $0.0019 15.5s -> PASS
+b09 [orchestrator-v2] TH-08 (multi ) turns= 9 calls=13 w=2 den=0 in=34800 cacheR=25151 $0.0043 25.9s -> PASS
+b09 [v1-spine       ] TH-09 (multi ) turns=12 calls=16 w=2 den=0 in=45194 cacheR=0 $0.0071 60.1s -> PASS
+b09 [single-gated   ] TH-09 (multi ) turns= 4 calls= 6 w=0 den=0 in=20894 cacheR=18419 $0.0014 12.1s -> PASS
+b09 [orchestrator-v2] TH-09 (multi ) turns= 6 calls= 7 w=1 den=0 in=19283 cacheR=15043 $0.0019 30.0s -> PASS
+b09 [v1-spine       ] TH-10 (single) turns= 7 calls= 8 w=1 den=0 in=22205 cacheR=0 $0.0033 32.4s -> PASS
+b09 [single-gated   ] TH-10 (single) turns= 5 calls= 7 w=0 den=0 in=26220 cacheR=23744 $0.0013 16.0s -> PASS
+b09 [orchestrator-v2] TH-10 (single) turns= 7 calls= 7 w=1 den=0 in=21275 cacheR=17476 $0.0018 18.6s -> PASS
+b09 [v1-spine       ] TH-11 (single) turns= 7 calls= 8 w=1 den=0 in=22434 cacheR=0 $0.0034 34.1s -> PASS
+b09 [single-gated   ] TH-11 (single) turns= 5 calls= 7 w=0 den=0 in=26277 cacheR=23856 $0.0013 13.5s -> PASS
+b09 [orchestrator-v2] TH-11 (single) turns= 6 calls= 7 w=1 den=0 in=18149 cacheR=14479 $0.0016 16.0s -> PASS
+b10 [v1-spine       ] TH-01 (single) turns= 6 calls= 5 w=1 den=0 in=18810 cacheR=0 $0.0027 23.2s -> PASS
+b10 [single-gated   ] TH-01 (single) turns= 3 calls= 2 w=0 den=0 in=13781 cacheR=12585 $0.0006 6.3s -> PASS
+b10 [orchestrator-v2] TH-01 (single) turns= 6 calls= 5 w=1 den=0 in=18878 cacheR=15093 $0.0016 16.6s -> PASS
+b10 [v1-spine       ] TH-02 (multi ) turns=12 calls=18 w=3 den=0 in=48402 cacheR=0 $0.0084 90.6s -> PASS
+b10 [single-gated   ] TH-02 (multi ) turns= 4 calls= 6 w=0 den=0 in=22477 cacheR=19498 $0.0016 14.6s -> PASS
+b10 [orchestrator-v2] TH-02 (multi ) turns=13 calls=21 w=3 den=0 in=51122 cacheR=36358 $0.0057 25.5s -> PASS
+b10 [v1-spine       ] TH-03 (single) turns= 6 calls= 7 w=1 den=0 in=20282 cacheR=0 $0.0035 30.3s -> PASS
+b10 [single-gated   ] TH-03 (single) turns= 3 calls= 3 w=0 den=0 in=14132 cacheR=12621 $0.0008 9.1s -> PASS
+b10 [orchestrator-v2] TH-03 (single) turns= 6 calls= 7 w=1 den=0 in=20144 cacheR=15260 $0.0023 19.9s -> PASS
+b10 [v1-spine       ] TH-04 (single) turns= 7 calls= 6 w=1 den=0 in=21118 cacheR=0 $0.0029 24.4s -> PASS
+b10 [single-gated   ] TH-04 (single) turns= 4 calls= 3 w=0 den=0 in=17932 cacheR=16895 $0.0006 11.3s -> PASS
+b10 [orchestrator-v2] TH-04 (single) turns= 7 calls= 7 w=1 den=0 in=22950 cacheR=18964 $0.0017 15.7s -> PASS
+b10 [v1-spine       ] TH-05 (single) turns= 6 calls= 6 w=1 den=0 in=17979 cacheR=0 $0.0026 22.3s -> PASS
+b10 [single-gated   ] TH-05 (single) turns= 4 calls= 4 w=0 den=0 in=19089 cacheR=17591 $0.0008 9.5s -> PASS
+b10 [orchestrator-v2] TH-05 (single) turns= 7 calls= 6 w=1 den=0 in=21530 cacheR=17687 $0.0016 17.3s -> PASS
+b10 [v1-spine       ] TH-06 (single) turns= 7 calls= 8 w=1 den=0 in=22824 cacheR=0 $0.0033 26.2s -> PASS
+b10 [single-gated   ] TH-06 (single) turns= 3 calls= 4 w=0 den=0 in=14446 cacheR=12787 $0.0008 8.9s -> PASS
+b10 [orchestrator-v2] TH-06 (single) turns= 6 calls= 7 w=1 den=0 in=18331 cacheR=14632 $0.0016 20.8s -> PASS
+b10 [v1-spine       ] TH-07 (single) turns= 2 calls= 1 w=0 den=0 in=4221 cacheR=0 $0.0007 4.8s -> PASS
+b10 [single-gated   ] TH-07 (single) turns= 1 calls= 1 w=0 den=0 in=4236 cacheR=3756 $0.0003 3.2s -> PASS
+b10 [orchestrator-v2] TH-07 (single) turns= 2 calls= 1 w=0 den=0 in=4140 cacheR=3520 $0.0004 4.7s -> PASS
+b10 [v1-spine       ] TH-08 (multi ) turns= 9 calls=12 w=2 den=0 in=35026 cacheR=0 $0.0063 59.0s -> PASS
+b10 [single-gated   ] TH-08 (multi ) turns= 4 calls= 7 w=0 den=0 in=23741 cacheR=20176 $0.0018 15.9s -> PASS
+b10 [orchestrator-v2] TH-08 (multi ) turns= 9 calls=13 w=2 den=0 in=33071 cacheR=24349 $0.0039 24.2s -> PASS
+b10 [v1-spine       ] TH-09 (multi ) turns=10 calls=15 w=2 den=0 in=35554 cacheR=0 $0.0058 55.6s -> PASS
+b10 [single-gated   ] TH-09 (multi ) turns= 4 calls= 5 w=0 den=0 in=19758 cacheR=17838 $0.0011 10.6s -> PASS
+b10 [orchestrator-v2] TH-09 (multi ) turns=10 calls=14 w=2 den=0 in=34352 cacheR=26908 $0.0033 23.0s -> PASS
+b10 [v1-spine       ] TH-10 (single) turns= 7 calls= 8 w=1 den=0 in=21906 cacheR=0 $0.0032 28.4s -> PASS
+b10 [single-gated   ] TH-10 (single) turns= 5 calls= 6 w=0 den=0 in=25404 cacheR=23185 $0.0012 13.1s -> PASS
+b10 [orchestrator-v2] TH-10 (single) turns= 7 calls= 7 w=1 den=0 in=21132 cacheR=17407 $0.0017 18.3s -> PASS
+b10 [v1-spine       ] TH-11 (single) turns= 7 calls= 8 w=1 den=0 in=22246 cacheR=0 $0.0031 21.6s -> PASS
+b10 [single-gated   ] TH-11 (single) turns= 5 calls= 6 w=0 den=0 in=26360 cacheR=23954 $0.0012 13.4s -> PASS
+b10 [orchestrator-v2] TH-11 (single) turns= 7 calls= 8 w=1 den=0 in=22030 cacheR=18055 $0.0017 20.0s -> PASS
+# summary v1-spine: pass=110/110 single=80/80 multi=30/30 pass^10=11/11 turns=7.35 calls=8.85 cacheR=0.0% mean_cost=$0.00402 total_cost=$0.4424 mean_s=36.8 p_vs_v1=1.0000 p_vs_orch=1.0000
+# summary single-gated: pass=109/110 single=79/80 multi=30/30 pass^10=10/11 turns=3.69 calls=4.65 cacheR=89.3% mean_cost=$0.00108 total_cost=$0.1190 mean_s=11.4 p_vs_v1=1.0000 p_vs_orch=1.0000
+# summary orchestrator-v2: pass=109/110 single=79/80 multi=30/30 pass^10=10/11 turns=6.85 calls=7.61 cacheR=77.6% mean_cost=$0.00216 total_cost=$0.2374 mean_s=18.2 p_vs_v1=1.0000 p_vs_orch=1.0000
+# total_cost=$0.7988 runs=330
