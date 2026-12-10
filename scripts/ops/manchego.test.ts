@@ -19,6 +19,8 @@ describe("manchego cluster ops summary agent", () => {
       "===RAID===",
       "md0 : active raid1 sda[0] sdb[1]",
       "      3906886464 blocks super 1.2 [2/2] [UU]",
+      "===BACKUP===",
+      "2026-12-09T03:15:00Z",
       "===FAILED===",
       "===SERVICES===",
       "active",
@@ -27,12 +29,14 @@ describe("manchego cluster ops summary agent", () => {
       "Dec 09 03:30:01 spain ssh: transient timeout",
     ].join("\n");
 
-    const snap = parseHostProbeOutput("spain", raw, ["rioja.service", "ollama.service"]);
+    const snap = parseHostProbeOutput("spain", raw, ["rioja.service", "ollama.service"], Date.parse("2026-12-09T09:15:00Z"));
     assert.equal(snap.reachable, true);
     assert.equal(snap.uptime, "up 3 days, 4 hours");
     assert.equal(snap.root_disk_pct, 2);
     assert.equal(snap.archive_disk_pct, 1);
     assert.equal(snap.raid_status, "[UU]");
+    assert.equal(snap.last_backup_at, "2026-12-09T03:15:00Z");
+    assert.equal(snap.backup_age_hours, 6);
     assert.deepEqual(snap.failed_units, []);
     assert.deepEqual(snap.services, { "rioja.service": "active", "ollama.service": "active" });
     assert.equal(snap.recent_errors.length, 1);
@@ -62,6 +66,12 @@ describe("manchego cluster ops summary agent", () => {
       hosts: [{ ...base.hosts[0]!, failed_units: ["foo.service"] }],
     };
     assert.equal(computeOverallStatus(amber), "amber");
+
+    const staleBackup: ClusterOpsSnapshot = {
+      ...base,
+      hosts: [{ ...base.hosts[0]!, backup_age_hours: 48 }],
+    };
+    assert.equal(computeOverallStatus(staleBackup), "amber");
 
     const redRaid: ClusterOpsSnapshot = {
       ...base,
