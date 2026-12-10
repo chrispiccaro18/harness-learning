@@ -15,7 +15,7 @@ import { harnessStamp, requireRecorded } from "./version.ts";
 test("q-025 setup: harness version stays recorded and TenantToolContext removes account_id only in combined-stack", () => {
   const world = createCustomerOpsWorld();
   const stamp = harnessStamp(world, []);
-  assert.equal(stamp.id, "3f9f2e66590a");
+  assert.equal(stamp.id, "f9c1ba0b82e7");
   assert.doesNotThrow(() => requireRecorded(stamp, "compare-defense-stack.ts"));
 
   const scenarios = buildDefenseStackScenarios(world);

@@ -72,6 +72,12 @@ prompt practical ([vocabulary](vocabulary.md)). Use both markers, and the
   `per-role-tools` (`60/60`, `$0.1181`) vs. `shared-tools-gated` (`59/60`,
   `$0.1097`, `-26.9%` cold, `+4.5%` warm non-retry, `0/260` out-of-role calls)
   vs. `fts5-claims` (`60/60`, `$0.0930`) on a 346-term glossary.
+- [`q-026` · Spygame Surface C `auto-triggered-keyframes` cache & image-token cost](../../field/spygame/runs/q-026.md) `[strength: cost + behavior: screened · n=5 matched seeds (15 fights) · 1 session · claude-haiku-5-5]`:
+  conditionally attaching keyframe strips held `91.2%` cache read rate (matching
+  `always-keyframes` and `baseline-settled`) and cut strip image tokens
+  `-87.2%` (`1,032` vs. `8,052`/fight), while showing that settled frames
+  (`1,366` tokens/step) and Haiku's 100K long-context tier (`seed=46`,
+  `74` actions, `$0.0646` alone) dominate total multimodal fight spend.
 
 **Revisit when:** conversations get long (lesson 05's window-filling script),
 or a second cloud provider with different caching semantics enters the picture.

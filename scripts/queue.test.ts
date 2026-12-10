@@ -421,26 +421,43 @@ describe("field versions.jsonl claim intake (without mutating versions.jsonl)", 
   });
 
   it("scans field/*/PLAN.md ## Open bullets and hides items once queued", () => {
-    const empty = deriveQueue([], "2026-12-02");
-    const liveOpen = scanFieldPlanOpenItems(ROOT, empty.items);
-    assert.equal(liveOpen.length >= 1, true);
-    const first = liveOpen[0]!;
-    const plainTitle = first.title.replace(/`/g, "");
+    const tmp = mkdtempSync(join(tmpdir(), "queue-plan-open-"));
+    try {
+      mkdirSync(join(tmp, "field", "demo"), { recursive: true });
+      writeFileSync(
+        join(tmp, "field", "demo", "PLAN.md"),
+        [
+          "# Demo",
+          "",
+          "## Open",
+          "",
+          "- **Upgrade `stopWhen` to sole-call halting**: verify co-batched replies are not dropped.",
+          "",
+        ].join("\n"),
+      );
+      const empty = deriveQueue([], "2026-12-02");
+      const openItems = scanFieldPlanOpenItems(tmp, empty.items);
+      assert.equal(openItems.length, 1);
+      const first = openItems[0]!;
+      const plainTitle = first.title.replace(/`/g, "");
 
-    const queued = prepareOpenEvent(
-      empty,
-      sampleLabOpen({
-        source: { kind: "field", ref: first.path },
-        claim: `${plainTitle}: verify on dev cases.`,
-        data: "field/customer-ops/agents.ts",
-      }),
-      "2026-12-02",
-    );
-    const afterQueue = scanFieldPlanOpenItems(ROOT, deriveQueue([queued], "2026-12-02").items);
-    assert.equal(
-      afterQueue.some((i) => i.title === first.title),
-      false,
-    );
+      const queued = prepareOpenEvent(
+        empty,
+        sampleLabOpen({
+          source: { kind: "field", ref: first.path },
+          claim: `${plainTitle}: verify on dev cases.`,
+          data: "field/demo/agents.ts",
+        }),
+        "2026-12-02",
+      );
+      const afterQueue = scanFieldPlanOpenItems(tmp, deriveQueue([queued], "2026-12-02").items);
+      assert.equal(
+        afterQueue.some((i) => i.title === first.title),
+        false,
+      );
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
   });
 
   it("falls back to main checkout scratch/meta/*.json when linked worktree has none", () => {

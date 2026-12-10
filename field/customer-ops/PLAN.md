@@ -52,11 +52,12 @@ glossary ([lab](../../docs/lab.md#vocabulary)).
   co-batched `[draft_customer_reply, cannot_answer]` turns aborted by
   unconditional `stopWhen` (`5/6` recovered by the sole-call code guard).
 
+- **Upgrade `stopWhen` to sole-call `cannot_answer` halting** (closed
+  2026-12-10 in [`q-024`](runs/q-024.md), logged `lab-upgrade` version
+  `f9c1ba0b82e7`): `agents.ts` (`runTaskAgent`) now uses `runGated` with the
+  `q-004` sole-call `cannot_answer` `stopWhen` guard (`0/330` co-batched drops
+  and `0/330` false declines across `q-024`'s `n = 10` sweep).
+
 ## Open
 
-- **Upgrade `stopWhen` to sole-call `cannot_answer` halting** (from
-  [`q-004`](runs/q-004.md) and [`q-005`](runs/q-005.md)): `agents.ts` still uses
-  `runSubagent`'s unconditional `stopWhen`, which dropped valid co-batched
-  `draft_customer_reply` calls on `"Not applicable"` `cannot_answer` blocks
-  (`2/10` on `ca-03` in `q-004`, `1/60` on `ks-01` in `q-005`). Applying the
-  sole-call `stopWhen` guard in a logged `lab-upgrade` version closes that leak.
+*(None currently open.)*

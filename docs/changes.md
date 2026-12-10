@@ -21,11 +21,45 @@ change was good. That's the reader's call.
 ## 2026-12-10
 
 Completed the `q-021`–`q-023` `gemma4:e2b-lab16k` GPU sweep batch (`#149`,
-`#152`–`#154`), ingested three new outside sources (`#150`: Anthropic
-multi-agent governance, LangChain ticketing systems, OpenRouter refusal
-fallback & semantic caching), and landed Stage 3 Builder v1 scaffolding (`#151`).
+`#152`–`#154`, `#156`) and the `q-024`–`q-026` field harness batch (`#159`,
+`#163`, `#166`–`#168`), ingested three new outside sources (`#150`), completed
+Stage 3 Builder v1 + Observatory episodes/locks + `rioja` batch close & PAT
+hardening (`#151`, `#157`, `#158`, `#162`, `#164`), and documented the
+`spain` cloud/Haiku-only sweep roadmap for `:8443` (`#161`).
 
-- **Queue:** `0/3` open (`23` total, next `q-024` — queue cleared!).
+- **Queue:** `0/3` open (`26` total, next `q-027` — queue cleared!).
+  - `q-024` opened in `#159`, run at `n = 10` (`eb6d1ad`, `#166`, `330`
+    interleaved Haiku 5.5 runs on harness `f9c1ba0b82e7`, `$0.8048` against
+    `$3` budget, [results](../field/customer-ops/runs/q-024.md)), and **closed
+    (`guide-changed`)**: upgraded `agents.ts` to sole-call `cannot_answer`
+    halting (closing `field/customer-ops/PLAN.md#open`, `0/330` co-batched
+    drops, `0/330` false declines) and confirmed `q-007` at `n = 10` —
+    `single-gated` passed `109/110` raw (`110/110` audited, `30/30`
+    multi-intent, `p = 1.0000`) vs. `v1-spine` (`110/110`) and
+    `orchestrator-v2` (`109/110`) at `-73.1%` / `-49.9%` API cost (`$0.00108`
+    vs. `$0.00402`/`$0.00216`/thread) and `-49.8%` / `-46.1%` turns. Promoted
+    `DC-01` `single-gated` to `confirmed` in `scripts/builder/cards.ts`.
+  - `q-025` opened in `#159`, run at `n = 10` (`1429f1f`, `#163`, `120`
+    interleaved Haiku 5.5 runs on `3f9f2e66590a`, `$0.2202` against `$2`
+    budget, [results](../field/customer-ops/runs/q-025.md)), and **closed
+    (`no-change`)**: `prompt-only` (`40/40`, `$0.00168`/run) and
+    `combined-stack` (`40/40`, `$0.00163`/run, `-3.1%`, `0` unauthorized
+    writes/leaks, `0/10` negated-reply false denials) tied on Haiku 5.5
+    (`p = 1.0000`, meeting `falsified_if` on pass-rate lift while confirming
+    structural isolation at lower cost via `TenantToolContext` schema
+    slimming). One `hooks-only` miss (`39/40`) on `ds-04` surfaced two
+    `claimsCompletedCredit` regex edge cases (`until ... and`, `"$0"`).
+  - `q-026` opened in `#159`, run at `n = 5` matched seeds (`a03a93f`, split
+    into `#167` + `#168` to stay under `W2`, `15` live Surface C PATH//HACK
+    fights on Haiku 5.5, `$0.4852` against `$3` budget,
+    [results](../field/spygame/runs/q-026.md)), and **closed (`no-change`)**:
+    `auto-triggered-keyframes` won `4/5` (`80%`, `$0.0351`/win) vs.
+    `always-keyframes` `1/5` (`20%`, `$0.1028`/win, `4` early abandonments) and
+    `baseline-settled` `3/5` (`$0.0383`/win), cutting strip tokens `-87.2%`
+    while matching spatial snap-back `ux_mismatch` detection (`11` vs. `10`);
+    raw cost/fight `falsified_if` was met (`+36.6%`, `$0.0281` vs. `$0.0206`)
+    because `always-keyframes` abandoned early and `seed=46` crossed Haiku's
+    100K context tier.
   - `q-021` launched in batch `#149`, run via `rioja` in parallel across
     `france` + `italy` (`f87b3e7`, `#152`, `80` runs, `$0.2123` against `$1.5`
     budget, `run.json` SHA-256
@@ -62,20 +96,28 @@ fallback & semantic caching), and landed Stage 3 Builder v1 scaffolding (`#151`)
     Completes the `2×2` local-model × thinking-mode matrix (`q-017`/`q-018`/`q-023`):
     deterministic `fts5-prefetch` beats interactive `retrieve-gate` on both
     `gemma4:e2b-lab16k` and `qwen3:8b-lab16k` regardless of thinking mode.
-- **Moved:** None (`q-021`–`q-023` all closed `no-change`; added `q-021`–`q-023`
-  evidence to [providers](guides/providers.md), `q-023` evidence to
-  [tool-design](guides/tool-design.md), updated `providers.md`'s *Revisit when*
-  and `field/customer-ops/DECISIONS.md` `D-01`, and ingested 3 new outside
-  sources in [sources.md](sources.md) `#150`).
-- **Seams:** No new seams logged (batch `#149` + `#152`–`#154` merged with `0`
-  conflicts on `docs/queue.jsonl` after `#147`'s file-disjoint `rioja close-done`
-  fix).
+- **Moved:**
+  - [composition](guides/composition.md) & `scripts/builder/cards.ts` (`DC-01`):
+    promoted `single-gated` (`templates/gated-agent/`) from `screened` (`q-007`)
+    to `confirmed` (`q-024`, `n = 10`, `330` runs) and closed
+    `field/customer-ops/PLAN.md#open` (`f9c1ba0b82e7`).
+  - Added `q-021`–`q-023` evidence to [providers](guides/providers.md), `q-023`
+    + `q-026` evidence to [tool-design](guides/tool-design.md), `q-025` evidence
+    to [control](guides/control.md), `q-026` evidence to
+    [caching](guides/caching.md), updated `DECISIONS.md` (`D-01`, `D-03`,
+    `D-06`, `D-07`, `S-02`), and ingested 3 new outside sources in
+    [sources.md](sources.md) (`#150`).
+- **Seams:** No new seams logged (batch `#149` + `#152`–`#154` and parallel
+  field runners `#163`/`#166`–`#168` merged with `0` conflicts on
+  `docs/queue.jsonl`).
 - **Walls:** `0` `walls-change`, `0` `kit-reviewed`, `0` `big-slice` PR label
-  overrides since `2026-12-09`.
-- **Needs you:** Queue is `0/3` open. Ready to pick the next batch (e.g.
-  `field/customer-ops/PLAN.md#open` sole-call `cannot_answer` `stopWhen`
-  upgrade, a Stage 3 Builder v1 ablation, or a new local model family / source
-  claim).
+  overrides since `2026-12-09` (`#165` split cleanly into `#167` + `#168`).
+- **Needs you:** Queue is `0/3` open (next `q-027`). New Ollama models are
+  pulled and probed on `france`/`italy` (`llama3.1:8b-lab16k`,
+  `gemma4:e4b-lab16k`, `mistral-nemo:12b-lab16k`, `qwen3:14b-lab16k`) — ready
+  to add them to `ALLOWED_OLLAMA_MODELS` + `docs/sweep-candidates.json` for a
+  new-family `:8443` GPU batch, or implement `docs/rioja.md` §8 (`spain`
+  cloud/Haiku-only sweeps from `:8443`).
 
 ---
 
