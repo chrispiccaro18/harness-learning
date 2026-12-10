@@ -33,6 +33,13 @@ export const MAX_ATTEMPTS = 2;
 /** How a job's script reports what it spent: the last matching stdout line wins. */
 export const SPEND_RE = /^(?:RIOJA_SPENT_USD|total_anthropic_api_usd)=\$?(\d+(?:\.\d+)?)\b/m;
 
+/** Worker name for cloud/Haiku-only sweeps running directly on spain (no Ollama GPU host or remote SSH lock). */
+export const CLOUD_WORKER = "spain" as const;
+
+export function isCloudWorker(worker: string): boolean {
+  return worker === CLOUD_WORKER;
+}
+
 export type RunResult = { exit: number | null; timedOut: boolean; aborted: boolean; stdout: string; wall_s: number };
 
 export type RunOpts = {
@@ -127,6 +134,7 @@ export async function reconcile(deps: RiojaDeps): Promise<string[]> {
   if (lock && !deps.pidAlive(lock.pid)) {
     if (deps.workerLock && lock.workers) {
       for (const w of lock.workers) {
+        if (isCloudWorker(w)) continue;
         try {
           await deps.workerLock.release(w);
         } catch (err) {
@@ -257,8 +265,10 @@ export async function runJob(deps: RiojaDeps, c: Candidate): Promise<JobStatus> 
   await setStatus(deps, status);
 
   // Health checks come before the lock, so a worker that's down fails in seconds.
+  // Cloud-only worker ("spain") runs without an Ollama host, so skip Ollama health checks for it.
   const urls = new Map<string, string>();
   for (const w of job.workers) {
+    if (isCloudWorker(w)) continue;
     const url = deps.workerUrl(w);
     const why = url ? await deps.checkWorker(url) : `no OLLAMA_${w.toUpperCase().replaceAll("-", "_")}_URL in .env`;
     if (why || !url) {
@@ -300,7 +310,7 @@ export async function runJob(deps: RiojaDeps, c: Candidate): Promise<JobStatus> 
     const res = await deps.run({
       argv: fill(argv, out, worker), cwd, logFile, timeoutMs, signal: abort.signal,
       env: {
-        OLLAMA_HOST: urls.get(worker)!,
+        ...(urls.has(worker) ? { OLLAMA_HOST: urls.get(worker)! } : {}),
         RIOJA_JOB: id,
         RIOJA_ATTEMPT: String(attempt),
         RIOJA_WORKER: worker,
@@ -333,7 +343,7 @@ export async function runJob(deps: RiojaDeps, c: Candidate): Promise<JobStatus> 
   const runWorker = async (w: string, cwd: string): Promise<void> => {
     if (abort.signal.aborted) throw new StepFailure("cancelled", `cancelled before ${w}`);
     let workerLocked = false;
-    if (deps.workerLock) {
+    if (deps.workerLock && !isCloudWorker(w)) {
       await deps.workerLock.acquire(w, { job: id, pid: deps.pid, started_at: status.started_at! });
       workerLocked = true;
     }

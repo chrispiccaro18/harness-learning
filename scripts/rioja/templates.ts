@@ -86,9 +86,70 @@ export const SWEEP_TEMPLATES = {
     script: MIXED_MODEL_SCRIPT,
     description: "Customer-ops mixed-model sweep (Haiku orchestrator + local Ollama workers on france/italy).",
   },
+  "cloud-sweep": {
+    id: "cloud-sweep",
+    harnessDir: "customer-ops",
+    script: "",
+    description: "Cloud / Haiku-only headless sweep running directly on spain (no Ollama GPU worker; budget-capped Anthropic proxy).",
+  },
 } as const;
 
+export const CLOUD_SWEEP_SCRIPTS = {
+  "field/customer-ops/compare-shapes.ts": {
+    harnessDir: "customer-ops",
+    description: "Customer-ops shapes (v1-spine vs. single-gated vs. orchestrator-v2, 11 dev threads).",
+    estimatePerBatchUsd: 0.08,
+  },
+  "field/customer-ops/compare-defense-stack.ts": {
+    harnessDir: "customer-ops",
+    description: "Customer-ops 06g defense stack (prompt-only vs. hooks-only vs. combined-stack).",
+    estimatePerBatchUsd: 0.025,
+  },
+  "field/customer-ops/compare-stale-claims.ts": {
+    harnessDir: "customer-ops",
+    description: "Customer-ops stale-claim stamping vs. quarantine.",
+    estimatePerBatchUsd: 0.015,
+  },
+  "field/customer-ops/compare-cannot-answer.ts": {
+    harnessDir: "customer-ops",
+    description: "Customer-ops cannot_answer wording & sole-call stopWhen guard.",
+    estimatePerBatchUsd: 0.025,
+  },
+  "field/customer-ops/compare-knowledge.ts": {
+    harnessDir: "customer-ops",
+    description: "Customer-ops 346-term glossary knowledge modes.",
+    estimatePerBatchUsd: 0.045,
+  },
+  "field/customer-ops/compare-shared-tools.ts": {
+    harnessDir: "customer-ops",
+    description: "Customer-ops shared union tools + before-hook role gate vs. per-role tools.",
+    estimatePerBatchUsd: 0.035,
+  },
+} as const;
+export type AllowedCloudScript = keyof typeof CLOUD_SWEEP_SCRIPTS;
+
 export type SweepTemplateId = keyof typeof SWEEP_TEMPLATES;
+
+export type CloudSweepParams = {
+  template: "cloud-sweep";
+  script: AllowedCloudScript;
+  runs: (typeof ALLOWED_RUN_COUNTS)[number];
+  max_usd: number;
+  estimate_usd?: number;
+  budget_usd?: number;
+  timeout_min?: number;
+  harness?: string;
+  slug?: string;
+  source: QueueSource;
+  claim: string;
+  expect: string;
+  falsified_if: string;
+  control: string;
+  lands_in: string[];
+  detail?: string;
+  data?: string;
+  brief?: WatchBrief;
+};
 
 export type MixedModelSweepParams = {
   template: "mixed-model-sweep";
@@ -162,7 +223,8 @@ export function buildLaunchPlan(raw: unknown, ctx: PlanContext): { plan?: Launch
   const p = raw as Record<string, unknown>;
   const problems: string[] = [];
 
-  if (p.template !== "mixed-model-sweep") {
+  const isCloud = p.template === "cloud-sweep";
+  if (p.template !== "mixed-model-sweep" && !isCloud) {
     problems.push(`unknown template "${String(p.template)}" (allowed: ${Object.keys(SWEEP_TEMPLATES).join(", ")})`);
   }
 
@@ -170,27 +232,70 @@ export function buildLaunchPlan(raw: unknown, ctx: PlanContext): { plan?: Launch
     problems.push(`queue already has ${ctx.derived.open.length}/${QUEUE_LIMITS.maxOpen} open items; close or drop one first`);
   }
 
-  // Model allowlist
-  const ollamaModel = p.ollama_model;
-  if (typeof ollamaModel !== "string" || !(ALLOWED_OLLAMA_MODELS as readonly string[]).includes(ollamaModel)) {
-    problems.push(`ollama_model "${String(ollamaModel)}" is not allowlisted (allowed: ${ALLOWED_OLLAMA_MODELS.join(", ")})`);
-  }
-
-  // Arms allowlist
+  let cloudScript: AllowedCloudScript | null = null;
+  let ollamaModel: unknown = undefined;
   let arms: AllowedMixedArm[] = [];
-  if (!Array.isArray(p.arms) || p.arms.length < 2) {
-    problems.push("arms must be a list of at least 2 allowlisted arms (treatment + in-sweep control)");
+  let thinking: unknown = false;
+  let workers: string[] = [];
+  let perWorker: unknown = isCloud ? "sequential" : (p.per_worker ?? "parallel");
+
+  if (isCloud) {
+    if (typeof p.script !== "string" || !(p.script in CLOUD_SWEEP_SCRIPTS)) {
+      problems.push(`script "${String(p.script)}" is not allowlisted (allowed: ${Object.keys(CLOUD_SWEEP_SCRIPTS).join(", ")})`);
+    } else {
+      cloudScript = p.script as AllowedCloudScript;
+    }
+    workers = ["spain"];
+    perWorker = "sequential";
   } else {
-    const seen = new Set<string>();
-    for (const a of p.arms) {
-      if (typeof a !== "string" || !(ALLOWED_MIXED_ARMS as readonly string[]).includes(a)) {
-        problems.push(`arm "${String(a)}" is not allowlisted`);
-      } else if (seen.has(a)) {
-        problems.push(`arm "${a}" is repeated`);
-      } else {
-        seen.add(a);
-        arms.push(a as AllowedMixedArm);
+    // Model allowlist
+    ollamaModel = p.ollama_model;
+    if (typeof ollamaModel !== "string" || !(ALLOWED_OLLAMA_MODELS as readonly string[]).includes(ollamaModel)) {
+      problems.push(`ollama_model "${String(ollamaModel)}" is not allowlisted (allowed: ${ALLOWED_OLLAMA_MODELS.join(", ")})`);
+    }
+
+    // Arms allowlist
+    if (!Array.isArray(p.arms) || p.arms.length < 2) {
+      problems.push("arms must be a list of at least 2 allowlisted arms (treatment + in-sweep control)");
+    } else {
+      const seen = new Set<string>();
+      for (const a of p.arms) {
+        if (typeof a !== "string" || !(ALLOWED_MIXED_ARMS as readonly string[]).includes(a)) {
+          problems.push(`arm "${String(a)}" is not allowlisted`);
+        } else if (seen.has(a)) {
+          problems.push(`arm "${a}" is repeated`);
+        } else {
+          seen.add(a);
+          arms.push(a as AllowedMixedArm);
+        }
       }
+    }
+
+    // Thinking flag
+    thinking = p.thinking ?? false;
+    if (typeof thinking !== "boolean") {
+      problems.push("thinking must be a boolean");
+    }
+
+    // Workers allowlist
+    if (!Array.isArray(p.workers) || p.workers.length === 0) {
+      problems.push(`workers must be a non-empty subset of [${ALLOWED_WORKERS.join(", ")}]`);
+    } else {
+      const seen = new Set<string>();
+      for (const w of p.workers) {
+        if (typeof w !== "string" || !(ALLOWED_WORKERS as readonly string[]).includes(w)) {
+          problems.push(`worker "${String(w)}" is not allowlisted (allowed: ${ALLOWED_WORKERS.join(", ")})`);
+        } else if (seen.has(w)) {
+          problems.push(`worker "${w}" is repeated`);
+        } else {
+          seen.add(w);
+          workers.push(w as AllowedWorker);
+        }
+      }
+    }
+
+    if (perWorker !== "parallel" && perWorker !== "sequential") {
+      problems.push(`per_worker must be "parallel" or "sequential"`);
     }
   }
 
@@ -198,35 +303,6 @@ export function buildLaunchPlan(raw: unknown, ctx: PlanContext): { plan?: Launch
   const runs = p.runs;
   if (typeof runs !== "number" || !(ALLOWED_RUN_COUNTS as readonly number[]).includes(runs)) {
     problems.push(`runs must be one of ${ALLOWED_RUN_COUNTS.join(" or ")} (got ${String(runs)})`);
-  }
-
-  // Thinking flag
-  const thinking = p.thinking ?? false;
-  if (typeof thinking !== "boolean") {
-    problems.push("thinking must be a boolean");
-  }
-
-  // Workers allowlist
-  let workers: AllowedWorker[] = [];
-  if (!Array.isArray(p.workers) || p.workers.length === 0) {
-    problems.push(`workers must be a non-empty subset of [${ALLOWED_WORKERS.join(", ")}]`);
-  } else {
-    const seen = new Set<string>();
-    for (const w of p.workers) {
-      if (typeof w !== "string" || !(ALLOWED_WORKERS as readonly string[]).includes(w)) {
-        problems.push(`worker "${String(w)}" is not allowlisted (allowed: ${ALLOWED_WORKERS.join(", ")})`);
-      } else if (seen.has(w)) {
-        problems.push(`worker "${w}" is repeated`);
-      } else {
-        seen.add(w);
-        workers.push(w as AllowedWorker);
-      }
-    }
-  }
-
-  const perWorker = p.per_worker ?? "parallel";
-  if (perWorker !== "parallel" && perWorker !== "sequential") {
-    problems.push(`per_worker must be "parallel" or "sequential"`);
   }
 
   const maxUsd = p.max_usd;
@@ -264,7 +340,9 @@ export function buildLaunchPlan(raw: unknown, ctx: PlanContext): { plan?: Launch
   const queueId = ctx.derived.nextId;
   const estimateUsd = isFiniteNum(p.estimate_usd)
     ? p.estimate_usd
-    : defaultEstimateUsd(arms.length, runs as number, workers.length, maxUsd as number);
+    : isCloud && cloudScript
+      ? Math.min(maxUsd as number, Math.max(0.05, Math.round(CLOUD_SWEEP_SCRIPTS[cloudScript].estimatePerBatchUsd * (runs as number) * 100) / 100))
+      : defaultEstimateUsd(arms.length, runs as number, workers.length, maxUsd as number);
 
   const openedEvent: QueueOpenedEvent = {
     ts: today,
@@ -279,55 +357,70 @@ export function buildLaunchPlan(raw: unknown, ctx: PlanContext): { plan?: Launch
     estimate_usd: estimateUsd,
     lands_in: p.lands_in as string[],
     ...(nonEmptyStr(p.detail) ? { detail: p.detail } : {}),
-    ...(nonEmptyStr(p.data) ? { data: p.data } : {}),
+    ...(nonEmptyStr(p.data) ? { data: p.data } : isCloud && cloudScript ? { data: cloudScript } : {}),
     ...(p.brief && typeof p.brief === "object" ? { brief: p.brief as WatchBrief } : {}),
   };
 
   problems.push(...validateOpenedEvent(openedEvent, "planned queue event"));
   if (problems.length > 0) return { problems };
 
-  const thinkingFlag = thinking ? ["--thinking"] : [];
-  const preflightArm = pickPreflightArm(arms);
-  const job: RiojaJob = {
-    queue_id: queueId,
-    harness: harness as string,
-    workers,
-    per_worker: perWorker as "parallel" | "sequential",
-    argv: [
-      "./run",
-      MIXED_MODEL_SCRIPT,
-      "--arms",
-      arms.join(","),
-      "--runs",
-      String(runs),
-      "--ollama-model",
-      ollamaModel as string,
-      ...thinkingFlag,
-      "--log",
-      "{out}/{worker}.log",
-    ],
-    preflight_argv: [
-      "./run",
-      MIXED_MODEL_SCRIPT,
-      "--arms",
-      preflightArm,
-      "--runs",
-      "1",
-      "--scenario",
-      DEFAULT_PREFLIGHT_SCENARIO,
-      "--ollama-model",
-      ollamaModel as string,
-      ...thinkingFlag,
-      "--log",
-      "{out}/{worker}-preflight.log",
-    ],
-    estimate_usd: estimateUsd,
-    max_usd: maxUsd as number,
-    timeout_min: timeoutMin as number,
-  };
-
   const slugSuffix = typeof slug === "string" ? `.${slug}` : "";
-  const jobPath = `field/customer-ops/runs/${queueId}${slugSuffix}.job.json`;
+  const harnessDir = isCloud && cloudScript ? CLOUD_SWEEP_SCRIPTS[cloudScript].harnessDir : "customer-ops";
+  const jobPath = `field/${harnessDir}/runs/${queueId}${slugSuffix}.job.json`;
+
+  const job: RiojaJob = isCloud && cloudScript
+    ? {
+        queue_id: queueId,
+        harness: harness as string,
+        workers: ["spain"],
+        per_worker: "sequential",
+        argv: ["./run", cloudScript, "--runs", String(runs), "--log", "{out}/{worker}.log"],
+        estimate_usd: estimateUsd,
+        max_usd: maxUsd as number,
+        timeout_min: timeoutMin as number,
+      }
+    : (() => {
+        const thinkingFlag = thinking ? ["--thinking"] : [];
+        const preflightArm = pickPreflightArm(arms);
+        return {
+          queue_id: queueId,
+          harness: harness as string,
+          workers,
+          per_worker: perWorker as "parallel" | "sequential",
+          argv: [
+            "./run",
+            MIXED_MODEL_SCRIPT,
+            "--arms",
+            arms.join(","),
+            "--runs",
+            String(runs),
+            "--ollama-model",
+            ollamaModel as string,
+            ...thinkingFlag,
+            "--log",
+            "{out}/{worker}.log",
+          ],
+          preflight_argv: [
+            "./run",
+            MIXED_MODEL_SCRIPT,
+            "--arms",
+            preflightArm,
+            "--runs",
+            "1",
+            "--scenario",
+            DEFAULT_PREFLIGHT_SCENARIO,
+            "--ollama-model",
+            ollamaModel as string,
+            ...thinkingFlag,
+            "--log",
+            "{out}/{worker}-preflight.log",
+          ],
+          estimate_usd: estimateUsd,
+          max_usd: maxUsd as number,
+          timeout_min: timeoutMin as number,
+        };
+      })();
+
   const nextDerived = deriveQueue([...ctx.events, openedEvent], today);
   const jobCheck = validateJob(job, jobPath, {
     derived: nextDerived,
@@ -338,23 +431,36 @@ export function buildLaunchPlan(raw: unknown, ctx: PlanContext): { plan?: Launch
   if (problems.length > 0) return { problems };
 
   const branch = `launch-${queueId}${typeof slug === "string" ? `-${slug}` : ""}`;
-  const prTitle = `${queueId}: launch ${ollamaModel} sweep (${arms.length} arms × ${runs} runs)`;
-  const prBody = [
-    `Combined Launch PR generated by \`rioja plan\` (\`mixed-model-sweep\` template).`,
-    "",
-    `- **Queue item:** \`${queueId}\` (appended to \`docs/queue.jsonl\`)`,
-    `- **Job file:** \`${jobPath}\``,
-    `- **Model:** \`${ollamaModel}\` (\`thinking=${String(thinking)}\`)`,
-    `- **Arms:** ${arms.map((a) => `\`${a}\``).join(", ")}`,
-    `- **Workers:** ${workers.join(", ")} (\`${perWorker}\`, \`${runs}\` batches/worker)`,
-    `- **Budget:** estimate \`$${estimateUsd.toFixed(2)}\`, hard cap \`$${(maxUsd as number).toFixed(2)}\`, timeout \`${timeoutMin}m\``,
-    "",
-    `Once merged, \`rioja\` on \`spain\` will pick up \`${jobPath}\` automatically.`,
-  ].join("\n");
+  const prTitle = isCloud && cloudScript
+    ? `${queueId}: launch cloud sweep ${cloudScript.split("/").at(-1)} (${runs} runs on spain)`
+    : `${queueId}: launch ${ollamaModel} sweep (${arms.length} arms × ${runs} runs)`;
+  const prBody = isCloud && cloudScript
+    ? [
+        `Combined Launch PR generated by \`rioja plan\` (\`cloud-sweep\` template on \`spain\`).`,
+        "",
+        `- **Queue item:** \`${queueId}\` (appended to \`docs/queue.jsonl\`)`,
+        `- **Job file:** \`${jobPath}\``,
+        `- **Script:** \`${cloudScript}\` (\`${runs}\` batches on \`spain\`, Haiku-only via budget-capped proxy)`,
+        `- **Budget:** estimate \`$${estimateUsd.toFixed(2)}\`, hard cap \`$${(maxUsd as number).toFixed(2)}\`, timeout \`${timeoutMin}m\``,
+        "",
+        `Once merged, \`rioja\` on \`spain\` will pick up \`${jobPath}\` automatically.`,
+      ].join("\n")
+    : [
+        `Combined Launch PR generated by \`rioja plan\` (\`mixed-model-sweep\` template).`,
+        "",
+        `- **Queue item:** \`${queueId}\` (appended to \`docs/queue.jsonl\`)`,
+        `- **Job file:** \`${jobPath}\``,
+        `- **Model:** \`${ollamaModel}\` (\`thinking=${String(thinking)}\`)`,
+        `- **Arms:** ${arms.map((a) => `\`${a}\``).join(", ")}`,
+        `- **Workers:** ${workers.join(", ")} (\`${perWorker}\`, \`${runs}\` batches/worker)`,
+        `- **Budget:** estimate \`$${estimateUsd.toFixed(2)}\`, hard cap \`$${(maxUsd as number).toFixed(2)}\`, timeout \`${timeoutMin}m\``,
+        "",
+        `Once merged, \`rioja\` on \`spain\` will pick up \`${jobPath}\` automatically.`,
+      ].join("\n");
 
   return {
     plan: {
-      template: "mixed-model-sweep",
+      template: isCloud ? "cloud-sweep" : "mixed-model-sweep",
       queueId,
       openedEvent,
       jobPath,
