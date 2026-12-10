@@ -148,8 +148,10 @@ Archived layout on `spain`'s RAID-1:
 ```
 /srv/archive/
 ├── backups/                  # spain-archive-backup.timer (03:15 daily)
+│   ├── .last-success         # ISO-8601 UTC stamp checked by manchego (>36h -> amber)
 │   ├── agents/
-│   ├── chorizo/
+│   ├── chorizo/              # excludes .ssh/id_* and .env
+│   ├── observatory/          # watch, drift, counters, manchego briefs & baseline
 │   ├── repo-state/
 │   └── traces/
 └── hosts/                    # cluster-log-archive.timer (03:30 daily)
@@ -157,4 +159,56 @@ Archived layout on `spain`'s RAID-1:
     ├── france/{traces/,journal/}
     ├── italy/{traces/,journal/}
     └── portugal/{caddy/,journal/}
+```
+
+## 4. `spain` operational state backup (`spain-archive-backup.timer`)
+
+[scripts/ops/spain-state-backup.sh](../scripts/ops/spain-state-backup.sh) is the
+version-controlled backup script for `spain-archive-backup.timer`. It verifies
+`/srv/archive` is mounted (`mountpoint -q`) before syncing `/srv/chorizo`,
+`/srv/observatory`, `/srv/traces`, `/srv/agents`, and `/srv/harness-lab/repo/state`
+(excluding `.ssh/id_*`, `*.pem`, `*.key`, and `.env` files), and writes
+`/srv/archive/backups/.last-success` for `manchego`'s freshness check.
+
+Install / update on **`spain`**:
+
+```bash
+sudo install -o root -g root -m 0755 \
+  /srv/harness-lab/repo/scripts/ops/spain-state-backup.sh \
+  /usr/local/sbin/spain-state-backup.sh
+
+sudo tee /etc/systemd/system/spain-archive-backup.service >/dev/null <<'EOF'
+[Unit]
+Description=Mirror spain operational state onto /srv/archive RAID-1
+After=local-fs.target
+
+[Service]
+Type=oneshot
+User=agent-worker
+Group=agent-worker
+ExecStart=/usr/local/sbin/spain-state-backup.sh
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/srv/archive
+ProtectHome=true
+PrivateTmp=true
+EOF
+
+sudo tee /etc/systemd/system/spain-archive-backup.timer >/dev/null <<'EOF'
+[Unit]
+Description=Daily spain operational state backup to /srv/archive RAID-1
+
+[Timer]
+OnCalendar=*-*-* 03:15:00
+RandomizedDelaySec=5m
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now spain-archive-backup.timer
+sudo systemctl start spain-archive-backup.service
+cat /srv/archive/backups/.last-success
 ```

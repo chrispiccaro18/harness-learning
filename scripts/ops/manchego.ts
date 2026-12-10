@@ -35,6 +35,8 @@ export type HostOpsSnapshot = {
   archive_disk_pct?: number;
   archive_disk_avail?: string;
   raid_status?: string;
+  last_backup_at?: string;
+  backup_age_hours?: number;
   failed_units: string[];
   services: Record<string, string>;
   recent_errors: string[];
@@ -91,6 +93,7 @@ export function computeOverallStatus(snapshot: ClusterOpsSnapshot): "green" | "a
   for (const h of snapshot.hosts) {
     if (h.failed_units.length > 0) return "amber";
     if ((h.root_disk_pct ?? 0) >= 80 || (h.archive_disk_pct ?? 0) >= 80) return "amber";
+    if (h.backup_age_hours !== undefined && h.backup_age_hours > 36) return "amber";
     for (const st of Object.values(h.services)) {
       if (st !== "active" && st !== "inactive" && st !== "unknown") return "amber";
     }
@@ -112,15 +115,24 @@ export function renderDeterministicBrief(snapshot: ClusterOpsSnapshot, status: "
     const disk = h.root_disk_pct !== undefined ? `root ${h.root_disk_pct}% (${h.root_disk_avail ?? "?"} free)` : "disk ?";
     const arch = h.archive_disk_pct !== undefined ? `, /srv/archive ${h.archive_disk_pct}% (${h.archive_disk_avail ?? "?"} free)` : "";
     const raid = h.raid_status ? `, RAID ${h.raid_status}` : "";
+    const backup =
+      h.backup_age_hours !== undefined
+        ? `, backup ${h.backup_age_hours.toFixed(1)}h ago${h.backup_age_hours > 36 ? " (STALE)" : ""}`
+        : "";
     const failed = h.failed_units.length > 0 ? `, **${h.failed_units.length} failed unit(s): ${h.failed_units.join(", ")}**` : ", 0 failed units";
     const errs = h.recent_errors.length > 0 ? `, ${h.recent_errors.length} journal error(s) in 24h` : "";
-    lines.push(`- **\`${h.host}\`:** ${disk}${arch}${raid}${failed}${errs}.`);
+    lines.push(`- **\`${h.host}\`:** ${disk}${arch}${raid}${backup}${failed}${errs}.`);
   }
   return lines.join("\n");
 }
 
 /** Parse the compact delimiter-separated output from our probe shell command. */
-export function parseHostProbeOutput(host: string, raw: string, expectedServices: readonly string[]): HostOpsSnapshot {
+export function parseHostProbeOutput(
+  host: string,
+  raw: string,
+  expectedServices: readonly string[],
+  nowMs: number = Date.now(),
+): HostOpsSnapshot {
   const sections: Record<string, string[]> = {};
   let current = "";
   for (const line of raw.split(/\r?\n/)) {
@@ -166,6 +178,16 @@ export function parseHostProbeOutput(host: string, raw: string, expectedServices
     if (m) snap.raid_status = m[0]!;
   }
 
+  const backupLine = (sections.BACKUP ?? []).find((l) => l.trim());
+  if (backupLine) {
+    const trimmed = backupLine.trim();
+    const parsedMs = Date.parse(trimmed);
+    if (Number.isFinite(parsedMs)) {
+      snap.last_backup_at = trimmed;
+      snap.backup_age_hours = Math.max(0, Math.round(((nowMs - parsedMs) / 3_600_000) * 10) / 10);
+    }
+  }
+
   for (const l of sections.FAILED ?? []) {
     const t = l.trim().replace(/^●\s*/, "");
     if (!t) continue;
@@ -192,6 +214,7 @@ function buildProbeCommand(services: readonly string[], checkRaid: boolean): str
     "echo ===UPTIME===; uptime -p 2>/dev/null || true",
     "echo ===DF===; df -h / /srv/archive 2>/dev/null | tail -n +2 | uniq || true",
     checkRaid ? "echo ===RAID===; cat /proc/mdstat 2>/dev/null || true" : "",
+    checkRaid ? "echo ===BACKUP===; cat /srv/archive/backups/.last-success 2>/dev/null || true" : "",
     "echo ===FAILED===; systemctl --failed --no-legend --plain 2>/dev/null || true",
     services.length > 0 ? `echo ===SERVICES===; for s in ${svcList}; do systemctl is-active "$s" 2>/dev/null || true; done` : "",
     "echo ===ERRORS===; journalctl -p err --since '24 hours ago' -n 5 --no-pager -q 2>/dev/null || true",
