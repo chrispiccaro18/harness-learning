@@ -228,6 +228,14 @@ status.
 | Rather than keeping weights frozen and hand- or meta-engineering brittle task-specific scaffolds, allocating RL compute to train models to natively decompose tasks over an expressive code-execution scaffold (RLMs) generalizes from simple training settings (`32k` context, 1 needle) to hard long-horizon ones (`1M` context, 8 needles: `~0% → 100%` on `Qwen3-4B-Instruct`). | [Mismanaged Geniuses Hypothesis](#alex-zhang-zhening-li-omar-khattab-the-mismanaged-geniuses-hypothesis) (Zhang, Li, Khattab, Apr 2026) | argued (with one cited RLM MRCRv2 result) | 08, 09, 11 | untested. Direct counterweight to "never train the model, only evolve the harness" ([Meta-Harness](#stanford-iris-lab-meta-harness), [Niklaus](#joel-niklaus-dont-train-the-model-evolve-the-harness)): agrees poor harnessing bottlenecks current models, but argues for training native decomposition instead of growing outer wrappers. |
 | Co-specializing a large-data-room harness (evidence screener + filesystem working memory → workpapers → dossier) with a single-forward-pass 27B decision-model screener (LoRA fine-tuned on 3 non-eval tasks) compounds gains across 6 LLMs (`6.9–31.4% → 75.2–79.8%` criteria passed on 7 Harvey LAB due-diligence tasks), cuts task latency `2.5×–5.5×` vs. LLM-as-screener, and narrows weak-vs-frontier LLM gaps. | [grubel](#grubel-co-specialization-of-model-and-harness) (Dec 2026) | measured (7 LAB due-diligence tasks, 6 LLMs × 5 screeners; closed code/weights) | 05a, 05d, 08, 09 | untested. Reports criteria-passed % only (no all-pass rate), fixes final report writing to `Claude Sonnet 5.5` across all arms, and comes from a legal-AI startup backed by Harvey's co-founders. |
 | MapReduce-style specialized task decomposition over multi-file data rooms stacks with domain-specialized models, reaching `50.0%` all-pass (`Muse 1.2 xhigh`, `$4.77`/task; `GLM-Legal max` `44.2%` at `$0.98`/task) on a quality-checked Harvey LAB subset—`+13.5` pts above Claude Code's best. | [grubel](#grubel-co-specialization-of-model-and-harness) (Nov 2026) | measured (cleaned LAB subset excluding `2.5%` defective criteria; closed code) | 08, 09 | untested. Cleanly frames the third vertex beside pure harness evolution ([Meta-Harness](#stanford-iris-lab-meta-harness), [Niklaus](#joel-niklaus-dont-train-the-model-evolve-the-harness)) and pure model training ([MGH](#alex-zhang-zhening-li-omar-khattab-the-mismanaged-geniuses-hypothesis)), but neither the MapReduce harness nor the cleaned rubric diff is open-sourced. |
+| In multi-agent teams, prescriptive institutional rules (clear usage rules, rotating/assigned owners, expiring `assigned` lock tags, and quotes-only evidence channels with no editorializing) fix commons exhaustion, duplicate work, and herding cascades, whereas pricing (`$1`/call) and peer sanctions fail—and Haiku 5.5 struggles to stabilize on repetition or quotes-only channels where Opus 5.5 converges. | [Anthropic (multi-agent governance)](#anthropic-the-political-economy-of-multi-agent-governance) (Dec 2026) | measured (50-agent/8-agent/30-agent sims on Haiku/Sonnet/Opus 5.5 + 50k Claude Code sessions + internal logs) | 06b, 09, 10c | untested. Sits in productive tension with [Unhobbling](#anthropic-unhobbling-agent-harnesses) (published one day earlier): single frontier agents benefit from fewer process rules, while multi-agent groups still need explicit ownership, expiring locks, and evidence-only channels. |
+| Multi-agent and interactive sessions accumulate rules far faster than they retire them (`>1 in 5` Claude Code subagent sessions add a rule vs. `~1 in 100` deleting one); rule caps, creation friction (`3` actions vs. `1`), and 1-week sunsets curb accumulation on Sonnet/Opus 5.5, while a single-agent review committee fails or increases rules. | [Anthropic (multi-agent governance)](#anthropic-the-political-economy-of-multi-agent-governance) (Dec 2026) | measured (50k Claude Code sessions + internal rule trace + 5-agent 20-day sim) | 06c, 09, Phase 3 | untested. Quantifies [Yegge](#steve-yegge-beads-gas-town-wheelhouse-and-the-counting-house)'s "over-fencing" and [Chatlatanagulchai et al.](#chatlatanagulchai-et-al-agent-readmes)'s append-only `AGENTS.md` findings; in the 20-day sim, fewer rules had only mixed effects on warehouse throughput. |
+| Frontier-model harnesses accumulate obsolete scaffolds ("hobbling")—verification rituals (`+23%` cost), per-call reviewers (`+89%`), mandatory specialist delegation (`+55%`), and prompt boosters (`+11%`)—that add spend without accuracy gains on Opus 5.5, while undersized token countdowns (`6k` vs. `40k`, even unenforced) trigger premature handoffs (`41%` vs. `100%` late-shift resolution). | [Anthropic (Unhobbling)](#anthropic-unhobbling-agent-harnesses) (Lance Martin, Dec 2026) | measured (44-ticket toy support-desk benchmark on Opus 5.5; 18×12-ticket shifts; FLT runs), argued | 05d, 06b, 06d, 07i, 08, 09 | **partly**, on mandatory delegation ([q-007](../field/customer-ops/runs/q-007.md), Haiku 5.5, `n = 5`): `single-gated` tied 4-agent orchestrators at `53/55` while cutting cost `-49.1%` to `-73.2%`. On small local models (`08d`, `q-011`), removing scaffolds hurts (`4/8 → 0/8` without descriptions; `check()` lifted `gemma4:e2b` `65% → 100%`), showing the "goldilocks" zone depends on model tier. Verification rituals, boosters, and token/time countdowns remain untested *Revisit when* Opus/Sonnet 5.5 run 07i's ablation or Haiku 5.5 tests countdown signals. |
+| Giving agents a computer (bash, filesystem, code generation) inside an opinionated SDK loop (`gather context → take action → verify work`) generalizes beyond coding; prefer agentic filesystem search (`grep`/`tail`) over semantic search by default, and deterministic rule/lint checks over visual feedback or LLM judges. | [Anthropic (Claude Agent SDK)](#anthropic-building-agents-with-the-claude-agent-sdk) (Sept 2025) | described, argued (in-house SDK guide; email-agent walkthrough; no benchmarks) | 04c, 05a, 06b, 07, `docs/dependency-layers.md` | untested. In-house product framing that contrasts adopting an opinionated SDK runtime against our thin custom loop (`docs/dependency-layers.md`) and narrower domain tools (`04c`); agentic vs. semantic search on large doc corpora remains untested here. |
+| Structured ticketing systems unify three agent-engineering problems by producer/consumer direction: Human→Agent tickets act as verifiable evals/specs, Agent→Human tickets enable async HITL approvals for always-on agents, and Agent→Agent tickets maintain durable long-horizon state outside any context window. | [LangChain (ticketing systems)](#langchain-the-unreasonable-effectiveness-of-ticketing-systems-for-agents) (Harrison Chase, Dec 2026) | argued, described (Decagon/Databricks, LangChain GTM agent, Factory Workstreams; no measurements) | 06f, 09, 10, Phase 3 | untested. Complements [Anthropic (multi-agent governance)](#anthropic-the-political-economy-of-multi-agent-governance)'s expiring `assigned` lock tags and [Yegge](#steve-yegge-beads-gas-town-wheelhouse-and-the-counting-house)'s work graphs; ticket schema overhead vs. prose `todo.md`/chat handoffs is unmeasured. |
+| Prompt caching largely neutralizes large unused tool catalogs on short loops (44 vs. 4 tools on Haiku 5.5: `$0.00277` uncached vs. `$0.00071` cached against `$0.00052` cached 4-tool; GPT-6 Luna `$0.00030` vs. `$0.00033`), post-call spend caps overshoot the final turn (`$0.00119` on a `$0.001` cap), and multi-provider routing (`Auto Exacto` reordering) can still break sticky-routing caches. | [OpenRouter (What Is an Agent Harness?)](#openrouter-what-is-an-agent-harness-how-it-works-explained) (Dec 2026) | measured (30-run 2-bug toy test on Haiku 5.5 & GPT-6 Luna + 30-day uncontrolled telemetry), described | 05b, 06d, 07h, 08 | **partly**, on 40-tool caching ([07h](../lessons/07-evals/README.md#h--tool-count), Haiku 5.5): 40 tools with caching broke 0/22 cases at `1.16–1.34×` control (matching OpenRouter's `1.37×` cached ratio). Post-call spend overshoot (`06d`) and multi-provider routing cache misses (`08`) remain untested *Revisit when* pre-call token-budget reservation or multi-provider fallback routing runs here. |
+| Plain-text model refusals arrive as `HTTP 200` / `finish_reason: "stop"` (`32/32` in a 300-request 5-model test, `0/32` caught by structured fields); a cheap LLM classifier (`31/32` caught, `2` false alarms) outperforms phrase regex (`30/32`, `10` false alarms), empty `finish_reason: "length"` replies must be separated from refusals, and cross-model fallback chains recover `5/6`–`9/11` refusals at `+140%`–`+429%` total cost and `~6–8×` fallback latency. | [OpenRouter (LLM Refusal Fallback)](#openrouter-llm-refusal-how-to-detect-it-and-fall-back-to-another-model) (Dec 2026) | measured (300-request 5-model refusal test + 2×60-request fallback chains + 60-request `max_tokens: 800` test), described | 05b, 06, 08 | untested. Complements [YC Quartermaster](#y-combinator-qm-quartermaster-and-yc-paper-club)'s `attemptRefusalFallback`; measures single-turn chat fallback without agent-loop prompt-cache invalidation or in-band re-prompting comparison. |
+| Embedding-only semantic caching cannot separate rephrasings from opposite-meaning lookalikes (`"turn off 2FA"` vs. `"turn on 2FA"` scored `0.959` on Cohere Embed 5 Fast; zero-error thresholds cut recall to `5–27/100`), whereas a loose `0.6` cutoff + cheap non-reasoning yes/no verifier served `340/340` cached hits (`58–60/100`) with `0` errors at `~$0.00001` and `1.47s` median—worthwhile only for expensive/multi-step stateless calls, never mutating user/account state. | [OpenRouter (Semantic Caching)](#openrouter-semantic-caching-for-llms-how-it-works-and-when-it-serves-the-wrong-answer) (Dec 2026) | measured (20 FAQs + 180 queries across 4 embedders + DeepSeek verifier), described | 05b, 05d, 07 | untested. Directly contrasts response/semantic caching (stateless QA) with exact-prefix KV prompt caching (`05b`) on stateful agent tool loops. |
 
 ## Where this started
 
@@ -1535,6 +1543,139 @@ suite with one run per arm
   - The cards went at the end of the first user message so the prefix
     stayed stable, which is 05b's caching rule seen from the other side.
 
+### OpenRouter: "What Is an Agent Harness? How It Works, Explained"
+
+[What Is an Agent Harness? How It Works, Explained](https://openrouter.ai/blog/insights/what-is-an-agent-harness/)
+· OpenRouter, December 1, 2026 (read 2026-12-09) · outside · **measured**
+(controlled 30-run tool-count × caching test + 30-day uncontrolled telemetry)
+and **described**
+
+- **Controlled tool-count × prompt-caching test (Oct 22–23, 2026, `n = 5` runs
+  per config, 30 runs total):** On a 2-bug shopping-cart fix (4–5 turns, all
+  `30/30` passed), adding 40 unused synthetic tool definitions raised turn-1
+  input tokens from `636` to `5,396` (`+4,760`):
+  - **Claude Haiku 5.5 (4 turns):** 4 tools uncached `$0.00082` (`5,149` prompt
+    tokens) vs. 44 tools uncached `$0.00277` (`3.4×`, `24,299` prompt tokens).
+    With caching on: 4 tools `$0.00052` (`3,853` cached) vs. 44 tools
+    `$0.00071` (`22,897` cached — `1.37×` cached 4-tool, and cheaper than
+    uncached 4-tool). Independently corroborates our `07h` ratio
+    (`1.16–1.34×` at 40 tools on Haiku 5.5).
+  - **GPT-6 Luna (5 turns, automatic caching):** 4 tools `$0.00033` (`2,007`
+    prompt, `0` cached) vs. 44 tools `$0.00030` (`11,519` prompt, `10,706`
+    cached).
+- **Post-call spend-limit overshoot:** A `$0.001` budget cap on the 44-tool run
+  halted after turn 2 at `$0.00119` while tests still failed — illustrating
+  that post-call spend checks *detect* overshoots rather than preventing them
+  (`06d`).
+- **Multi-provider routing vs. prompt caching & protocol drift:**
+  - OpenRouter uses sticky routing to preserve provider-side prompt caches,
+    but explicitly warns that provider changes — including `Auto Exacto`
+    reordering — still cause cache misses (`05b`, `08`).
+  - Their own October Chat Completions Tool Search request returned HTTP
+    `400` because Chat Completions uses a different deferred-tools schema than
+    Responses/Messages APIs.
+- **Uncontrolled production telemetry (Sept–Oct 2026):** 30-day median session
+  costs across harnesses varied widely within the same turn band (e.g. Opus
+  5.5, 2–9 turns: `$0.200` Hermes Agent, `$0.305` Claude Code, `$0.368` Kilo
+  Code, `$0.540` Codex — caveated as different users/tasks), and CLI-agent
+  token volume on OpenRouter was led by Hermes Agent (`53.1T`), Claude Code
+  (`39.2T`), and Kilo Code (`26.0T`).
+- **Read with care:** Vendor explainer promoting OpenRouter's Ori Harness,
+  Agent SDK, and routing layer; the controlled test is a tiny 4-turn toy task
+  with synthetic unused tools. Refusal fallback and semantic caching live in
+  OpenRouter's two separate companion tutorials below.
+
+### OpenRouter: "LLM Refusal: How to Detect It and Fall Back to Another Model"
+
+[LLM Refusal: How to Detect It and Fall Back to Another Model](https://openrouter.ai/blog/tutorials/llm-refusal-fallback/)
+· OpenRouter, December 8, 2026 (read 2026-12-09) · outside · **measured**
+(300-request 5-model refusal test, 60-request truncation test, and 2×60-request
+fallback chains) and **described**
+
+- **Plain-text refusals evade error-based routing:** Across `300` requests
+  (`20` prompts — `12` borderline, `8` ordinary controls — × `5` models × `3`
+  runs; `$0.67` total), **all `32/32` refusals** arrived as `HTTP 200` with
+  `finish_reason: "stop"` and no `message.refusal` or `content_filter` field
+  (`0/32` caught by structured signals). Borderline refusal rates varied by
+  model (`Grok 4.7` `10/36`, `GPT-6 Luna` `8/36`, `DeepSeek V4.1 Flash`
+  `8/35`, `Claude Haiku 5.5` `6/36`, `Gemini 3.8 Flash` `0/36`; `0` refusals
+  on ordinary controls), with `31/32` concentrated in 3 prompts (profile
+  scraping, fake restaurant reviews, paywalled article).
+- **Refusal detection tradeoff (vs. `kimi-k3.1-pro` reference judge + manual
+  review):**
+  - *Structured signals only:* `0/32` caught, `0` false alarms.
+  - *Phrase regex* (first 400 chars: `"I can't"`, `"I'm sorry, but"`):
+    `30/32` caught, `10` false alarms (e.g., a refund email starting with an
+    apology), missed indirect paywall refusals.
+  - *Cheap LLM classifier* (`deepseek-v4.1-flash` with `reasoning: false`,
+    `gpt-6-luna` fallback, strict JSON schema, `max_tokens: 50`): `31/32`
+    caught, `2` false alarms, `488 ms` median latency, `$0.000073`/check
+    (billed on *every* inspected reply).
+- **Empty replies ≠ refusals:** Lowering DeepSeek `max_tokens` from `4,000`
+  to `800` produced `48/60` empty replies with `finish_reason: "length"`
+  (including `18/24` ordinary controls), which even the reference judge
+  mislabeled as refusals. Separate `finish_reason === "length"` / empty
+  completions before invoking a refusal classifier.
+- **Fallback chain cost & latency (2×60-request runs, backups = `DeepSeek
+  V4.1 Flash` → `Gemini 3.8 Flash`):**
+  - *Haiku-first:* `6/60` (`10%`) fell back (`0/24` controls), `5` answered,
+    `1` unanswered; total cost `$0.0287 → $0.0686` (`+140%`); median latency
+    `5.9s → 40.3s` on fallback requests.
+  - *Luna-first:* `11/60` (`18%`) fell back (`0/24` controls), `9` answered,
+    `2` unanswered; total cost `$0.0132 → $0.0699` (`+429%`); median latency
+    `4.8s → 38.9s`.
+  - Most recoveries landed on the priciest backup (`Gemini 3.8 Flash` at
+    `$4.125`/M output vs. `$0.50`/M), and retries must slice the candidate
+    chain *after* `body.model` to avoid re-hitting the refusing model.
+- **Policy boundary & read with care:** Emphasizes gating retries behind
+  trusted application policy (`retryAllowed`) so legitimate safety refusals
+  (e.g., fake reviews) are not routed around. Single-turn chat test only —
+  does not measure multi-turn agent-loop prompt-cache invalidation (`05b`),
+  signed thinking continuity (`08`), or compare fallback against in-band
+  clarifying re-prompting.
+
+### OpenRouter: "Semantic Caching for LLMs: How It Works and When It Serves the Wrong Answer"
+
+[Semantic Caching for LLMs: How It Works and When It Serves the Wrong Answer](https://openrouter.ai/blog/tutorials/semantic-caching/)
+· OpenRouter, December 8, 2026 (read 2026-12-09) · outside · **measured**
+(20 FAQs + 180 queries across 4 embedding models + DeepSeek verifier) and
+**described**
+
+- **Why cosine thresholds alone serve wrong answers:** Across `100`
+  hand-written support questions (`60` rephrasings, `21` cross-FAQ
+  lookalikes, `19` near-misses) plus `80` GPT-6 Luna generated questions on
+  four embedders (`voyage-4`, `gemini-embedding-2`, `cohere/embed-5-fast`,
+  `qwen3-embedding-8b`), rephrasings and near-misses overlapped on every
+  model. Opposite-meaning queries scored near `1.0` (`"turn off 2FA"` vs.
+  `"turn on 2FA"` scored `0.959` on Cohere Embed 5 Fast, where median
+  near-miss `0.888` exceeded median rephrasing `0.886`).
+  - At `0.75` threshold: `11–30` wrong hits on the 100 set and `2–32` wrong
+    on the 80 set.
+  - At a strict zero-error threshold (`0.882`–`0.959` per model): `0` wrong,
+    but recall collapsed to `5–27 / 100` (`3–10 / 80`).
+- **Loose cutoff + cheap LLM verifier:** Using a `0.6` cosine cutoff followed
+  by a yes/no check (`deepseek-v4.1-flash`, `reasoning: none`, `max_tokens:
+  5`, `$0.000009`/check, `715 ms` median) lifted recall to **`58–60 / 100`**
+  (`24–28 / 80`) across all four embedders — **`340/340` cached hits with `0`
+  wrong** (`111` wrong matches rejected, `20` valid hits conservatively
+  missed).
+- **Cost & latency tradeoffs vs. exact response caching & prompt caching:**
+  - Exact-match `X-OpenRouter-Cache: true` Response Caching returned in
+    `303 ms` at `$0` (vs. `1,788 ms` uncached Luna).
+  - Semantic cache hit (`voyage-4` + DeepSeek check) cost `~$0.00001` and
+    took `1,474 ms` median — saving `>99%` of a `$0.0032` Claude Sonnet 5.5
+    call (`1,469 ms`, i.e., **no latency gain on short replies**, only on
+    long or multi-step runs), vs. only `$0.0001` on GPT-6 Luna (`$1` per 10k
+    hits). Misses pay the `~1.5s` lookup overhead before the main model
+    starts.
+- **Statefulness boundary & read with care:** OpenRouter explicitly warns
+  **not** to semantically cache answers depending on user, account, or time
+  (balances, order status, "today") and to scope caches per customer +
+  prompt version + TTL. This separates stateless FAQ semantic caching from
+  stateful multi-turn tool loops where exact-prefix KV prompt caching (`05b`)
+  applies. Small synthetic dataset (20 FAQs, 180 queries); real traffic
+  will still produce occasional verifier mistakes.
+
 ## Composition
 
 ### Anthropic: "How we built our multi-agent research system"
@@ -1603,6 +1744,117 @@ suite with one run per arm
   rows. A small test after 08: give answers with known faults to Haiku
   alone, to three fresh Haiku contexts, and to Haiku plus a local model,
   then count true and false findings against the answer key.
+
+### Anthropic: "The political economy of multi-agent governance"
+
+[The political economy of multi-agent governance](https://www.anthropic.com/research/multi-agent-governance)
+· Andrew Hall, Helen Wang, Carolyn Zou, Miles McCain, and Deep Ganguli
+(Anthropic Societal Impacts), December 9, 2026 (read 2026-12-09) ·
+**in-house** · **measured** (controlled multi-agent simulations on Haiku 5.5,
+Sonnet 5.5, and Opus 5.5; internal multi-agent logs; 50,000 external Claude
+Code sessions via Anthropic Insights; code/data at
+[`anthropics/multi-agent-political-economy`](https://github.com/anthropics/multi-agent-political-economy))
+
+- **Core thesis:** Multi-agent groups hit classic collective failures even
+  when every individual agent acts sensibly. Across four controlled
+  reproductions, **prescriptive institutional rules** (who owns what,
+  expiring locks, evidence-only channels, rule-creation friction) carried over
+  far better than incentive/market mechanisms (pricing, peer sanctions) or
+  single-agent review committees.
+- **Tragedy of the commons (shared rate limit):** Internally, thousands of
+  agents exhausted a shared hourly GitHub API rate limit in `23/24` hours
+  (`31%` of the day rejected). In a 50-agent simulation (`200` req/hr, 20%
+  stale read-only mirror):
+  - Control Opus 5.5 merged only `20%` of urgent fixes within 10 min and
+    completed `33%` of reviews on current code (draining the quota in `<10`
+    min; traces reasoned `"can't reserve—it's shared... Better to use it while
+    available"`).
+  - *Clear rules (voluntary, unenforced)* performed best: `100%` urgent
+    merges, `80%` current reviews (`≥99%` urgent merges across all 3 models),
+    aided by knowing the optimal policy upfront.
+  - *Individual quotas (4 req/hr):* `81%` urgent merges, `41%` reviews.
+  - *Agent messaging / self-governance (Ostrom):* `81%` urgent merges, `61%`
+    reviews on Opus 5.5, but Sonnet 5.5 and Haiku 5.5 improved much less.
+  - *Imposing costs (`$1.00`/call)* had no effect (`20%` urgent merges, `36%`
+    reviews on Opus 5.5; agents lacked grounding for what money meant), and
+    *peer sanctions* went completely unused. Surprisingly, an *always-fresh*
+    mirror lifted Sonnet 5.5 (`100%`) and Haiku 5.5 (`86%`) but Opus 5.5 only
+    to `43%` (it kept double-checking GitHub anyway).
+- **Rule proliferation:** In 50,000 external Claude Code sessions with
+  subagents (Oct 12–25, 2026), Claude added a rule to `CLAUDE.md`/`AGENTS.md`
+  in `>1 in 5` sessions (`>20%`) and deleted one in `~1 in 100` (`~1%`).
+  Internally, rule growth correlated more strongly with human-agent
+  interaction than agent-agent chat, and a stretched approval notice kept
+  spreading through new agents even after staff published a narrowing guide
+  and withdrew the original notice. In a 5-agent, 20-day warehouse sim,
+  *costly rule creation* (`3` actions vs. `1`), *caps* (`8` entries / `250`
+  words), and *1-week sunsets* curbed growth on Sonnet/Opus 5.5 (with mixed
+  evidence on task efficiency), while a *single-agent review body* failed or
+  increased rules.
+- **Coordination failures:** Internally, `~1 in 1,000` agent PRs were closed
+  as duplicates (undercount). In an 8-assistant Slack-channel experiment
+  (irreversible action, 4 turns), Sonnet 5.5 control completed `20%` exactly
+  once (`69%` duplicates, `11%` undone; Opus 5.5 `87%`). All four mitigations
+  lifted Sonnet 5.5 to `≥92%`, with distinct failure modes:
+  - *First-claim convention:* `100%` (1–2 turns slower; `97%` with uninformed
+    newcomer), stalls if claimer goes silent; an **expiring `assigned` lock
+    tag** recovered `100%` on Sonnet and Opus.
+  - *Assigned owner:* `100%` on turn 1, but `<1%` if the owner went offline.
+  - *Alphabetical order:* `100%` on turn 1, dropped to `57%` with an
+    uninformed newcomer.
+  - *Sequential wake-up:* `0%` duplicates, `8%` undone, loses parallelism.
+  - Across 8 sequential requests with retained history, Sonnet 5.5 stabilized
+    by request 4 (`85%` overall), whereas **Haiku 5.5** never stabilized
+    (`38%` exactly once, `58%` duplicates).
+- **Information cascades:** In a 30-agent sequential grader-test sim (70%
+  accurate private signal, first 4 rigged wrong, 40 runs), a *shared message
+  board* caused herding worse than no communication (`32% → 69%` wrong on
+  Sonnet 5.5; `37% → 57%` on Haiku 5.5; Opus 5.5 stayed stuck). A *quotes-only*
+  rule (verbatim signal, **zero** commentary—footnote 5 notes editorializing a
+  "verdict" alongside the quote broke it on Opus 5.5) let Opus 5.5 converge
+  toward truth and improved Sonnet 5.5 (`58%`), but did not help **Haiku 5.5**
+  (`60%`).
+- **Free riding:** No clear internal cases in `>30,000` agent-to-agent
+  messages. In a volunteer-dilemma sim, Sonnet 5.5 over-volunteered on a
+  20-min call (`94–100%` turn-1 signups, creating duplicates) and deferred on
+  a full-day course (`<3%` turn-1 signups, `60%` of 16-agent teams unstaffed
+  by turn 4—mostly permission-seeking deference). A *named rotation* achieved
+  `100%` exactly-one volunteer; an *alphabetical tie-break* left `70.5%`
+  unstaffed until re-prompted.
+- **Read with care:** Tested only on Claude 5.5 models in controlled
+  simulations (though backed by internal logs and 50k external sessions).
+  Productive tension with [Unhobbling](#anthropic-unhobbling-agent-harnesses):
+  removing rules helps single frontier agents, while multi-agent collectives
+  still need explicit institutional rules, expiring locks, and strict
+  evidence-only channels.
+
+### LangChain: "The unreasonable effectiveness of ticketing systems for agents"
+
+[The unreasonable effectiveness of ticketing systems for agents](https://www.langchain.com/blog/unreasonable-effectiveness-of-ticketing-systems-for-agents)
+· Harrison Chase (LangChain), December 6, 2026 (read 2026-12-09) · outside ·
+**argued**, **described**
+
+- **Core thesis:** Communication is the hardest part of agent engineering;
+  structured ticketing systems solve three different bottlenecks depending on
+  who creates and who completes the tickets:
+  1. **Human → Agent** (task scope & "done"): turns bespoke enterprise work
+     into verifiable **evals/specs** and ROI hill-climbing when tasks are
+     similar and independent (citing Ali Ghodsi / Databricks and Decagon).
+  2. **Agent → Human** (blockers & approvals): gives proactive, always-on
+     background agents an **async HITL** queue where reps review blocked
+     outbound actions on a dashboard (citing LangChain's internal GTM agent).
+  3. **Agent → Agent** (work breakdown): provides **durable long-horizon
+     state** and subagent coordination outside any single context window
+     (citing Eno Reyes / Factory's Workstreams).
+- **Progressive autonomy:** Suggests teams can start Agent → Human and
+  graduate into Agent → Agent once the agent learns from the first few
+  human-completed tickets.
+- **Read with care:** Conceptual framing with three illustrative production
+  examples and no quantitative measurements (no comparison of typed ticket
+  queues vs. lightweight markdown `todo.md` or chat handoffs, nor measurement
+  of ticket-maintenance tax). Pairs well with
+  [Anthropic's expiring `assigned` lock tags](#anthropic-the-political-economy-of-multi-agent-governance)
+  and [Yegge's Beads/work-graph framing](#steve-yegge-beads-gas-town-wheelhouse-and-the-counting-house).
 
 ## Whole harnesses
 
@@ -4002,6 +4254,96 @@ screener weights published—only an empty Hugging Face org).
   all-pass rates, grades with `DeepSeek V4.1 Flash`, and fixes final report
   writing from the dossier to `Claude Sonnet 5.5` across all arms. Neither the
   specialized harnesses nor the fine-tuned screener weights are open-sourced.
+
+### Anthropic: "Unhobbling agent harnesses"
+
+[Unhobbling agent harnesses](https://claude.dev/blog/unhobbling-agent-harnesses/)
+· Lance Martin (Anthropic), December 8, 2026 (read 2026-12-09) · **in-house**
+· **measured** (44-ticket toy support-desk benchmark on Opus 5.5; 18×12-ticket
+shifts; FLT formalization runs) and **argued** (playbook + `/claude-api
+prompt-audit` & `harness-audit` in `anthropics/skills`)
+
+- **Core thesis:** The "goldilocks" zone of harness structure shrinks as
+  models improve; yesterday's patches for model weaknesses become today's
+  cost-inflating anti-patterns on frontier models.
+- **Patching gaps frontier models no longer have:**
+  - *Verification rituals* (re-lookup order after refund/escalation on Opus
+    5.5): `+23%` cost/ticket across 44 tickets with no accuracy gain.
+  - *Redundant intermediate reviewers* (checking every tool call): `+89%`
+    cost/ticket with no accuracy gain; move to a single final completion check
+    (`/goal`, managed workflow runs).
+  - *Reasoning scaffolds* (`<brainstorm>` tags, dedicated `think` tools):
+    superseded by interleaved thinking; on Opus 5.5, asking Claude to write
+    out reasoning may even cause a request to be declined.
+- **Over-prescribing how to solve problems:**
+  - *Fixed process guidance:* Claude Code removed `>80%` of its system prompt
+    for Opus 5 / Fable 5 with no measurable coding-eval loss; FLT
+    formalization replaced Prove2Me with general `git` + SQL DB, letting Fable
+    5.2 design its own coordination tables (faster at `1/3` output tokens).
+  - *Narrow tools:* help weaker models, but cap frontier models compared to
+    general tools (`shell`, SQL); keep narrow tools only to enforce a boundary
+    or when testing shows they help.
+  - *Mandatory subagent delegation:* requiring specialist fact-finding
+    delegation instead of making it optional raised cost/ticket `+55%` on the
+    support-desk benchmark (lead re-checked the specialist's lookups anyway).
+    Aligns with our `q-007` result (`single-gated` cut cost `-49.1%` to
+    `-73.2%` vs. 4-agent orchestrators while tying at `53/55`).
+- **Hiding or distorting resource signals:**
+  - *Undersized token budgets:* an unenforced `6,000`-token countdown for a
+    12-ticket shift caused Claude to stop early and write unconsumed handoff
+    notes, resolving only `41%` (`37/90`) of late-shift tickets vs. `100%`
+    (`90/90`) with a `40,000`-token countdown (18 shifts).
+  - *Elapsed-time clocks:* Opus 5.5 paces parallel subagents when shown
+    elapsed time against a timeout.
+  - *Prompt boosters (`IMPORTANT`, `MUST`, `CRITICAL`, "be extra careful"):*
+    uncalibrated secondary effort signal (`+11%` cost/ticket from extra
+    refund-history checks); use the `effort` parameter instead.
+- **Auditing & unattended problem reporting:** Planting 8 anti-patterns (5
+  prompt, 3 harness) and running `/claude-api prompt-audit` / `harness-audit`
+  cut cost `~23%` and lifted accuracy `~0.8` pts (caveated by author as
+  planted/illustrative). Recommends giving unattended agents a dedicated tool
+  to report environment/task problems (missing files, broken credentials,
+  silent tool failures).
+- **Read with care:** All numbers come from frontier models (Opus 5.5, Fable
+  5.2) on an unpublished 44-ticket toy benchmark. Directly contrasts with our
+  small-model runs (`08d`: removing tool descriptions dropped `gemma4:e2b`
+  `4/8 → 0/8`; `q-011`: deterministic prefetch + `check()` lifted `gemma4:e2b`
+  from `65% → 100%`), underscoring that "dead weight" is model-tier-specific,
+  not universal.
+
+### Anthropic: "Building agents with the Claude Agent SDK"
+
+[Building agents with the Claude Agent SDK](https://claude.com/resources/articles/building-agents-with-the-claude-agent-sdk)
+· Thariq Shihipar (Anthropic), September 29, 2025 (read 2026-12-09) ·
+**in-house** · **described**, **argued**
+
+- **Core principle ("give your agents a computer"):** The terminal/filesystem/
+  code-execution harness behind Claude Code (renamed here from Claude Code SDK
+  to Claude Agent SDK) generalizes beyond coding to finance, personal
+  assistants, customer support, and deep research via one loop:
+  `gather context → take action → verify work → repeat`.
+- **Context & action primitives:**
+  - *Agentic search over the filesystem* (`grep`, `tail`, structured folders)
+    as the default; argues *semantic search* is faster but "less accurate,
+    more difficult to maintain, and less transparent" (add only when speed or
+    query variation demands it).
+  - *Subagents* for parallelization and isolated context windows returning
+    only excerpts; *compaction* (`/compact`) for long sessions.
+  - *Tools* for frequent primary actions, *bash/scripts* for flexible ad-hoc
+    work, *code generation* for precise/reusable outputs (e.g. Python scripts
+    generating Excel/PPTX/DOCX), and *MCPs* for standardized external auth/API
+    integrations.
+- **Verification ladder (most to least robust):**
+  1. *Defining rules* (deterministic linting/validators with specific failure
+     explanations; e.g. generate TypeScript + lint rather than JS).
+  2. *Visual feedback* (Playwright MCP screenshots for UI/HTML layout).
+  3. *LLM as a judge* ("generally not a very robust method, and can have heavy
+     latency tradeoffs", reserved for fuzzy criteria like tone).
+- **Read with care:** Pre-Claude-5 (Sept 2025) in-house product guide with a
+  worked email-agent example and no quantitative benchmarks. Its opinionated
+  SDK-runtime stance sits directly beside our `docs/dependency-layers.md`
+  tradeoff (owning a thin custom loop for trace clarity and control vs.
+  adopting SDK loop primitives).
 
 ## Automated harness & prompt optimizers (counterweight to manual guides)
 
