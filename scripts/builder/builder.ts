@@ -15,6 +15,7 @@
 //   npm run builder -- --model claude-haiku-5-5 --worker-model gemma4:e2b-lab16k --tools 8 --turns 8 --terms 346 --trust untrusted --side-effects
 //   npm run builder -- --model claude-opus-5-5 --modality vision --tools 6 --turns 70 --world external-process
 //   npm run builder -- --from situation.json [--json] [--scaffold <dir>] [--force]
+//   npm run builder -- --upgrade <dir> [--episodes <path>] [--min-episodes 10] [--write-lock] [--json]
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -30,6 +31,7 @@ import {
   type WorldLifetime,
 } from "./cards.ts";
 import { scaffoldHarness } from "./scaffold.ts";
+import { checkHarnessUpgrade, refreshHarnessLockfile, renderUpgradeMarkdown } from "./upgrade.ts";
 
 export type FitLevel = "inside" | "partial" | "outside";
 
@@ -286,10 +288,35 @@ if (isMain) {
       "side-effects": { type: "boolean", default: false },
       "queue-draft": { type: "string" },
       scaffold: { type: "string" },
+      upgrade: { type: "string" },
+      episodes: { type: "string" },
+      "min-episodes": { type: "string" },
+      "write-lock": { type: "boolean", default: false },
       force: { type: "boolean", default: false },
       json: { type: "boolean", default: false },
     },
   });
+
+  if (values.upgrade) {
+    const minEpisodes = values["min-episodes"] ? Number.parseInt(values["min-episodes"], 10) : undefined;
+    const report = checkHarnessUpgrade({
+      harnessDir: values.upgrade,
+      ...(values.episodes ? { episodesPath: values.episodes } : {}),
+      ...(minEpisodes !== undefined && !Number.isNaN(minEpisodes) ? { minEpisodes } : {}),
+    });
+    if (values["write-lock"]) {
+      refreshHarnessLockfile({ harnessDir: values.upgrade });
+    }
+    if (values.json) {
+      console.log(JSON.stringify(report, null, 2));
+    } else {
+      console.log(renderUpgradeMarkdown(report));
+      if (values["write-lock"]) {
+        console.log(`Updated ${resolve(values.upgrade, "harness.lock.json")}`);
+      }
+    }
+    process.exit(0);
+  }
 
   const situation: HarnessSituation = values.from
     ? (JSON.parse(readFileSync(values.from, "utf8")) as HarnessSituation)
