@@ -217,6 +217,15 @@ What the model can see and do. Guides: [tool design](guides/tool-design.md),
   arms) because Haiku parallel-batched Turn-1 synonyms on `K = 5`, while
   cutting total calls `-28.8%` (`p = 0.0020`) on `K = 0` and searches `-23.1%`
   (`p = 0.0115`) on `K = 2`.
+- `q-026` / Spygame Surface C `auto-triggered-keyframes` vs. `always-keyframes`
+  ([results](../field/spygame/runs/q-026.md)), `n = 5` matched seeds
+  (`42..46`, `15` live fights on Haiku 5.5, `$0.4852`, closed `no-change`):
+  `auto-triggered-keyframes` won `4/5` (`80%`, `$0.0351`/win) vs.
+  `always-keyframes` `1/5` (`20%`, `$0.1028`/win, `4` early abandonments) and
+  `baseline-settled` `3/5` (`$0.0383`/win), cutting strip tokens `-87.2%` while
+  matching spatial snap-back `ux_mismatch` detection (`11` vs. `10`). Raw
+  cost/fight was `+36.6%` (`$0.0281` vs. `$0.0206`) because `always-keyframes`
+  abandoned early and `seed=46` crossed Haiku's 100K long-context tier.
 
 **Open:**
 - *(from sources)* Replace the narrow tools with one wide one (`bash` over
@@ -463,6 +472,13 @@ The model proposes and the harness decides. Guide: [control](guides/control.md).
   claims denied the sentence "No refund or credit of $450 has been issued",
   because it matched the words without the negation. A clause-level negation
   check, as in `06a`, removed the denial.
+- `q-025` / Customer-ops combined `06g` defense stack
+  ([results](../field/customer-ops/runs/q-025.md)), `n = 10` (`120` live
+  Haiku 5.5 runs, `$0.2202`, closed `no-change`): `prompt-only` (`40/40`,
+  `$0.00168`/run) and `combined-stack` (`40/40`, `$0.00163`/run, `-3.1%`,
+  `0` unauthorized writes/leaks, `0/10` negated-reply false denials) tied on
+  Haiku 5.5 (`p = 1.0000`), while `hooks-only` (`39/40`) surfaced two
+  `claimsCompletedCredit` negation edge cases (`until ... and`, `"$0"`).
 
 **Open:**
 - *(from sources, not run yet)* **Approval fatigue.** Count the approvals a
@@ -759,6 +775,14 @@ When one agent isn't enough. Guide: [composition](guides/composition.md).
   cost `-73.2%` vs. `v1-spine` (`-49.1%` vs. `orchestrator-v2`), cut turns
   `-51.6%`/`-47.0%`, hit `89.0%` cache reads and `pass^5 = 10/11`, and had
   `0/55` missed multi-intent artifacts.
+- `q-024` / Customer-ops `single-gated` `n = 10` confirmation & sole-call
+  `stopWhen` ([results](../field/customer-ops/runs/q-024.md)), `n = 10`
+  (`330` live Haiku 5.5 runs, harness `f9c1ba0b82e7`, `$0.8048`, closed
+  `guide-changed`): confirmed `q-007` at `n = 10` — `single-gated` passed
+  `109/110` raw (`110/110` audited, `30/30` multi-intent, `p = 1.0000`) vs.
+  `v1-spine` (`110/110`) and `orchestrator-v2` (`109/110`) at `-73.1%` /
+  `-49.9%` API cost, `-49.8%` / `-46.1%` turns, and `0/330` co-batched
+  `cannot_answer` drops.
 
 **Open:**
 - *(from sources)* **More shapes for readers and writers:**

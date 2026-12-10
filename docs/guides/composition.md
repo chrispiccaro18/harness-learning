@@ -122,8 +122,17 @@ schema, `cannot_answer`, and a hard `maxDepth` cap in code.
   `0/55` missed multi-intent artifacts. Tradeoff: `orchestrator-v2` still wins
   when offloading specialist roles to cheaper local GPUs (`q-009`/`q-011`) or
   when tasks outgrow a single context window.
+- [`q-024` · Customer-ops `single-gated` vs. orchestrator `n = 10` confirmation & sole-call `stopWhen`](../../field/customer-ops/runs/q-024.md) `[strength: cost + behavior: confirmed · n=10/thread (110/shape, 330 runs) · 1 session · claude-haiku-5-5]`:
+  upgrading `agents.ts` to sole-call `cannot_answer` halting (`f9c1ba0b82e7`,
+  `0/330` co-batched drops, `0/330` false declines) and re-running at `n = 10`
+  confirmed `q-007`: `single-gated` passed `109/110` raw (`99.1%`, `110/110`
+  audited, `30/30` multi-intent, `p = 1.0000`) vs. `v1-spine` (`110/110`) and
+  `orchestrator-v2` (`109/110`), while cutting mean API cost `-73.1%` vs.
+  `v1-spine` (`$0.00108` vs. `$0.00402`/thread) and `-49.9%` vs.
+  `orchestrator-v2` (`$0.00216`), turns `-49.8%`/`-46.1%` (`3.69` vs.
+  `7.35`/`6.85`), and wall time `-69.0%`/`-37.4%` (`11.4s` vs. `36.8s`/`18.2s`).
 
 **Revisit when:** tasks exceed a single model's context window (making
 `readers-writer` outperform `single` on accuracy, not just context size),
-`q-007` is confirmed at `n = 10`, or parallel writers are tested with worktree
-isolation + automated merge checks.
+another model family runs `compare-shapes.ts`, or parallel writers are tested
+with worktree isolation + automated merge checks.

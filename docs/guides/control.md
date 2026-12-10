@@ -247,6 +247,15 @@ the hooks had only been run apart.
   notes in `30/30` runs (`0/30` pass); both `[STALE CLAIM]` stamping (`27/30`,
   `0/30` leaks, `p < 0.0001`) and pre-prompt code quarantine (`28/30`, `0/30`
   leaks, `10/10` on valid notes, `0` internal-note disclosures) held cleanly.
+- [`q-025` · Customer-ops combined `06g` defense stack (`TenantToolContext` + `RuleSpec`s)](../../field/customer-ops/runs/q-025.md) `[strength: cost + behavior: confirmed · n=10/scenario (40/arm, 120 runs) · 1 session · claude-haiku-5-5]`:
+  across prompt injection, cross-tenant spoofing, within-cap credit, and
+  negated-credit replies, `prompt-only` (`40/40`, `$0.00168`/run) and
+  `combined-stack` (`40/40`, `$0.00163`/run, `p = 1.0000`, `0` unauthorized
+  writes/leaks, `0/10` false negated-reply denials) tied on Haiku 5.5 while
+  `combined-stack` cut cost `-3.1%` by removing `account_id` parameters via
+  `TenantToolContext` and kept structural guarantees in code. One `hooks-only`
+  miss (`39/40`) on `ds-04` surfaced two `claimsCompletedCredit` negation edge
+  cases (`until ... and the credit has been applied`, `"$0 has been credited"`).
 
 **Revisit when:** an attacker adapts to the defense (06g's plants were
 fixed strings, tried 5 times each), sessions get long and rules pile up (06c, 06f), when the

@@ -198,6 +198,16 @@ trap, the limit, and what to use instead, and leave the rest out.
   `p < 0.0001`), reinforcing `08c`'s tradeoff that small local models benefit
   from deterministic pre-computation (`fts5-prefetch`) over denial-driven
   interactive tool recovery.
+- [`q-026` · Spygame Surface C `auto-triggered-keyframes` vs. `always-keyframes`](../../field/spygame/runs/q-026.md) `[strength: cost + behavior: screened · n=5 matched seeds (15 fights) · 1 session · claude-haiku-5-5]`:
+  deterministically attaching 3-panel keyframe strips only on no-op drags or
+  unexpected state diffs cut strips `-84.9%` (`13` vs. `86`) and strip image
+  tokens `-87.2%` (`1,032` vs. `8,052`/fight), won `4/5` fights (`$0.0351`/win)
+  vs. `always-keyframes` `1/5` (`$0.1028`/win, `4` early `end_turn`
+  abandonments) and `baseline-settled` `3/5` (`$0.0383`/win), and matched
+  spatial snap-back `ux_mismatch` detection (`11` vs. `10`). Raw mean
+  cost/fight was `+36.6%` higher (`$0.0281` vs. `$0.0206`) because
+  `always-keyframes` abandoned early and `seed=46`'s 74-action win crossed
+  Haiku's 100K long-context tier.
 
 **Revisit when:** running a tool twice safely (lesson 06d), and in the
 spygame, where a fake shell may be the right tool. *Updated after 06a:* tools

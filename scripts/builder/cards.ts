@@ -89,8 +89,13 @@ export const DECISION_CARDS: readonly DecisionCard[] = [
         id: "single-gated",
         label: "Single gated agent (`templates/gated-agent`)",
         summary: "One model loop wrapped in deterministic before/check RuleSpec hooks and run-scoped EffectBudget.",
-        strength: "screened",
-        evidence: ["06a", "06f", "q-007 (53/55, -73.2% cost vs v1-spine, -49.1% vs orchestrator-v2)"],
+        strength: "confirmed",
+        evidence: [
+          "06a",
+          "06f",
+          "q-007 (53/55, -73.2% cost vs v1-spine, -49.1% vs orchestrator-v2)",
+          "q-024 (n=10 confirm: 109/110 raw / 110/110 audited, -73.1% vs v1-spine, -49.9% vs orchestrator-v2)",
+        ],
         tested_envelope: {
           models: ["claude-haiku-5-5"],
           modalities: ["text"],
