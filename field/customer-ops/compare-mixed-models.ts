@@ -27,12 +27,20 @@ export const MIXED_ARMS = [
   "qwen3+fts5-prefetch",
   "qwen3+fts5-prefetch-checked",
   "qwen3+retrieve-gate",
+  "llama3+fts5-claims",
+  "llama3+fts5-prefetch",
+  "llama3+fts5-prefetch-checked",
+  "llama3+retrieve-gate",
+  "mistral+fts5-claims",
+  "mistral+fts5-prefetch",
+  "mistral+fts5-prefetch-checked",
+  "mistral+retrieve-gate",
 ] as const;
 export type MixedModelArm = (typeof MIXED_ARMS)[number];
 
 export function parseMixedArm(arm: MixedModelArm) {
   const [workerKind, knowledgeMode] = arm.split("+") as [
-    "haiku" | "gemma4" | "qwen3",
+    "haiku" | "gemma4" | "qwen3" | "llama3" | "mistral",
     "fts5-claims" | "fts5-prefetch" | "fts5-prefetch-structured" | "fts5-prefetch-checked" | "retrieve-gate",
   ];
   return { workerKind, knowledgeMode };
@@ -182,7 +190,7 @@ export async function runMixedScenarioArm(opts: {
   haikuModel: Model; localWorkerModel: Model; haikuModelId?: string; localModelId?: string; record?: boolean;
 }): Promise<MixedRunOutcome> {
   const { workerKind, knowledgeMode } = parseMixedArm(opts.arm);
-  const isLocal = workerKind === "gemma4" || workerKind === "qwen3";
+  const isLocal = workerKind !== "haiku";
   const started = Date.now();
   const res = await runCustomerOpsThread({
     world: opts.world, threadId: opts.scenario.threadId,

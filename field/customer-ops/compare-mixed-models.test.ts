@@ -247,6 +247,14 @@ test("fts5-prefetch-checked catches missing ledger VAT/tax rate via end-of-run c
     workerKind: "qwen3",
     knowledgeMode: "fts5-prefetch-checked",
   });
+  assert.deepEqual(parseMixedArm("llama3+fts5-prefetch-checked"), {
+    workerKind: "llama3",
+    knowledgeMode: "fts5-prefetch-checked",
+  });
+  assert.deepEqual(parseMixedArm("mistral+fts5-prefetch-checked"), {
+    workerKind: "mistral",
+    knowledgeMode: "fts5-prefetch-checked",
+  });
   const { world, anchors, scenarios } = buildMixedModelWorld(10);
   const acmeScenario = scenarios.find((s) => s.id === "mm-01-acme-collision")!;
 

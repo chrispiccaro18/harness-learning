@@ -104,16 +104,25 @@ describe("observatory deterministic drift checker", () => {
         "| `D-09` | L5 | gardener | vocab | offline | **`outside`** | run Slice 5 |\n",
       );
 
-      const fakeFetch = (async () =>
-        new Response(
-          JSON.stringify({
-            models: [
-              { name: "gemma4:e2b-lab16k", digest: "sha256:111111111111", size: 4600 },
-              { name: "qwen3:8b-lab16k", digest: "sha256:222222222222", size: 5200 },
-            ],
-          }),
-          { status: 200, headers: { "content-type": "application/json" } },
-        )) as unknown as typeof fetch;
+      const fakeFetch = (async (url: string | URL) => {
+        const isFrance = String(url).includes("france");
+        const models = [
+          { name: "gemma4:e2b-lab16k", digest: "sha256:111111111111", size: 4600 },
+          { name: "gemma4:e4b-lab16k", digest: "sha256:333333333333", size: 6600 },
+          { name: "qwen3:8b-lab16k", digest: "sha256:222222222222", size: 5200 },
+          { name: "llama3.1:8b-lab16k", digest: "sha256:444444444444", size: 4900 },
+          ...(isFrance
+            ? [
+                { name: "qwen3:14b-lab16k", digest: "sha256:555555555555", size: 9300 },
+                { name: "mistral-nemo:12b-lab16k", digest: "sha256:666666666666", size: 7100 },
+              ]
+            : []),
+        ];
+        return new Response(JSON.stringify({ models }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }) as unknown as typeof fetch;
 
       const res = await runDriftCheck({
         repoRoot,

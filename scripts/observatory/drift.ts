@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { MODEL } from "../../kit/anthropic/client.ts";
 import { checkHarnessUpgrade, type UpgradeReport } from "../builder/upgrade.ts";
-import { ALLOWED_OLLAMA_MODELS } from "../rioja/templates.ts";
+import { ALLOWED_OLLAMA_MODELS, OLLAMA_MODEL_WORKERS } from "../rioja/templates.ts";
 import { extractRevisitWhenTriggers } from "../watch/meta.ts";
 
 export type RevisitTrigger = ReturnType<typeof extractRevisitWhenTriggers>[number];
@@ -142,6 +142,8 @@ export function evaluateDrift(input: {
       continue;
     }
     for (const model of input.allowedModels) {
+      const expectedWorkers = (OLLAMA_MODEL_WORKERS as Record<string, readonly string[]>)[model];
+      if (expectedWorkers && !expectedWorkers.includes(w.worker)) continue;
       if (!w.models[model]) {
         alerts.push({
           severity: "warn",
