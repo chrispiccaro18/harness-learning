@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "name": "spygame",
+  "created_at": "2026-12-10",
+  "template": "templates/gated-agent",
+  "template_commit": "cfc0cc9",
+  "template_dirty": false,
+  "situation": {
+    "name": "spygame",
+    "model": "claude-haiku-5-5",
+    "modality": "vision",
+    "tool_count": 7,
+    "max_turns": 70,
+    "glossary_terms": 0,
+    "trust_scope": "trusted",
+    "world_lifetime": "external-process",
+    "has_side_effects": true
+  },
+  "kit_files": [
+    {
+      "path": "kit/anthropic/blocks.ts",
+      "sha256": "b034220965c1"
+    },
+    {
+      "path": "kit/anthropic/client.ts",
+      "sha256": "c9faf5effed5"
+    },
+    {
+      "path": "kit/anthropic/fakes.ts",
+      "sha256": "34dcbd9edbba"
+    },
+    {
+      "path": "kit/anthropic/gated.ts",
+      "sha256": "775fb41322d2"
+    },
+    {
+      "path": "kit/anthropic/loop.ts",
+      "sha256": "baaac03803b5"
+    },
+    {
+      "path": "kit/anthropic/trace.ts",
+      "sha256": "e397b964492c"
+    },
+    {
+      "path": "kit/diff.ts",
+      "sha256": "c8c2f75f50a5"
+    },
+    {
+      "path": "kit/jsonl.ts",
+      "sha256": "54fa10c3287d"
+    },
+    {
+      "path": "kit/term.ts",
+      "sha256": "9d921255454f"
+    }
+  ],
+  "decisions": [
+    {
+      "card_id": "DC-01",
+      "category": "composition",
+      "picked": "single-gated",
+      "strength": "screened",
+      "fit": "outside",
+      "guide": "docs/guides/composition.md"
+    },
+    {
+      "card_id": "DC-02",
+      "category": "providers",
+      "picked": "cloud-only",
+      "strength": "confirmed",
+      "fit": "inside",
+      "guide": "docs/guides/providers.md"
+    },
+    {
+      "card_id": "DC-03",
+      "category": "vocabulary",
+      "picked": "scoped-prompt",
+      "strength": "confirmed",
+      "fit": "outside",
+      "guide": "docs/guides/vocabulary.md"
+    },
+    {
+      "card_id": "DC-04",
+      "category": "tool-design",
+      "picked": "direct-tools",
+      "strength": "screened",
+      "fit": "outside",
+      "guide": "docs/guides/tool-design.md"
+    },
+    {
+      "card_id": "DC-05",
+      "category": "control",
+      "picked": "paired-rule-spec-and-budget",
+      "strength": "confirmed",
+      "fit": "outside",
+      "guide": "docs/guides/control.md"
+    },
+    {
+      "card_id": "DC-06",
+      "category": "schemas",
+      "picked": "strict-anthropic",
+      "strength": "mechanism",
+      "fit": "inside",
+      "guide": "docs/guides/schemas.md"
+    },
+    {
+      "card_id": "DC-07",
+      "category": "caching",
+      "picked": "append-only-prefix-cache",
+      "strength": "mechanism",
+      "fit": "inside",
+      "guide": "docs/guides/caching.md"
+    },
+    {
+      "card_id": "DC-08",
+      "category": "long-sessions",
+      "picked": "staged-compaction",
+      "strength": "preliminary",
+      "fit": "outside",
+      "guide": "docs/guides/long-sessions.md"
+    },
+    {
+      "card_id": "DC-09",
+      "category": "recovery",
+      "picked": "append-only-session-log",
+      "strength": "mechanism",
+      "fit": "inside",
+      "guide": "docs/guides/recovery.md"
+    }
+  ]
+}
