@@ -236,6 +236,7 @@ status.
 | Prompt caching largely neutralizes large unused tool catalogs on short loops (44 vs. 4 tools on Haiku 5.5: `$0.00277` uncached vs. `$0.00071` cached against `$0.00052` cached 4-tool; GPT-6 Luna `$0.00030` vs. `$0.00033`), post-call spend caps overshoot the final turn (`$0.00119` on a `$0.001` cap), and multi-provider routing (`Auto Exacto` reordering) can still break sticky-routing caches. | [OpenRouter (What Is an Agent Harness?)](#openrouter-what-is-an-agent-harness-how-it-works-explained) (Dec 2026) | measured (30-run 2-bug toy test on Haiku 5.5 & GPT-6 Luna + 30-day uncontrolled telemetry), described | 05b, 06d, 07h, 08 | **partly**, on 40-tool caching ([07h](../lessons/07-evals/README.md#h--tool-count), Haiku 5.5): 40 tools with caching broke 0/22 cases at `1.16–1.34×` control (matching OpenRouter's `1.37×` cached ratio). Post-call spend overshoot (`06d`) and multi-provider routing cache misses (`08`) remain untested *Revisit when* pre-call token-budget reservation or multi-provider fallback routing runs here. |
 | Plain-text model refusals arrive as `HTTP 200` / `finish_reason: "stop"` (`32/32` in a 300-request 5-model test, `0/32` caught by structured fields); a cheap LLM classifier (`31/32` caught, `2` false alarms) outperforms phrase regex (`30/32`, `10` false alarms), empty `finish_reason: "length"` replies must be separated from refusals, and cross-model fallback chains recover `5/6`–`9/11` refusals at `+140%`–`+429%` total cost and `~6–8×` fallback latency. | [OpenRouter (LLM Refusal Fallback)](#openrouter-llm-refusal-how-to-detect-it-and-fall-back-to-another-model) (Dec 2026) | measured (300-request 5-model refusal test + 2×60-request fallback chains + 60-request `max_tokens: 800` test), described | 05b, 06, 08 | untested. Complements [YC Quartermaster](#y-combinator-qm-quartermaster-and-yc-paper-club)'s `attemptRefusalFallback`; measures single-turn chat fallback without agent-loop prompt-cache invalidation or in-band re-prompting comparison. |
 | Embedding-only semantic caching cannot separate rephrasings from opposite-meaning lookalikes (`"turn off 2FA"` vs. `"turn on 2FA"` scored `0.959` on Cohere Embed 5 Fast; zero-error thresholds cut recall to `5–27/100`), whereas a loose `0.6` cutoff + cheap non-reasoning yes/no verifier served `340/340` cached hits (`58–60/100`) with `0` errors at `~$0.00001` and `1.47s` median—worthwhile only for expensive/multi-step stateless calls, never mutating user/account state. | [OpenRouter (Semantic Caching)](#openrouter-semantic-caching-for-llms-how-it-works-and-when-it-serves-the-wrong-answer) (Dec 2026) | measured (20 FAQs + 180 queries across 4 embedders + DeepSeek verifier), described | 05b, 05d, 07 | untested. Directly contrasts response/semantic caching (stateless QA) with exact-prefix KV prompt caching (`05b`) on stateful agent tool loops. |
+| Software factories (outer SDLC orchestration across workers, triggers, runners, scorers, and SHA-pinned benchmarks) should be declared as version-controlled YAML + Markdown files with strict `additionalProperties: false` + `^x-` schemas, natural-language Blueprint `when:` transitions (same-worker inline vs. cross-worker child runs), replace-not-merge `secrets`/`mcpServers` inheritance, and independent `scorerDefaults` separate from `workerDefaults`. | [Warp (Open Factory Spec)](#warp-open-factory-spec) (`a2e08ab5`, Dec 2026) | described, argued (v0.1 spec + JSON Schemas; no reference runtime or measurements) | 06b, 07, 09, `docs/ecosystem.md` | untested. Declarative YAML/Markdown counterweight to our TypeScript-first `rioja` + `builder` outer loop; natural-language Blueprint transitions and LLM-only scorers contrast with our code-first `RuleSpec` / `check()` hooks (`06f`, `q-011`) and `07e` statistical bars. |
 
 ## Where this started
 
@@ -4344,6 +4345,43 @@ prompt-audit` & `harness-audit` in `anthropics/skills`)
   SDK-runtime stance sits directly beside our `docs/dependency-layers.md`
   tradeoff (owning a thin custom loop for trace clarity and control vs.
   adopting SDK loop primitives).
+
+### Warp: Open Factory Spec
+
+[`warpdotdev/open-factory-spec`](https://github.com/warpdotdev/open-factory-spec)
+· Warp, `v0.1`, commit `a2e08ab586c0c962b19a74cec89781c8bd6f88fa` (read 2026-12-10)
+· outside · **described** and **argued** (normative specification + 9 JSON
+Schema 2020-12 files; no reference runtime or empirical measurements in repo;
+full code/schema walkthrough in
+[notes/open-factory-spec-harness.md](../notes/open-factory-spec-harness.md))
+
+- **Core thesis (Harnesses vs. Software Factories):** Treats the inner coding
+  harness (`oz`, `claude-code`, `codex`, `gemini`, `pi`) as a pluggable worker
+  parameter and standardizes the *outer software factory* in Git (`factory.yaml`,
+  `workers/`, `skills/`, `automations/`, `runners/`, `webhooks/`, `scorers/`,
+  `benchmarks/`). Core schemas enforce `additionalProperties: false` with open
+  `^x-` vendor extensions (`x-warp`).
+- **Blueprints & execution semantics:** Optional `blueprint` graphs in
+  `factory.yaml` route work across stages using ordered natural-language `when:`
+  transitions and human `gates`, running same-worker stages **inline** in one
+  session and different-worker stages as **child runs** with `inputs`/`outputs`
+  (requiring acyclic worker containment and forbidding `spawnableBy` when a
+  blueprint is present).
+- **Security & inheritance defaults:** Two independent inheritance chains
+  (`workerDefaults → worker → automation` vs. `scorerDefaults → scorer`, so
+  judge models never inherit worker models). `secrets` and `mcpServers`
+  **replace** rather than merge at lower levels (`[]`/`{}` clears inherited
+  grants), secret values never appear in files, and `networkPolicy: {}` denies
+  all non-platform egress.
+- **Measurement primitives:** `scorers` are strictly LLM-as-a-judge Markdown
+  rubrics with `labels`, `passingScore`, and `samplingRate`; `benchmarks` pin
+  `startingRepoRefs` to 40-char Git SHAs and vary `configurations` across
+  models/harnesses.
+- **Read with care:** `v0.1` is a specification-only repo with no reference
+  validator or runtime; natural-language transitions, human gates, and
+  LLM-judge-only scorers contrast sharply with our findings that code-first
+  `RuleSpec` / `check()` hooks (`06f`, `q-011`) and pre-registered `n = 5–10`
+  statistical bars (`07e`, Ground Rule 8) catch failure modes prose alone misses.
 
 ## Automated harness & prompt optimizers (counterweight to manual guides)
 

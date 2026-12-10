@@ -813,3 +813,11 @@ When one agent isn't enough. Guide: [composition](guides/composition.md).
   queues (`owner`, `status`, `definition_of_done`) against prose `todo.md` or
   chat check-ins for multi-agent handoffs and async HITL approvals
   (`LangChain ticketing systems`).
+- *(from sources)* **Semantic Blueprint transitions vs. deterministic stage
+  gates.** Compare `warpdotdev/open-factory-spec`'s natural-language Blueprint
+  `when:` transitions and human `gates` (same-worker inline vs. cross-worker
+  child runs) against deterministic code state machines (`06b`, `09a`),
+  measuring transition compliance and gate-triggering reliability across
+  frontier (Haiku 5.5) vs. small local models (`gemma4:e2b`), alongside
+  replace-not-merge `secrets`/`mcpServers` inheritance for least-privilege
+  worker scoping.
