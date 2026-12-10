@@ -85,12 +85,32 @@ export type CommittedReceiptRef = {
   runSha256?: string;
 };
 
+export type OpenJobRef = {
+  job: string;
+  queueId: string;
+};
+
+export type FailedBatchJob = {
+  job: string;
+  queueId: string;
+  state: "failed" | "cancelled";
+};
+
+export type BatchWaitDecision = {
+  shouldWait: boolean;
+  inFlightJobs: string[];
+  failedOrCancelled: FailedBatchJob[];
+  timedOut: boolean;
+};
+
 export type OrchestrateDeps = {
   repoRoot: string;
   /** Read `docs/queue.jsonl` at origin/master (or local repo). */
   readMasterQueue(): string;
   /** Optional list of receipts already committed on `origin/master` (for dedup when Closing PRs don't touch `docs/queue.jsonl`). */
   listMasterReceipts?(): readonly CommittedReceiptRef[];
+  /** Optional list of open `*.job.json` jobs on `origin/master` so `close-done` can wait for sibling batch jobs to finish. */
+  listMasterOpenJobs?(): readonly OpenJobRef[];
   /** List recent issue/PR comments in the repo (newest first). */
   listRepoComments(): Promise<IssueComment[]>;
   /** List currently open PRs in the repo. */
@@ -184,6 +204,79 @@ export function selectPendingDoneJobs(input: {
   return pending.sort((a, b) => a.marker.job.localeCompare(b.marker.job));
 }
 
+const TERMINAL_RIOJA_STATES = new Set(["done", "failed", "cancelled"]);
+
+/**
+ * Pure batch-wait evaluator: decides whether `close-done` should wait for
+ * sibling open jobs on `origin/master` to reach a terminal state (`done`,
+ * `failed`, or `cancelled`) before opening one batched Closing PR.
+ *
+ * Safety valve: if the earliest `done` job has been waiting >= `maxWaitHours`
+ * (default 6h), stops waiting so finished results are never trapped by a
+ * wedged worker or crashed daemon.
+ */
+export function evaluateBatchWait(input: {
+  pending: readonly PendingDoneJob[];
+  comments: readonly IssueComment[];
+  openJobs: readonly OpenJobRef[];
+  committedReceipts?: readonly CommittedReceiptRef[];
+  nowMs?: number;
+  maxWaitHours?: number;
+}): BatchWaitDecision {
+  const maxWaitHours = input.maxWaitHours ?? 6;
+  const nowMs = input.nowMs ?? Date.now();
+
+  // Track latest state per job across all rioja comments (highest attempt, then newest created_at).
+  const latestByJob = new Map<string, { state: string; attempt: number; createdAt: string }>();
+  for (const c of input.comments) {
+    const m = parseMarker(c.body);
+    if (!m) continue;
+    const prev = latestByJob.get(m.job);
+    if (!prev || m.attempt > prev.attempt || (m.attempt === prev.attempt && c.created_at > prev.createdAt)) {
+      latestByJob.set(m.job, { state: m.state, attempt: m.attempt, createdAt: c.created_at });
+    }
+  }
+
+  const pendingJobNames = new Set(input.pending.map((p) => p.marker.job));
+  const committedJobNames = new Set((input.committedReceipts ?? []).map((r) => r.job));
+
+  const inFlightJobs: string[] = [];
+  const failedOrCancelled: FailedBatchJob[] = [];
+
+  for (const oj of input.openJobs) {
+    if (pendingJobNames.has(oj.job) || committedJobNames.has(oj.job)) continue;
+    const latest = latestByJob.get(oj.job);
+    if (!latest || !TERMINAL_RIOJA_STATES.has(latest.state)) {
+      inFlightJobs.push(oj.job);
+    } else if (latest.state === "failed" || latest.state === "cancelled") {
+      failedOrCancelled.push({ job: oj.job, queueId: oj.queueId, state: latest.state });
+    }
+  }
+
+  inFlightJobs.sort();
+  failedOrCancelled.sort((a, b) => a.job.localeCompare(b.job));
+
+  let timedOut = false;
+  if (inFlightJobs.length > 0 && input.pending.length > 0) {
+    const doneTimes = input.pending
+      .map((p) => Date.parse(p.createdAt))
+      .filter((t) => Number.isFinite(t));
+    if (doneTimes.length > 0) {
+      const earliestDone = Math.min(...doneTimes);
+      if (nowMs - earliestDone >= maxWaitHours * 3_600_000) {
+        timedOut = true;
+      }
+    }
+  }
+
+  return {
+    shouldWait: inFlightJobs.length > 0 && !timedOut,
+    inFlightJobs,
+    failedOrCancelled,
+    timedOut,
+  };
+}
+
 const AUTO_MERGE_FORBIDDEN_PREFIXES = ["docs/guides/", "kit/", ".github/", "scripts/walls/"];
 
 /**
@@ -206,9 +299,10 @@ export function buildClosingPrBody(input: {
   receipt: QueueReceipt;
   outcome?: ClosedOutcome;
   ranLogged?: boolean;
+  failedInBatch?: readonly FailedBatchJob[];
   autoMerged: boolean;
 }): string {
-  const { pending, receipt, outcome, ranLogged = true, autoMerged } = input;
+  const { pending, receipt, outcome, ranLogged = true, failedInBatch = [], autoMerged } = input;
   const { marker, sourcePr } = pending;
   const closeMarker: CloseMarker = {
     job: marker.job,
@@ -234,6 +328,13 @@ export function buildClosingPrBody(input: {
     "",
     "### Result Summary",
     receipt.result,
+    ...(failedInBatch.length > 0
+      ? [
+          "",
+          "### Failed / Cancelled Jobs in Batch",
+          ...failedInBatch.map((f) => `- \`${f.queueId}\` (\`${f.job}\`): **${f.state}** (excluded from this Closing PR; retry with \`rioja retry ${f.job}\` if needed)`),
+        ]
+      : []),
     "",
     `<!-- rioja-close ${JSON.stringify(closeMarker)} -->`,
   ];
@@ -258,6 +359,7 @@ export function buildBatchedClosingPrBody(input: {
     outcome?: ClosedOutcome;
   }[];
   ranLogged: boolean;
+  failedInBatch?: readonly FailedBatchJob[];
   autoMerged: boolean;
 }): string {
   const qids = input.entries.map((e) => `\`${e.pending.marker.queue_id}\``).join(", ");
@@ -301,6 +403,14 @@ export function buildBatchedClosingPrBody(input: {
   for (const e of input.entries) {
     lines.push(`- **\`${e.pending.marker.queue_id}\` (\`${e.pending.marker.job}\`):** ${e.receipt.result}`);
   }
+  if (input.failedInBatch && input.failedInBatch.length > 0) {
+    lines.push("", "### Failed / Cancelled Jobs in Batch", "");
+    for (const f of input.failedInBatch) {
+      lines.push(
+        `- \`${f.queueId}\` (\`${f.job}\`): **${f.state}** (excluded from this Closing PR; retry with \`rioja retry ${f.job}\` if needed)`,
+      );
+    }
+  }
   lines.push("", ...markers);
   return lines.join("\n");
 }
@@ -308,25 +418,61 @@ export function buildBatchedClosingPrBody(input: {
 /**
  * Poll for `done` rioja jobs without a Closing PR, generate Stage 4 report +
  * receipt, optionally invoke Keeper Pass 2, and open a Closing PR.
+ * When `waitForBatch !== false` and `deps.listMasterOpenJobs` is provided,
+ * waits while sibling open jobs are still in-flight (terminal `failed` /
+ * `cancelled` jobs never block, and a 6h safety valve prevents indefinite hangs).
  * When `pending.length > 1` and `opts.batch !== false`, packs all pending done
  * jobs into ONE batched Closing PR to reduce PR churn.
  */
 export async function orchestrateCloseDone(
   deps: OrchestrateDeps,
-  opts: { dryRun?: boolean; autoMergeNoChange?: boolean; jobFilter?: string; batch?: boolean } = {},
+  opts: {
+    dryRun?: boolean;
+    autoMergeNoChange?: boolean;
+    jobFilter?: string;
+    batch?: boolean;
+    waitForBatch?: boolean;
+    maxWaitHours?: number;
+    nowMs?: number;
+  } = {},
 ): Promise<CloseDoneResult[]> {
   const [comments, openPulls] = await Promise.all([deps.listRepoComments(), deps.listOpenPulls()]);
+  const committedReceipts = deps.listMasterReceipts ? deps.listMasterReceipts() : undefined;
   const pending = selectPendingDoneJobs({
     comments,
     openPulls,
     queueText: deps.readMasterQueue(),
-    ...(deps.listMasterReceipts ? { committedReceipts: deps.listMasterReceipts() } : {}),
+    ...(committedReceipts ? { committedReceipts } : {}),
     ...(opts.jobFilter ? { jobFilter: opts.jobFilter } : {}),
   });
 
   if (pending.length === 0) {
     deps.log("close-done: no pending done jobs without a Closing PR");
     return [];
+  }
+
+  let failedInBatch: FailedBatchJob[] = [];
+  if (opts.waitForBatch !== false && !opts.jobFilter && deps.listMasterOpenJobs) {
+    const wait = evaluateBatchWait({
+      pending,
+      comments,
+      openJobs: deps.listMasterOpenJobs(),
+      ...(committedReceipts ? { committedReceipts } : {}),
+      ...(opts.maxWaitHours !== undefined ? { maxWaitHours: opts.maxWaitHours } : {}),
+      ...(opts.nowMs !== undefined ? { nowMs: opts.nowMs } : {}),
+    });
+    failedInBatch = wait.failedOrCancelled;
+    if (wait.shouldWait) {
+      deps.log(
+        `close-done: waiting for ${wait.inFlightJobs.length} in-flight job(s) (${wait.inFlightJobs.join(", ")}) before closing ${pending.map((p) => p.marker.job).join(", ")}`,
+      );
+      return [];
+    }
+    if (wait.timedOut) {
+      deps.log(
+        `close-done: batch wait timed out (>= ${opts.maxWaitHours ?? 6}h); proceeding with ${pending.length} done job(s) despite in-flight: ${wait.inFlightJobs.join(", ")}`,
+      );
+    }
   }
 
   // Batched Closing PR when > 1 done jobs are ready and batching is enabled (default true).
@@ -386,7 +532,12 @@ export async function orchestrateCloseDone(
       await deps.commitAndPush(worktree, branch, commitMsg);
 
       const title = `rioja: batched Stage 4 results & receipts for ${qRange} (${entries.length} sweeps)`;
-      const body = buildBatchedClosingPrBody({ entries, ranLogged, autoMerged: autoCheck.ok });
+      const body = buildBatchedClosingPrBody({
+        entries,
+        ranLogged,
+        ...(failedInBatch.length > 0 ? { failedInBatch } : {}),
+        autoMerged: autoCheck.ok,
+      });
       const pr = await deps.createPull({ branch, title, body });
       deps.log(`close-done: opened batched PR #${pr.number} (${pr.url}) for ${entries.length} jobs`);
 
@@ -460,7 +611,14 @@ export async function orchestrateCloseDone(
       const title = outcome
         ? `${job}: Stage 4 results & close ${queue_id} (${outcome})`
         : `${job}: Stage 4 results & receipt for ${queue_id}`;
-      const body = buildClosingPrBody({ pending: item, receipt: rep.receipt, ...(outcome ? { outcome } : {}), ranLogged, autoMerged: autoCheck.ok });
+      const body = buildClosingPrBody({
+        pending: item,
+        receipt: rep.receipt,
+        ...(outcome ? { outcome } : {}),
+        ranLogged,
+        ...(failedInBatch.length > 0 ? { failedInBatch } : {}),
+        autoMerged: autoCheck.ok,
+      });
       const pr = await deps.createPull({ branch, title, body });
       deps.log(`close-done: opened PR #${pr.number} (${pr.url}) for ${job}`);
 
