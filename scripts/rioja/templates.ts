@@ -27,9 +27,23 @@ export type AllowedWorker = (typeof ALLOWED_WORKERS)[number];
 
 export const ALLOWED_OLLAMA_MODELS = [
   "gemma4:e2b-lab16k",
+  "gemma4:e4b-lab16k",
   "qwen3:8b-lab16k",
+  "qwen3:14b-lab16k",
+  "llama3.1:8b-lab16k",
+  "mistral-nemo:12b-lab16k",
 ] as const;
 export type AllowedOllamaModel = (typeof ALLOWED_OLLAMA_MODELS)[number];
+
+/** Workers expected to host each allowlisted model (12B–14B models live on 12 GB france only). */
+export const OLLAMA_MODEL_WORKERS: Record<AllowedOllamaModel, readonly AllowedWorker[]> = {
+  "gemma4:e2b-lab16k": ["france", "italy"],
+  "gemma4:e4b-lab16k": ["france", "italy"],
+  "qwen3:8b-lab16k": ["france", "italy"],
+  "qwen3:14b-lab16k": ["france"],
+  "llama3.1:8b-lab16k": ["france", "italy"],
+  "mistral-nemo:12b-lab16k": ["france"],
+};
 
 /** Must stay aligned with `MIXED_ARMS` in `field/customer-ops/compare-mixed-models.ts`. */
 export const ALLOWED_MIXED_ARMS = [
@@ -44,6 +58,14 @@ export const ALLOWED_MIXED_ARMS = [
   "qwen3+fts5-prefetch",
   "qwen3+fts5-prefetch-checked",
   "qwen3+retrieve-gate",
+  "llama3+fts5-claims",
+  "llama3+fts5-prefetch",
+  "llama3+fts5-prefetch-checked",
+  "llama3+retrieve-gate",
+  "mistral+fts5-claims",
+  "mistral+fts5-prefetch",
+  "mistral+fts5-prefetch-checked",
+  "mistral+retrieve-gate",
 ] as const;
 export type AllowedMixedArm = (typeof ALLOWED_MIXED_ARMS)[number];
 

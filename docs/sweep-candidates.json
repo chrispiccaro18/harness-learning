@@ -290,5 +290,147 @@
         "docs/guides/tool-design.md"
       ]
     }
+  },
+  {
+    "id": "llama31-8b-prefetch-checked-screen",
+    "title": "llama3.1:8b-lab16k fts5-prefetch-checked screen (3rd model family)",
+    "summary": "Tests whether deterministic fts5-prefetch-checked generalizes to Meta Llama 3.1 8B (as-user mid-system policy) across france and italy.",
+    "params": {
+      "template": "mixed-model-sweep",
+      "ollama_model": "llama3.1:8b-lab16k",
+      "arms": [
+        "haiku+fts5-claims",
+        "llama3+fts5-prefetch-checked"
+      ],
+      "runs": 5,
+      "thinking": false,
+      "workers": [
+        "france",
+        "italy"
+      ],
+      "per_worker": "parallel",
+      "max_usd": 1.5,
+      "timeout_min": 90,
+      "slug": "llama31-8b-screen",
+      "source": {
+        "kind": "field",
+        "ref": "customer-ops"
+      },
+      "claim": "Deterministic fts5-prefetch-checked generalizes to a third local model family (llama3.1:8b-lab16k, as-user policy) with >= 90% pass rate and >= 65% API cost savings vs. haiku+fts5-claims.",
+      "expect": "llama3+fts5-prefetch-checked passes >= 36/40 runs across france and italy with mean wall time <= 15s/run and >= 65% API cost savings.",
+      "falsified_if": "Pass rate drops below 80% (< 32/40) or mean wall time exceeds 25s/run.",
+      "control": "haiku+fts5-claims in the same sweep",
+      "detail": "5-run parallel screen on france and italy testing providers.md's Revisit-when trigger on Meta llama3.1:8b-lab16k (probed 08a: 93% cache read under as-user).",
+      "data": "field/customer-ops/compare-mixed-models.ts",
+      "lands_in": [
+        "docs/guides/providers.md"
+      ]
+    }
+  },
+  {
+    "id": "gemma4-e4b-prefetch-checked-screen",
+    "title": "gemma4:e4b-lab16k fts5-prefetch-checked screen (within-family scale)",
+    "summary": "Tests scaling within the Gemma 4 family (e4b 7.5B vs. e2b 4.6B) on customer-ops fts5-prefetch-checked across france and italy.",
+    "params": {
+      "template": "mixed-model-sweep",
+      "ollama_model": "gemma4:e4b-lab16k",
+      "arms": [
+        "haiku+fts5-claims",
+        "gemma4+fts5-prefetch-checked"
+      ],
+      "runs": 5,
+      "thinking": false,
+      "workers": [
+        "france",
+        "italy"
+      ],
+      "per_worker": "parallel",
+      "max_usd": 1.5,
+      "timeout_min": 90,
+      "slug": "gemma4-e4b-screen",
+      "source": {
+        "kind": "field",
+        "ref": "customer-ops"
+      },
+      "claim": "Scaling within Gemma 4 from e2b to gemma4:e4b-lab16k (thinking=false) maintains >= 95% accuracy on fts5-prefetch-checked at competitive GPU wall time.",
+      "expect": "gemma4+fts5-prefetch-checked on gemma4:e4b-lab16k passes >= 38/40 runs across france and italy with mean wall time <= 15s/run.",
+      "falsified_if": "Pass rate drops below 90% (< 36/40) or mean wall time exceeds 25s/run (e.g., VRAM spill on italy's 8 GB GPU).",
+      "control": "haiku+fts5-claims in the same sweep",
+      "detail": "5-run parallel screen on france (12 GB) and italy (8 GB) testing gemma4:e4b-lab16k (probed 08a: 92% cache read in-place) against the q-022 e2b baseline (80/80, 8.5s).",
+      "data": "field/customer-ops/compare-mixed-models.ts",
+      "lands_in": [
+        "docs/guides/providers.md"
+      ]
+    }
+  },
+  {
+    "id": "mistral-nemo-12b-prefetch-checked-screen",
+    "title": "mistral-nemo:12b-lab16k fts5-prefetch-checked screen (france 12 GB)",
+    "summary": "Tests a fourth local model family (Mistral Nemo 12B, as-user policy) on france's 12 GB RTX 3060.",
+    "params": {
+      "template": "mixed-model-sweep",
+      "ollama_model": "mistral-nemo:12b-lab16k",
+      "arms": [
+        "haiku+fts5-claims",
+        "mistral+fts5-prefetch-checked"
+      ],
+      "runs": 5,
+      "thinking": false,
+      "workers": [
+        "france"
+      ],
+      "per_worker": "sequential",
+      "max_usd": 1.0,
+      "timeout_min": 90,
+      "slug": "mistral-nemo-12b-screen",
+      "source": {
+        "kind": "field",
+        "ref": "customer-ops"
+      },
+      "claim": "mistral-nemo:12b-lab16k (as-user policy) with fts5-prefetch-checked reaches >= 90% accuracy on customer-ops mixed-model scenarios at >= 65% API cost savings vs. haiku+fts5-claims.",
+      "expect": "mistral+fts5-prefetch-checked passes >= 18/20 runs on france with mean wall time <= 20s/run.",
+      "falsified_if": "Pass rate drops below 80% (< 16/20) or mean wall time exceeds 35s/run.",
+      "control": "haiku+fts5-claims in the same sweep",
+      "detail": "5-run screen on france (RTX 3060 12 GB) testing Mistral Nemo 12B (probed 08a: 95% cache read under as-user).",
+      "data": "field/customer-ops/compare-mixed-models.ts",
+      "lands_in": [
+        "docs/guides/providers.md"
+      ]
+    }
+  },
+  {
+    "id": "qwen3-14b-prefetch-checked-screen",
+    "title": "qwen3:14b-lab16k (thinking=false) fts5-prefetch-checked screen (france 12 GB)",
+    "summary": "Tests whether scaling Qwen3 from 8B to 14B recovers non-thinking tool-use accuracy above q-012.r2's 60% collapse without 60-100s thinking loops.",
+    "params": {
+      "template": "mixed-model-sweep",
+      "ollama_model": "qwen3:14b-lab16k",
+      "arms": [
+        "haiku+fts5-claims",
+        "qwen3+fts5-prefetch-checked"
+      ],
+      "runs": 5,
+      "thinking": false,
+      "workers": [
+        "france"
+      ],
+      "per_worker": "sequential",
+      "max_usd": 1.0,
+      "timeout_min": 90,
+      "slug": "qwen3-14b-screen",
+      "source": {
+        "kind": "field",
+        "ref": "customer-ops"
+      },
+      "claim": "Scaling Qwen3 from 8B to qwen3:14b-lab16k (thinking=false) recovers fts5-prefetch-checked accuracy above q-012.r2's 60% baseline without enabling thinking mode.",
+      "expect": "qwen3+fts5-prefetch-checked on qwen3:14b-lab16k passes >= 17/20 runs on france with mean wall time <= 25s/run.",
+      "falsified_if": "Pass rate stays below 80% (< 16/20) or mean wall time exceeds 40s/run.",
+      "control": "haiku+fts5-claims in the same sweep",
+      "detail": "5-run screen on france (RTX 3060 12 GB) testing providers.md's 14B-32B Revisit-when trigger on qwen3:14b-lab16k (thinking=false).",
+      "data": "field/customer-ops/compare-mixed-models.ts",
+      "lands_in": [
+        "docs/guides/providers.md"
+      ]
+    }
   }
 ]
