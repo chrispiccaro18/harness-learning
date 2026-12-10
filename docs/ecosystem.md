@@ -645,7 +645,7 @@ on toy data, that isn't expected soon.
 | 2026-12-02 | re-creations inside lessons | Lessons 10 and 11 mixed each lesson's mechanism with re-creations of other projects (a Durable Object session, Noodle and Orca in `runtime.ts`, most of `shell-ast.ts`), with nothing saying what was faithful, and grew to about 4,100 lines of script each | built in step 4 of [walls.md](walls.md): re-creations live in `replications/<name>/` (a placeholder name), each with its upstream commit, the claim it tests and its differences (W10) |
 | 2026-12-03 | field sweeps had no receipt path | `scripts/queue.ts` scanned only `experiments/*/receipt.json`, so field comparisons under `field/<name>/` (`q-003`) edited `docs/queue.jsonl` in the runner session instead of handing off to the single-writer keeper | `scanPendingReceipts` now also scans `field/*/runs/*.receipt.json` (`isReceiptLogged` clears them from the pending list once ingested, while the committed receipt stays in `field/`) |
 | 2026-12-06 | a runner on new hardware wrote the queue | The first sweep on the local GPU hub (PR #70) opened, ran and closed its own `q-007`/`q-008` in `docs/queue.jsonl`. Those IDs collided with the keeper's from #69, and the runs weren't pre-registered. This is the second runner to write the queue, after `q-003` | Closed #70 unmerged and re-opened its hypothesis as `q-009` through Keeper Pass 1. Hub sweeps go through `rioja` ([Runs on local GPUs](#runs-on-local-gpus), draft), whose only inputs are merged job files and whose only output is a receipt for the keeper |
-| 2026-12-09 | batch Closing PRs collided on `docs/queue.jsonl` (operational state vs. durable knowledge) | Launching a batch (`q-018` + `q-019`) via `rioja-close-done.timer` opened PR #145 and PR #146, both appending a `ran` line to `docs/queue.jsonl`. Merging #145 immediately conflicted #146. More broadly, machine-written operational queue/run state (`queue.jsonl`, `*.job.json`, `*.receipt.json`, run logs) now has a concurrent daemon write cadence that strains the slow, human-reviewed monorepo | Immediate fix: `rioja close-done` without `--keeper-cmd` now commits only file-disjoint sweep artifacts (`*.md`, `*.log`, `*.receipt.json`) and deduplicates against committed receipts on `origin/master`, restoring single-writer `queue.jsonl` for Keeper Pass 2. Structural follow-up: evaluate moving operational queue/run state out of this repo (to a `spain` store or a dedicated ops/runs repo) while preserving Ground Rule 8 pre-registration |
+| 2026-12-09 | batch Closing PRs collided on `docs/queue.jsonl` (operational state vs. durable knowledge) | Launching a batch (`q-018` + `q-019`) via `rioja-close-done.timer` opened PR #145 and PR #146, both appending a `ran` line to `docs/queue.jsonl`. Merging #145 immediately conflicted #146. More broadly, machine-written operational queue/run state (`queue.jsonl`, `*.job.json`, `*.receipt.json`, run logs) now has a concurrent daemon write cadence that strains the slow, human-reviewed monorepo | Immediate fix (`#147`, verified conflict-free on 3-sweep batch `#152`–`#154`): `rioja close-done` without `--keeper-cmd` commits only file-disjoint sweep artifacts (`*.md`, `*.log`, `*.receipt.json`) and deduplicates against committed receipts on `origin/master`. **Decision (2026-12-10):** stay in-repo (Option A) because this lab is public/open-source and public queue/receipt provenance is a feature; reduce PR churn by batching multiple `done` jobs into a single Closing PR (`orchestrateCloseDone` `batch: true`), automating Keeper Pass 2, and backing up `spain` operational state to RAID-1 `/srv/archive`. *Revisit when* onboarding a private/real-data field harness (which lives in its own private repo synced via `harness.lock.json`) |
 
 ## Other ways to run the loop
 
@@ -730,13 +730,25 @@ before Stage 0 was done. The stages below are updated for that.
   and closed cleanly (`10/10` valid on both `code-validated-other` and `strict-other`,
   `p = 0.6573`).
 
-**Stage 3: scaffold and close the loop (active).**
-- The Builder scaffolds a fork: template, kit files, decision log,
-  fake-model tests, counters (and PII-free sidecar `episodes.jsonl` for human
-  overrides, dead-rule hook counters, and verdicts).
-- Upgrades to harnesses in use go through PRs with the eval gate (plus periodic
-  `07i`-style subtraction/ablation passes when models improve).
-- Split the repo only if the seam log calls for it.
+**Stage 3: scaffold and close the loop (done, 2026-12-10).**
+- Builder v1 scaffolding (**built 2026-12-10, `#151`:** `scripts/builder/scaffold.ts`,
+  `npm run builder -- ... --scaffold <dir>`): forks the matched template
+  (`tool-loop`, `gated-agent`, or `orchestrator`) with rewritten `kit/` imports,
+  pre-populated `DECISIONS.md`, `harness.lock.json` (template commit + transitive
+  `kit/` SHA-256 hashes), PII-free sidecar `episodes.ts`, initial `versions.jsonl`,
+  and runnable offline fake-model starter tests.
+- PR-gated upgrades & `07i`-style subtraction/ablation passes (**built 2026-12-10,
+  `#155`, `#157`, `#158`, `#160`:** `scripts/builder/upgrade.ts`,
+  `npm run builder -- --upgrade <dir> | --upgrade-all`): checks `kit/` hash drift,
+  template commits behind, Decision Card drift, dead rules (`0` denials/warnings
+  across `>= 10` episodes), and high human-override rates; wired into
+  `field/customer-ops/` (`episodes.ts` + `harness.lock.json`, version
+  `3f9f2e66590a`), `field/spygame/` (`harness.lock.json`), `observatory:counters`
+  + `:8443`, and `observatory:drift`.
+- Monorepo seam evaluated (`2026-12-10`, see [Seam log](#seam-log)): keep the
+  public open-source lab in one repo (Option A) with batched `rioja close-done`
+  Closing PRs and token-hardened `git push` auth, reserving a separate private
+  repo for any future real-data field harness synced via `harness.lock.json`.
 
 ## Before this spec is final
 

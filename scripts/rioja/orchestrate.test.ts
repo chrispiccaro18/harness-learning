@@ -12,6 +12,7 @@ import {
   type OpenPull,
   type OrchestrateDeps,
   orchestrateCloseDone,
+  parseAllCloseMarkers,
   parseCloseMarker,
   selectPendingDoneJobs,
 } from "./orchestrate.ts";
@@ -244,6 +245,57 @@ describe("orchestrateCloseDone end-to-end (offline fakes)", () => {
       assert.equal(noKeeperRes.length, 1);
       assert.equal(ranCalled, false);
       assert.match(noKeeperPr!.body, /docs\/queue\.jsonl.*untouched/);
+
+      // Batched Closing PR: 2 done jobs -> 1 single PR containing both rioja-close markers
+      const twoOpenedQueue = `${openedLine("q-010")}\n${openedLine("q-011")}\n`;
+      const run11: RunRecord = { ...run, job: "q-011", queue_id: "q-011" };
+      const run11Text = `${JSON.stringify(run11, null, 2)}\n`;
+      const run11Sha = sha256Bytes(run11Text);
+      const status11: JobStatus = { ...status, job: "q-011", queue_id: "q-011", path: "field/customer-ops/runs/q-011.job.json", run_sha256: run11Sha };
+      const batchPrs: { branch: string; title: string; body: string }[] = [];
+      const batchDeps: OrchestrateDeps = {
+        ...noKeeperDeps,
+        readMasterQueue: () => twoOpenedQueue,
+        listRepoComments: async () => [
+          doneComment("q-010", "q-010", 1, runSha, 85),
+          doneComment("q-011", "q-011", 1, run11Sha, 85),
+        ],
+        async createBranchWorktree(_branch, dir) {
+          mkdirSync(join(dir, "field", "customer-ops", "runs"), { recursive: true });
+          mkdirSync(join(dir, "docs"), { recursive: true });
+          writeFileSync(join(dir, "field/customer-ops/runs/q-010.job.json"), readFileSync(join(ROOT, "field/customer-ops/runs/q-010.job.json")));
+          writeFileSync(join(dir, "field/customer-ops/runs/q-011.job.json"), readFileSync(join(ROOT, "field/customer-ops/runs/q-011.job.json")));
+          writeFileSync(join(dir, "docs/queue.jsonl"), twoOpenedQueue);
+        },
+        async fetchJob(job, outDir) {
+          mkdirSync(join(outDir, "attempt-1", "france"), { recursive: true });
+          mkdirSync(join(outDir, "attempt-1", "italy"), { recursive: true });
+          writeFileSync(join(outDir, "status.json"), `${JSON.stringify(job === "q-011" ? status11 : status, null, 2)}\n`);
+          writeFileSync(join(outDir, "attempt-1", "run.json"), job === "q-011" ? run11Text : runText);
+          writeFileSync(join(outDir, "attempt-1", "france", "stdout.log"), franceLog);
+          writeFileSync(join(outDir, "attempt-1", "italy", "stdout.log"), italyLog);
+        },
+        async createPull(input) {
+          batchPrs.push(input);
+          return { number: 103, url: "https://github.com/o/r/pull/103" };
+        },
+      };
+      const batchRes = await orchestrateCloseDone(batchDeps, { autoMergeNoChange: false });
+      assert.equal(batchRes.length, 2);
+      assert.equal(batchPrs.length, 1);
+      assert.equal(batchPrs[0]!.branch, "rioja/close-batch-q-010-to-q-011");
+      const markers = parseAllCloseMarkers(batchPrs[0]!.body);
+      assert.deepEqual(
+        markers.map((m) => m.job),
+        ["q-010", "q-011"],
+      );
+      // selectPendingDoneJobs recognizes both jobs in the open batched PR
+      const afterBatch = selectPendingDoneJobs({
+        comments: await batchDeps.listRepoComments(),
+        openPulls: [{ number: 103, headRef: batchPrs[0]!.branch, body: batchPrs[0]!.body, html_url: "https://github.com/o/r/pull/103" }],
+        queueText: twoOpenedQueue,
+      });
+      assert.equal(afterBatch.length, 0);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }

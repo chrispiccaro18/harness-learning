@@ -25,6 +25,7 @@ export type CloseMarker = {
 };
 
 const CLOSE_MARKER_RE = /<!-- rioja-close (\{.*?\}) -->/;
+const CLOSE_MARKER_GLOBAL_RE = /<!-- rioja-close (\{.*?\}) -->/g;
 
 export function parseCloseMarker(body: string): CloseMarker | null {
   const m = CLOSE_MARKER_RE.exec(body);
@@ -36,8 +37,26 @@ export function parseCloseMarker(body: string): CloseMarker | null {
   }
 }
 
+/** Parse every `<!-- rioja-close {...} -->` marker in a single or batched Closing PR body. */
+export function parseAllCloseMarkers(body: string): CloseMarker[] {
+  const markers: CloseMarker[] = [];
+  for (const m of body.matchAll(CLOSE_MARKER_GLOBAL_RE)) {
+    try {
+      markers.push(JSON.parse(m[1]!) as CloseMarker);
+    } catch {
+      // ignore malformed marker
+    }
+  }
+  return markers;
+}
+
 export function closeBranchName(job: string): string {
   return `rioja/close-${job}`;
+}
+
+export function batchCloseBranchName(items: readonly PendingDoneJob[]): string {
+  const qids = items.map((i) => i.marker.queue_id).sort();
+  return `rioja/close-batch-${qids[0]}-to-${qids.at(-1)}`;
 }
 
 export type IssueComment = {
@@ -121,8 +140,9 @@ export function selectPendingDoneJobs(input: {
   const openBranches = new Set(input.openPulls.map((p) => p.headRef));
   const openCloseJobs = new Set<string>();
   for (const p of input.openPulls) {
-    const m = parseCloseMarker(p.body);
-    if (m?.job) openCloseJobs.add(m.job);
+    for (const m of parseAllCloseMarkers(p.body)) {
+      if (m.job) openCloseJobs.add(m.job);
+    }
   }
 
   // Keep highest attempt per job among `state === "done"` comments.
@@ -231,13 +251,69 @@ export type CloseDoneResult = {
   dryRun: boolean;
 };
 
+export function buildBatchedClosingPrBody(input: {
+  entries: readonly {
+    pending: PendingDoneJob;
+    receipt: QueueReceipt;
+    outcome?: ClosedOutcome;
+  }[];
+  ranLogged: boolean;
+  autoMerged: boolean;
+}): string {
+  const qids = input.entries.map((e) => `\`${e.pending.marker.queue_id}\``).join(", ");
+  const totalSpent = input.entries.reduce((s, e) => s + e.receipt.spent_usd, 0);
+  const allClosed = input.entries.every((e) => e.outcome !== undefined);
+  const queueStatusText = allClosed
+    ? `all \`closed\` (${input.entries.map((e) => `${e.pending.marker.queue_id}: \`${e.outcome}\``).join(", ")})`
+    : input.ranLogged
+      ? "`ran` logged (awaiting Keeper Pass 2 `closed` decision)"
+      : "receipts committed (awaiting Keeper Pass 2 `ran` + `closed` — `docs/queue.jsonl` untouched)";
+
+  const lines = [
+    `## Batched Closing PR (${input.entries.length} sweeps: ${qids})`,
+    "",
+    `- **Total API spend:** \`$${totalSpent.toFixed(4)}\``,
+    `- **Queue status:** ${queueStatusText}`,
+    ...(input.autoMerged ? ["- **Auto-merge:** enabled (`no-change`, waiting for `walls` + `walls-gate`)."] : []),
+    "",
+    "| Queue ID | Job | Spend | Report | Receipt |",
+    "|---|---|---:|---|---|",
+  ];
+
+  const markers: string[] = [];
+  for (const e of input.entries) {
+    const { marker } = e.pending;
+    const receiptRel = e.receipt.runs.replace(/\.md$/, ".receipt.json");
+    const closeMarker: CloseMarker = {
+      job: marker.job,
+      queue_id: marker.queue_id,
+      attempt: marker.attempt,
+      run_sha256: marker.run_sha256 ?? e.receipt.sweep?.run_sha256 ?? "",
+      ...(e.outcome ? { outcome: e.outcome } : {}),
+    };
+    lines.push(
+      `| \`${marker.queue_id}\` | \`${marker.job}\` | \`$${e.receipt.spent_usd.toFixed(4)}\` | \`${e.receipt.runs}\` | \`${receiptRel}\` |`,
+    );
+    markers.push(`<!-- rioja-close ${JSON.stringify(closeMarker)} -->`);
+  }
+
+  lines.push("", "### Result Summaries", "");
+  for (const e of input.entries) {
+    lines.push(`- **\`${e.pending.marker.queue_id}\` (\`${e.pending.marker.job}\`):** ${e.receipt.result}`);
+  }
+  lines.push("", ...markers);
+  return lines.join("\n");
+}
+
 /**
  * Poll for `done` rioja jobs without a Closing PR, generate Stage 4 report +
- * receipt, optionally invoke Keeper Pass 2, and open a single Closing PR.
+ * receipt, optionally invoke Keeper Pass 2, and open a Closing PR.
+ * When `pending.length > 1` and `opts.batch !== false`, packs all pending done
+ * jobs into ONE batched Closing PR to reduce PR churn.
  */
 export async function orchestrateCloseDone(
   deps: OrchestrateDeps,
-  opts: { dryRun?: boolean; autoMergeNoChange?: boolean; jobFilter?: string } = {},
+  opts: { dryRun?: boolean; autoMergeNoChange?: boolean; jobFilter?: string; batch?: boolean } = {},
 ): Promise<CloseDoneResult[]> {
   const [comments, openPulls] = await Promise.all([deps.listRepoComments(), deps.listOpenPulls()]);
   const pending = selectPendingDoneJobs({
@@ -251,6 +327,88 @@ export async function orchestrateCloseDone(
   if (pending.length === 0) {
     deps.log("close-done: no pending done jobs without a Closing PR");
     return [];
+  }
+
+  // Batched Closing PR when > 1 done jobs are ready and batching is enabled (default true).
+  if (pending.length > 1 && opts.batch !== false) {
+    const branch = batchCloseBranchName(pending);
+    if (opts.dryRun) {
+      deps.log(
+        `close-done [dry-run]: would open 1 batched Closing PR on ${branch} for ${pending.length} jobs (${pending.map((p) => p.marker.job).join(", ")})`,
+      );
+      return pending.map((p) => ({
+        job: p.marker.job,
+        queueId: p.marker.queue_id,
+        branch,
+        autoMergeEnabled: false,
+        dryRun: true,
+      }));
+    }
+
+    const worktree = deps.tempDir("rioja-close-batch-");
+    await deps.createBranchWorktree(branch, worktree);
+    try {
+      const entries: { pending: PendingDoneJob; receipt: QueueReceipt; outcome?: ClosedOutcome }[] = [];
+      let ranLogged = false;
+      for (const item of pending) {
+        const { job, queue_id, attempt } = item.marker;
+        const fetchedDir = join(worktree, "traces", "raw", "rioja", job);
+        await deps.fetchJob(job, fetchedDir);
+        const rep = generateReport({ fetchedDir, repoRoot: worktree, job, attempt });
+        const receiptRel = rep.receipt.runs.replace(/\.md$/, ".receipt.json");
+        if (deps.runKeeperPass2) {
+          await deps.logRanFromReceipt(worktree, receiptRel);
+          ranLogged = true;
+          await deps.runKeeperPass2({
+            worktree,
+            job,
+            queueId: queue_id,
+            mdPath: rep.mdPath,
+            receiptPath: rep.receiptPath,
+          });
+        }
+        const wtQueuePath = join(worktree, "docs", "queue.jsonl");
+        const wtDerived = existsSync(wtQueuePath) ? deriveQueue(parseQueueText(readFileSync(wtQueuePath, "utf8")).events) : null;
+        const terminal = wtDerived?.byId.get(queue_id)?.terminal;
+        const outcome: ClosedOutcome | undefined = terminal && terminal.event === "closed" ? terminal.outcome : undefined;
+        entries.push({ pending: item, receipt: rep.receipt, ...(outcome ? { outcome } : {}) });
+      }
+
+      await deps.verifyWorktree(worktree);
+      const changed = await deps.changedFiles(worktree);
+      const qRange = `${pending[0]!.marker.queue_id}..${pending.at(-1)!.marker.queue_id}`;
+      const allNoChange = entries.every((e) => e.outcome === "no-change");
+      const autoCheck = opts.autoMergeNoChange
+        ? canAutoMergeNoChange(allNoChange ? "no-change" : undefined, changed)
+        : { ok: false, reason: "flag off" };
+
+      const commitMsg = `rioja: add batched Stage 4 sweep reports & receipts for ${qRange} (${entries.length} sweeps)`;
+      await deps.commitAndPush(worktree, branch, commitMsg);
+
+      const title = `rioja: batched Stage 4 results & receipts for ${qRange} (${entries.length} sweeps)`;
+      const body = buildBatchedClosingPrBody({ entries, ranLogged, autoMerged: autoCheck.ok });
+      const pr = await deps.createPull({ branch, title, body });
+      deps.log(`close-done: opened batched PR #${pr.number} (${pr.url}) for ${entries.length} jobs`);
+
+      let autoMergeEnabled = false;
+      if (autoCheck.ok) {
+        await deps.enableAutoMerge(pr.number);
+        autoMergeEnabled = true;
+      }
+
+      return entries.map((e) => ({
+        job: e.pending.marker.job,
+        queueId: e.pending.marker.queue_id,
+        branch,
+        prNumber: pr.number,
+        prUrl: pr.url,
+        ...(e.outcome ? { outcome: e.outcome } : {}),
+        autoMergeEnabled,
+        dryRun: false,
+      }));
+    } finally {
+      await deps.removeWorktree(worktree);
+    }
   }
 
   const results: CloseDoneResult[] = [];
