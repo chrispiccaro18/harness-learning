@@ -1,0 +1,19 @@
+{
+  "id": "q-028",
+  "ts": "2026-12-10",
+  "spent_usd": 0.2185,
+  "spent_note": "$0.1078 france main (40 runs) + $0.0015 france preflight + $0.1081 italy main (40 runs) + $0.0011 italy preflight",
+  "runs": "field/customer-ops/runs/q-028.gemma4-e4b-screen.md",
+  "model": [
+    "claude-haiku-5-5",
+    "gemma4:e4b-lab16k"
+  ],
+  "harness": "f9c1ba0b82e7",
+  "n": 5,
+  "sweep": {
+    "job": "q-028.gemma4-e4b-screen",
+    "attempt": 1,
+    "run_sha256": "c5f9e75e46cd270036014d3098c4bb607ab211bfcfd5b43247cf27027d5832a3"
+  },
+  "result": "80 runs (2 arms x 4 scenarios x n=5 batches/worker across france + italy, per_worker=parallel, $0.2185 total): haiku+fts5-claims 39/40 (97.5%; 19/20 france, 20/20 italy; $0.0041/run, 22.4s); gemma4+fts5-prefetch-checked 35/40 (87.5%; 17/20 france, 18/20 italy; $0.0013/run, 12.7s). 07e permutation tests: Overall gemma4+fts5-prefetch-checked vs haiku+fts5-claims: -10.0 pp (p = 0.1913); mm-01-acme-collision gemma4+fts5-prefetch-checked vs haiku+fts5-claims: -10.0 pp (p = 1.0000); mm-02-harbor-trap gemma4+fts5-prefetch-checked vs haiku+fts5-claims: -30.0 pp (p = 0.3023)."
+}
