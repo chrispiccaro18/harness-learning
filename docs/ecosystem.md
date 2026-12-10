@@ -438,6 +438,16 @@ with the keeper's (see the seam log).
 | `rioja` (`scripts/rioja.ts`) | spain, as `agent-worker` under systemd | runs merged jobs against the workers, keeps traces, reports to GitHub | interpret results, retry on its own, run unmerged code |
 | france, italy | GPU workers | serve Ollama over Tailscale | hold a repo or API keys |
 
+**Planned extension (cloud / Haiku-only sweeps from `:8443`):** Today `rioja`
+and the Private Tasting Room (`:8443`) only launch local-GPU
+`mixed-model-sweep` jobs on `france`/`italy`. Extending `rioja` with a
+`"spain"` cloud-only worker mode (skipping remote SSH `.sweep.lock` and Ollama
+preflight) plus an allowlisted `cloud-sweep` / `field-sweep` template in
+`scripts/rioja/templates.ts` will let `:8443` kick off any headless Haiku-only
+field or experiment sweep through the same budget-capped Anthropic proxy,
+trace archive, and Stage 4 Closing PR loop (see
+[docs/rioja.md#8-roadmap-cloud--haiku-only-sweeps-from-the-tasting-room-8443](rioja.md#8-roadmap-cloud--haiku-only-sweeps-from-the-tasting-room-8443)).
+
 Names follow the cluster's terroir taxonomy:
 - A host is a country.
 - An agent or model on it is a cheese from that country.
