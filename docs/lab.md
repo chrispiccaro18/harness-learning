@@ -500,6 +500,12 @@ The model proposes and the harness decides. Guide: [control](guides/control.md).
   opposite of duplicates: it reported a send as delivered after a receipt
   timeout (6 of 6), and wrote its `ANSWER:` line into the customer's email
   (5 of 6). Does a dedicated tool for the final answer fix the second?
+- *(from sources, not run yet)* **Rule proliferation controls & resource
+  signals.** Compare caps, rule-creation friction, and 1-week sunsets against
+  a single-agent review committee for keeping agent-maintained rulebooks from
+  bloating (`Anthropic multi-agent governance`); test token/time countdown
+  signals and `effort` vs. prompt boosters (`Anthropic Unhobbling`), plus
+  pre-call spend reservation vs. post-call budget overshoot (`OpenRouter`).
 
 ### Recovery and durability
 
@@ -700,7 +706,13 @@ Swap the model behind the `Model` seam and watch what breaks. Guide:
   - `yc-software/qm`'s voluntary mid-task `runtime` model handoff and automatic
     `attemptRefusalFallback` (`FALLBACK_CODES`) on spurious safety refusals or
     provider errors, measuring the prompt-cache and thinking-signature cost on
-    the switch turn
+    the switch turn — paired with `OpenRouter`'s plain-text refusal classifier
+    + cross-model fallback chain (`+140%`–`+429%` cost, `~6–8×` fallback
+    latency) vs. in-band clarifying re-prompting on stateful agent loops
+  - `OpenRouter`'s semantic caching (`0.6` cosine + cheap yes/no verifier) vs.
+    exact-prefix KV prompt caching (`05b`) on stateful tool loops, measuring
+    stale-hit rates when underlying workspace/ticket state mutates between
+    similar-looking turns
 
 ### Composition
 
@@ -757,3 +769,11 @@ When one agent isn't enough. Guide: [composition](guides/composition.md).
 - *(from sources)* **Instructions in subagents.** `ponytail-subagent.js`
   found that `SessionStart` instructions don't reach subagents without an
   explicit `SubagentStart` hook.
+- *(from sources)* **Multi-agent governance & structured ticket queues.**
+  Compare expiring `assigned` lock tags, rotating/assigned owners, and
+  quotes-only evidence channels (zero commentary) against freeform shared
+  boards across model tiers (`Anthropic multi-agent governance`, where Haiku
+  5.5 struggled to stabilize vs. Sonnet/Opus 5.5); compare typed ticket
+  queues (`owner`, `status`, `definition_of_done`) against prose `todo.md` or
+  chat check-ins for multi-agent handoffs and async HITL approvals
+  (`LangChain ticketing systems`).
