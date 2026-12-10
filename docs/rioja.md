@@ -297,3 +297,34 @@ sudo systemctl enable --now rioja-close-done.timer
 sudo systemctl start rioja-close-done.service
 journalctl -u rioja-close-done.service -n 20 --no-pager
 ```
+
+## 8. Roadmap: Cloud / Haiku-only sweeps from the Tasting Room (`:8443`)
+
+Today `scripts/rioja/templates.ts` only exposes `mixed-model-sweep`
+(`field/customer-ops/compare-mixed-models.ts`) on local GPU workers
+(`france`, `italy`), and `scripts/rioja/core.ts` always acquires per-worker
+SSH `.sweep.lock` files and runs an Ollama preflight.
+
+To let the Private Tasting Room (`:8443`) kick off **any** allowlisted sweep
+(including cloud/Haiku-only field sweeps and `experiments/` runs) through the
+same deterministic pipeline:
+
+1. **Add a `"spain"` cloud-only worker mode (`scripts/rioja/job.ts`, `core.ts`):**
+   Allow `workers: ["spain"]` for jobs that need no Ollama GPU host. On
+   `"spain"`, `rioja` skips remote SSH `.sweep.lock` and Ollama preflight while
+   keeping every existing safety boundary: detached worktree from
+   `origin/master`, Step 4 budget-capped Anthropic proxy (`max_usd`, throwaway
+   token, `POST /v1/messages`-only), optional rootless container sandbox, and
+   trace archival under `/srv/traces/`.
+2. **Add an allowlisted `cloud-sweep` / `field-sweep` template (`scripts/rioja/templates.ts`):**
+   Accept only allowlisted scripts and typed parameters (never arbitrary shell
+   commands) — e.g. `field/customer-ops/compare-shapes.ts`,
+   `compare-stale-claims.ts`, `compare-defense-stack.ts`, and `experiments/*`
+   runners — so `docs/sweep-candidates.json` and `:8443` can launch them with
+   Ground Rule 8 validation and Stage 4 auto-reporting (`report.ts` +
+   `rioja-close-done.timer`).
+3. **Display/GUI caveat (`spygame`):** Headless `customer-ops` and
+   `experiments/` Haiku sweeps run directly on `spain`. Pixel-vision
+   `field/spygame/` runs (`Surface B/C`) require LÖVE + `Xvfb` and stay on a
+   node with that runtime (or daily-driver runner PRs) unless `spain` gets a
+   headless LÖVE container.
