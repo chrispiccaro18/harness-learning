@@ -31,6 +31,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runManchego } from "./ops/manchego.ts";
 import { deriveQueue } from "./queue.ts";
+import { gitAuthEnv, redactSecrets } from "./rioja.ts";
 import { cancel, retry } from "./rioja/core.ts";
 import { loadSweepCandidates, type SweepCandidate } from "./rioja/candidates.ts";
 import { repoFromRemote } from "./rioja/github.ts";
@@ -1175,8 +1176,16 @@ async function openGitBackedLaunchPr(
     for (const plan of plans) writeLaunchPlan(wt, plan);
     git(wt, ["add", "docs/queue.jsonl", ...plans.map((p) => p.jobPath)]);
     git(wt, ["-c", "user.name=tasting-room-ctl", "-c", "user.email=tasting-room-ctl@users.noreply.github.com", "commit", "-m", prTitle]);
-    const pushUrl = `https://x-access-token:${token}@github.com/${ghRepo}.git`;
-    git(wt, ["push", pushUrl, `HEAD:refs/heads/${branch}`]);
+    const cleanUrl = `https://github.com/${ghRepo}.git`;
+    try {
+      execFileSync("git", ["-C", wt, "push", cleanUrl, `HEAD:refs/heads/${branch}`], {
+        encoding: "utf8",
+        maxBuffer: 16 * 1024 * 1024,
+        env: gitAuthEnv(token, process.env),
+      });
+    } catch (err) {
+      throw new Error(redactSecrets(err instanceof Error ? err.message : String(err)));
+    }
 
     const res = await fetch(`https://api.github.com/repos/${ghRepo}/pulls`, {
       method: "POST",
