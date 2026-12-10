@@ -43,6 +43,7 @@ import {
   ALLOWED_RUN_COUNTS,
   ALLOWED_WORKERS,
   buildLaunchPlan,
+  CLOUD_SWEEP_SCRIPTS,
   type LaunchPlan,
   loadPlanContextFromDisk,
   MAX_TEMPLATE_USD,
@@ -376,19 +377,23 @@ const CTL_HTML = `<!doctype html>
       <summary>Custom Parameterized Sweep (Opens Combined Launch PR) <span style="font-size:0.78rem;text-transform:none;letter-spacing:0">click to expand</span></summary>
       <form id="launch-form">
         <div class="row">
-          <div><label>Ollama Model</label><select id="ollama_model"></select></div>
+          <div><label>Template</label><select id="template" onchange="toggleTemplateFields()"><option value="mixed-model-sweep">mixed-model-sweep (GPU workers)</option><option value="cloud-sweep">cloud-sweep (Haiku-only on spain)</option></select></div>
+          <div class="gpu-only"><label>Ollama Model</label><select id="ollama_model"></select></div>
+          <div class="cloud-only" style="display:none"><label>Cloud Script (spain)</label><select id="cloud_script"></select></div>
           <div><label>Runs / Worker</label><select id="runs"><option value="5">5 (screen)</option><option value="10">10 (guide-change)</option></select></div>
           <div><label>Max USD</label><input id="max_usd" type="number" step="0.1" min="0.5" max="5" value="2" /></div>
           <div><label>Timeout (min)</label><input id="timeout_min" type="number" min="15" max="180" value="90" /></div>
           <div><label>Slug (optional)</label><input id="slug" placeholder="e.g. r2" /></div>
         </div>
-        <div class="checks" style="margin-top:10px">
-          <label><input type="checkbox" id="thinking" /> Enable local model thinking (<code>--thinking</code>)</label>
+        <div class="gpu-only">
+          <div class="checks" style="margin-top:10px">
+            <label><input type="checkbox" id="thinking" /> Enable local model thinking (<code>--thinking</code>)</label>
+          </div>
+          <label>Workers</label>
+          <div class="checks" id="workers"></div>
+          <label>Arms (pick at least 2: treatment + in-sweep control)</label>
+          <div class="checks" id="arms"></div>
         </div>
-        <label>Workers</label>
-        <div class="checks" id="workers"></div>
-        <label>Arms (pick at least 2: treatment + in-sweep control)</label>
-        <div class="checks" id="arms"></div>
         <div class="row">
           <div><label>Claim (Ground Rule 8)</label><input id="claim" required /></div>
           <div><label>Control</label><input id="control" required placeholder="e.g. haiku+fts5-claims in same sweep" /></div>
@@ -503,13 +508,21 @@ window.refreshOpsBrief = async () => {
   }
 };
 
+window.toggleTemplateFields = () => {
+  const isCloud = document.getElementById("template").value === "cloud-sweep";
+  for (const el of document.querySelectorAll(".gpu-only")) el.style.display = isCloud ? "none" : "";
+  for (const el of document.querySelectorAll(".cloud-only")) el.style.display = isCloud ? "" : "none";
+};
+
 async function init() {
   const initialTab = location.hash.replace(/^#/, "");
   if (VALID_TABS.includes(initialTab)) switchTab(initialTab);
   const tpl = await fetch("/api/templates").then((r) => r.json());
   document.getElementById("ollama_model").innerHTML = tpl.models.map((m) => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join("");
+  document.getElementById("cloud_script").innerHTML = Object.entries(tpl.cloud_scripts || {}).map(([k, v]) => '<option value="' + esc(k) + '">' + esc(k.split("/").pop()) + ' — ' + esc(v.description) + '</option>').join("");
   document.getElementById("workers").innerHTML = tpl.workers.map((w) => '<label><input type="checkbox" name="worker" value="' + esc(w) + '" checked /> ' + esc(w) + '</label>').join("");
   document.getElementById("arms").innerHTML = tpl.arms.map((a) => '<label><input type="checkbox" name="arm" value="' + esc(a) + '" /> ' + esc(a) + '</label>').join("");
+  toggleTemplateFields();
   await refreshAll();
 }
 
@@ -721,6 +734,9 @@ window.loadCandidate = (idx) => {
   const c = loadedCandidates[idx];
   if (!c || !c.prefill) return;
   const p = c.prefill;
+  document.getElementById("template").value = p.template === "cloud-sweep" ? "cloud-sweep" : "mixed-model-sweep";
+  toggleTemplateFields();
+  if (p.script) document.getElementById("cloud_script").value = p.script;
   if (p.ollama_model) document.getElementById("ollama_model").value = p.ollama_model;
   if (p.runs) document.getElementById("runs").value = String(p.runs);
   if (p.max_usd != null) document.getElementById("max_usd").value = String(p.max_usd);
@@ -837,18 +853,13 @@ window.act = async (kind, job) => {
 };
 document.getElementById("launch-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const workers = [...document.querySelectorAll('input[name="worker"]:checked')].map((i) => i.value);
-  const arms = [...document.querySelectorAll('input[name="arm"]:checked')].map((i) => i.value);
+  const template = document.getElementById("template").value;
   const slug = document.getElementById("slug").value.trim();
-  const payload = {
-    template: "mixed-model-sweep",
-    ollama_model: document.getElementById("ollama_model").value,
+  const base = {
+    template,
     runs: Number(document.getElementById("runs").value),
-    thinking: document.getElementById("thinking").checked,
     max_usd: Number(document.getElementById("max_usd").value),
     timeout_min: Number(document.getElementById("timeout_min").value),
-    workers,
-    arms,
     ...(slug ? { slug } : {}),
     source: selectedSource,
     claim: document.getElementById("claim").value.trim(),
@@ -856,9 +867,22 @@ document.getElementById("launch-form").addEventListener("submit", async (e) => {
     expect: document.getElementById("expect").value.trim(),
     falsified_if: document.getElementById("falsified_if").value.trim(),
     detail: document.getElementById("detail").value.trim(),
-    data: selectedData,
     lands_in: document.getElementById("lands_in").value.split(",").map((s) => s.trim()).filter(Boolean),
   };
+  const payload = template === "cloud-sweep"
+    ? {
+        ...base,
+        script: document.getElementById("cloud_script").value,
+        data: document.getElementById("cloud_script").value,
+      }
+    : {
+        ...base,
+        ollama_model: document.getElementById("ollama_model").value,
+        thinking: document.getElementById("thinking").checked,
+        workers: [...document.querySelectorAll('input[name="worker"]:checked')].map((i) => i.value),
+        arms: [...document.querySelectorAll('input[name="arm"]:checked')].map((i) => i.value),
+        data: selectedData,
+      };
   const out = document.getElementById("launch-out");
   out.style.display = "";
   out.textContent = "Submitting…";
@@ -899,6 +923,7 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
     if (method === "GET" && url === "/api/templates") {
       sendJson(res, 200, {
         templates: SWEEP_TEMPLATES,
+        cloud_scripts: CLOUD_SWEEP_SCRIPTS,
         models: ALLOWED_OLLAMA_MODELS,
         arms: ALLOWED_MIXED_ARMS,
         workers: ALLOWED_WORKERS,

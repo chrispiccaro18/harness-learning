@@ -357,4 +357,34 @@ describe("rioja failures and recovery", () => {
     assert.match(resumed, /^q-009 attempt 1: done$/);
     assert.equal(readStatus(f.home, "q-009")?.attempt, 1);
   });
+
+  it("runs cloud-only worker 'spain' without Ollama URL/health check or remote SSH workerLock", async () => {
+    const lockedWorkers: string[] = [];
+    const checkedWorkers: string[] = [];
+    const f = fake("cloud-spain");
+    f.commits.set("sha1", commit(job({ workers: ["spain"], per_worker: "sequential", preflight_argv: undefined })));
+    f.workerUrl = (w) => {
+      checkedWorkers.push(w);
+      return undefined;
+    };
+    f.checkWorker = async (url) => {
+      checkedWorkers.push(url);
+      return "should not be called for spain";
+    };
+    f.workerLock = {
+      acquire: async (w) => {
+        lockedWorkers.push(`acquire:${w}`);
+      },
+      release: async (w) => {
+        lockedWorkers.push(`release:${w}`);
+      },
+    };
+    const out = await tick(f);
+    assert.match(out, /^q-009 attempt 1: done$/);
+    assert.deepEqual(checkedWorkers, []);
+    assert.deepEqual(lockedWorkers, []);
+    assert.equal(f.calls.length, 1);
+    assert.equal(f.calls[0]!.env.RIOJA_WORKER, "spain");
+    assert.equal("OLLAMA_HOST" in f.calls[0]!.env, false);
+  });
 });

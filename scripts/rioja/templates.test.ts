@@ -147,4 +147,59 @@ describe("rioja parameterized sweep templates", () => {
       rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it("builds a valid cloud-sweep plan on spain and rejects non-allowlisted scripts", () => {
+    const cloudCtx = makeCtx();
+    cloudCtx.exists = (rel) => rel === "field/customer-ops/compare-shapes.ts" || rel === SCRIPT;
+    const res = buildLaunchPlan(
+      {
+        template: "cloud-sweep",
+        script: "field/customer-ops/compare-shapes.ts",
+        runs: 5,
+        max_usd: 1.5,
+        timeout_min: 60,
+        slug: "shapes-screen",
+        source: { kind: "field", ref: "customer-ops" },
+        claim: "single-gated matches orchestrator-v2 on Haiku at lower cost.",
+        expect: "single-gated passes >= 52/55 at >= 40% lower cost.",
+        falsified_if: "single-gated trails orchestrator-v2 at p < 0.05.",
+        control: "v1-spine and orchestrator-v2 in the same sweep",
+        detail: "Cloud-only Haiku sweep of customer-ops shapes on spain.",
+        lands_in: ["docs/guides/composition.md"],
+      },
+      cloudCtx,
+    );
+    assert.deepEqual(res.problems, []);
+    assert.ok(res.plan);
+    assert.equal(res.plan.template, "cloud-sweep");
+    assert.deepEqual(res.plan.job.workers, ["spain"]);
+    assert.equal(res.plan.job.per_worker, "sequential");
+    assert.equal(res.plan.job.preflight_argv, undefined);
+    assert.deepEqual(res.plan.job.argv, [
+      "./run",
+      "field/customer-ops/compare-shapes.ts",
+      "--runs",
+      "5",
+      "--log",
+      "{out}/{worker}.log",
+    ]);
+
+    const bad = buildLaunchPlan(
+      {
+        template: "cloud-sweep",
+        script: "scripts/evil.ts",
+        runs: 5,
+        max_usd: 1.5,
+        source: { kind: "field", ref: "customer-ops" },
+        claim: "c",
+        expect: "e",
+        falsified_if: "f",
+        control: "ctrl",
+        lands_in: ["docs/guides/composition.md"],
+      },
+      cloudCtx,
+    );
+    assert.equal(bad.plan, undefined);
+    assert.match(bad.problems.join("\n"), /not allowlisted/);
+  });
 });
