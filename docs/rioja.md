@@ -250,8 +250,12 @@ To open Stage 4 Closing PRs automatically on `spain` as soon as a sweep finishes
 (without requiring `gh` CLI or SSH), install a 5-minute `systemd` timer that
 runs `scripts/rioja.ts close-done --from local` using the existing
 `/etc/rioja/tasting-room-ctl.env` (`TASTING_ROOM_CTL_GITHUB_TOKEN`, Contents R/W
-+ Pull requests R/W). Start with `--auto-merge-no-change` **off** so every
-Closing PR waits for human review before merge.
++ Pull requests R/W). Omit `--keeper-cmd` by default so Closing PRs commit only
+file-disjoint sweep artifacts (`*.md`, `*.log`, `*.receipt.json`) and never
+conflict on `docs/queue.jsonl` during batch sweeps (pass
+`--keeper-cmd "./run scripts/rioja/keeper-pass2.ts"` only for single-item
+headless Pass 2). Start with `--auto-merge-no-change` **off** so every Closing
+PR waits for human review before merge.
 
 ```bash
 sudo tee /etc/systemd/system/rioja-close-done.service >/dev/null <<'EOF'
@@ -266,7 +270,7 @@ User=agent-worker
 Group=agent-worker
 WorkingDirectory=/srv/harness-lab/repo
 EnvironmentFile=/etc/rioja/tasting-room-ctl.env
-ExecStart=/usr/bin/node /srv/harness-lab/repo/scripts/rioja.ts close-done --from local --keeper-cmd "./run scripts/rioja/keeper-pass2.ts"
+ExecStart=/usr/bin/node /srv/harness-lab/repo/scripts/rioja.ts close-done --from local
 NoNewPrivileges=true
 ProtectSystem=strict
 ReadWritePaths=/srv/chorizo /srv/harness-lab/repo/.git
