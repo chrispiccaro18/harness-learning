@@ -1,0 +1,19 @@
+{
+  "id": "q-023",
+  "ts": "2026-12-10",
+  "spent_usd": 0.2161,
+  "spent_note": "$0.1075 france main (40 runs) + $0.0011 france preflight + $0.1064 italy main (40 runs) + $0.0011 italy preflight",
+  "runs": "field/customer-ops/runs/q-023.gemma4-thinking-retrieve-gate.md",
+  "model": [
+    "claude-haiku-5-5",
+    "gemma4:e2b-lab16k"
+  ],
+  "harness": "44680d0b633a",
+  "n": 5,
+  "sweep": {
+    "job": "q-023.gemma4-thinking-retrieve-gate",
+    "attempt": 1,
+    "run_sha256": "a4c78659e21c28d5806e6892ec219388a228e4981d2e6946a86598ced1ac076f"
+  },
+  "result": "80 runs (2 arms x 4 scenarios x n=5 batches/worker across france + italy, per_worker=parallel, $0.2161 total): haiku+retrieve-gate 39/40 (97.5%; 20/20 france, 19/20 italy; $0.0040/run, 17.4s); gemma4+retrieve-gate 12/40 (30.0%; 8/20 france, 4/20 italy; $0.0013/run, 33.4s). 07e permutation tests: Overall gemma4+retrieve-gate vs haiku+retrieve-gate: -67.5 pp (p < 0.0001); mm-01-acme-collision gemma4+retrieve-gate vs haiku+retrieve-gate: -60.0 pp (p = 0.0112); mm-02-harbor-trap gemma4+retrieve-gate vs haiku+retrieve-gate: -90.0 pp (p = 0.0003); mm-03-etna-wh4219 gemma4+retrieve-gate vs haiku+retrieve-gate: -60.0 pp (p = 0.0100); mm-04-dunmore-credit gemma4+retrieve-gate vs haiku+retrieve-gate: -60.0 pp (p = 0.0100)."
+}
