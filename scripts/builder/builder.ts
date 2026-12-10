@@ -1,4 +1,4 @@
-// Builder v0 — Stage 2 deterministic decision & gap engine (docs/ecosystem.md#roadmap).
+// Builder v0/v1 — Stage 2 decision & gap engine + Stage 3 scaffolding (docs/ecosystem.md#roadmap).
 //
 // Given a `HarnessSituation`, evaluates the Decision Card catalog (`cards.ts`)
 // and prints:
@@ -7,12 +7,14 @@
 //   3. The Gap List (every `outside` or `partial` boundary — including model checks
 //      whenever a behavior decision runs on a model our lab runs didn't test)
 //
-// No scaffolding yet (Stage 3). Zero LLM calls, 100% deterministic.
+// With `--scaffold <dir>` (Builder v1), forks the matched template and generates
+// `DECISIONS.md`, `harness.lock.json`, `episodes.ts`, `versions.jsonl`, and
+// runnable offline `harness.test.ts`. Zero LLM calls, 100% deterministic.
 //
 // Usage:
 //   npm run builder -- --model claude-haiku-5-5 --worker-model gemma4:e2b-lab16k --tools 8 --turns 8 --terms 346 --trust untrusted --side-effects
 //   npm run builder -- --model claude-opus-5-5 --modality vision --tools 6 --turns 70 --world external-process
-//   npm run builder -- --from situation.json [--json]
+//   npm run builder -- --from situation.json [--json] [--scaffold <dir>] [--force]
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -27,6 +29,7 @@ import {
   type TrustScope,
   type WorldLifetime,
 } from "./cards.ts";
+import { scaffoldHarness } from "./scaffold.ts";
 
 export type FitLevel = "inside" | "partial" | "outside";
 
@@ -282,6 +285,8 @@ if (isMain) {
       world: { type: "string", default: "in-memory" },
       "side-effects": { type: "boolean", default: false },
       "queue-draft": { type: "string" },
+      scaffold: { type: "string" },
+      force: { type: "boolean", default: false },
       json: { type: "boolean", default: false },
     },
   });
@@ -302,7 +307,19 @@ if (isMain) {
       };
 
   const report = buildRecommendations(situation);
-  if (values["queue-draft"]) {
+  if (values.scaffold) {
+    const res = scaffoldHarness(report, {
+      targetDir: values.scaffold,
+      force: Boolean(values.force),
+    });
+    if (values.json) {
+      console.log(JSON.stringify(res, null, 2));
+    } else {
+      console.log(`Scaffolded ${res.template} -> ${res.targetDir}`);
+      console.log(`Files (${res.files.length}): ${res.files.join(", ")}`);
+      console.log(`Kit hashes locked: ${res.lockfile.kit_files.length} (template commit ${res.lockfile.template_commit})`);
+    }
+  } else if (values["queue-draft"]) {
     console.log(JSON.stringify(draftQueueEnvelopeForGap(report, values["queue-draft"]), null, 2));
   } else if (values.json) {
     console.log(JSON.stringify(report, null, 2));
