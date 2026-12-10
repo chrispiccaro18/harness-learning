@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { collectUnqueuedFieldClaims, runFieldCounters } from "./counters.ts";
+import { collectEpisodeTelemetry, collectLockfileDrift, collectUnqueuedFieldClaims, runFieldCounters } from "./counters.ts";
 
 describe("observatory field trace counters", () => {
   it("derives numeric counters across traces while preserving the privacy boundary", async () => {
@@ -126,6 +126,73 @@ describe("observatory field trace counters", () => {
         JSON.stringify({ ts: "2026-12-09", id: "v1", origin: "field-fix", claim: "Domain-only prompt tweak" }) + "\n",
       );
       assert.deepEqual(collectUnqueuedFieldClaims(tmp), []);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("aggregates PII-free episodes.jsonl dead-rule & override telemetry and detects harness.lock.json kit drift", async () => {
+    const tmp = mkdtempSync(join(tmpdir(), "obs-stage3-"));
+    try {
+      const repoRoot = join(tmp, "repo");
+      const tracesRoot = join(tmp, "traces");
+      const workDir = join(tmp, "obs");
+      mkdirSync(join(repoRoot, "field", "refund-desk", "state"), { recursive: true });
+      mkdirSync(join(repoRoot, "templates", "tool-loop"), { recursive: true });
+      mkdirSync(join(repoRoot, "kit", "anthropic"), { recursive: true });
+
+      // Minimal template + kit file for lockfile hash check
+      writeFileSync(join(repoRoot, "kit", "anthropic", "loop.ts"), "export const v = 2;\n");
+      writeFileSync(
+        join(repoRoot, "templates", "tool-loop", "agent.ts"),
+        'import { v } from "../../kit/anthropic/loop.ts";\nexport const x = v;\n',
+      );
+      writeFileSync(
+        join(repoRoot, "field", "refund-desk", "harness.lock.json"),
+        JSON.stringify({
+          schema_version: 1,
+          template: "templates/tool-loop",
+          template_commit: "abc1234",
+          kit_files: [{ path: "kit/anthropic/loop.ts", sha256: "000000000000" }],
+        }),
+      );
+
+      // 10 episodes with 2 overrides, 1 active rule, 1 dead rule
+      const epLines = Array.from({ length: 10 }, (_, i) =>
+        JSON.stringify({
+          ts: "2026-12-10T00:00:00Z",
+          trace_id: `t-${i}`,
+          harness_version: "v1",
+          ...(i < 2 ? { human_override: { kind: "corrected", reason_code: "tone_adjust" } } : {}),
+          rule_outcomes: [
+            { rule_id: "cap-50", outcome: i === 0 ? "denied" : "allowed" },
+            { rule_id: "never-fires", outcome: "allowed" },
+          ],
+          verdict: { passed: i !== 9 },
+        }),
+      );
+      writeFileSync(join(repoRoot, "field", "refund-desk", "state", "episodes.jsonl"), `${epLines.join("\n")}\n`);
+
+      const ep = collectEpisodeTelemetry(repoRoot, tracesRoot, 10);
+      assert.equal(ep["refund-desk"]!.total_episodes, 10);
+      assert.equal(ep["refund-desk"]!.verdict_passed, 9);
+      assert.equal(ep["refund-desk"]!.human_overrides, 2);
+      assert.equal(ep["refund-desk"]!.override_rate_pct, 20);
+      assert.equal(ep["refund-desk"]!.active_rules, 1);
+      assert.deepEqual(ep["refund-desk"]!.dead_rules, ["never-fires"]);
+
+      const locks = collectLockfileDrift(repoRoot);
+      assert.equal(locks["refund-desk"]!.status, "drift-detected");
+      assert.deepEqual(locks["refund-desk"]!.drifted_kit_files, ["kit/anthropic/loop.ts"]);
+
+      const { report } = await runFieldCounters({
+        repoRoot,
+        tracesRoot,
+        workDir,
+        now: new Date("2026-12-10T12:00:00Z"),
+      });
+      assert.deepEqual(report.episodes_by_harness["refund-desk"]!.dead_rules, ["never-fires"]);
+      assert.equal(report.lockfiles_by_harness["refund-desk"]!.status, "drift-detected");
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }

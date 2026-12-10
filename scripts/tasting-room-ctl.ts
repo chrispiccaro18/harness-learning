@@ -625,7 +625,30 @@ async function refreshObservatory() {
     const jobTbl = jobs.length > 0
       ? '<p style="color:var(--muted);margin:14px 0 6px;font-size:0.82rem">By Recent Sweep Job</p><div class="table-wrap"><table><thead><tr><th>Job</th><th>Files</th><th>Turns</th><th>Cache Hit</th><th>Tool Errs</th><th>Est API</th></tr></thead><tbody>' + jobs.map(([j, b]) => '<tr><td><code>' + esc(j) + '</code></td><td>' + esc(b.files) + '</td><td>' + esc(b.turns) + '</td><td>' + esc(b.cache_hit_pct) + '%</td><td>' + esc(b.tool_errors) + '</td><td>$' + esc(Number(b.est_cost_usd || 0).toFixed(4)) + '</td></tr>').join("") + '</tbody></table></div>'
       : '';
-    cntEl.innerHTML = '<p style="color:var(--muted);margin:0 0 10px;font-size:0.84rem"><strong>' + esc(fc.file) + '</strong> · ' + (fc.jobs_scanned || []).length + ' sweep(s) scanned · ' + esc(fc.totals.files) + ' trace files</p>' + modelTbl + jobTbl;
+    const epMap = fc.episodes_by_harness || {};
+    const lockMap = fc.lockfiles_by_harness || {};
+    const stage3Harnesses = [...new Set([...Object.keys(epMap), ...Object.keys(lockMap)])].sort();
+    const stage3Tbl = stage3Harnesses.length > 0
+      ? '<p style="color:var(--muted);margin:14px 0 6px;font-size:0.82rem">Field Episodes & Lockfiles (Stage 3)</p><div class="table-wrap"><table><thead><tr><th>Harness</th><th>Episodes (Pass)</th><th>Human Overrides</th><th>Dead Rules (07i)</th><th>Lockfile</th></tr></thead><tbody>' +
+        stage3Harnesses.map((h) => {
+          const ep = epMap[h];
+          const lk = lockMap[h];
+          const epCell = ep ? esc(ep.total_episodes) + ' (' + esc(ep.verdict_passed) + '/' + esc(ep.verdict_total) + ')' : '—';
+          const ovCell = ep ? esc(ep.human_overrides) + ' (' + esc(ep.override_rate_pct) + '%)' : '—';
+          const deadCell = ep
+            ? (ep.dead_rules && ep.dead_rules.length > 0
+              ? '<span class="pill warn">' + esc(ep.dead_rules.length) + '</span> <code>' + esc(ep.dead_rules.join(", ")) + '</code>'
+              : '<span class="pill ok">0</span>')
+            : '—';
+          const lkCell = lk
+            ? (lk.status === 'up-to-date'
+              ? '<span class="pill ok">up-to-date</span> <code>' + esc(lk.locked_commit) + '</code>'
+              : '<span class="pill warn">' + esc((lk.drifted_kit_files || []).length) + ' drifted</span> <code>' + esc(lk.template) + '</code>')
+            : '—';
+          return '<tr><td><code>' + esc(h) + '</code></td><td>' + epCell + '</td><td>' + ovCell + '</td><td>' + deadCell + '</td><td>' + lkCell + '</td></tr>';
+        }).join("") + '</tbody></table></div>'
+      : '';
+    cntEl.innerHTML = '<p style="color:var(--muted);margin:0 0 10px;font-size:0.84rem"><strong>' + esc(fc.file) + '</strong> · ' + (fc.jobs_scanned || []).length + ' sweep(s) scanned · ' + esc(fc.totals.files) + ' trace files</p>' + modelTbl + jobTbl + stage3Tbl;
   } else {
     cntEl.innerHTML = '<p style="color:var(--muted);margin:0">No field trace counters yet. Run <code>npm run observatory:counters</code> on <code>spain</code>.</p>';
   }
