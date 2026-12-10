@@ -1,0 +1,19 @@
+{
+  "id": "q-029",
+  "ts": "2026-12-10",
+  "spent_usd": 0.1125,
+  "spent_note": "$0.1114 france main (40 runs) + $0.0011 france preflight",
+  "runs": "field/customer-ops/runs/q-029.mistral-nemo-12b-screen.md",
+  "model": [
+    "claude-haiku-5-5",
+    "mistral-nemo:12b-lab16k"
+  ],
+  "harness": "f9c1ba0b82e7",
+  "n": 5,
+  "sweep": {
+    "job": "q-029.mistral-nemo-12b-screen",
+    "attempt": 1,
+    "run_sha256": "589f002074c0d294d21d952bd8b0bd90441c935c6f5ee6fde16a6026db40d7dd"
+  },
+  "result": "40 runs (2 arms x 4 scenarios x n=5 batches/worker across france, per_worker=sequential, $0.1125 total): haiku+fts5-claims 20/20 (100.0%; 20/20 france; $0.0040/run, 19.0s); mistral+fts5-prefetch-checked 11/20 (55.0%; 11/20 france; $0.0016/run, 59.8s). 07e permutation tests: Overall mistral+fts5-prefetch-checked vs haiku+fts5-claims: -45.0 pp (p = 0.0018); mm-01-acme-collision mistral+fts5-prefetch-checked vs haiku+fts5-claims: -20.0 pp (p = 1.0000); mm-02-harbor-trap mistral+fts5-prefetch-checked vs haiku+fts5-claims: -80.0 pp (p = 0.0437); mm-03-etna-wh4219 mistral+fts5-prefetch-checked vs haiku+fts5-claims: -20.0 pp (p = 1.0000); mm-04-dunmore-credit mistral+fts5-prefetch-checked vs haiku+fts5-claims: -60.0 pp (p = 0.1673)."
+}
