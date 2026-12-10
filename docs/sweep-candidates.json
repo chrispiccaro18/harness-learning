@@ -432,5 +432,77 @@
         "docs/guides/providers.md"
       ]
     }
+  },
+  {
+    "id": "qwen3-14b-thinking-screen",
+    "title": "qwen3:14b-lab16k (thinking=true) fts5-prefetch-checked screen (france 12 GB)",
+    "summary": "Tests whether enabling thinking=true on Qwen3 14B recovers mm-02-harbor-trap and reaches >= 90% accuracy above q-015's 8B thinking baseline (80%, 61.4s/run).",
+    "params": {
+      "template": "mixed-model-sweep",
+      "ollama_model": "qwen3:14b-lab16k",
+      "arms": [
+        "haiku+fts5-claims",
+        "qwen3+fts5-prefetch-checked"
+      ],
+      "runs": 5,
+      "thinking": true,
+      "workers": [
+        "france"
+      ],
+      "per_worker": "sequential",
+      "max_usd": 1.5,
+      "timeout_min": 150,
+      "slug": "qwen3-14b-thinking",
+      "source": {
+        "kind": "field",
+        "ref": "customer-ops"
+      },
+      "claim": "Enabling thinking=true on qwen3:14b-lab16k lifts fts5-prefetch-checked accuracy above qwen3:8b-lab16k's 80% thinking screen (q-015) and reaches >= 90% on france.",
+      "expect": "qwen3+fts5-prefetch-checked on qwen3:14b-lab16k (thinking=true) passes >= 18/20 runs on france (recovering mm-02-harbor-trap >= 4/5) with mean wall time <= 90s/run.",
+      "falsified_if": "Pass rate stays below 85% (< 17/20), mm-02-harbor-trap stays <= 2/5, or mean wall time exceeds 120s/run.",
+      "control": "haiku+fts5-claims in the same sweep",
+      "detail": "5-run screen on france (RTX 3060 12 GB) testing thinking=true on qwen3:14b-lab16k against q-015's qwen3:8b thinking baseline (32/40, 2/10 on mm-02, 61.4s/run).",
+      "data": "field/customer-ops/compare-mixed-models.ts",
+      "lands_in": [
+        "docs/guides/providers.md"
+      ]
+    }
+  },
+  {
+    "id": "gemma4-e4b-checker-ablation",
+    "title": "gemma4:e4b-lab16k (thinking=false) deterministic checker ablation",
+    "summary": "Ground Rule 7 ablation testing whether the deterministic VAT post-check remains load-bearing when scaling Gemma 4 from e2b (q-011) to e4b (q-028).",
+    "params": {
+      "template": "mixed-model-sweep",
+      "ollama_model": "gemma4:e4b-lab16k",
+      "arms": [
+        "gemma4+fts5-prefetch",
+        "gemma4+fts5-prefetch-checked"
+      ],
+      "runs": 5,
+      "thinking": false,
+      "workers": [
+        "france",
+        "italy"
+      ],
+      "per_worker": "parallel",
+      "max_usd": 1.0,
+      "timeout_min": 90,
+      "slug": "gemma4-e4b-checker-ablation",
+      "source": {
+        "kind": "field",
+        "ref": "customer-ops"
+      },
+      "claim": "The deterministic VAT post-check in fts5-prefetch-checked remains load-bearing on gemma4:e4b-lab16k (7.5B), lifting mm-01-acme-collision accuracy over unchecked fts5-prefetch as it did on e2b in q-011.",
+      "expect": "gemma4+fts5-prefetch-checked beats unchecked gemma4+fts5-prefetch by >= 10 pp overall (and >= +30 pp on mm-01-acme-collision) at similar wall time (~12-13s/run) and 0.00 denials/run.",
+      "falsified_if": "Unchecked gemma4+fts5-prefetch matches or beats gemma4+fts5-prefetch-checked within 5 pp overall (and >= 8/10 on mm-01-acme-collision), showing 7.5B no longer needs the ledger VAT check().",
+      "control": "gemma4+fts5-prefetch in the same sweep",
+      "detail": "Ground Rule 7 ablation comparing unchecked vs checked FTS5 prefetch on gemma4:e4b-lab16k (thinking=false) across france and italy, following q-028 (35/40, 9/10 on mm-01).",
+      "data": "field/customer-ops/compare-mixed-models.ts",
+      "lands_in": [
+        "docs/guides/providers.md",
+        "docs/guides/control.md"
+      ]
+    }
   }
 ]
