@@ -674,6 +674,18 @@ Swap the model behind the `Model` seam and watch what breaks. Guide:
   `69/80` (`86.3%`, `20/20` on `mm-02`, `0.00` denials) at `3.34×` lower API
   cost and `2.09×` faster wall time (`7.5s` vs. `15.7s`) than all-Haiku
   (`79/80`).
+- `q-021`–`q-023` ([`q-021`](../field/customer-ops/runs/q-021.gemma4-thinking.md),
+  [`q-022`](../field/customer-ops/runs/q-022.gemma4-seq-confirm.md),
+  [`q-023`](../field/customer-ops/runs/q-023.gemma4-thinking-retrieve-gate.md),
+  `320` runs across `france` + `italy`, `$0.8561`, all closed `no-change`):
+  completed the `2×2` local-model × thinking-mode matrix and `n = 10`
+  sequential confirmation on `gemma4:e2b-lab16k`. Non-thinking
+  `gemma4+fts5-prefetch-checked` replicated `80/80` (`100.0%`, `8.5s`/run,
+  `-70%` API cost vs. Haiku `79/80` at `17.2s`/run in `q-022`), while enabling
+  `thinking: true` regressed `fts5-prefetch-checked` to `32/40` (`80.0%`,
+  `21.4s`/run, `p = 0.0053` in `q-021`) and failed to rescue interactive
+  `retrieve-gate` (`12/40` = `30.0%`, `2.63` denials/run, `33.4s`/run in
+  `q-023`).
 
 **Open:**
 - **Comparisons on another Claude model.** Every comparison so far ran on

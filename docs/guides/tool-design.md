@@ -191,6 +191,13 @@ trap, the limit, and what to use instead, and leave the rest out.
   (`0.0%` invalid/no-op, `-100%`, `$0.0083`/fight = `4.65×` cheaper / `6.88×`
   on wins, `60.8s`). Tradeoff: `vision-raw-keyframes` remained the only surface
   that caught spatial drag snap-back and unlabeled PLAY/QUEUE hitbox UX bugs.
+- [`q-023` · Local `gemma4:e2b-lab16k` (`thinking: enabled`) interactive `retrieve-gate` GPU screen (`france` + `italy`)](../../field/customer-ops/runs/q-023.gemma4-thinking-retrieve-gate.md) `[strength: cost + behavior: screened · n=5/scenario per GPU (40/arm, 80 runs) · 1 parallel sweep across 2 GPUs · claude-haiku-5-5, gemma4:e2b-lab16k]`:
+  enabling `thinking: true` reduced gate denials from `6.13` (`q-017`) to
+  `2.63`/run but left `gemma4+retrieve-gate` at `12/40` (`30.0%`, `33.4s`/run)
+  vs. `haiku+retrieve-gate` `39/40` (`97.5%`, `17.4s`/run; `-67.5 pp`,
+  `p < 0.0001`), reinforcing `08c`'s tradeoff that small local models benefit
+  from deterministic pre-computation (`fts5-prefetch`) over denial-driven
+  interactive tool recovery.
 
 **Revisit when:** running a tool twice safely (lesson 06d), and in the
 spygame, where a fake shell may be the right tool. *Updated after 06a:* tools

@@ -18,6 +18,67 @@ change was good. That's the reader's call.
 
 ---
 
+## 2026-12-10
+
+Completed the `q-021`–`q-023` `gemma4:e2b-lab16k` GPU sweep batch (`#149`,
+`#152`–`#154`), ingested three new outside sources (`#150`: Anthropic
+multi-agent governance, LangChain ticketing systems, OpenRouter refusal
+fallback & semantic caching), and landed Stage 3 Builder v1 scaffolding (`#151`).
+
+- **Queue:** `0/3` open (`23` total, next `q-024` — queue cleared!).
+  - `q-021` launched in batch `#149`, run via `rioja` in parallel across
+    `france` + `italy` (`f87b3e7`, `#152`, `80` runs, `$0.2123` against `$1.5`
+    budget, `run.json` SHA-256
+    `6cc39c92675022b9a5a98110a6e4c845ebb2fb98e0163a0d5d79a7f9a78bbf28`,
+    [results](../field/customer-ops/runs/q-021.gemma4-thinking.md)), and
+    **closed (`no-change`)**: pre-registered falsifier met — enabling
+    `thinking=true` on `gemma4:e2b-lab16k` regressed `fts5-prefetch-checked` to
+    `32/40` (`80.0%`; `17/20` `france`, `15/20` `italy`, `21.4s`/run, `0.00`
+    denials/errors) vs. `haiku+fts5-claims` `40/40` (`100.0%`, `17.3s`/run;
+    `-20.0 pp`, `p = 0.0053`, `-70%` API cost), driven by `mm-02-harbor-trap`
+    falling to `3/10` (`4×` missed `T-106`, `3×` missed `$14k` ARR delta
+    approval). Keep `thinking=false` on `gemma4:e2b-lab16k`.
+  - `q-022` launched in batch `#149`, run via `rioja` sequentially across
+    `france` then `italy` (`7050121`, `#153`, `160` runs, `$0.4277` against
+    `$2.5` budget, `run.json` SHA-256
+    `a4df3b09c9e47fd91c106c0a792cb700a9c6bb3d5c88f91cca508cb412ea5320`,
+    [results](../field/customer-ops/runs/q-022.gemma4-seq-confirm.md)), and
+    **closed (`no-change`)**: pre-registered hypothesis confirmed at `n = 10`
+    sequential confirmation — `gemma4+fts5-prefetch-checked` (`thinking=false`)
+    replicated `80/80` (`100.0%`; `40/40` on both GPUs, `0.00` denials/errors,
+    `8.5s`/run, `$0.0012`/run) vs. `haiku+fts5-claims` `79/80` (`98.8%`,
+    `17.2s`/run, `$0.0041`/run; `+1.2 pp`, `p = 1.0000`, `-70%` API cost,
+    `0.49×` wall time).
+  - `q-023` launched in batch `#149`, run via `rioja` in parallel across
+    `france` + `italy` (`472e900`, `#154`, `80` runs, `$0.2161` against `$1.5`
+    budget, `run.json` SHA-256
+    `a4c78659e21c28d5806e6892ec219388a228e4981d2e6946a86598ced1ac076f`,
+    [results](../field/customer-ops/runs/q-023.gemma4-thinking-retrieve-gate.md)),
+    and **closed (`no-change`)**: pre-registered falsifier met decisively —
+    `gemma4+retrieve-gate` (`thinking=true`) scored `12/40` (`30.0%`; `8/20`
+    `france`, `4/20` `italy`, `0/10` on `mm-02`, `2.63` mean denials / `2.70`
+    errors per run, `33.4s`/run = `1.92×` slower) vs. `haiku+retrieve-gate`
+    `39/40` (`97.5%`, `17.4s`/run; `-67.5 pp`, `p < 0.0001`, `-66%` API cost).
+    Completes the `2×2` local-model × thinking-mode matrix (`q-017`/`q-018`/`q-023`):
+    deterministic `fts5-prefetch` beats interactive `retrieve-gate` on both
+    `gemma4:e2b-lab16k` and `qwen3:8b-lab16k` regardless of thinking mode.
+- **Moved:** None (`q-021`–`q-023` all closed `no-change`; added `q-021`–`q-023`
+  evidence to [providers](guides/providers.md), `q-023` evidence to
+  [tool-design](guides/tool-design.md), updated `providers.md`'s *Revisit when*
+  and `field/customer-ops/DECISIONS.md` `D-01`, and ingested 3 new outside
+  sources in [sources.md](sources.md) `#150`).
+- **Seams:** No new seams logged (batch `#149` + `#152`–`#154` merged with `0`
+  conflicts on `docs/queue.jsonl` after `#147`'s file-disjoint `rioja close-done`
+  fix).
+- **Walls:** `0` `walls-change`, `0` `kit-reviewed`, `0` `big-slice` PR label
+  overrides since `2026-12-09`.
+- **Needs you:** Queue is `0/3` open. Ready to pick the next batch (e.g.
+  `field/customer-ops/PLAN.md#open` sole-call `cannot_answer` `stopWhen`
+  upgrade, a Stage 3 Builder v1 ablation, or a new local model family / source
+  claim).
+
+---
+
 ## 2026-12-09
 
 Automated the remaining Observatory and cluster operations loops on `spain`

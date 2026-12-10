@@ -155,11 +155,35 @@ seen in 3 of 3 on `gemma4:e2b`).
   `10/10` and `mm-02-harbor-trap` failing on both (`3/10` vs. `0/10`) —
   echoing `08d`'s rule that whether a guardrail is load-bearing depends on the
   *(harness, model)* pair.
+- [`q-021` · `gemma4:e2b-lab16k` (`thinking: enabled`) `fts5-prefetch-checked` GPU screen (`france` + `italy`)](../../field/customer-ops/runs/q-021.gemma4-thinking.md) `[strength: cost + behavior: screened · n=5/scenario per GPU (40/arm, 80 runs) · 1 parallel sweep across 2 GPUs · claude-haiku-5-5, gemma4:e2b-lab16k]`:
+  enabling `thinking: true` on `gemma4:e2b-lab16k` **regressed**
+  `fts5-prefetch-checked` from `100.0%` (`q-011`, `q-016`) to `32/40`
+  (`80.0%`; `17/20` `france`, `15/20` `italy`, `p = 0.0053` vs.
+  `haiku+fts5-claims` `40/40`) and increased mean wall time `2.5×` (`21.4s`
+  vs. `8.5s`), driven by `mm-02-harbor-trap` dropping to `3/10` (`4×` missed
+  `T-106`, `3×` missed `$14k` ARR delta approval; `p = 0.0037`). Keep
+  `thinking: disabled` on `gemma4:e2b-lab16k` when deterministic prefetch +
+  end-of-run `check()` already handle the task.
+- [`q-022` · `gemma4:e2b-lab16k` (`thinking: disabled`) `n = 10` sequential GPU confirmation (`france` + `italy`)](../../field/customer-ops/runs/q-022.gemma4-seq-confirm.md) `[strength: cost + behavior: confirmed · n=10/scenario per GPU (80/arm, 160 runs) · 1 sequential sweep across 2 GPUs · claude-haiku-5-5, gemma4:e2b-lab16k]`:
+  replicated `q-011`'s `80/80` (`100.0%`; `40/40` on both GPUs, `0.00`
+  denials/errors) sequentially against `haiku+fts5-claims` (`79/80`, `98.8%`,
+  `+1.2 pp`, `p = 1.0000`) while confirming isolated wall-clock latency of
+  `8.5s`/run (`0.49×` Haiku's `17.2s`/run) and `-70%` Anthropic API spend
+  (`$0.0012` vs. `$0.0041`/run).
+- [`q-023` · `gemma4:e2b-lab16k` (`thinking: enabled`) interactive `retrieve-gate` GPU screen (`france` + `italy`)](../../field/customer-ops/runs/q-023.gemma4-thinking-retrieve-gate.md) `[strength: cost + behavior: screened · n=5/scenario per GPU (40/arm, 80 runs) · 1 parallel sweep across 2 GPUs · claude-haiku-5-5, gemma4:e2b-lab16k]`:
+  enabling `thinking: true` did not rescue interactive `retrieve-gate` on
+  `gemma4:e2b-lab16k`: `gemma4+retrieve-gate` scored `12/40` (`30.0%`; `8/20`
+  `france`, `4/20` `italy`, `0/10` on `mm-02`, `2.63` mean denials / `2.70`
+  errors per run, `33.4s`/run = `1.92×` slower) vs. `haiku+retrieve-gate`
+  `39/40` (`97.5%`, `17.4s`/run; `-67.5 pp`, `p < 0.0001`). Completing the
+  2×2 matrix (`q-017`/`q-018`/`q-023`), deterministic `fts5-prefetch` beats
+  interactive `retrieve-gate` on both `gemma4:e2b-lab16k` and
+  `qwen3:8b-lab16k` regardless of thinking mode.
 
-**Revisit when:** `gemma4:e2b-lab16k` is tested with `thinking: enabled` on GPU,
-a second cloud provider (OpenAI/Gemini native SDK) tests what should move into
-neutral `kit/`, or a task has no deterministic ledger/record oracle for
-end-of-run `check()` verification.
+**Revisit when:** a larger or newer local model family (e.g., 14B–32B) is
+tested on GPU, a second cloud provider (OpenAI/Gemini native SDK) tests what
+should move into neutral `kit/`, or a task has no deterministic ledger/record
+oracle for end-of-run `check()` verification.
 
 *Updated after 09:* mixing models behind the `Model` seam worked cleanly in
 [09d](../../lessons/09-composition/README.md#d--mixing-models-claude-lead--local-ollama-worker-n--2arm):
