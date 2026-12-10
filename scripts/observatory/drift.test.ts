@@ -139,4 +139,77 @@ describe("observatory deterministic drift checker", () => {
       rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it("parses S-NN and DC-NN decision gaps and emits harness-upgrade + harness-ablation alerts from field lockfiles", async () => {
+    const tmp = mkdtempSync(join(tmpdir(), "obs-drift-stage3-"));
+    try {
+      const repoRoot = join(tmp, "repo");
+      const workDir = join(tmp, "obs");
+      mkdirSync(join(repoRoot, "docs"), { recursive: true });
+      mkdirSync(join(repoRoot, "field", "spygame", "state"), { recursive: true });
+      mkdirSync(join(repoRoot, "templates", "gated-agent"), { recursive: true });
+      mkdirSync(join(repoRoot, "kit", "anthropic"), { recursive: true });
+
+      writeFileSync(join(repoRoot, "package.json"), JSON.stringify({ dependencies: { "@anthropic-ai/sdk": "^1.13.0" } }));
+      writeFileSync(join(repoRoot, "docs", "sources.md"), "");
+      writeFileSync(
+        join(repoRoot, "field", "spygame", "DECISIONS.md"),
+        "| `S-04` | Schemas | Non-strict | schemas | Haiku | **`outside`** | test strict |\n",
+      );
+      writeFileSync(join(repoRoot, "kit", "anthropic", "gated.ts"), "export const g = 2;\n");
+      writeFileSync(
+        join(repoRoot, "templates", "gated-agent", "agent.ts"),
+        'import { g } from "../../kit/anthropic/gated.ts";\nexport const x = g;\n',
+      );
+      writeFileSync(
+        join(repoRoot, "field", "spygame", "harness.lock.json"),
+        JSON.stringify({
+          schema_version: 1,
+          name: "spygame",
+          created_at: "2026-12-10",
+          template: "templates/gated-agent",
+          template_commit: "unknown",
+          template_dirty: false,
+          situation: {
+            name: "spygame",
+            model: "claude-haiku-5-5",
+            modality: "vision",
+            tool_count: 7,
+            max_turns: 70,
+            glossary_terms: 0,
+            trust_scope: "trusted",
+            world_lifetime: "external-process",
+            has_side_effects: true,
+          },
+          kit_files: [{ path: "kit/anthropic/gated.ts", sha256: "000000000000" }],
+          decisions: [],
+        }),
+      );
+      const epLines = Array.from({ length: 10 }, (_, i) =>
+        JSON.stringify({
+          ts: "2026-12-10T00:00:00Z",
+          trace_id: `t-${i}`,
+          harness_version: "v1",
+          rule_outcomes: [{ rule_id: "dead-spygame-rule", outcome: "allowed" }],
+          verdict: { passed: true },
+        }),
+      );
+      writeFileSync(join(repoRoot, "field", "spygame", "state", "episodes.jsonl"), `${epLines.join("\n")}\n`);
+
+      const res = await runDriftCheck({
+        repoRoot,
+        workDir,
+        workers: [],
+        now: new Date("2026-12-10T12:00:00Z"),
+      });
+
+      assert.equal(res.report.decision_gaps.length, 1);
+      assert.equal(res.report.decision_gaps[0]!.id, "S-04");
+      assert.equal(res.report.field_upgrades.length, 1);
+      assert.ok(res.report.alerts.some((a) => a.kind === "harness-upgrade" && a.severity === "warn"));
+      assert.ok(res.report.alerts.some((a) => a.kind === "harness-ablation" && a.message.includes("dead-spygame-rule")));
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });

@@ -17,8 +17,8 @@
 //   npm run builder -- --from situation.json [--json] [--scaffold <dir>] [--force]
 //   npm run builder -- --upgrade <dir> [--episodes <path>] [--min-episodes 10] [--write-lock] [--json]
 
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import {
@@ -289,6 +289,7 @@ if (isMain) {
       "queue-draft": { type: "string" },
       scaffold: { type: "string" },
       upgrade: { type: "string" },
+      "upgrade-all": { type: "boolean", default: false },
       episodes: { type: "string" },
       "min-episodes": { type: "string" },
       "write-lock": { type: "boolean", default: false },
@@ -296,6 +297,34 @@ if (isMain) {
       json: { type: "boolean", default: false },
     },
   });
+
+  if (values["upgrade-all"]) {
+    const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
+    const fieldDir = join(repoRoot, "field");
+    const minEpisodes = values["min-episodes"] ? Number.parseInt(values["min-episodes"], 10) : undefined;
+    const reports = existsSync(fieldDir)
+      ? readdirSync(fieldDir, { withFileTypes: true })
+          .filter((e) => e.isDirectory() && existsSync(join(fieldDir, e.name, "harness.lock.json")))
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .map((e) =>
+            checkHarnessUpgrade({
+              harnessDir: join(fieldDir, e.name),
+              repoRoot,
+              ...(minEpisodes !== undefined && !Number.isNaN(minEpisodes) ? { minEpisodes } : {}),
+            }),
+          )
+      : [];
+    if (values.json) {
+      console.log(JSON.stringify(reports, null, 2));
+    } else if (reports.length === 0) {
+      console.log("No field/*/harness.lock.json files found.");
+    } else {
+      for (const r of reports) {
+        console.log(renderUpgradeMarkdown(r));
+      }
+    }
+    process.exit(0);
+  }
 
   if (values.upgrade) {
     const minEpisodes = values["min-episodes"] ? Number.parseInt(values["min-episodes"], 10) : undefined;

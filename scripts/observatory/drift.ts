@@ -16,6 +16,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { MODEL } from "../../kit/anthropic/client.ts";
+import { checkHarnessUpgrade, type UpgradeReport } from "../builder/upgrade.ts";
 import { ALLOWED_OLLAMA_MODELS } from "../rioja/templates.ts";
 import { extractRevisitWhenTriggers } from "../watch/meta.ts";
 
@@ -25,7 +26,16 @@ export type DriftSeverity = "warn" | "info";
 
 export type DriftAlert = {
   severity: DriftSeverity;
-  kind: "ollama-unreachable" | "ollama-missing-model" | "ollama-worker-mismatch" | "ollama-digest-drift" | "sdk-drift" | "model-drift" | "decision-outside";
+  kind:
+    | "ollama-unreachable"
+    | "ollama-missing-model"
+    | "ollama-worker-mismatch"
+    | "ollama-digest-drift"
+    | "sdk-drift"
+    | "model-drift"
+    | "decision-outside"
+    | "harness-upgrade"
+    | "harness-ablation";
   message: string;
 };
 
@@ -67,6 +77,7 @@ export type DriftReport = {
   ollama: WorkerOllamaSnapshot[];
   revisit_triggers: RevisitTrigger[];
   decision_gaps: DecisionGap[];
+  field_upgrades: UpgradeReport[];
 };
 
 /** Parse `field/<harness>/DECISIONS.md` table rows with `outside` or `partial` fit. */
@@ -78,7 +89,7 @@ export function parseDecisionGaps(markdown: string, harness: string): DecisionGa
     const cols = trimmed.split("|").slice(1, -1).map((c) => c.trim());
     if (cols.length < 7) continue;
     const id = cols[0]!.replace(/`/g, "");
-    if (!/^D-\d+$/i.test(id)) continue;
+    if (!/^(?:D|S|DC)-\d+$/i.test(id)) continue;
     const choice = cols[2]!;
     const fitCol = cols[5]!.toLowerCase();
     const gap = cols[6]!;
@@ -99,6 +110,7 @@ export function evaluateDrift(input: {
   ollama: readonly WorkerOllamaSnapshot[];
   allowedModels: readonly string[];
   decisionGaps: readonly DecisionGap[];
+  fieldUpgrades?: readonly UpgradeReport[];
   baseline: DriftBaseline | null;
 }): DriftAlert[] {
   const alerts: DriftAlert[] = [];
@@ -179,6 +191,34 @@ export function evaluateDrift(input: {
     }
   }
 
+  for (const u of input.fieldUpgrades ?? []) {
+    if (u.kit_drift.length > 0 || u.template_commits_behind.length > 0 || u.decision_drift.length > 0) {
+      const parts = [
+        u.kit_drift.length > 0 ? `${u.kit_drift.length} kit file(s)` : null,
+        u.template_commits_behind.length > 0 ? `${u.template_commits_behind.length} template commit(s)` : null,
+        u.decision_drift.length > 0 ? `${u.decision_drift.length} decision card(s)` : null,
+      ].filter(Boolean);
+      alerts.push({
+        severity: "warn",
+        kind: "harness-upgrade",
+        message: `field/${u.name} has upgrade drift (${parts.join(", ")}) — run \`npm run builder -- --upgrade field/${u.name}\``,
+      });
+    }
+    if (u.ablation.dead_rules.length > 0 || u.ablation.high_override_flag) {
+      const parts = [
+        u.ablation.dead_rules.length > 0 ? `dead rules: ${u.ablation.dead_rules.join(", ")}` : null,
+        u.ablation.high_override_flag
+          ? `override rate ${(u.ablation.override_rate * 100).toFixed(1)}% (${u.ablation.human_overrides}/${u.ablation.total_episodes})`
+          : null,
+      ].filter(Boolean);
+      alerts.push({
+        severity: "info",
+        kind: "harness-ablation",
+        message: `field/${u.name} 07i subtraction/ablation signal (${parts.join("; ")})`,
+      });
+    }
+  }
+
   return alerts;
 }
 
@@ -248,6 +288,24 @@ export function collectDecisionGapsFromDisk(repoRoot: string): DecisionGap[] {
   return gaps;
 }
 
+/** Run Builder v1 upgrade & dead-rule checks across every `field/<harness>/harness.lock.json`. */
+export function collectFieldUpgradesFromDisk(repoRoot: string): UpgradeReport[] {
+  const fieldDir = join(repoRoot, "field");
+  if (!existsSync(fieldDir)) return [];
+  const reports: UpgradeReport[] = [];
+  for (const entry of readdirSync(fieldDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    if (!entry.isDirectory()) continue;
+    const harnessDir = join(fieldDir, entry.name);
+    if (!existsSync(join(harnessDir, "harness.lock.json"))) continue;
+    try {
+      reports.push(checkHarnessUpgrade({ harnessDir, repoRoot }));
+    } catch {
+      // skip malformed lockfiles
+    }
+  }
+  return reports;
+}
+
 export function buildBaseline(report: DriftReport, allowedModels: readonly string[]): DriftBaseline {
   const ollamaDigests: Record<string, string> = {};
   for (const model of allowedModels) {
@@ -291,6 +349,7 @@ export async function runDriftCheck(opts: {
     ? extractRevisitWhenTriggers(readFileSync(sourcesPath, "utf8"))
     : [];
   const decisionGaps = collectDecisionGapsFromDisk(opts.repoRoot);
+  const fieldUpgrades = collectFieldUpgradesFromDisk(opts.repoRoot);
 
   const alerts = evaluateDrift({
     sdkVersion,
@@ -298,6 +357,7 @@ export async function runDriftCheck(opts: {
     ollama,
     allowedModels: ALLOWED_OLLAMA_MODELS,
     decisionGaps,
+    fieldUpgrades,
     baseline,
   });
 
@@ -310,6 +370,7 @@ export async function runDriftCheck(opts: {
     ollama,
     revisit_triggers: revisitTriggers,
     decision_gaps: decisionGaps,
+    field_upgrades: fieldUpgrades,
   };
 
   const outPath = join(opts.workDir, "scratch", "drift", `${generatedAt.slice(0, 10)}.json`);
@@ -353,8 +414,9 @@ if (isMain) {
   }).then(({ report, outPath }) => {
     const warns = report.alerts.filter((a) => a.severity === "warn");
     const infos = report.alerts.filter((a) => a.severity === "info");
+    const needingAction = report.field_upgrades.filter((u) => u.status !== "up-to-date").length;
     console.log(
-      `observatory-drift: sdk=${report.sdk_version}, model=${report.default_model}, workers=${report.ollama.length}, revisit_triggers=${report.revisit_triggers.length}, decision_gaps=${report.decision_gaps.length}, alerts=${warns.length} warn / ${infos.length} info`,
+      `observatory-drift: sdk=${report.sdk_version}, model=${report.default_model}, workers=${report.ollama.length}, revisit_triggers=${report.revisit_triggers.length}, decision_gaps=${report.decision_gaps.length}, field_upgrades=${needingAction}/${report.field_upgrades.length}, alerts=${warns.length} warn / ${infos.length} info`,
     );
     for (const a of report.alerts) {
       console.log(`  [${a.severity.toUpperCase()}] (${a.kind}) ${a.message}`);
