@@ -8,6 +8,7 @@ import {
   buildClosingPrBody,
   canAutoMergeNoChange,
   closeBranchName,
+  evaluateBatchWait,
   type IssueComment,
   type OpenPull,
   type OrchestrateDeps,
@@ -296,6 +297,87 @@ describe("orchestrateCloseDone end-to-end (offline fakes)", () => {
         queueText: twoOpenedQueue,
       });
       assert.equal(afterBatch.length, 0);
+
+      // waitForBatch: waits when a sibling job is still in-flight, proceeds once sibling fails (noting it in PR body), and respects 6h safety valve
+      const openJobs = [
+        { job: "q-010", queueId: "q-010" },
+        { job: "q-011", queueId: "q-011" },
+        { job: "q-012", queueId: "q-012" },
+      ];
+      const runningComment = (job: string, queueId: string, state: string, createdAt = "2026-12-07T18:05:00Z"): IssueComment => ({
+        body: `<!-- rioja ${JSON.stringify({ job, queue_id: queueId, state, attempt: 1, sha: "6343437", spent_usd: 0.1 })} -->`,
+        html_url: "https://github.com/o/r/pull/85#issuecomment-2",
+        issue_url: "https://api.github.com/repos/o/r/issues/85",
+        created_at: createdAt,
+      });
+      const pending10 = selectPendingDoneJobs({
+        comments: [doneComment("q-010", "q-010", 1, runSha, 85)],
+        openPulls: [],
+        queueText: twoOpenedQueue,
+      });
+
+      // 1) Sibling q-011 is running & q-012 not started -> shouldWait = true
+      const waitRunning = evaluateBatchWait({
+        pending: pending10,
+        comments: [doneComment("q-010", "q-010", 1, runSha, 85), runningComment("q-011", "q-011", "running")],
+        openJobs,
+        nowMs: Date.parse("2026-12-07T19:00:00Z"),
+      });
+      assert.equal(waitRunning.shouldWait, true);
+      assert.deepEqual(waitRunning.inFlightJobs, ["q-011", "q-012"]);
+
+      // 2) q-011 done, q-012 terminal failed -> shouldWait = false, failedOrCancelled lists q-012
+      const pending1011 = selectPendingDoneJobs({
+        comments: [doneComment("q-010", "q-010", 1, runSha, 85), doneComment("q-011", "q-011", 1, run11Sha, 85)],
+        openPulls: [],
+        queueText: twoOpenedQueue,
+      });
+      const waitWithFailure = evaluateBatchWait({
+        pending: pending1011,
+        comments: [
+          doneComment("q-010", "q-010", 1, runSha, 85),
+          doneComment("q-011", "q-011", 1, run11Sha, 85),
+          runningComment("q-012", "q-012", "failed"),
+        ],
+        openJobs,
+        nowMs: Date.parse("2026-12-07T19:00:00Z"),
+      });
+      assert.equal(waitWithFailure.shouldWait, false);
+      assert.deepEqual(waitWithFailure.failedOrCancelled, [{ job: "q-012", queueId: "q-012", state: "failed" }]);
+
+      // 3) Safety valve: >= 6h elapsed since earliest done -> timedOut = true, shouldWait = false
+      const waitTimedOut = evaluateBatchWait({
+        pending: pending10,
+        comments: [doneComment("q-010", "q-010", 1, runSha, 85), runningComment("q-011", "q-011", "running")],
+        openJobs,
+        nowMs: Date.parse("2026-12-08T01:00:00Z"),
+        maxWaitHours: 6,
+      });
+      assert.equal(waitTimedOut.timedOut, true);
+      assert.equal(waitTimedOut.shouldWait, false);
+
+      // 4) End-to-end orchestrateCloseDone with 1 failed sibling opens batched PR noting the failed job
+      const failBatchPrs: { branch: string; title: string; body: string }[] = [];
+      const failBatchRes = await orchestrateCloseDone(
+        {
+          ...batchDeps,
+          listMasterOpenJobs: () => openJobs,
+          listRepoComments: async () => [
+            doneComment("q-010", "q-010", 1, runSha, 85),
+            doneComment("q-011", "q-011", 1, run11Sha, 85),
+            runningComment("q-012", "q-012", "failed"),
+          ],
+          async createPull(input) {
+            failBatchPrs.push(input);
+            return { number: 104, url: "https://github.com/o/r/pull/104" };
+          },
+        },
+        { autoMergeNoChange: false, nowMs: Date.parse("2026-12-07T19:00:00Z") },
+      );
+      assert.equal(failBatchRes.length, 2);
+      assert.equal(failBatchPrs.length, 1);
+      assert.match(failBatchPrs[0]!.body, /Failed \/ Cancelled Jobs in Batch/);
+      assert.match(failBatchPrs[0]!.body, /q-012.*failed/);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }

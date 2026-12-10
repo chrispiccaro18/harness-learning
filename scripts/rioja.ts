@@ -46,6 +46,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { queryNutPower } from "./nut.ts";
+import { deriveQueue, parseQueueText } from "./queue.ts";
 import { cancel, MAX_ATTEMPTS, type RiojaDeps, reconcile, retry, type RunOpts, type RunResult, statusText, tick, unlock } from "./rioja/core.ts";
 import { githubReporter, repoFromRemote } from "./rioja/github.ts";
 import { type IssueComment, type OpenPull, type OrchestrateDeps, orchestrateCloseDone } from "./rioja/orchestrate.ts";
@@ -521,6 +522,30 @@ function realOrchestrateDeps(opts: { host: string; remoteHome: string; keeperCmd
       }
       return refs;
     },
+    listMasterOpenJobs() {
+      const queueText = git(repoRoot, ["show", "origin/master:docs/queue.jsonl"]);
+      const derived = deriveQueue(parseQueueText(queueText).events);
+      const openIds = new Set([...derived.byId.values()].filter((i) => i.status === "open").map((i) => i.id));
+      if (openIds.size === 0) return [];
+      const files = git(repoRoot, ["ls-tree", "-r", "--name-only", "origin/master", "field"])
+        .split(/\r?\n/)
+        .filter((p) => p.endsWith(".job.json"));
+      const jobs: { job: string; queueId: string }[] = [];
+      for (const path of files) {
+        try {
+          const parsed = JSON.parse(git(repoRoot, ["show", `origin/master:${path}`])) as {
+            job?: string;
+            queue_id?: string;
+          };
+          if (parsed.job && parsed.queue_id && openIds.has(parsed.queue_id)) {
+            jobs.push({ job: parsed.job, queueId: parsed.queue_id });
+          }
+        } catch {
+          // Ignore malformed job files.
+        }
+      }
+      return jobs;
+    },
     async listRepoComments(): Promise<IssueComment[]> {
       if (token) {
         return ghFetch<IssueComment[]>(`/repos/${ghRepo}/issues/comments?sort=updated&direction=desc&per_page=100`);
@@ -641,6 +666,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       "dry-run": { type: "boolean", default: false },
       write: { type: "boolean", default: false },
       "auto-merge-no-change": { type: "boolean", default: false },
+      "no-wait": { type: "boolean", default: false },
       "poll-sec": { type: "string", default: "300" },
       from: { type: "string" },
       out: { type: "string" },
@@ -706,6 +732,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       await orchestrateCloseDone(deps, {
         dryRun: Boolean(values["dry-run"]),
         autoMergeNoChange: Boolean(values["auto-merge-no-change"]),
+        waitForBatch: !values["no-wait"],
         ...(values.job ?? arg ? { jobFilter: values.job ?? arg } : {}),
       });
     } else {
