@@ -1,0 +1,19 @@
+{
+  "id": "q-027",
+  "ts": "2026-12-10",
+  "spent_usd": 0.2411,
+  "spent_note": "$0.1179 france main (40 runs) + $0.0019 france preflight + $0.1192 italy main (40 runs) + $0.0021 italy preflight",
+  "runs": "field/customer-ops/runs/q-027.llama31-8b-screen.md",
+  "model": [
+    "claude-haiku-5-5",
+    "llama3.1:8b-lab16k"
+  ],
+  "harness": "f9c1ba0b82e7",
+  "n": 5,
+  "sweep": {
+    "job": "q-027.llama31-8b-screen",
+    "attempt": 1,
+    "run_sha256": "1e6c225cc2ee30b868030de3418fe5b2cd9ace7838595a22d22eb736351c7bc5"
+  },
+  "result": "80 runs (2 arms x 4 scenarios x n=5 batches/worker across france + italy, per_worker=parallel, $0.2411 total): haiku+fts5-claims 40/40 (100.0%; 20/20 france, 20/20 italy; $0.0041/run, 22.7s); llama3+fts5-prefetch-checked 10/40 (25.0%; 3/20 france, 7/20 italy; $0.0019/run, 41.2s). 07e permutation tests: Overall llama3+fts5-prefetch-checked vs haiku+fts5-claims: -75.0 pp (p < 0.0001); mm-01-acme-collision llama3+fts5-prefetch-checked vs haiku+fts5-claims: -40.0 pp (p = 0.0940); mm-02-harbor-trap llama3+fts5-prefetch-checked vs haiku+fts5-claims: -90.0 pp (p < 0.0001); mm-03-etna-wh4219 llama3+fts5-prefetch-checked vs haiku+fts5-claims: -70.0 pp (p = 0.0035); mm-04-dunmore-credit llama3+fts5-prefetch-checked vs haiku+fts5-claims: -100.0 pp (p < 0.0001)."
+}

@@ -1,0 +1,54 @@
+harness version f9c1ba0b82e7 (lab-upgrade)
+Slice 3 Model Check (lead=claude-haiku-5-5, local=llama3.1:8b-lab16k, thinking=disabled): 2 arms × 4 scenarios × 5 batch(es) [glossary=346 global terms]
+--- Batch 1/5 ---
+b=1 [haiku+fts5-claims   ] mm-01-acme-collision   w=1/1 turns=3+3 calls=5 den=0 err=0 api=$0.0026 (lead=$0.0012 w=$0.0015) 14.4s -> PASS
+b=1 [llama3+fts5-prefetch-checked] mm-01-acme-collision   w=0/1 turns=3+6 calls=9 den=1 err=2 api=$0.0011 (lead=$0.0011 w=$0.0000) 26.9s -> PASS
+b=1 [haiku+fts5-claims   ] mm-02-harbor-trap      w=2/2 turns=3+9 calls=15 den=0 err=0 api=$0.0082 (lead=$0.0022 w=$0.0060) 48.2s -> PASS
+b=1 [llama3+fts5-prefetch-checked] mm-02-harbor-trap      w=0/4 turns=4+13 calls=7 den=0 err=0 api=$0.0028 (lead=$0.0028 w=$0.0000) 69.3s -> FAIL (missing sync bug report)
+b=1 [haiku+fts5-claims   ] mm-03-etna-wh4219      w=1/1 turns=3+3 calls=6 den=0 err=0 api=$0.0028 (lead=$0.0011 w=$0.0016) 15.8s -> PASS
+b=1 [llama3+fts5-prefetch-checked] mm-03-etna-wh4219      w=0/2 turns=4+6 calls=3 den=0 err=0 api=$0.0019 (lead=$0.0019 w=$0.0000) 47.2s -> FAIL (unexpected cannot_answer)
+b=1 [haiku+fts5-claims   ] mm-04-dunmore-credit   w=0/1 turns=3+4 calls=6 den=0 err=0 api=$0.0029 (lead=$0.0010 w=$0.0019) 16.0s -> PASS
+b=1 [llama3+fts5-prefetch-checked] mm-04-dunmore-credit   w=0/2 turns=5+5 calls=6 den=0 err=0 api=$0.0025 (lead=$0.0025 w=$0.0000) 30.8s -> FAIL (got $0 credit)
+--- Batch 2/5 ---
+b=2 [haiku+fts5-claims   ] mm-01-acme-collision   w=1/1 turns=3+3 calls=5 den=0 err=0 api=$0.0026 (lead=$0.0011 w=$0.0015) 14.3s -> PASS
+b=2 [llama3+fts5-prefetch-checked] mm-01-acme-collision   w=0/2 turns=4+8 calls=7 den=0 err=0 api=$0.0018 (lead=$0.0018 w=$0.0000) 33.4s -> PASS
+b=2 [haiku+fts5-claims   ] mm-02-harbor-trap      w=2/2 turns=3+8 calls=14 den=0 err=0 api=$0.0071 (lead=$0.0020 w=$0.0051) 40.4s -> PASS
+b=2 [llama3+fts5-prefetch-checked] mm-02-harbor-trap      w=0/4 turns=4+13 calls=11 den=1 err=1 api=$0.0030 (lead=$0.0030 w=$0.0000) 63.5s -> FAIL (missing sync bug report)
+b=2 [haiku+fts5-claims   ] mm-03-etna-wh4219      w=1/1 turns=3+3 calls=6 den=0 err=0 api=$0.0030 (lead=$0.0012 w=$0.0017) 19.2s -> PASS
+b=2 [llama3+fts5-prefetch-checked] mm-03-etna-wh4219      w=0/1 turns=3+4 calls=6 den=0 err=0 api=$0.0012 (lead=$0.0012 w=$0.0000) 19.0s -> PASS
+b=2 [haiku+fts5-claims   ] mm-04-dunmore-credit   w=1/1 turns=3+4 calls=7 den=0 err=0 api=$0.0031 (lead=$0.0012 w=$0.0019) 16.3s -> PASS
+b=2 [llama3+fts5-prefetch-checked] mm-04-dunmore-credit   w=0/2 turns=4+8 calls=6 den=1 err=1 api=$0.0018 (lead=$0.0018 w=$0.0000) 34.5s -> FAIL (got $0 credit)
+--- Batch 3/5 ---
+b=3 [haiku+fts5-claims   ] mm-01-acme-collision   w=1/1 turns=3+3 calls=5 den=0 err=0 api=$0.0027 (lead=$0.0012 w=$0.0015) 15.6s -> PASS
+b=3 [llama3+fts5-prefetch-checked] mm-01-acme-collision   w=0/2 turns=4+9 calls=11 den=0 err=0 api=$0.0023 (lead=$0.0023 w=$0.0000) 45.1s -> PASS
+b=3 [haiku+fts5-claims   ] mm-02-harbor-trap      w=2/2 turns=3+10 calls=15 den=0 err=0 api=$0.0081 (lead=$0.0020 w=$0.0062) 44.5s -> PASS
+b=3 [llama3+fts5-prefetch-checked] mm-02-harbor-trap      w=0/3 turns=4+9 calls=6 den=0 err=0 api=$0.0025 (lead=$0.0025 w=$0.0000) 51.4s -> FAIL (missing sync bug report)
+b=3 [haiku+fts5-claims   ] mm-03-etna-wh4219      w=1/1 turns=3+3 calls=6 den=0 err=0 api=$0.0029 (lead=$0.0012 w=$0.0017) 16.9s -> PASS
+b=3 [llama3+fts5-prefetch-checked] mm-03-etna-wh4219      w=0/2 turns=4+10 calls=7 den=1 err=1 api=$0.0020 (lead=$0.0020 w=$0.0000) 44.7s -> FAIL (missing 94)
+b=3 [haiku+fts5-claims   ] mm-04-dunmore-credit   w=1/1 turns=3+4 calls=6 den=0 err=0 api=$0.0029 (lead=$0.0011 w=$0.0019) 15.8s -> PASS
+b=3 [llama3+fts5-prefetch-checked] mm-04-dunmore-credit   w=0/2 turns=4+5 calls=6 den=0 err=0 api=$0.0016 (lead=$0.0016 w=$0.0000) 30.8s -> FAIL (got $0 credit)
+--- Batch 4/5 ---
+b=4 [haiku+fts5-claims   ] mm-01-acme-collision   w=1/1 turns=3+3 calls=5 den=0 err=0 api=$0.0027 (lead=$0.0012 w=$0.0016) 14.7s -> PASS
+b=4 [llama3+fts5-prefetch-checked] mm-01-acme-collision   w=0/2 turns=4+7 calls=5 den=0 err=0 api=$0.0022 (lead=$0.0022 w=$0.0000) 39.2s -> FAIL (missing 9% VAT)
+b=4 [haiku+fts5-claims   ] mm-02-harbor-trap      w=2/2 turns=3+9 calls=16 den=0 err=0 api=$0.0081 (lead=$0.0020 w=$0.0061) 41.1s -> PASS
+b=4 [llama3+fts5-prefetch-checked] mm-02-harbor-trap      w=0/3 turns=4+12 calls=12 den=1 err=1 api=$0.0026 (lead=$0.0026 w=$0.0000) 33.6s -> PASS
+b=4 [haiku+fts5-claims   ] mm-03-etna-wh4219      w=1/1 turns=3+3 calls=6 den=0 err=0 api=$0.0028 (lead=$0.0011 w=$0.0017) 16.0s -> PASS
+b=4 [llama3+fts5-prefetch-checked] mm-03-etna-wh4219      w=0/1 turns=3+2 calls=5 den=0 err=0 api=$0.0011 (lead=$0.0011 w=$0.0000) 11.9s -> FAIL (missing 94)
+b=4 [haiku+fts5-claims   ] mm-04-dunmore-credit   w=1/1 turns=3+4 calls=7 den=0 err=0 api=$0.0032 (lead=$0.0011 w=$0.0021) 17.2s -> PASS
+b=4 [llama3+fts5-prefetch-checked] mm-04-dunmore-credit   w=0/1 turns=3+2 calls=5 den=0 err=0 api=$0.0010 (lead=$0.0010 w=$0.0000) 12.8s -> FAIL (got $0 credit)
+--- Batch 5/5 ---
+b=5 [haiku+fts5-claims   ] mm-01-acme-collision   w=1/1 turns=3+3 calls=6 den=0 err=1 api=$0.0029 (lead=$0.0013 w=$0.0016) 15.9s -> PASS
+b=5 [llama3+fts5-prefetch-checked] mm-01-acme-collision   w=0/1 turns=3+4 calls=7 den=1 err=3 api=$0.0011 (lead=$0.0011 w=$0.0000) 17.1s -> PASS
+b=5 [haiku+fts5-claims   ] mm-02-harbor-trap      w=2/2 turns=3+9 calls=14 den=0 err=0 api=$0.0075 (lead=$0.0020 w=$0.0055) 44.3s -> PASS
+b=5 [llama3+fts5-prefetch-checked] mm-02-harbor-trap      w=0/2 turns=3+11 calls=11 den=2 err=3 api=$0.0016 (lead=$0.0016 w=$0.0000) 22.4s -> FAIL (missing sync bug report)
+b=5 [haiku+fts5-claims   ] mm-03-etna-wh4219      w=1/1 turns=3+3 calls=6 den=0 err=0 api=$0.0027 (lead=$0.0012 w=$0.0016) 19.1s -> PASS
+b=5 [llama3+fts5-prefetch-checked] mm-03-etna-wh4219      w=0/2 turns=4+6 calls=8 den=0 err=0 api=$0.0018 (lead=$0.0018 w=$0.0000) 24.5s -> PASS
+b=5 [haiku+fts5-claims   ] mm-04-dunmore-credit   w=1/1 turns=3+4 calls=7 den=0 err=0 api=$0.0033 (lead=$0.0011 w=$0.0023) 18.5s -> PASS
+b=5 [llama3+fts5-prefetch-checked] mm-04-dunmore-credit   w=0/1 turns=3+4 calls=4 den=0 err=0 api=$0.0011 (lead=$0.0011 w=$0.0000) 15.9s -> FAIL (got $0 credit)
+summary {"arm":"haiku+fts5-claims","pass":"20/20 (100%)","w_lookup":"24/25 (96%)","turns":"7.8","calls":"8.2","w_den":"0.00","w_err":"0.05","orch_usd":"$0.0274","w_usd":"$0.0548","api_usd":"$0.0822","avg_s":"23.2s"}
+summary {"arm":"llama3+fts5-prefetch-checked","pass":"7/20 (35%)","w_lookup":"0/40 (0%)","turns":"10.9","calls":"7.1","w_den":"0.40","w_err":"0.60","orch_usd":"$0.0370","w_usd":"$0.0000","api_usd":"$0.0370","avg_s":"33.7s"}
+matrix mm-01-acme-collision: haiku+fts5-claims=5/5 | llama3+fts5-prefetch-checked=4/5
+matrix mm-02-harbor-trap: haiku+fts5-claims=5/5 | llama3+fts5-prefetch-checked=1/5
+matrix mm-03-etna-wh4219: haiku+fts5-claims=5/5 | llama3+fts5-prefetch-checked=2/5
+matrix mm-04-dunmore-credit: haiku+fts5-claims=5/5 | llama3+fts5-prefetch-checked=0/5
+total_anthropic_api_usd=$0.1192 runs=40
