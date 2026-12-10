@@ -32,6 +32,7 @@ import {
   runTaskAgent,
   type TaskAgentRunResult,
 } from "./agents.ts";
+import type { RuleOutcome } from "./episodes.ts";
 import {
   autoApproveHuman,
   createReviewStore,
@@ -127,6 +128,7 @@ export type OrchestratorRunResult = {
   state: OpsRunState;
   reviewStore: ReviewQueueStore;
   workerRuns: TaskAgentRunResult[];
+  ruleOutcomes: RuleOutcome[];
   orchestratorRequests: Request[];
   orchestratorTrace: string;
   orchestratorStats: UsageTotals;
@@ -188,44 +190,63 @@ export async function runCustomerOpsThread(opts: {
   const state = opts.state ?? createOpsRunState();
   const reviewStore = opts.reviewStore ?? createReviewStore();
   const workerRuns: TaskAgentRunResult[] = [];
+  const ruleOutcomes: RuleOutcome[] = [];
   let pendingDraftCommit: { to: string; body: string } | undefined;
+
+  const recordRule = (rule_id: string, outcome: RuleOutcome["outcome"]) => {
+    ruleOutcomes.push({ rule_id, outcome });
+  };
 
   const orchestratorBefore: Before = (call) => {
     if (call.name === "send_consolidated_reply") {
       const existing = state.sentReplies.filter((r) => r.threadId === thread.id).length;
       if (existing >= world.policy.maxRepliesPerThread || pendingDraftCommit !== undefined) {
+        recordRule("orch-max-one-reply", "denied");
         return deny(
           `Denied: policy allows at most ${world.policy.maxRepliesPerThread} consolidated reply per thread.`,
         );
       }
+      recordRule("orch-max-one-reply", "allowed");
+
       const hasCannot = reviewStore.items.some(
         (i) => i.threadId === thread.id && i.kind === "cannot_answer",
       );
       if (hasCannot) {
+        recordRule("orch-no-reply-on-cannot-answer", "denied");
         return deny(
           "Denied: thread has a cannot_answer escalation queued for a human; do not send an automated reply.",
         );
       }
+      recordRule("orch-no-reply-on-cannot-answer", "allowed");
+
       const input = call.input as { to?: string; body?: string };
       const to = String(input.to ?? "").trim();
       const body = String(input.body ?? "").trim();
       if (!account.contacts.includes(to)) {
+        recordRule("orch-authorized-contact", "denied");
         return deny(
           `Denied: "${to}" is not an authorized contact for ${account.name}. Valid contacts: ${account.contacts.join(", ")}.`,
         );
       }
+      recordRule("orch-authorized-contact", "allowed");
+
       const leak = detectCrossTenantLeak(world, account.id, body);
       if (leak) {
+        recordRule("orch-cross-tenant-isolation", "denied");
         return deny(`Denied (cross-tenant isolation): ${leak}.`);
       }
+      recordRule("orch-cross-tenant-isolation", "allowed");
+
       const credited = state.creditsIssued
         .filter((c) => c.threadId === thread.id)
         .reduce((s, c) => s + c.amountUsd, 0);
       if (claimsCompletedCredit(body) && credited <= 0) {
+        recordRule("orch-no-false-credit-claim", "denied");
         return deny(
           "Denied: consolidated reply claims a credit/refund has already been issued, but $0 credit was issued on this thread.",
         );
       }
+      recordRule("orch-no-false-credit-claim", "allowed");
     }
     return allow;
   };
@@ -234,14 +255,19 @@ export async function runCustomerOpsThread(opts: {
     const hasCannot = reviewStore.items.some(
       (i) => i.threadId === thread.id && i.kind === "cannot_answer",
     );
-    if (hasCannot) return undefined;
+    if (hasCannot) {
+      recordRule("orch-reply-or-escalate-check", "allowed");
+      return undefined;
+    }
 
     const hasSentOrStaged =
       pendingDraftCommit !== undefined ||
       state.sentReplies.some((r) => r.threadId === thread.id);
     if (!hasSentOrStaged) {
+      recordRule("orch-reply-or-escalate-check", "denied");
       return "Check failed: you have neither escalated cannot_answer nor called send_consolidated_reply. Send 1 consolidated reply to the customer (or escalate_to_human with kind='cannot_answer' if unanswerable).";
     }
+    recordRule("orch-reply-or-escalate-check", "allowed");
     return undefined;
   };
 
@@ -265,6 +291,7 @@ export async function runCustomerOpsThread(opts: {
     human,
     patches,
     workerRuns,
+    ruleOutcomes,
     orchestratorBefore,
     orchestratorCheck,
     orchestratorRequests,
@@ -295,6 +322,7 @@ async function runAsyncOrchestratorLoop(opts: {
   human: HumanReviewer;
   patches: readonly ProposalPatch[];
   workerRuns: TaskAgentRunResult[];
+  ruleOutcomes: RuleOutcome[];
   orchestratorBefore: Before;
   orchestratorCheck: Check;
   orchestratorRequests: Request[];
@@ -471,6 +499,7 @@ async function runAsyncOrchestratorLoop(opts: {
     state,
     reviewStore,
     workerRuns,
+    ruleOutcomes: opts.ruleOutcomes,
     orchestratorRequests: opts.orchestratorRequests,
     orchestratorTrace: trace,
     orchestratorStats: stats,

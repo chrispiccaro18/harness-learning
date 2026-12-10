@@ -19,6 +19,7 @@ import { realModel } from "../../kit/anthropic/fakes.ts";
 import { readJsonl } from "../../kit/jsonl.ts";
 import { cyan, dim, table } from "../../kit/term.ts";
 import type { ProposalPatch } from "./agents.ts";
+import { appendEpisode, buildCustomerOpsEpisode } from "./episodes.ts";
 import { runGlossaryGardening } from "./gardener.ts";
 import {
   autoApproveHuman,
@@ -38,6 +39,7 @@ import {
 
 const EVAL_FILE = fileURLToPath(new URL("../../evals/customer-ops.jsonl", import.meta.url));
 const DEFAULT_STATE_DIR = fileURLToPath(new URL("../../state/customer-ops", import.meta.url));
+const DEFAULT_EPISODES_FILE = fileURLToPath(new URL("./state/episodes.jsonl", import.meta.url));
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   main(async () => {
@@ -50,6 +52,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         interactive: { type: "boolean", default: false },
         "knowledge-mode": { type: "string", default: "auto" },
         stateDir: { type: "string", default: DEFAULT_STATE_DIR },
+        episodes: { type: "string", default: DEFAULT_EPISODES_FILE },
       },
     });
 
@@ -61,6 +64,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     }
 
     const stateDir = values.stateDir ?? DEFAULT_STATE_DIR;
+    const episodesFile = values.episodes ?? DEFAULT_EPISODES_FILE;
     const world = createCustomerOpsWorld();
     materializeWorkspace(world, stateDir);
 
@@ -104,6 +108,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       };
 
       for (const tid of ["TH-10", "TH-11"]) {
+        const beforeCorrections = reviewStore.corrections.length;
         const res = await runCustomerOpsThread({
           world,
           threadId: tid,
@@ -113,6 +118,17 @@ if (import.meta.url === `file://${process.argv[1]}`) {
           human: scriptedEditor,
           patches: activePatches,
         });
+        const newCorr = reviewStore.corrections.slice(beforeCorrections).at(-1);
+        appendEpisode(
+          episodesFile,
+          buildCustomerOpsEpisode({
+            tracePath: res.orchestratorTrace,
+            threadId: tid,
+            harnessVersion: stamp.id,
+            ruleOutcomes: res.ruleOutcomes,
+            ...(newCorr ? { humanOverride: { kind: "corrected", reason_code: newCorr.category } } : {}),
+          }),
+        );
         console.log(
           `Ran ${tid} (${res.accountId}): workers=[${res.workerRuns.map((w) => w.role).join(", ")}] cost=$${res.totalStats.cost.toFixed(4)}`,
         );
@@ -179,6 +195,16 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         if (grade.pass) passed++;
         totalCost += run.totalStats.cost;
         totalMs += run.totalStats.ms;
+        appendEpisode(
+          episodesFile,
+          buildCustomerOpsEpisode({
+            tracePath: run.orchestratorTrace,
+            threadId: c.threadId,
+            harnessVersion: stamp.id,
+            ruleOutcomes: run.ruleOutcomes,
+            verdict: { passed: grade.pass, label: c.id, held_out_looks: split === "held-out" ? 1 : 0 },
+          }),
+        );
 
         rows.push({
           case: c.id,
@@ -204,6 +230,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     // Default: run a single thread (default TH-02)
     const threadId = values.thread ?? "TH-02";
     console.log(cyan(`Running thread ${threadId} on ${MODEL}...`));
+    const beforeCorrections = reviewStore.corrections.length;
     const res = await runCustomerOpsThread({
       world,
       threadId,
@@ -213,6 +240,17 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       human,
       patches: activePatches,
     });
+    const newCorr = reviewStore.corrections.slice(beforeCorrections).at(-1);
+    appendEpisode(
+      episodesFile,
+      buildCustomerOpsEpisode({
+        tracePath: res.orchestratorTrace,
+        threadId,
+        harnessVersion: stamp.id,
+        ruleOutcomes: res.ruleOutcomes,
+        ...(newCorr ? { humanOverride: { kind: "corrected", reason_code: newCorr.category } } : {}),
+      }),
+    );
 
     console.log(dim(`Orchestrator trace: ${res.orchestratorTrace}`));
     for (const w of res.workerRuns) {
