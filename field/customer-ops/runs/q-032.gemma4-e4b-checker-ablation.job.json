@@ -1,0 +1,38 @@
+{
+  "queue_id": "q-032",
+  "harness": "f9c1ba0b82e7",
+  "workers": [
+    "france",
+    "italy"
+  ],
+  "per_worker": "parallel",
+  "argv": [
+    "./run",
+    "field/customer-ops/compare-mixed-models.ts",
+    "--arms",
+    "gemma4+fts5-prefetch,gemma4+fts5-prefetch-checked",
+    "--runs",
+    "5",
+    "--ollama-model",
+    "gemma4:e4b-lab16k",
+    "--log",
+    "{out}/{worker}.log"
+  ],
+  "preflight_argv": [
+    "./run",
+    "field/customer-ops/compare-mixed-models.ts",
+    "--arms",
+    "gemma4+fts5-prefetch",
+    "--runs",
+    "1",
+    "--scenario",
+    "mm-01-acme-collision",
+    "--ollama-model",
+    "gemma4:e4b-lab16k",
+    "--log",
+    "{out}/{worker}-preflight.log"
+  ],
+  "estimate_usd": 0.2,
+  "max_usd": 1,
+  "timeout_min": 90
+}
