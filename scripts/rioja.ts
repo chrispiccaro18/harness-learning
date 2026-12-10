@@ -43,7 +43,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import { createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { queryNutPower } from "./nut.ts";
 import { deriveQueue, parseQueueText } from "./queue.ts";
@@ -537,8 +537,9 @@ function realOrchestrateDeps(opts: { host: string; remoteHome: string; keeperCmd
             job?: string;
             queue_id?: string;
           };
-          if (parsed.job && parsed.queue_id && openIds.has(parsed.queue_id)) {
-            jobs.push({ job: parsed.job, queueId: parsed.queue_id });
+          const job = parsed.job ?? basename(path, ".job.json");
+          if (job && parsed.queue_id && openIds.has(parsed.queue_id)) {
+            jobs.push({ job, queueId: parsed.queue_id });
           }
         } catch {
           // Ignore malformed job files.
