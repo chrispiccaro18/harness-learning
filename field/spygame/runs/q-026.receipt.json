@@ -1,0 +1,19 @@
+{
+  "id": "q-026",
+  "ts": "2026-12-10",
+  "spent_usd": 0.4852,
+  "spent_note": "$0.3583 across the 15-fight n=5 interleaved sweep (seeds 42..46 x 3 Surface C arms) plus $0.1269 on the 3-fight seed=42 pre-sweep smoke check.",
+  "runs": "field/spygame/runs/q-026.md",
+  "model": "claude-haiku-5-5",
+  "n": 5,
+  "result": "Pre-registered falsifier condition 1 met on raw mean cost/fight across 15 interleaved Surface C PATH//HACK fights (5 matched seeds 42..46 x 3 arms, mode=fight, row=1, maxSteps=30, claude-haiku-5-5 Player + triggered Haiku llmMonitor + $0 codeMonitor, $0.3583 main / $0.4852 incl. smoke): auto-triggered-keyframes cut attached keyframe strips by 84.9% (13 vs. 86; 6.0% trigger rate on 9 noop_drag + 4 noop_click_with_motion vs. 48.6% always-keyframes) and cut mean strip image tokens by 87.2% (1,032 vs. 8,052/fight) while holding 91.2% cache read rate, winning 4/5 fights (80%, 21.4 steps, 12.2% noop-drag, 176.7s, 11 ux_mismatch incl. spatial snap-backs on seeds 42/44/45) vs. always-keyframes 1/5 wins (20%, 4 early end_turn abandonments, 18.8 steps, 13.0% noop-drag, 202.2s, 10 ux_mismatch) and baseline-settled 3/5 wins (60%, 23.6 steps, 10.8% noop-drag, 176.2s, 11 ux_mismatch, 2 harness_error). Despite the 87.2% strip-token cut, auto-triggered-keyframes averaged $0.0281/fight (+36.6% vs. always-keyframes $0.0206/fight; baseline-settled $0.0230/fight) because always-keyframes abandoned 4/5 fights early (177 vs. 215 actions) and auto-triggered-keyframes's 74-action seed=46 win crossed the 100K long-context tier ($0.0646 alone). Normalized by outcome, auto-triggered-keyframes was 2.93x cheaper per win ($0.0351/win vs. $0.1028/win always-keyframes, $0.0383/win baseline-settled). Zero game_bug or perception_error findings across all 15 fights.",
+  "proposed_close": {
+    "outcome": "guide-changed",
+    "changed": [
+      "docs/guides/tool-design.md",
+      "docs/guides/caching.md",
+      "field/spygame/DECISIONS.md",
+      "docs/lab.md"
+    ]
+  }
+}
