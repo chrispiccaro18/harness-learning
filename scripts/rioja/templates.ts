@@ -146,6 +146,21 @@ export const CLOUD_SWEEP_SCRIPTS: Record<string, CloudScriptEntry> = {
     description: "Spygame S-05 Surface A headless Monitor cadence (code-only vs. triggered vs. always).",
     estimatePerBatchUsd: 0.03,
   },
+  "field/spygame/compare-shapes.ts": {
+    harnessDir: "spygame",
+    description: "Spygame S-01 surface comparison (vision-raw-keyframes vs. vision-semantic-gated vs. headless-gated).",
+    estimatePerBatchUsd: 0.14,
+  },
+  "field/spygame/compare-keyframes.ts": {
+    harnessDir: "spygame",
+    description: "Spygame S-02 Surface C keyframes (baseline-settled vs. always-keyframes vs. auto-triggered-keyframes).",
+    estimatePerBatchUsd: 0.10,
+  },
+  "field/spygame/compare-compaction.ts": {
+    harnessDir: "spygame",
+    description: "Spygame S-08 Surface C image-history compaction (uncompacted vs. keep-last-3 vs. keep-last-1).",
+    estimatePerBatchUsd: 0.10,
+  },
 };
 export type AllowedCloudScript = keyof typeof CLOUD_SWEEP_SCRIPTS;
 

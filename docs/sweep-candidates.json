@@ -711,5 +711,61 @@
         "field/spygame/DECISIONS.md"
       ]
     }
+  },
+  {
+    "id": "cloud-spygame-s02-keyframes-confirm",
+    "title": "spain cloud-sweep: spygame S-02 Surface C keyframes confirmation (n=10 seeds)",
+    "summary": "Surface C (vision-raw via xvfb-run) n=10 confirmation sweep on spain testing auto-triggered-keyframes vs. always-keyframes and baseline-settled (following q-026's n=5 screen).",
+    "params": {
+      "template": "cloud-sweep",
+      "script": "field/spygame/compare-keyframes.ts",
+      "runs": 10,
+      "max_usd": 3.0,
+      "timeout_min": 120,
+      "slug": "spygame-s02-keyframes",
+      "source": {
+        "kind": "field",
+        "ref": "spygame"
+      },
+      "claim": "On PATH//HACK Surface C (vision-raw), auto-triggered-keyframes matches or beats always-keyframes on win rate and spatial ux_mismatch detection while cutting strip image tokens >= 75% and lowering cost/win.",
+      "expect": "Across 3 arms x 10 matched seeds (42..51) on spain (30 fights): auto-triggered-keyframes wins >= always-keyframes, matches ux_mismatch findings within 20%, and cuts cost/win >= 30% vs. always-keyframes.",
+      "falsified_if": "auto-triggered-keyframes trails always-keyframes on win rate at p < 0.05, misses > 40% of always-keyframes' ux_mismatch findings, or costs more per win.",
+      "control": "always-keyframes and baseline-settled interleaved seed-by-seed in the same sweep",
+      "detail": "n=10 confirmation sweep for DECISIONS.md S-02 (q-026 follow-up) running headless via LoveSpygameBridge xvfb-run on spain.",
+      "data": "field/spygame/compare-keyframes.ts",
+      "lands_in": [
+        "docs/guides/tool-design.md",
+        "docs/guides/caching.md",
+        "field/spygame/DECISIONS.md"
+      ]
+    }
+  },
+  {
+    "id": "cloud-spygame-s08-compaction-screen",
+    "title": "spain cloud-sweep: spygame S-08 Surface C image compaction screen (n=5 seeds)",
+    "summary": "Surface C (vision-raw via xvfb-run) screen on spain testing keep-last-3-images and keep-last-1-image against uncompacted-images to stay under Haiku's 100K context tier.",
+    "params": {
+      "template": "cloud-sweep",
+      "script": "field/spygame/compare-compaction.ts",
+      "runs": 5,
+      "max_usd": 2.0,
+      "timeout_min": 90,
+      "slug": "spygame-s08-compaction",
+      "source": {
+        "kind": "field",
+        "ref": "spygame"
+      },
+      "claim": "On PATH//HACK Surface C (vision-raw, auto-triggered-keyframes), compacting screenshot history to keep-last-3-images stays below Haiku's 100K request tier and cuts cost/fight >= 25% without hurting win rate.",
+      "expect": "Across 3 arms x 5 matched seeds (42..46) on spain (15 fights): keep-last-3-images holds peak request tokens < 100K, matches uncompacted-images within 1 win, and cuts mean cost/fight >= 25%.",
+      "falsified_if": "keep-last-3-images loses >= 2 more fights than uncompacted-images, fails to stay under 100K peak tokens, or saves < 15% cost/fight.",
+      "control": "uncompacted-images interleaved seed-by-seed in the same sweep",
+      "detail": "First S-08 image-compaction screen following q-026 seed=46 crossing Haiku's 100K context tier.",
+      "data": "field/spygame/compare-compaction.ts",
+      "lands_in": [
+        "docs/guides/long-sessions.md",
+        "docs/guides/caching.md",
+        "field/spygame/DECISIONS.md"
+      ]
+    }
   }
 ]
