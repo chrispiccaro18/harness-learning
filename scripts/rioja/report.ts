@@ -994,7 +994,7 @@ export function buildReceipt(input: {
     ...(spendParts.length > 0 ? { spent_note: spendParts.join(" + ") } : {}),
     runs: posix.join(outputDir, `${run.job}.md`),
     model: modelField,
-    ...(outputDir.startsWith("experiments/") ? {} : { harness: run.harness }),
+    ...(outputDir.startsWith("experiments/") || outputDir.startsWith("scripts/sweeps/") ? {} : { harness: run.harness }),
     n: Math.max(1, summary.batchesPerWorker),
     sweep: {
       job: run.job,
