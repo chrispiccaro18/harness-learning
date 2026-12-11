@@ -109,6 +109,7 @@ export class LoveSpygameBridge implements SpygameBridge {
   private logs: string[] = [];
   private closed = false;
   private timeoutMs: number;
+  private usesXvfb: boolean;
 
   constructor(opts: LoveBridgeOptions = {}) {
     const spygameDir = opts.spygameDir ?? DEFAULT_SPYGAME_DIR;
@@ -117,6 +118,7 @@ export class LoveSpygameBridge implements SpygameBridge {
     const args = resolved.args;
     const cwd = opts.cwd ?? spygameDir;
     this.timeoutMs = opts.timeoutMs ?? 45_000;
+    this.usesXvfb = resolved.usesXvfb;
     const connectTimeoutMs = opts.connectTimeoutMs ?? 15_000;
 
     this.server = createServer();
@@ -178,7 +180,12 @@ export class LoveSpygameBridge implements SpygameBridge {
         if (opts.width) env.PATHHACK_WIDTH = String(opts.width);
         if (opts.height) env.PATHHACK_HEIGHT = String(opts.height);
 
-        const child = spawn(command, args, { cwd, env, stdio: ["pipe", "pipe", "pipe"] });
+        const child = spawn(command, args, {
+          cwd,
+          env,
+          stdio: ["pipe", "pipe", "pipe"],
+          detached: resolved.usesXvfb,
+        });
         this.child = child;
         const capture = (chunk: Buffer) => {
           this.logs.push(chunk.toString("utf8"));
@@ -282,8 +289,35 @@ export class LoveSpygameBridge implements SpygameBridge {
     this.rl?.close();
     this.socket?.destroy();
     this.server.close();
-    if (this.child && this.child.exitCode === null && !this.child.killed) {
-      this.child.kill("SIGTERM");
+    const child = this.child;
+    if (child && child.exitCode === null && !child.killed) {
+      // Give `xvfb-run` a brief window to finish its own cleanup trap (stopping Xvfb & removing Xauthority).
+      await new Promise<void>((resolveWait) => {
+        if (child.exitCode !== null) {
+          resolveWait();
+          return;
+        }
+        const timer = setTimeout(() => {
+          child.off("exit", onExit);
+          resolveWait();
+        }, 2_000);
+        const onExit = () => {
+          clearTimeout(timer);
+          resolveWait();
+        };
+        child.once("exit", onExit);
+      });
+      if (child.exitCode === null && !child.killed) {
+        if (this.usesXvfb && child.pid) {
+          try {
+            process.kill(-child.pid, "SIGTERM");
+          } catch {
+            child.kill("SIGTERM");
+          }
+        } else {
+          child.kill("SIGTERM");
+        }
+      }
     }
   }
 }
