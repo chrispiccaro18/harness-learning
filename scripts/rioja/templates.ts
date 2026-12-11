@@ -141,6 +141,11 @@ export const CLOUD_SWEEP_SCRIPTS: Record<string, CloudScriptEntry> = {
     description: "Lab sweep: wide bash (tidy vs. messy files) vs. narrow typed tools on envs/desk/ (4 questions).",
     estimatePerBatchUsd: 0.04,
   },
+  "field/spygame/compare-monitor.ts": {
+    harnessDir: "spygame",
+    description: "Spygame S-05 Surface A headless Monitor cadence (code-only vs. triggered vs. always).",
+    estimatePerBatchUsd: 0.03,
+  },
 };
 export type AllowedCloudScript = keyof typeof CLOUD_SWEEP_SCRIPTS;
 

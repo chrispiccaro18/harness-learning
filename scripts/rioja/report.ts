@@ -151,7 +151,7 @@ const ROW_RE =
 const CLOUD_ROW_RE =
   /^b=?(\d+)\s+\[([^\]]+)\]\s+(\S+)(?:\s+(.*?))?\s+\$(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)s\s+->\s+(PASS|FAIL)(?:\s+\((.*)\))?\s*$/;
 const SPYGAME_ROW_RE =
-  /^seed=(\d+)\s+arm=(\S+)\s+verdict=(\S+)\s+steps=(\d+)\s+(.*?)\s+cost=\$(\d+(?:\.\d+)?)(?:\([^)]*\))?\s+wall=(\d+(?:\.\d+)?)s(?:\s+findings=(\S+))?\s*$/;
+  /^seed=(\d+)\s+(?:arm|shape)=(\S+)\s+verdict=(\S+)\s+steps=\s*(\d+)\s+(.*?)\s+cost=\$(\d+(?:\.\d+)?)(?:\([^)]*\))?\s+wall=(\d+(?:\.\d+)?)s(?:\s+findings=(\S+))?\s*$/;
 const RIOJA_ROW_RE = /^RIOJA_ROW\s+(\{.*\})\s*$/;
 
 function emptySpygameFindings(): SpygameFindings {

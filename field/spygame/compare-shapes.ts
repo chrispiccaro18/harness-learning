@@ -27,6 +27,7 @@ import { createGatedAgent, type GatedLoop } from "../../templates/gated-agent/ag
 import { allow, deny, type RuleSpec } from "../../templates/gated-agent/rules.ts";
 import { llmMonitor } from "./monitor.ts";
 import { defaultPlayerSystem, type PlayerVerdict, runSpygamePlayer } from "./player.ts";
+import { spygameStamp } from "./version.ts";
 
 export type ShapeName = "vision-raw-keyframes" | "vision-semantic-gated" | "headless-gated";
 
@@ -520,6 +521,8 @@ export type RunShapeFightOptions = {
   screenshotDir?: string;
   eventLogPath?: string;
   cache?: boolean;
+  /** Override LLM Monitor cadence (default: `"triggered"`). `"code-only"` omits the LLM monitor. */
+  monitorMode?: "code-only" | "triggered" | "always";
 };
 
 export async function runShapeFight(opts: RunShapeFightOptions): Promise<FightMetrics> {
@@ -528,15 +531,19 @@ export async function runShapeFight(opts: RunShapeFightOptions): Promise<FightMe
   const modelId = opts.modelId ?? MODEL;
   const monitorModelId = opts.monitorModelId ?? MODEL;
   const useCache = opts.cache ?? true;
+  const monitorMode = opts.monitorMode ?? "triggered";
   const t0 = Date.now();
 
-  const llmMon = llmMonitor({
-    model: opts.monitorModel,
-    modelId: monitorModelId,
-    mode: "triggered",
-    includeScreenshots: opts.shape !== "headless-gated",
-  });
-  const monitors: Monitor[] = [codeMonitor(), llmMon];
+  const llmMon =
+    monitorMode === "code-only"
+      ? null
+      : llmMonitor({
+          model: opts.monitorModel,
+          modelId: monitorModelId,
+          mode: monitorMode,
+          includeScreenshots: opts.shape !== "headless-gated",
+        });
+  const monitors: Monitor[] = llmMon ? [codeMonitor(), llmMon] : [codeMonitor()];
 
   if (opts.shape === "vision-raw-keyframes") {
     const res = await runSpygamePlayer({
@@ -563,9 +570,9 @@ export async function runShapeFight(opts: RunShapeFightOptions): Promise<FightMe
       ...counts,
       gateDenials: 0,
       playerCostUsd: res.costUsd,
-      monitorCostUsd: llmMon.costUsd,
-      totalCostUsd: res.costUsd + llmMon.costUsd,
-      monitorCalls: llmMon.calls,
+      monitorCostUsd: llmMon?.costUsd ?? 0,
+      totalCostUsd: res.costUsd + (llmMon?.costUsd ?? 0),
+      monitorCalls: llmMon?.calls ?? 0,
       wallMs: Date.now() - t0,
       findingsByCategory: countFindingsByCategory(res.findings),
       findings: res.findings,
@@ -656,9 +663,9 @@ export async function runShapeFight(opts: RunShapeFightOptions): Promise<FightMe
     ...counts,
     gateDenials: outcome.denials,
     playerCostUsd,
-    monitorCostUsd: llmMon.costUsd,
-    totalCostUsd: playerCostUsd + llmMon.costUsd,
-    monitorCalls: llmMon.calls,
+    monitorCostUsd: llmMon?.costUsd ?? 0,
+    totalCostUsd: playerCostUsd + (llmMon?.costUsd ?? 0),
+    monitorCalls: llmMon?.calls ?? 0,
     wallMs: Date.now() - t0,
     findingsByCategory: countFindingsByCategory(session.findings),
     findings: session.findings,
@@ -751,7 +758,8 @@ function formatSummary(results: readonly FightMetrics[]): string {
 async function main(): Promise<void> {
   const { values } = parseArgs({
     options: {
-      seeds: { type: "string", default: "42,43,44,45,46" },
+      runs: { type: "string" },
+      seeds: { type: "string" },
       shapes: { type: "string", default: ALL_SHAPES.join(",") },
       row: { type: "string", default: "1" },
       "max-steps": { type: "string", default: "30" },
@@ -761,7 +769,15 @@ async function main(): Promise<void> {
     },
   });
 
-  const seeds = values.seeds.split(",").map((s) => Number(s.trim())).filter((n) => Number.isFinite(n));
+  const harness = spygameStamp();
+  if (harness.origin === "unrecorded") {
+    throw new Error(`spygame harness version ${harness.id} is unrecorded in field/spygame/versions.jsonl`);
+  }
+
+  const seeds =
+    values.seeds && values.seeds.trim() !== ""
+      ? values.seeds.split(",").map((s) => Number(s.trim())).filter((n) => Number.isFinite(n))
+      : Array.from({ length: Math.max(1, Number.parseInt(values.runs ?? "5", 10)) }, (_, i) => 42 + i);
   const shapes = values.shapes.split(",").map((s) => s.trim() as ShapeName);
   const row = Number(values.row);
   const maxSteps = Number(values["max-steps"]);
@@ -779,6 +795,7 @@ async function main(): Promise<void> {
     logLines.push(line);
   };
 
+  emit(`harness version ${harness.id} (${harness.origin})`);
   emit(
     `q-008 Spygame shape comparison: seeds=[${seeds.join(",")}] shapes=[${shapes.join(",")}] ` +
       `mode=fight row=${row} maxSteps=${maxSteps} player=${playerModelId} monitor=${monitorModelId}`,
@@ -835,6 +852,8 @@ async function main(): Promise<void> {
   }
 
   emit(formatSummary(results));
+  const grandTotal = results.reduce((s, r) => s + r.totalCostUsd, 0);
+  emit(`RIOJA_SPENT_USD=${grandTotal.toFixed(4)}`);
   if (logPath) {
     mkdirSync(dirname(logPath), { recursive: true });
     writeFileSync(logPath, `${logLines.join("\n")}\n\n--- JSON ---\n${JSON.stringify(results, null, 2)}\n`, "utf8");
