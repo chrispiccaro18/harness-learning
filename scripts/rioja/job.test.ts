@@ -4,7 +4,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { deriveQueue, parseQueueText } from "../queue.ts";
-import { checkJobFiles, collectJobPaths, harnessFromPath, jobIdFromPath, type JobContext, type RiojaJob, validateJob } from "./job.ts";
+import {
+  checkJobFiles,
+  collectJobPaths,
+  EXPERIMENT_HARNESS_ID,
+  experimentDirFromPath,
+  harnessFromPath,
+  jobIdFromPath,
+  jobOutputDirFromPath,
+  type JobContext,
+  type RiojaJob,
+  validateJob,
+} from "./job.ts";
 
 const TODAY = "2026-12-06";
 const SCRIPT = "field/customer-ops/compare-mixed-models.ts";
@@ -58,9 +69,31 @@ describe("rioja job ids and paths", () => {
     assert.equal(jobIdFromPath("field/x/runs/sweep.job.json"), null);
   });
 
-  it("only accepts field/<harness>/runs/", () => {
+  it("only accepts field/<harness>/runs/ for harnessFromPath and experiments/<slug>/ for experimentDirFromPath", () => {
     assert.equal(harnessFromPath(PATH), "customer-ops");
     assert.equal(harnessFromPath("experiments/01-x/q-009.job.json"), null);
+    assert.equal(experimentDirFromPath("experiments/01-x/q-009.job.json"), "experiments/01-x");
+    assert.equal(experimentDirFromPath(PATH), null);
+    assert.equal(jobOutputDirFromPath(PATH), "field/customer-ops/runs");
+    assert.equal(jobOutputDirFromPath("experiments/01-x/q-009.job.json"), "experiments/01-x");
+  });
+
+  it("validates experiment job files with harness='experiment' without requiring versions.jsonl", () => {
+    const expPath = "experiments/04-bash-vs-narrow/q-009.job.json";
+    const expScript = "experiments/04-bash-vs-narrow/run.ts";
+    const c = ctx([opened("q-009")], { harnessVersions: new Set(), exists: (p) => p === expScript });
+    const ok = validateJob(
+      job({ harness: EXPERIMENT_HARNESS_ID, workers: ["spain"], argv: ["./run", expScript, "--runs", "5"], preflight_argv: undefined }),
+      expPath,
+      c,
+    );
+    assert.deepEqual(ok.problems, []);
+    const bad = validateJob(
+      job({ harness: "deadbeef0000", workers: ["spain"], argv: ["./run", expScript, "--runs", "5"], preflight_argv: undefined }),
+      expPath,
+      c,
+    );
+    assert.match(bad.problems.join("\n"), /must set harness to "experiment"/);
   });
 });
 

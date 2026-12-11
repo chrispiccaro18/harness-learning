@@ -35,7 +35,7 @@ import { gitAuthEnv, redactSecrets } from "./rioja.ts";
 import { cancel, retry } from "./rioja/core.ts";
 import { loadSweepCandidates, type SweepCandidate } from "./rioja/candidates.ts";
 import { repoFromRemote } from "./rioja/github.ts";
-import { harnessFromPath } from "./rioja/job.ts";
+import { jobOutputDirFromPath } from "./rioja/job.ts";
 import { attemptDir, type JobStatus, listStatuses, readLock, readStatus } from "./rioja/store.ts";
 import {
   ALLOWED_MIXED_ARMS,
@@ -221,11 +221,11 @@ export function readJobLogTail(
 }
 
 function findReportPath(st: JobStatus, exists: (relPath: string) => boolean): string | null {
-  const harness = harnessFromPath(st.path);
-  if (!harness) return null;
+  const dir = jobOutputDirFromPath(st.path);
+  if (!dir) return null;
   const candidates = [
-    `field/${harness}/runs/${st.job}.md`,
-    ...(st.job !== st.queue_id ? [`field/${harness}/runs/${st.queue_id}.md`] : []),
+    `${dir}/${st.job}.md`,
+    ...(st.job !== st.queue_id ? [`${dir}/${st.queue_id}.md`] : []),
   ];
   return candidates.find((p) => exists(p)) ?? null;
 }

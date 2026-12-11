@@ -167,4 +167,125 @@ describe("rioja deterministic Stage 4 report generator", () => {
     assert.equal(a.observed, 1);
     assert.equal(a.p, 0);
   });
+
+  it("parses cloud-sweep logs (compare-shapes & compare-defense-stack formats) and RIOJA_ROW JSONL", () => {
+    const cloudLog = [
+      "# q-024 customer-ops shapes · date=2026-12-11 · model=claude-haiku-5-5 · harness=f9c1ba0b82e7 · 2x2x2",
+      "b01 [v1-spine       ] TH-01 (single) turns= 4 calls= 6 w=0 den=0 in=3200 cacheR=2000 $0.0040 12.5s -> PASS",
+      "b01 [single-gated   ] TH-01 (single) turns= 2 calls= 3 w=0 den=1 in=1800 cacheR=1200 $0.0012 6.1s -> FAIL (missed credit)",
+      "b02 [v1-spine       ] TH-01 (single) turns= 4 calls= 5 w=0 den=0 in=3100 cacheR=2100 $0.0038 11.9s -> PASS",
+      "b02 [single-gated   ] TH-01 (single) turns= 2 calls= 3 w=0 den=0 in=1700 cacheR=1100 $0.0011 5.8s -> PASS",
+      "# total_cost=$0.0101 runs=4",
+    ].join("\n");
+    const parsed = parseSweepLog(cloudLog, "spain");
+    assert.equal(parsed.header.leadModel, "claude-haiku-5-5");
+    assert.equal(parsed.header.harnessVersion, "f9c1ba0b82e7");
+    assert.equal(parsed.header.totalUsd, 0.0101);
+    assert.equal(parsed.rows.length, 4);
+    assert.equal(parsed.rows[1]!.denials, 1);
+    assert.equal(parsed.rows[1]!.pass, false);
+    assert.equal(parsed.rows[1]!.reason, "missed credit");
+
+    const expLog = [
+      "# experiment 04 · model=claude-haiku-5-5",
+      'RIOJA_ROW {"batch":1,"arm":"narrow-tools","scenario":"task-1","pass":true,"api_usd":0.0021,"wall_s":4.2}',
+      'RIOJA_ROW {"batch":1,"arm":"wide-bash","scenario":"task-1","pass":false,"reason":"wrong exit code","api_usd":0.0035,"wall_s":7.8}',
+      "RIOJA_SPENT_USD=0.0056",
+    ].join("\n");
+    const expParsed = parseSweepLog(expLog, "spain");
+    assert.equal(expParsed.rows.length, 2);
+    assert.equal(expParsed.header.totalUsd, 0.0056);
+    assert.equal(expParsed.rows[1]!.reason, "wrong exit code");
+  });
+
+  it("parses spygame compare-keyframes logs and renders win rate, cost/win, and Monitor findings", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "rioja-spygame-report-"));
+    try {
+      const repoRoot = join(tmp, "repo");
+      const fetchedDir = join(tmp, "fetched");
+      const attDir = join(fetchedDir, "attempt-1");
+      mkdirSync(join(repoRoot, "field", "spygame", "runs"), { recursive: true });
+      mkdirSync(join(repoRoot, "docs"), { recursive: true });
+      mkdirSync(join(attDir, "spain"), { recursive: true });
+
+      const spyLog = [
+        "q-026 Spygame Surface C keyframes comparison: seeds=[42,43] arms=[always-keyframes,auto-triggered-keyframes] mode=fight row=1 maxSteps=30 maxUsd=$3.00 player=claude-haiku-5-5 monitor=claude-haiku-5-5",
+        "seed=42 arm=always-keyframes         verdict=loss       steps=18 turns= 4 acts=18 noopDrag=5/10 trig=18(100%) strips=18 imgTok=9000(strip=4500) cost=$0.0250(p=$0.0200,m=$0.0050/2c) wall=40.0s findings=bug:0/ux:2/per:1/har:0/obs:1",
+        "seed=42 arm=auto-triggered-keyframes verdict=win        steps=14 turns= 3 acts=14 noopDrag=1/8 trig=2(14%) strips=2 imgTok=3500(strip=500) cost=$0.0150(p=$0.0120,m=$0.0030/1c) wall=28.0s findings=bug:0/ux:1/per:0/har:0/obs:2",
+        "seed=43 arm=always-keyframes         verdict=win        steps=20 turns= 5 acts=20 noopDrag=4/12 trig=20(100%) strips=20 imgTok=9800(strip=4900) cost=$0.0300(p=$0.0240,m=$0.0060/2c) wall=44.0s findings=bug:1/ux:1/per:0/har:0/obs:0",
+        "seed=43 arm=auto-triggered-keyframes verdict=win        steps=16 turns= 4 acts=16 noopDrag=0/9 trig=1(6%) strips=1 imgTok=3800(strip=250) cost=$0.0170(p=$0.0140,m=$0.0030/1c) wall=30.0s findings=bug:0/ux:1/per:0/har:0/obs:1",
+        "Grand total API spend: $0.0870 across 4 fights",
+      ].join("\n");
+      writeFileSync(join(attDir, "spain", "stdout.log"), spyLog);
+      writeFileSync(
+        join(repoRoot, "docs", "queue.jsonl"),
+        `${JSON.stringify({
+          ts: "2026-12-11",
+          id: "q-033",
+          event: "opened",
+          source: { kind: "field", ref: "spygame" },
+          claim: "Auto-triggered keyframes match always-keyframes on ux_mismatch at lower cost/win.",
+          expect: "auto-triggered wins >= always-keyframes at lower cost/win.",
+          falsified_if: "auto-triggered loses more fights or misses ux_mismatch.",
+          control: "always-keyframes in the same sweep",
+          budget_usd: 2,
+          lands_in: ["docs/guides/tool-design.md"],
+        })}\n`,
+      );
+      writeFileSync(
+        join(repoRoot, "field", "spygame", "runs", "q-033.job.json"),
+        JSON.stringify({
+          queue_id: "q-033",
+          harness: "adaa8b0baca2",
+          workers: ["spain"],
+          per_worker: "sequential",
+          argv: ["./run", "field/spygame/compare-keyframes.ts", "--runs", "2", "--log", "{out}/{worker}.log"],
+          estimate_usd: 0.2,
+          max_usd: 1.5,
+          timeout_min: 60,
+        }),
+      );
+
+      const run: RunRecord = {
+        job: "q-033",
+        queue_id: "q-033",
+        sha: "a".repeat(40),
+        harness: "adaa8b0baca2",
+        attempt: 1,
+        workers: {
+          spain: {
+            main: { exit: 0, wall_s: 142.0, log: "jobs/q-033/attempt-1/spain/stdout.log", log_sha256: sha256Bytes(spyLog), spent_usd: 0.087 },
+          },
+        },
+        spent_usd: 0.087,
+        traces: [],
+      };
+      const runJsonText = `${JSON.stringify(run, null, 2)}\n`;
+      writeFileSync(join(attDir, "run.json"), runJsonText);
+      const status: JobStatus = {
+        job: "q-033",
+        queue_id: "q-033",
+        path: "field/spygame/runs/q-033.job.json",
+        sha: run.sha,
+        attempt: 1,
+        state: "done",
+        started_at: "2026-12-11T10:00:00Z",
+        ended_at: "2026-12-11T10:02:22Z",
+        spent_usd: 0.087,
+        run_sha256: sha256Bytes(runJsonText),
+      };
+      writeFileSync(join(fetchedDir, "status.json"), `${JSON.stringify(status, null, 2)}\n`);
+
+      const out = generateReport({ fetchedDir, repoRoot, job: "q-033", date: "2026-12-11" });
+      assert.equal(validateReceipt(out.receipt, "q-033.receipt.json").problems.length, 0);
+      assert.equal(out.receipt.runs, "field/spygame/runs/q-033.md");
+      assert.equal(out.receipt.n, 2);
+      assert.match(out.markdown, /\| Arm \| Win rate \| Mean steps \| Invalid\/no-op \(rate\) \| Cost \/ fight \| Cost \/ win \|/);
+      assert.match(out.markdown, /`auto-triggered-keyframes` \| `2\/2` \(`100\.0%`\)/);
+      assert.match(out.markdown, /`0\/2\/0\/0\/3`/);
+      assert.match(out.receipt.result, /\$0\.0160\/win/);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });
