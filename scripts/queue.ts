@@ -673,6 +673,16 @@ function collectReceiptPaths(root: string): string[] {
       }
     }
   }
+  const labRunsDir = join(root, "scripts", "sweeps", "runs");
+  if (existsSync(labRunsDir)) {
+    const files = readdirSync(labRunsDir, { withFileTypes: true })
+      .filter((f) => f.isFile() && f.name.endsWith(".receipt.json"))
+      .map((f) => f.name)
+      .sort();
+    for (const f of files) {
+      relPaths.push(posix.join("scripts", "sweeps", "runs", f));
+    }
+  }
   return relPaths;
 }
 

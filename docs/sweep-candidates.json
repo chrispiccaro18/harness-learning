@@ -657,5 +657,32 @@
         "field/customer-ops/DECISIONS.md"
       ]
     }
+  },
+  {
+    "id": "cloud-lab-bash-vs-narrow-screen",
+    "title": "spain cloud-sweep: wide bash (tidy vs. messy) vs. narrow tools (n=5)",
+    "summary": "Headless Haiku-only screen on spain testing Vercel's bash-over-files hypothesis across tidy self-documenting files, messy real-world files, and narrow typed tools.",
+    "params": {
+      "template": "cloud-sweep",
+      "script": "scripts/sweeps/compare-bash-vs-narrow.ts",
+      "runs": 5,
+      "max_usd": 1.0,
+      "timeout_min": 45,
+      "slug": "bash-vs-narrow",
+      "source": {
+        "kind": "lab",
+        "ref": "docs/lab.md#tool-design"
+      },
+      "claim": "On envs/desk/ (40 tickets, 4 queries), one wide bash tool matches narrow typed tools when files are tidy and self-documenting (bash-tidy), but drops >= 15 pp accuracy and costs more when files are messy and inconsistent (bash-messy).",
+      "expect": "Across 3 arms x 4 queries x n=5 batches on spain (60 runs): narrow-tools passes >= 18/20, bash-tidy stays within 10 pp of narrow-tools, and bash-messy trails narrow-tools by >= 15 pp with higher API spend.",
+      "falsified_if": "bash-messy matches or beats narrow-tools within 5 pp at <= narrow-tools cost, OR bash-tidy trails narrow-tools by >= 20 pp even with tidy files and README.",
+      "control": "narrow-tools interleaved in the same sweep",
+      "detail": "Tests docs/sources.md Vercel caveat ('bash only worked because files were good documentation') and SWE-agent narrow-tools claim.",
+      "data": "scripts/sweeps/compare-bash-vs-narrow.ts",
+      "lands_in": [
+        "docs/guides/tool-design.md",
+        "docs/sources.md"
+      ]
+    }
   }
 ]

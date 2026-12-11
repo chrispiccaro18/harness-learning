@@ -501,7 +501,7 @@ function realOrchestrateDeps(opts: { host: string; remoteHome: string; keeperCmd
       return git(repoRoot, ["show", "origin/master:docs/queue.jsonl"]);
     },
     listMasterReceipts() {
-      const files = git(repoRoot, ["ls-tree", "-r", "--name-only", "origin/master", "field", "experiments"])
+      const files = git(repoRoot, ["ls-tree", "-r", "--name-only", "origin/master", "field", "experiments", "scripts/sweeps/runs"])
         .split(/\r?\n/)
         .filter((p) => p.endsWith(".receipt.json") || p.endsWith("/receipt.json"));
       const refs: { job: string; runSha256?: string }[] = [];
@@ -527,7 +527,7 @@ function realOrchestrateDeps(opts: { host: string; remoteHome: string; keeperCmd
       const derived = deriveQueue(parseQueueText(queueText).events);
       const openIds = new Set([...derived.byId.values()].filter((i) => i.status === "open").map((i) => i.id));
       if (openIds.size === 0) return [];
-      const files = git(repoRoot, ["ls-tree", "-r", "--name-only", "origin/master", "field", "experiments"])
+      const files = git(repoRoot, ["ls-tree", "-r", "--name-only", "origin/master", "field", "experiments", "scripts/sweeps/runs"])
         .split(/\r?\n/)
         .filter((p) => p.endsWith(".job.json"));
       const jobs: { job: string; queueId: string }[] = [];

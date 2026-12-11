@@ -189,6 +189,7 @@ export async function tick(deps: RiojaDeps): Promise<string> {
   const rawPaths = [
     ...deps.git.listFiles(master, "field/"),
     ...deps.git.listFiles(master, "experiments/"),
+    ...deps.git.listFiles(master, "scripts/sweeps/runs/"),
   ];
   const paths = [...new Set(rawPaths)].filter((p) => jobOutputDirFromPath(p) !== null && p.endsWith(".job.json"));
   const candidates: Candidate[] = [];

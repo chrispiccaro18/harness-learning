@@ -42,6 +42,7 @@ export function jobIdFromPath(relPath: string): string | null {
 }
 
 export const EXPERIMENT_HARNESS_ID = "experiment" as const;
+export const LAB_SWEEP_DIR = "scripts/sweeps/runs" as const;
 
 /** Harness name from `field/<harness>/runs/...`, or null for any other path. */
 export function harnessFromPath(relPath: string): string | null {
@@ -55,11 +56,19 @@ export function experimentDirFromPath(relPath: string): string | null {
   return parts.length === 3 && parts[0] === "experiments" && parts[1] !== "" ? `${parts[0]}/${parts[1]}` : null;
 }
 
-/** Output directory (`field/<harness>/runs` or `experiments/<slug>`) for a job file, or null. */
+/** Lab sweep runs directory (`scripts/sweeps/runs`) from `scripts/sweeps/runs/<file>`, or null. */
+export function labSweepDirFromPath(relPath: string): string | null {
+  const parts = relPath.split("/");
+  return parts.length === 4 && parts[0] === "scripts" && parts[1] === "sweeps" && parts[2] === "runs"
+    ? LAB_SWEEP_DIR
+    : null;
+}
+
+/** Output directory (`field/<harness>/runs`, `experiments/<slug>`, or `scripts/sweeps/runs`) for a job file, or null. */
 export function jobOutputDirFromPath(relPath: string): string | null {
   const harness = harnessFromPath(relPath);
   if (harness) return posix.join("field", harness, "runs");
-  return experimentDirFromPath(relPath);
+  return experimentDirFromPath(relPath) ?? labSweepDirFromPath(relPath);
 }
 
 export type JobContext = {
@@ -108,9 +117,9 @@ export function validateJob(raw: unknown, relPath: string, ctx: JobContext): { j
 
   const fileId = jobIdFromPath(relPath);
   const fieldHarness = harnessFromPath(relPath);
-  const expDir = experimentDirFromPath(relPath);
+  const expDir = experimentDirFromPath(relPath) ?? labSweepDirFromPath(relPath);
   if (!fileId) problems.push(`${where}: name the file <queue_id>[.<slug>].job.json, e.g. q-009.job.json`);
-  if (!fieldHarness && !expDir) problems.push(`${where}: job files live in field/<harness>/runs/ or experiments/<slug>/`);
+  if (!fieldHarness && !expDir) problems.push(`${where}: job files live in field/<harness>/runs/, experiments/<slug>/, or scripts/sweeps/runs/`);
 
   if (!ID_RE.test(String(j.queue_id ?? ""))) {
     problems.push(`${where}: queue_id must look like q-NNN`);
@@ -185,6 +194,12 @@ export function collectJobPaths(root: string): string[] {
       for (const f of readdirSync(dir).filter((n) => n.endsWith(".job.json")).sort()) {
         out.push(posix.join("experiments", slug, f));
       }
+    }
+  }
+  const labRunsDir = join(root, "scripts", "sweeps", "runs");
+  if (existsSync(labRunsDir)) {
+    for (const f of readdirSync(labRunsDir).filter((n) => n.endsWith(".job.json")).sort()) {
+      out.push(posix.join(LAB_SWEEP_DIR, f));
     }
   }
   return out.sort();

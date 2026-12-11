@@ -20,7 +20,7 @@ import {
   validateOpenedEvent,
   type WatchBrief,
 } from "../queue.ts";
-import { EXPERIMENT_HARNESS_ID, type RiojaJob, validateJob } from "./job.ts";
+import { EXPERIMENT_HARNESS_ID, LAB_SWEEP_DIR, type RiojaJob, validateJob } from "./job.ts";
 
 export const ALLOWED_WORKERS = ["france", "italy"] as const;
 export type AllowedWorker = (typeof ALLOWED_WORKERS)[number];
@@ -95,7 +95,7 @@ export const SWEEP_TEMPLATES = {
 } as const;
 
 export type CloudScriptEntry = {
-  harnessDir: "customer-ops" | "spygame" | "experiment";
+  harnessDir: "customer-ops" | "spygame" | "experiment" | "lab";
   description: string;
   estimatePerBatchUsd: number;
 };
@@ -135,6 +135,11 @@ export const CLOUD_SWEEP_SCRIPTS: Record<string, CloudScriptEntry> = {
     harnessDir: "customer-ops",
     description: "Customer-ops Slice 5 D-09 glossary upkeep (code-first-gardener vs. llm-doc-gardener vs. llm-gardener-gated).",
     estimatePerBatchUsd: 0.015,
+  },
+  "scripts/sweeps/compare-bash-vs-narrow.ts": {
+    harnessDir: "lab",
+    description: "Lab sweep: wide bash (tidy vs. messy files) vs. narrow typed tools on envs/desk/ (4 questions).",
+    estimatePerBatchUsd: 0.04,
   },
 };
 export type AllowedCloudScript = keyof typeof CLOUD_SWEEP_SCRIPTS;
@@ -343,22 +348,21 @@ export function buildLaunchPlan(raw: unknown, ctx: PlanContext): { plan?: Launch
   }
 
   const harnessDir = isCloud && cloudScript ? CLOUD_SWEEP_SCRIPTS[cloudScript]!.harnessDir : "customer-ops";
-  const dirVersions: ReadonlySet<string> =
-    harnessDir === "experiment"
-      ? new Set([EXPERIMENT_HARNESS_ID])
-      : (ctx.harnessVersionsByDir?.[harnessDir] ?? (harnessDir === "customer-ops" ? ctx.harnessVersions : new Set<string>()));
-  const dirLatest: string | null =
-    harnessDir === "experiment"
-      ? EXPERIMENT_HARNESS_ID
-      : (ctx.latestHarnessVersionByDir?.[harnessDir] ?? (harnessDir === "customer-ops" ? ctx.latestHarnessVersion : null));
+  const isUnversioned = harnessDir === "experiment" || harnessDir === "lab";
+  const dirVersions: ReadonlySet<string> = isUnversioned
+    ? new Set([EXPERIMENT_HARNESS_ID])
+    : (ctx.harnessVersionsByDir?.[harnessDir] ?? (harnessDir === "customer-ops" ? ctx.harnessVersions : new Set<string>()));
+  const dirLatest: string | null = isUnversioned
+    ? EXPERIMENT_HARNESS_ID
+    : (ctx.latestHarnessVersionByDir?.[harnessDir] ?? (harnessDir === "customer-ops" ? ctx.latestHarnessVersion : null));
 
   const harness = p.harness ?? dirLatest ?? undefined;
   if (!nonEmptyStr(harness)) {
     problems.push(`harness version id is required (no versions logged in field/${harnessDir}/versions.jsonl)`);
   } else if (!dirVersions.has(harness)) {
     problems.push(
-      harnessDir === "experiment"
-        ? `harness "${harness}" must be "${EXPERIMENT_HARNESS_ID}" for experiment sweeps`
+      isUnversioned
+        ? `harness "${harness}" must be "${EXPERIMENT_HARNESS_ID}" for experiment/lab sweeps`
         : `harness "${harness}" is not logged in field/${harnessDir}/versions.jsonl`,
     );
   }
@@ -395,9 +399,11 @@ export function buildLaunchPlan(raw: unknown, ctx: PlanContext): { plan?: Launch
 
   const slugSuffix = typeof slug === "string" ? `.${slug}` : "";
   const jobPath =
-    harnessDir === "experiment" && cloudScript
-      ? posix.join(posix.dirname(cloudScript), `${queueId}${slugSuffix}.job.json`)
-      : `field/${harnessDir}/runs/${queueId}${slugSuffix}.job.json`;
+    harnessDir === "lab"
+      ? posix.join(LAB_SWEEP_DIR, `${queueId}${slugSuffix}.job.json`)
+      : harnessDir === "experiment" && cloudScript
+        ? posix.join(posix.dirname(cloudScript), `${queueId}${slugSuffix}.job.json`)
+        : `field/${harnessDir}/runs/${queueId}${slugSuffix}.job.json`;
 
   const job: RiojaJob = isCloud && cloudScript
     ? {
