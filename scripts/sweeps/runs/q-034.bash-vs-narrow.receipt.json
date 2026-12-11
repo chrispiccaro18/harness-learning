@@ -1,0 +1,15 @@
+{
+  "id": "q-034",
+  "ts": "2026-12-11",
+  "spent_usd": 0.0871,
+  "spent_note": "$0.0871 spain main (60 runs)",
+  "runs": "scripts/sweeps/runs/q-034.bash-vs-narrow.md",
+  "model": "claude-haiku-5-5",
+  "n": 5,
+  "sweep": {
+    "job": "q-034.bash-vs-narrow",
+    "attempt": 1,
+    "run_sha256": "105bde460c23606eb5ba46ff69c3a75be0ea65d039f76ab4ff6beab4ba7ff727"
+  },
+  "result": "60 runs (3 arms x 4 scenarios x n=5 batches/worker across spain, per_worker=sequential, $0.0871 total): narrow-tools 15/20 (75.0%; 15/20 spain; $0.0005/run, 3.4s); bash-tidy 18/20 (90.0%; 18/20 spain; $0.0022/run, 8.5s); bash-messy 14/20 (70.0%; 14/20 spain; $0.0017/run, 6.9s). 07e permutation tests: Overall bash-messy vs bash-tidy: -20.0 pp (p = 0.2275); Overall bash-messy vs narrow-tools: -5.0 pp (p = 1.0000); q2-timeouts-all bash-messy vs bash-tidy: -20.0 pp (p = 1.0000); q4-acme-open-bugs bash-messy vs bash-tidy: -60.0 pp (p = 0.1618)."
+}

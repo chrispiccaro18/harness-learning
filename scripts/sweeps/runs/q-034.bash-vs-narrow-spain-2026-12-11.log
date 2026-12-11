@@ -1,0 +1,64 @@
+# experiment 06 bash-vs-narrow · date=2026-12-11 · model=claude-haiku-5-5 · tickets=40 · 3x4x5
+# experiment 06 bash-vs-narrow · date=2026-12-11 · model=claude-haiku-5-5 · tickets=40 · 3x4x5
+RIOJA_ROW {"batch":1,"arm":"narrow-tools","scenario":"q1-bugs-top-customer","pass":true,"denials":0,"errors":0,"api_usd":0.00036,"wall_s":2.88}
+RIOJA_ROW {"batch":1,"arm":"bash-tidy","scenario":"q1-bugs-top-customer","pass":true,"denials":0,"errors":1,"api_usd":0.001946,"wall_s":8.43}
+RIOJA_ROW {"batch":1,"arm":"bash-messy","scenario":"q1-bugs-top-customer","pass":true,"denials":0,"errors":1,"api_usd":0.001862,"wall_s":8.6}
+RIOJA_ROW {"batch":1,"arm":"narrow-tools","scenario":"q2-timeouts-all","pass":false,"reason":"expected T-0004 T-0008 T-0011 T-0017 T-0030 T-0035 T-0040; missed T-0011 T-0017 T-0030","denials":0,"errors":0,"api_usd":0.00086,"wall_s":4.85}
+RIOJA_ROW {"batch":1,"arm":"bash-tidy","scenario":"q2-timeouts-all","pass":true,"denials":0,"errors":1,"api_usd":0.002491,"wall_s":8.21}
+RIOJA_ROW {"batch":1,"arm":"bash-messy","scenario":"q2-timeouts-all","pass":true,"denials":0,"errors":1,"api_usd":0.001478,"wall_s":6.47}
+RIOJA_ROW {"batch":1,"arm":"narrow-tools","scenario":"q3-open-area-top","pass":true,"denials":0,"errors":0,"api_usd":0.00038,"wall_s":2.54}
+RIOJA_ROW {"batch":1,"arm":"bash-tidy","scenario":"q3-open-area-top","pass":true,"denials":0,"errors":2,"api_usd":0.001973,"wall_s":8.43}
+RIOJA_ROW {"batch":1,"arm":"bash-messy","scenario":"q3-open-area-top","pass":true,"denials":0,"errors":1,"api_usd":0.001577,"wall_s":7.38}
+RIOJA_ROW {"batch":1,"arm":"narrow-tools","scenario":"q4-acme-open-bugs","pass":true,"denials":0,"errors":0,"api_usd":0.0004,"wall_s":2.94}
+RIOJA_ROW {"batch":1,"arm":"bash-tidy","scenario":"q4-acme-open-bugs","pass":true,"denials":0,"errors":1,"api_usd":0.001537,"wall_s":6.83}
+RIOJA_ROW {"batch":1,"arm":"bash-messy","scenario":"q4-acme-open-bugs","pass":false,"reason":"expected T-0008, T-0026, T-0029, T-0038","denials":0,"errors":1,"api_usd":0.001617,"wall_s":6.07}
+RIOJA_ROW {"batch":2,"arm":"narrow-tools","scenario":"q1-bugs-top-customer","pass":true,"denials":0,"errors":0,"api_usd":0.00036,"wall_s":2.05}
+RIOJA_ROW {"batch":2,"arm":"bash-tidy","scenario":"q1-bugs-top-customer","pass":true,"denials":0,"errors":1,"api_usd":0.002203,"wall_s":9.47}
+RIOJA_ROW {"batch":2,"arm":"bash-messy","scenario":"q1-bugs-top-customer","pass":true,"denials":0,"errors":1,"api_usd":0.001731,"wall_s":7.61}
+RIOJA_ROW {"batch":2,"arm":"narrow-tools","scenario":"q2-timeouts-all","pass":false,"reason":"expected T-0004 T-0008 T-0011 T-0017 T-0030 T-0035 T-0040; missed T-0011 T-0017 T-0030","denials":0,"errors":0,"api_usd":0.000835,"wall_s":4.68}
+RIOJA_ROW {"batch":2,"arm":"bash-tidy","scenario":"q2-timeouts-all","pass":true,"denials":0,"errors":1,"api_usd":0.001554,"wall_s":6.98}
+RIOJA_ROW {"batch":2,"arm":"bash-messy","scenario":"q2-timeouts-all","pass":false,"reason":"expected T-0004 T-0008 T-0011 T-0017 T-0030 T-0035 T-0040; missed T-0011 T-0017 T-0030","denials":0,"errors":1,"api_usd":0.002326,"wall_s":8.97}
+RIOJA_ROW {"batch":2,"arm":"narrow-tools","scenario":"q3-open-area-top","pass":true,"denials":0,"errors":0,"api_usd":0.000404,"wall_s":2.76}
+RIOJA_ROW {"batch":2,"arm":"bash-tidy","scenario":"q3-open-area-top","pass":true,"denials":0,"errors":1,"api_usd":0.002833,"wall_s":11.21}
+RIOJA_ROW {"batch":2,"arm":"bash-messy","scenario":"q3-open-area-top","pass":true,"denials":0,"errors":1,"api_usd":0.001626,"wall_s":7.03}
+RIOJA_ROW {"batch":2,"arm":"narrow-tools","scenario":"q4-acme-open-bugs","pass":true,"denials":0,"errors":0,"api_usd":0.000391,"wall_s":4.04}
+RIOJA_ROW {"batch":2,"arm":"bash-tidy","scenario":"q4-acme-open-bugs","pass":true,"denials":0,"errors":1,"api_usd":0.001767,"wall_s":6.81}
+RIOJA_ROW {"batch":2,"arm":"bash-messy","scenario":"q4-acme-open-bugs","pass":false,"reason":"expected T-0008, T-0026, T-0029, T-0038","denials":0,"errors":1,"api_usd":0.001359,"wall_s":4.94}
+RIOJA_ROW {"batch":3,"arm":"narrow-tools","scenario":"q1-bugs-top-customer","pass":true,"denials":0,"errors":0,"api_usd":0.00036,"wall_s":2.19}
+RIOJA_ROW {"batch":3,"arm":"bash-tidy","scenario":"q1-bugs-top-customer","pass":true,"denials":0,"errors":2,"api_usd":0.002438,"wall_s":9.47}
+RIOJA_ROW {"batch":3,"arm":"bash-messy","scenario":"q1-bugs-top-customer","pass":true,"denials":0,"errors":1,"api_usd":0.001588,"wall_s":6.87}
+RIOJA_ROW {"batch":3,"arm":"narrow-tools","scenario":"q2-timeouts-all","pass":false,"reason":"expected T-0004 T-0008 T-0011 T-0017 T-0030 T-0035 T-0040; missed T-0011 T-0017 T-0030","denials":0,"errors":0,"api_usd":0.000865,"wall_s":5.32}
+RIOJA_ROW {"batch":3,"arm":"bash-tidy","scenario":"q2-timeouts-all","pass":true,"denials":0,"errors":1,"api_usd":0.003077,"wall_s":10.04}
+RIOJA_ROW {"batch":3,"arm":"bash-messy","scenario":"q2-timeouts-all","pass":true,"denials":0,"errors":1,"api_usd":0.00147,"wall_s":6.64}
+RIOJA_ROW {"batch":3,"arm":"narrow-tools","scenario":"q3-open-area-top","pass":true,"denials":0,"errors":0,"api_usd":0.000346,"wall_s":2.17}
+RIOJA_ROW {"batch":3,"arm":"bash-tidy","scenario":"q3-open-area-top","pass":true,"denials":0,"errors":2,"api_usd":0.002663,"wall_s":8.76}
+RIOJA_ROW {"batch":3,"arm":"bash-messy","scenario":"q3-open-area-top","pass":true,"denials":0,"errors":1,"api_usd":0.001728,"wall_s":6.37}
+RIOJA_ROW {"batch":3,"arm":"narrow-tools","scenario":"q4-acme-open-bugs","pass":true,"denials":0,"errors":0,"api_usd":0.000391,"wall_s":3.97}
+RIOJA_ROW {"batch":3,"arm":"bash-tidy","scenario":"q4-acme-open-bugs","pass":false,"reason":"expected T-0008, T-0026, T-0029, T-0038","denials":0,"errors":2,"api_usd":0.003025,"wall_s":10.2}
+RIOJA_ROW {"batch":3,"arm":"bash-messy","scenario":"q4-acme-open-bugs","pass":false,"reason":"expected T-0008, T-0026, T-0029, T-0038","denials":0,"errors":1,"api_usd":0.001517,"wall_s":5.76}
+RIOJA_ROW {"batch":4,"arm":"narrow-tools","scenario":"q1-bugs-top-customer","pass":true,"denials":0,"errors":0,"api_usd":0.00036,"wall_s":2.83}
+RIOJA_ROW {"batch":4,"arm":"bash-tidy","scenario":"q1-bugs-top-customer","pass":true,"denials":0,"errors":1,"api_usd":0.002626,"wall_s":9.13}
+RIOJA_ROW {"batch":4,"arm":"bash-messy","scenario":"q1-bugs-top-customer","pass":true,"denials":0,"errors":1,"api_usd":0.001789,"wall_s":9.48}
+RIOJA_ROW {"batch":4,"arm":"narrow-tools","scenario":"q2-timeouts-all","pass":false,"reason":"expected T-0004 T-0008 T-0011 T-0017 T-0030 T-0035 T-0040; missed T-0011 T-0017 T-0030","denials":0,"errors":0,"api_usd":0.000847,"wall_s":6.03}
+RIOJA_ROW {"batch":4,"arm":"bash-tidy","scenario":"q2-timeouts-all","pass":true,"denials":0,"errors":1,"api_usd":0.002229,"wall_s":9.02}
+RIOJA_ROW {"batch":4,"arm":"bash-messy","scenario":"q2-timeouts-all","pass":true,"denials":0,"errors":1,"api_usd":0.001552,"wall_s":6.76}
+RIOJA_ROW {"batch":4,"arm":"narrow-tools","scenario":"q3-open-area-top","pass":true,"denials":0,"errors":0,"api_usd":0.000346,"wall_s":2.14}
+RIOJA_ROW {"batch":4,"arm":"bash-tidy","scenario":"q3-open-area-top","pass":true,"denials":0,"errors":1,"api_usd":0.001819,"wall_s":7.5}
+RIOJA_ROW {"batch":4,"arm":"bash-messy","scenario":"q3-open-area-top","pass":true,"denials":0,"errors":1,"api_usd":0.001693,"wall_s":7.3}
+RIOJA_ROW {"batch":4,"arm":"narrow-tools","scenario":"q4-acme-open-bugs","pass":true,"denials":0,"errors":0,"api_usd":0.000362,"wall_s":2.64}
+RIOJA_ROW {"batch":4,"arm":"bash-tidy","scenario":"q4-acme-open-bugs","pass":false,"reason":"expected T-0008, T-0026, T-0029, T-0038","denials":0,"errors":1,"api_usd":0.001414,"wall_s":6.04}
+RIOJA_ROW {"batch":4,"arm":"bash-messy","scenario":"q4-acme-open-bugs","pass":false,"reason":"expected T-0008, T-0026, T-0029, T-0038","denials":0,"errors":1,"api_usd":0.001515,"wall_s":4.86}
+RIOJA_ROW {"batch":5,"arm":"narrow-tools","scenario":"q1-bugs-top-customer","pass":true,"denials":0,"errors":0,"api_usd":0.000411,"wall_s":2.54}
+RIOJA_ROW {"batch":5,"arm":"bash-tidy","scenario":"q1-bugs-top-customer","pass":true,"denials":0,"errors":1,"api_usd":0.001637,"wall_s":7.49}
+RIOJA_ROW {"batch":5,"arm":"bash-messy","scenario":"q1-bugs-top-customer","pass":true,"denials":0,"errors":1,"api_usd":0.001697,"wall_s":7.56}
+RIOJA_ROW {"batch":5,"arm":"narrow-tools","scenario":"q2-timeouts-all","pass":false,"reason":"expected T-0004 T-0008 T-0011 T-0017 T-0030 T-0035 T-0040; missed T-0011 T-0017 T-0030","denials":0,"errors":0,"api_usd":0.000889,"wall_s":4.53}
+RIOJA_ROW {"batch":5,"arm":"bash-tidy","scenario":"q2-timeouts-all","pass":true,"denials":0,"errors":1,"api_usd":0.002946,"wall_s":10.05}
+RIOJA_ROW {"batch":5,"arm":"bash-messy","scenario":"q2-timeouts-all","pass":true,"denials":0,"errors":1,"api_usd":0.001497,"wall_s":6.13}
+RIOJA_ROW {"batch":5,"arm":"narrow-tools","scenario":"q3-open-area-top","pass":true,"denials":0,"errors":0,"api_usd":0.000372,"wall_s":2.38}
+RIOJA_ROW {"batch":5,"arm":"bash-tidy","scenario":"q3-open-area-top","pass":true,"denials":0,"errors":1,"api_usd":0.002462,"wall_s":8.97}
+RIOJA_ROW {"batch":5,"arm":"bash-messy","scenario":"q3-open-area-top","pass":true,"denials":0,"errors":1,"api_usd":0.001917,"wall_s":8.37}
+RIOJA_ROW {"batch":5,"arm":"narrow-tools","scenario":"q4-acme-open-bugs","pass":true,"denials":0,"errors":0,"api_usd":0.000362,"wall_s":3.99}
+RIOJA_ROW {"batch":5,"arm":"bash-tidy","scenario":"q4-acme-open-bugs","pass":true,"denials":0,"errors":1,"api_usd":0.00154,"wall_s":6.81}
+RIOJA_ROW {"batch":5,"arm":"bash-messy","scenario":"q4-acme-open-bugs","pass":false,"reason":"expected T-0008, T-0026, T-0029, T-0038","denials":0,"errors":1,"api_usd":0.00152,"wall_s":5.11}
+# total_cost=$0.0871 runs=60
+RIOJA_SPENT_USD=0.0871
