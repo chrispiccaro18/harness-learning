@@ -1,0 +1,19 @@
+{
+  "id": "q-030",
+  "ts": "2026-12-10",
+  "spent_usd": 0.1068,
+  "spent_note": "$0.1056 france main (40 runs) + $0.0012 france preflight",
+  "runs": "field/customer-ops/runs/q-030.qwen3-14b-screen.md",
+  "model": [
+    "claude-haiku-5-5",
+    "qwen3:14b-lab16k"
+  ],
+  "harness": "f9c1ba0b82e7",
+  "n": 5,
+  "sweep": {
+    "job": "q-030.qwen3-14b-screen",
+    "attempt": 1,
+    "run_sha256": "e36463ea664e13363382ee38fbab18698064a8a89e07a2b311910dff96870c90"
+  },
+  "result": "40 runs (2 arms x 4 scenarios x n=5 batches/worker across france, per_worker=sequential, $0.1068 total): haiku+fts5-claims 20/20 (100.0%; 20/20 france; $0.0041/run, 19.2s); qwen3+fts5-prefetch-checked 15/20 (75.0%; 15/20 france; $0.0012/run, 40.3s). 07e permutation tests: Overall qwen3+fts5-prefetch-checked vs haiku+fts5-claims: -25.0 pp (p = 0.0495); mm-02-harbor-trap qwen3+fts5-prefetch-checked vs haiku+fts5-claims: -100.0 pp (p = 0.0075)."
+}
