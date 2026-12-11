@@ -56,3 +56,37 @@ SPYGAME_DIR=/srv/spygame ./run envs/spygame/smoke.ts
 # Surfaces B/C (LÖVE 11.5 under xvfb-run):
 SPYGAME_DIR=/srv/spygame ./run envs/spygame/smoke-love.ts
 ```
+
+## Future Improvement: Versioned Eval-Build Tarball (Keeping the Full Repo Off `spain`)
+
+When PATH//HACK updates next, replace the full git checkout on `spain` with a
+small, versioned "eval build" tarball (e.g. `path-hack-eval-<sha>.tar.gz`
+produced by PATH//HACK's CI or a build script) unpacked to `/srv/spygame` (or
+`/srv/spygame-builds/<sha>` with a symlink).
+
+Compared to a shipping Steam build, the eval tarball only needs **four** things
+kept intact:
+
+1. **Keep the `--bridge <path>` hook + `debug.*` modules** (`game/main.lua`,
+   `game/debug/commands.lua`, `game/debug/census.lua`): both `love_bridge.lua`
+   and `bridge.lua` rely on `debug.commands` and `--bridge`, which a release or
+   Steam cut may strip.
+2. **Keep loose `game/` + `game/tests/` files (for Surface A headless):**
+   `bridge.lua` runs under standalone `luajit` and requires
+   `game/tests/harness.lua` and `game/tests/bot_driver.lua` via `package.path`.
+   A zipped `.love` archive works for Surfaces B/C (`love path-hack.love --bridge ...`),
+   but standalone `luajit` needs loose `game/` + `game/tests/` on disk — a
+   tarball containing `game/` (including `game/product.env`) + `tools/harness_lua.sh`
+   covers both surfaces in a few MB.
+3. **Windowed override for packaged builds (`PATHHACK_FULLSCREEN=0`):**
+   `game/conf.lua` defaults packaged builds to fullscreen; pass
+   `PATHHACK_FULLSCREEN=0` alongside `PATHHACK_WIDTH=1280` and
+   `PATHHACK_HEIGHT=800` so `1280×800` screenshots stay deterministic under
+   `Xvfb`.
+4. **No Steam client dependency:** ensure the eval build runs cleanly with
+   Steamworks disabled/stubbed on headless `spain`.
+
+**Bonus:** Caching the pinned LuaJIT once in `/srv/spygame-luajit` via
+`HARNESS_LUA_DIR=/srv/spygame-luajit` decouples the runtime cache from the game
+build tarball, making it trivial to pin exact game commits (`<sha>`) to `spain`
+sweeps and compare harness runs across game builds.
