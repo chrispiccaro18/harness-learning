@@ -645,8 +645,14 @@ function collectReceiptPaths(root: string): string[] {
       .map((d) => d.name)
       .sort();
     for (const d of dirs) {
-      const rel = posix.join("experiments", d, "receipt.json");
-      if (existsSync(join(root, rel))) relPaths.push(rel);
+      const dirAbs = join(expDir, d);
+      const files = readdirSync(dirAbs, { withFileTypes: true })
+        .filter((f) => f.isFile() && (f.name === "receipt.json" || f.name.endsWith(".receipt.json")))
+        .map((f) => f.name)
+        .sort();
+      for (const f of files) {
+        relPaths.push(posix.join("experiments", d, f));
+      }
     }
   }
   const fieldDir = join(root, "field");

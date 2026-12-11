@@ -6,8 +6,8 @@
 // argv — and validates both the generated `QueueOpenedEvent` (Ground Rule 8)
 // and `RiojaJob` before anything is written.
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, posix } from "node:path";
 import {
   type DerivedQueue,
   deriveQueue,
@@ -20,7 +20,7 @@ import {
   validateOpenedEvent,
   type WatchBrief,
 } from "../queue.ts";
-import { type RiojaJob, validateJob } from "./job.ts";
+import { EXPERIMENT_HARNESS_ID, type RiojaJob, validateJob } from "./job.ts";
 
 export const ALLOWED_WORKERS = ["france", "italy"] as const;
 export type AllowedWorker = (typeof ALLOWED_WORKERS)[number];
@@ -94,7 +94,13 @@ export const SWEEP_TEMPLATES = {
   },
 } as const;
 
-export const CLOUD_SWEEP_SCRIPTS = {
+export type CloudScriptEntry = {
+  harnessDir: "customer-ops" | "spygame" | "experiment";
+  description: string;
+  estimatePerBatchUsd: number;
+};
+
+export const CLOUD_SWEEP_SCRIPTS: Record<string, CloudScriptEntry> = {
   "field/customer-ops/compare-shapes.ts": {
     harnessDir: "customer-ops",
     description: "Customer-ops shapes (v1-spine vs. single-gated vs. orchestrator-v2, 11 dev threads).",
@@ -125,7 +131,7 @@ export const CLOUD_SWEEP_SCRIPTS = {
     description: "Customer-ops shared union tools + before-hook role gate vs. per-role tools.",
     estimatePerBatchUsd: 0.035,
   },
-} as const;
+};
 export type AllowedCloudScript = keyof typeof CLOUD_SWEEP_SCRIPTS;
 
 export type SweepTemplateId = keyof typeof SWEEP_TEMPLATES;
@@ -181,6 +187,10 @@ export type PlanContext = {
   derived: DerivedQueue;
   harnessVersions: ReadonlySet<string>;
   latestHarnessVersion: string | null;
+  /** Optional per-harness version sets keyed by `field/<dir>` name (e.g. `"customer-ops"`, `"spygame"`). */
+  harnessVersionsByDir?: Record<string, ReadonlySet<string>>;
+  /** Optional latest version id keyed by `field/<dir>` name. */
+  latestHarnessVersionByDir?: Record<string, string | null>;
   exists: (relPath: string) => boolean;
   today?: string;
 };
@@ -327,11 +337,25 @@ export function buildLaunchPlan(raw: unknown, ctx: PlanContext): { plan?: Launch
     problems.push(`slug "${String(slug)}" must match /^[a-z0-9-]+$/`);
   }
 
-  const harness = p.harness ?? ctx.latestHarnessVersion ?? undefined;
+  const harnessDir = isCloud && cloudScript ? CLOUD_SWEEP_SCRIPTS[cloudScript]!.harnessDir : "customer-ops";
+  const dirVersions: ReadonlySet<string> =
+    harnessDir === "experiment"
+      ? new Set([EXPERIMENT_HARNESS_ID])
+      : (ctx.harnessVersionsByDir?.[harnessDir] ?? (harnessDir === "customer-ops" ? ctx.harnessVersions : new Set<string>()));
+  const dirLatest: string | null =
+    harnessDir === "experiment"
+      ? EXPERIMENT_HARNESS_ID
+      : (ctx.latestHarnessVersionByDir?.[harnessDir] ?? (harnessDir === "customer-ops" ? ctx.latestHarnessVersion : null));
+
+  const harness = p.harness ?? dirLatest ?? undefined;
   if (!nonEmptyStr(harness)) {
-    problems.push("harness version id is required (no versions logged in field/customer-ops/versions.jsonl)");
-  } else if (!ctx.harnessVersions.has(harness)) {
-    problems.push(`harness "${harness}" is not logged in field/customer-ops/versions.jsonl`);
+    problems.push(`harness version id is required (no versions logged in field/${harnessDir}/versions.jsonl)`);
+  } else if (!dirVersions.has(harness)) {
+    problems.push(
+      harnessDir === "experiment"
+        ? `harness "${harness}" must be "${EXPERIMENT_HARNESS_ID}" for experiment sweeps`
+        : `harness "${harness}" is not logged in field/${harnessDir}/versions.jsonl`,
+    );
   }
 
   if (problems.length > 0) return { problems };
@@ -341,7 +365,7 @@ export function buildLaunchPlan(raw: unknown, ctx: PlanContext): { plan?: Launch
   const estimateUsd = isFiniteNum(p.estimate_usd)
     ? p.estimate_usd
     : isCloud && cloudScript
-      ? Math.min(maxUsd as number, Math.max(0.05, Math.round(CLOUD_SWEEP_SCRIPTS[cloudScript].estimatePerBatchUsd * (runs as number) * 100) / 100))
+      ? Math.min(maxUsd as number, Math.max(0.05, Math.round(CLOUD_SWEEP_SCRIPTS[cloudScript]!.estimatePerBatchUsd * (runs as number) * 100) / 100))
       : defaultEstimateUsd(arms.length, runs as number, workers.length, maxUsd as number);
 
   const openedEvent: QueueOpenedEvent = {
@@ -365,8 +389,10 @@ export function buildLaunchPlan(raw: unknown, ctx: PlanContext): { plan?: Launch
   if (problems.length > 0) return { problems };
 
   const slugSuffix = typeof slug === "string" ? `.${slug}` : "";
-  const harnessDir = isCloud && cloudScript ? CLOUD_SWEEP_SCRIPTS[cloudScript].harnessDir : "customer-ops";
-  const jobPath = `field/${harnessDir}/runs/${queueId}${slugSuffix}.job.json`;
+  const jobPath =
+    harnessDir === "experiment" && cloudScript
+      ? posix.join(posix.dirname(cloudScript), `${queueId}${slugSuffix}.job.json`)
+      : `field/${harnessDir}/runs/${queueId}${slugSuffix}.job.json`;
 
   const job: RiojaJob = isCloud && cloudScript
     ? {
@@ -424,7 +450,7 @@ export function buildLaunchPlan(raw: unknown, ctx: PlanContext): { plan?: Launch
   const nextDerived = deriveQueue([...ctx.events, openedEvent], today);
   const jobCheck = validateJob(job, jobPath, {
     derived: nextDerived,
-    harnessVersions: ctx.harnessVersions,
+    harnessVersions: dirVersions,
     exists: ctx.exists,
   });
   problems.push(...jobCheck.problems);
@@ -473,27 +499,44 @@ export function buildLaunchPlan(raw: unknown, ctx: PlanContext): { plan?: Launch
   };
 }
 
-/** Load queue + customer-ops version context from a repo root on disk. */
+function readVersionIds(versionsPath: string): string[] {
+  const versionIds: string[] = [];
+  if (!existsSync(versionsPath)) return versionIds;
+  for (const line of readFileSync(versionsPath, "utf8").split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    const id = (JSON.parse(line) as { id?: unknown }).id;
+    if (typeof id === "string" && id !== "") versionIds.push(id);
+  }
+  return versionIds;
+}
+
+/** Load queue + per-harness version context from a repo root on disk. */
 export function loadPlanContextFromDisk(repoRoot: string, today = todayIso()): PlanContext {
   const queuePath = join(repoRoot, "docs", "queue.jsonl");
   const queueText = existsSync(queuePath) ? readFileSync(queuePath, "utf8") : "";
   const { events } = parseQueueText(queueText);
   const derived = deriveQueue(events, today);
 
-  const versionsPath = join(repoRoot, "field", "customer-ops", "versions.jsonl");
-  const versionIds: string[] = [];
-  if (existsSync(versionsPath)) {
-    for (const line of readFileSync(versionsPath, "utf8").split(/\r?\n/)) {
-      if (!line.trim()) continue;
-      const id = (JSON.parse(line) as { id?: unknown }).id;
-      if (typeof id === "string" && id !== "") versionIds.push(id);
+  const harnessVersionsByDir: Record<string, ReadonlySet<string>> = {};
+  const latestHarnessVersionByDir: Record<string, string | null> = {};
+  const fieldDir = join(repoRoot, "field");
+  if (existsSync(fieldDir)) {
+    for (const entry of readdirSync(fieldDir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const ids = readVersionIds(join(fieldDir, entry.name, "versions.jsonl"));
+      harnessVersionsByDir[entry.name] = new Set(ids);
+      latestHarnessVersionByDir[entry.name] = ids.at(-1) ?? null;
     }
   }
+  const custVersions = harnessVersionsByDir["customer-ops"] ?? new Set<string>();
+  const custLatest = latestHarnessVersionByDir["customer-ops"] ?? null;
   return {
     events,
     derived,
-    harnessVersions: new Set(versionIds),
-    latestHarnessVersion: versionIds.at(-1) ?? null,
+    harnessVersions: custVersions,
+    latestHarnessVersion: custLatest,
+    harnessVersionsByDir,
+    latestHarnessVersionByDir,
     exists: (relPath) => existsSync(join(repoRoot, relPath)),
     today,
   };

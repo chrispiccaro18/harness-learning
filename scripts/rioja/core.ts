@@ -10,7 +10,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { deriveQueue, parseQueueText } from "../queue.ts";
-import { harnessFromPath, jobIdFromPath, type RiojaJob, validateJob } from "./job.ts";
+import { harnessFromPath, jobIdFromPath, jobOutputDirFromPath, type RiojaJob, validateJob } from "./job.ts";
 import type { BudgetProxyHandle } from "./proxy.ts";
 import {
   ACTIVE_STATES,
@@ -186,7 +186,11 @@ export async function tick(deps: RiojaDeps): Promise<string> {
   if (readLock(deps.home)) return "busy: the lock is held";
 
   const master = await deps.git.fetchMaster();
-  const paths = deps.git.listFiles(master, "field/").filter((p) => /^field\/[^/]+\/runs\/[^/]+\.job\.json$/.test(p));
+  const rawPaths = [
+    ...deps.git.listFiles(master, "field/"),
+    ...deps.git.listFiles(master, "experiments/"),
+  ];
+  const paths = [...new Set(rawPaths)].filter((p) => jobOutputDirFromPath(p) !== null && p.endsWith(".job.json"));
   const candidates: Candidate[] = [];
 
   for (const path of paths) {

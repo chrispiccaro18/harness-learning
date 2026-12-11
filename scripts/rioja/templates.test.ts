@@ -202,4 +202,24 @@ describe("rioja parameterized sweep templates", () => {
     assert.equal(bad.plan, undefined);
     assert.match(bad.problems.join("\n"), /not allowlisted/);
   });
+
+  it("loads per-harness versions.jsonl for both customer-ops and spygame from disk", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "rioja-multi-harness-"));
+    try {
+      mkdirSync(join(tmp, "docs"), { recursive: true });
+      mkdirSync(join(tmp, "field", "customer-ops"), { recursive: true });
+      mkdirSync(join(tmp, "field", "spygame"), { recursive: true });
+      writeFileSync(join(tmp, "docs", "queue.jsonl"), "", "utf8");
+      writeFileSync(join(tmp, "field", "customer-ops", "versions.jsonl"), `${JSON.stringify({ id: "cust1111" })}\n`, "utf8");
+      writeFileSync(join(tmp, "field", "spygame", "versions.jsonl"), `${JSON.stringify({ id: "spyg2222" })}\n`, "utf8");
+
+      const ctx = loadPlanContextFromDisk(tmp, "2026-12-11");
+      assert.equal(ctx.latestHarnessVersion, "cust1111");
+      assert.equal(ctx.latestHarnessVersionByDir?.["customer-ops"], "cust1111");
+      assert.equal(ctx.latestHarnessVersionByDir?.spygame, "spyg2222");
+      assert.ok(ctx.harnessVersionsByDir?.spygame?.has("spyg2222"));
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });

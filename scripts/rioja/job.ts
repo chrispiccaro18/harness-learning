@@ -41,10 +41,25 @@ export function jobIdFromPath(relPath: string): string | null {
   return m[2] ? `${m[1]}.${m[2]}` : m[1]!;
 }
 
+export const EXPERIMENT_HARNESS_ID = "experiment" as const;
+
 /** Harness name from `field/<harness>/runs/...`, or null for any other path. */
 export function harnessFromPath(relPath: string): string | null {
   const parts = relPath.split("/");
   return parts.length === 4 && parts[0] === "field" && parts[2] === "runs" ? parts[1]! : null;
+}
+
+/** Experiment folder (`experiments/<slug>`) from `experiments/<slug>/<file>`, or null for any other path. */
+export function experimentDirFromPath(relPath: string): string | null {
+  const parts = relPath.split("/");
+  return parts.length === 3 && parts[0] === "experiments" && parts[1] !== "" ? `${parts[0]}/${parts[1]}` : null;
+}
+
+/** Output directory (`field/<harness>/runs` or `experiments/<slug>`) for a job file, or null. */
+export function jobOutputDirFromPath(relPath: string): string | null {
+  const harness = harnessFromPath(relPath);
+  if (harness) return posix.join("field", harness, "runs");
+  return experimentDirFromPath(relPath);
 }
 
 export type JobContext = {
@@ -92,8 +107,10 @@ export function validateJob(raw: unknown, relPath: string, ctx: JobContext): { j
   const problems: string[] = [];
 
   const fileId = jobIdFromPath(relPath);
+  const fieldHarness = harnessFromPath(relPath);
+  const expDir = experimentDirFromPath(relPath);
   if (!fileId) problems.push(`${where}: name the file <queue_id>[.<slug>].job.json, e.g. q-009.job.json`);
-  if (!harnessFromPath(relPath)) problems.push(`${where}: job files live in field/<harness>/runs/`);
+  if (!fieldHarness && !expDir) problems.push(`${where}: job files live in field/<harness>/runs/ or experiments/<slug>/`);
 
   if (!ID_RE.test(String(j.queue_id ?? ""))) {
     problems.push(`${where}: queue_id must look like q-NNN`);
@@ -115,6 +132,10 @@ export function validateJob(raw: unknown, relPath: string, ctx: JobContext): { j
 
   if (typeof j.harness !== "string" || j.harness === "") {
     problems.push(`${where}: harness (a version id) is required`);
+  } else if (expDir) {
+    if (j.harness !== EXPERIMENT_HARNESS_ID) {
+      problems.push(`${where}: experiment jobs must set harness to "${EXPERIMENT_HARNESS_ID}"`);
+    }
   } else if (!ctx.harnessVersions.has(j.harness)) {
     problems.push(`${where}: harness ${j.harness} isn't logged in this harness's versions.jsonl`);
   }
@@ -144,19 +165,29 @@ export function validateJob(raw: unknown, relPath: string, ctx: JobContext): { j
   return problems.length === 0 ? { job: j, problems } : { problems };
 }
 
-/** Repo-relative paths of every `field/*\/runs/*.job.json`, sorted. */
+/** Repo-relative paths of every `field/*\/runs/*.job.json` and `experiments/*\/*.job.json`, sorted. */
 export function collectJobPaths(root: string): string[] {
   const out: string[] = [];
   const fieldDir = join(root, "field");
-  if (!existsSync(fieldDir)) return out;
-  for (const h of readdirSync(fieldDir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort()) {
-    const runsDir = join(fieldDir, h, "runs");
-    if (!existsSync(runsDir)) continue;
-    for (const f of readdirSync(runsDir).filter((n) => n.endsWith(".job.json")).sort()) {
-      out.push(posix.join("field", h, "runs", f));
+  if (existsSync(fieldDir)) {
+    for (const h of readdirSync(fieldDir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort()) {
+      const runsDir = join(fieldDir, h, "runs");
+      if (!existsSync(runsDir)) continue;
+      for (const f of readdirSync(runsDir).filter((n) => n.endsWith(".job.json")).sort()) {
+        out.push(posix.join("field", h, "runs", f));
+      }
     }
   }
-  return out;
+  const expDir = join(root, "experiments");
+  if (existsSync(expDir)) {
+    for (const slug of readdirSync(expDir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort()) {
+      const dir = join(expDir, slug);
+      for (const f of readdirSync(dir).filter((n) => n.endsWith(".job.json")).sort()) {
+        out.push(posix.join("experiments", slug, f));
+      }
+    }
+  }
+  return out.sort();
 }
 
 function loggedVersions(root: string, harness: string): Set<string> {

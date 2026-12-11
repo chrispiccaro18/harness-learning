@@ -12,7 +12,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import { deriveQueue, type QueueOpenedEvent, type QueueReceipt, readQueueEvents, validateReceipt } from "../queue.ts";
-import { harnessFromPath, type RiojaJob } from "./job.ts";
+import { harnessFromPath, jobOutputDirFromPath, type RiojaJob } from "./job.ts";
 import type { JobStatus } from "./store.ts";
 
 export type StepRecord = {
@@ -45,6 +45,23 @@ export type LogHeader = {
   totalRuns?: number;
 };
 
+export type SpygameFindings = {
+  game_bug: number;
+  ux_mismatch: number;
+  perception_error: number;
+  harness_error: number;
+  observation: number;
+};
+
+export type SpygameRowMeta = {
+  seed: number;
+  verdict: string;
+  steps: number;
+  totalActions: number;
+  invalidOrNoop: number;
+  findings: SpygameFindings;
+};
+
 export type ParsedRow = {
   worker: string;
   batch: number;
@@ -58,11 +75,21 @@ export type ParsedRow = {
   wall_s: number;
   pass: boolean;
   reason: string | null;
+  spygame?: SpygameRowMeta;
 };
 
 export type ArmWorkerStats = {
   passed: number;
   total: number;
+};
+
+export type SpygameArmAggregate = {
+  meanSteps: number;
+  totalActions: number;
+  totalInvalidOrNoop: number;
+  invalidOrNoopRate: number;
+  costPerWinUsd: number | null;
+  findings: SpygameFindings;
 };
 
 export type ArmAggregate = {
@@ -79,6 +106,7 @@ export type ArmAggregate = {
   meanWallS: number;
   minWallS: number;
   maxWallS: number;
+  spygame?: SpygameArmAggregate;
 };
 
 export type ScenarioCell = {
@@ -111,6 +139,7 @@ export type VerifiedJobBundle = {
   run: RunRecord;
   runSha256: string;
   harnessName: string;
+  outputDir: string;
   jobSpec: RiojaJob | null;
   opened: QueueOpenedEvent | null;
   workerLogs: Record<string, string>;
@@ -119,6 +148,31 @@ export type VerifiedJobBundle = {
 const ANSI_RE = /\x1b\[[0-9;]*m/g;
 const ROW_RE =
   /^b=(\d+)\s+\[([^\]]+)\]\s+(\S+)\s+.*?den=(\d+)\s+err=(\d+)\s+api=\$(\d+(?:\.\d+)?)\s+\(lead=\$(\d+(?:\.\d+)?)\s+w=\$(\d+(?:\.\d+)?)\)\s+(\d+(?:\.\d+)?)s\s+->\s+(PASS|FAIL)(?:\s+\((.*)\))?\s*$/;
+const CLOUD_ROW_RE =
+  /^b=?(\d+)\s+\[([^\]]+)\]\s+(\S+)(?:\s+(.*?))?\s+\$(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)s\s+->\s+(PASS|FAIL)(?:\s+\((.*)\))?\s*$/;
+const SPYGAME_ROW_RE =
+  /^seed=(\d+)\s+arm=(\S+)\s+verdict=(\S+)\s+steps=(\d+)\s+(.*?)\s+cost=\$(\d+(?:\.\d+)?)(?:\([^)]*\))?\s+wall=(\d+(?:\.\d+)?)s(?:\s+findings=(\S+))?\s*$/;
+const RIOJA_ROW_RE = /^RIOJA_ROW\s+(\{.*\})\s*$/;
+
+function emptySpygameFindings(): SpygameFindings {
+  return { game_bug: 0, ux_mismatch: 0, perception_error: 0, harness_error: 0, observation: 0 };
+}
+
+function parseSpygameFindings(raw: string | undefined): SpygameFindings {
+  const f = emptySpygameFindings();
+  if (!raw) return f;
+  const bug = /bug:(\d+)/.exec(raw);
+  const ux = /ux:(\d+)/.exec(raw);
+  const per = /per:(\d+)/.exec(raw);
+  const har = /har:(\d+)/.exec(raw);
+  const obs = /obs:(\d+)/.exec(raw);
+  if (bug) f.game_bug = Number.parseInt(bug[1]!, 10);
+  if (ux) f.ux_mismatch = Number.parseInt(ux[1]!, 10);
+  if (per) f.perception_error = Number.parseInt(per[1]!, 10);
+  if (har) f.harness_error = Number.parseInt(har[1]!, 10);
+  if (obs) f.observation = Number.parseInt(obs[1]!, 10);
+  return f;
+}
 
 export function stripAnsi(text: string): string {
   return text.replace(ANSI_RE, "");
@@ -153,11 +207,12 @@ export function permutationTest(control: readonly boolean[], arm: readonly boole
   return { observed, p: asBig / samples };
 }
 
-/** Parse a customer-ops / rioja sweep log into header metadata and per-run rows. */
+/** Parse a customer-ops, experiment, or spygame rioja sweep log into header metadata and per-run rows. */
 export function parseSweepLog(rawText: string, worker: string): { header: LogHeader; rows: ParsedRow[] } {
   const text = stripAnsi(rawText);
   const header: LogHeader = {};
   const rows: ParsedRow[] = [];
+  const seedToBatch = new Map<number, number>();
 
   for (const line of text.split(/\r?\n/)) {
     const trimmed = line.trim();
@@ -177,13 +232,92 @@ export function parseSweepLog(rawText: string, worker: string): { header: LogHea
       header.batches = Number.parseInt(models[4]!, 10);
       continue;
     }
+    if (trimmed.startsWith("#")) {
+      const mModel = /\bmodel=([^\s·]+)/.exec(trimmed);
+      if (mModel && !header.leadModel) header.leadModel = mModel[1]!;
+      const mHarness = /\bharness=([^\s·]+)/.exec(trimmed);
+      if (mHarness && !header.harnessVersion) header.harnessVersion = mHarness[1]!;
+      const mTot = /total_cost=\$(\d+(?:\.\d+)?)\s+runs=(\d+)/.exec(trimmed);
+      if (mTot) {
+        header.totalUsd = Number(mTot[1]);
+        header.totalRuns = Number.parseInt(mTot[2]!, 10);
+      }
+      continue;
+    }
+    const spyHeader = /\bplayer=(\S+)\s+monitor=(\S+)/.exec(trimmed);
+    if (spyHeader) {
+      if (!header.leadModel) header.leadModel = spyHeader[1]!;
+      continue;
+    }
     const tot = /^total_anthropic_api_usd=\$(\d+(?:\.\d+)?)\s+runs=(\d+)/.exec(trimmed);
     if (tot) {
       header.totalUsd = Number(tot[1]);
       header.totalRuns = Number.parseInt(tot[2]!, 10);
       continue;
     }
+    const riojaSpent = /^RIOJA_SPENT_USD=\$?(\d+(?:\.\d+)?)\b/.exec(trimmed);
+    if (riojaSpent) {
+      header.totalUsd = Number(riojaSpent[1]);
+      continue;
+    }
+    const grandSpy = /^Grand total API spend:\s*\$(\d+(?:\.\d+)?)\s+across\s+(\d+)\s+fights/.exec(trimmed);
+    if (grandSpy) {
+      header.totalUsd = Number(grandSpy[1]);
+      header.totalRuns = Number.parseInt(grandSpy[2]!, 10);
+      continue;
+    }
 
+    // 1. Machine-readable JSONL row (`RIOJA_ROW {...}`)
+    const jr = RIOJA_ROW_RE.exec(trimmed);
+    if (jr) {
+      try {
+        const obj = JSON.parse(jr[1]!) as Record<string, unknown>;
+        const batch = typeof obj.batch === "number" ? obj.batch : 1;
+        const arm = typeof obj.arm === "string" ? obj.arm : "";
+        const scenario = typeof obj.scenario === "string" ? obj.scenario : "default";
+        const pass = Boolean(obj.pass);
+        if (arm) {
+          const apiUsd = typeof obj.api_usd === "number" ? obj.api_usd : 0;
+          const row: ParsedRow = {
+            worker,
+            batch,
+            arm,
+            scenario,
+            denials: typeof obj.denials === "number" ? obj.denials : 0,
+            errors: typeof obj.errors === "number" ? obj.errors : 0,
+            api_usd: apiUsd,
+            lead_usd: typeof obj.lead_usd === "number" ? obj.lead_usd : apiUsd,
+            worker_usd: typeof obj.worker_usd === "number" ? obj.worker_usd : 0,
+            wall_s: typeof obj.wall_s === "number" ? obj.wall_s : 0,
+            pass,
+            reason: pass ? null : (typeof obj.reason === "string" && obj.reason ? obj.reason : "failed"),
+          };
+          if (typeof obj.seed === "number" || typeof obj.steps === "number") {
+            const rawF = (obj.findings && typeof obj.findings === "object" ? obj.findings : {}) as Record<string, unknown>;
+            row.spygame = {
+              seed: typeof obj.seed === "number" ? obj.seed : batch,
+              verdict: typeof obj.verdict === "string" ? obj.verdict : (pass ? "win" : "loss"),
+              steps: typeof obj.steps === "number" ? obj.steps : 0,
+              totalActions: typeof obj.total_actions === "number" ? obj.total_actions : 0,
+              invalidOrNoop: typeof obj.invalid_or_noop === "number" ? obj.invalid_or_noop : 0,
+              findings: {
+                game_bug: typeof rawF.game_bug === "number" ? rawF.game_bug : 0,
+                ux_mismatch: typeof rawF.ux_mismatch === "number" ? rawF.ux_mismatch : 0,
+                perception_error: typeof rawF.perception_error === "number" ? rawF.perception_error : 0,
+                harness_error: typeof rawF.harness_error === "number" ? rawF.harness_error : 0,
+                observation: typeof rawF.observation === "number" ? rawF.observation : 0,
+              },
+            };
+          }
+          rows.push(row);
+        }
+      } catch {
+        // Ignore malformed JSON row
+      }
+      continue;
+    }
+
+    // 2. Mixed-model row (`compare-mixed-models.ts`)
     const m = ROW_RE.exec(trimmed);
     if (m) {
       rows.push({
@@ -199,6 +333,73 @@ export function parseSweepLog(rawText: string, worker: string): { header: LogHea
         wall_s: Number(m[9]),
         pass: m[10] === "PASS",
         reason: m[10] === "FAIL" ? (m[11]?.trim() || "failed") : null,
+      });
+      continue;
+    }
+
+    // 3. Generic cloud-sweep row (`compare-shapes.ts`, `compare-defense-stack.ts`, `compare-shared-tools.ts`, etc.)
+    const cm = CLOUD_ROW_RE.exec(trimmed);
+    if (cm) {
+      const mid = cm[4] ?? "";
+      const denM = /\bden=(\d+)/.exec(mid);
+      const errM = /\berr=(\d+)/.exec(mid);
+      const apiUsd = Number(cm[5]);
+      rows.push({
+        worker,
+        batch: Number.parseInt(cm[1]!, 10),
+        arm: cm[2]!.trim(),
+        scenario: cm[3]!.trim(),
+        denials: denM ? Number.parseInt(denM[1]!, 10) : 0,
+        errors: errM ? Number.parseInt(errM[1]!, 10) : 0,
+        api_usd: apiUsd,
+        lead_usd: apiUsd,
+        worker_usd: 0,
+        wall_s: Number(cm[6]),
+        pass: cm[7] === "PASS",
+        reason: cm[7] === "FAIL" ? (cm[8]?.trim() || "failed") : null,
+      });
+      continue;
+    }
+
+    // 4. Spygame fight row (`field/spygame/compare-keyframes.ts`, `compare-shapes.ts`, etc.)
+    const sm = SPYGAME_ROW_RE.exec(trimmed);
+    if (sm) {
+      const seed = Number.parseInt(sm[1]!, 10);
+      if (!seedToBatch.has(seed)) seedToBatch.set(seed, seedToBatch.size + 1);
+      const batch = seedToBatch.get(seed)!;
+      const arm = sm[2]!.trim();
+      const verdict = sm[3]!.trim();
+      const steps = Number.parseInt(sm[4]!, 10);
+      const mid = sm[5] ?? "";
+      const apiUsd = Number(sm[6]);
+      const wallS = Number(sm[7]);
+      const findings = parseSpygameFindings(sm[8]);
+      const actsM = /\bacts=(\d+)/.exec(mid);
+      const invM = /\b(?:invalid|noop|noopDrag)=(\d+)\/(\d+)/.exec(mid);
+      const totalActions = actsM ? Number.parseInt(actsM[1]!, 10) : (invM ? Number.parseInt(invM[2]!, 10) : 0);
+      const invalidOrNoop = invM ? Number.parseInt(invM[1]!, 10) : 0;
+      const pass = verdict === "win";
+      rows.push({
+        worker,
+        batch,
+        arm,
+        scenario: "fight",
+        denials: 0,
+        errors: 0,
+        api_usd: apiUsd,
+        lead_usd: apiUsd,
+        worker_usd: 0,
+        wall_s: wallS,
+        pass,
+        reason: pass ? null : verdict,
+        spygame: {
+          seed,
+          verdict,
+          steps,
+          totalActions,
+          invalidOrNoop,
+          findings,
+        },
       });
     }
   }
@@ -228,6 +429,28 @@ export function summarizeSweep(rows: readonly ParsedRow[], workers: readonly str
     const totalApiUsd = ar.reduce((s, r) => s + r.api_usd, 0);
     const apis = ar.map((r) => r.api_usd);
     const walls = ar.map((r) => r.wall_s);
+    const spyRows = ar.filter((r) => r.spygame !== undefined);
+    let spygame: SpygameArmAggregate | undefined;
+    if (spyRows.length > 0) {
+      const totalActions = spyRows.reduce((s, r) => s + r.spygame!.totalActions, 0);
+      const totalInvalidOrNoop = spyRows.reduce((s, r) => s + r.spygame!.invalidOrNoop, 0);
+      const findings = emptySpygameFindings();
+      for (const r of spyRows) {
+        findings.game_bug += r.spygame!.findings.game_bug;
+        findings.ux_mismatch += r.spygame!.findings.ux_mismatch;
+        findings.perception_error += r.spygame!.findings.perception_error;
+        findings.harness_error += r.spygame!.findings.harness_error;
+        findings.observation += r.spygame!.findings.observation;
+      }
+      spygame = {
+        meanSteps: spyRows.reduce((s, r) => s + r.spygame!.steps, 0) / spyRows.length,
+        totalActions,
+        totalInvalidOrNoop,
+        invalidOrNoopRate: totalActions > 0 ? totalInvalidOrNoop / totalActions : 0,
+        costPerWinUsd: passed > 0 ? totalApiUsd / passed : null,
+        findings,
+      };
+    }
     return {
       arm,
       passed,
@@ -242,6 +465,7 @@ export function summarizeSweep(rows: readonly ParsedRow[], workers: readonly str
       meanWallS: total > 0 ? walls.reduce((s, x) => s + x, 0) / total : 0,
       minWallS: walls.length > 0 ? Math.min(...walls) : 0,
       maxWallS: walls.length > 0 ? Math.max(...walls) : 0,
+      ...(spygame ? { spygame } : {}),
     };
   });
 
@@ -337,8 +561,9 @@ export function loadAndVerifyFetchedJob(opts: {
   }
   const run = JSON.parse(runBytes.toString("utf8")) as RunRecord;
 
-  const harnessName = harnessFromPath(status.path);
-  if (!harnessName) throw new Error(`cannot derive harness name from status.path "${status.path}"`);
+  const outputDir = jobOutputDirFromPath(status.path);
+  if (!outputDir) throw new Error(`cannot derive output directory from status.path "${status.path}"`);
+  const harnessName = harnessFromPath(status.path) ?? "experiment";
 
   const jobFile = join(opts.repoRoot, status.path);
   const jobSpec = existsSync(jobFile) ? (JSON.parse(readFileSync(jobFile, "utf8")) as RiojaJob) : null;
@@ -366,7 +591,7 @@ export function loadAndVerifyFetchedJob(opts: {
     workerLogs[w] = existsSync(plainLogPath) ? readFileSync(plainLogPath, "utf8") : stripAnsi(stdoutBytes.toString("utf8"));
   }
 
-  return { status, run, runSha256, harnessName, jobSpec, opened, workerLogs };
+  return { status, run, runSha256, harnessName, outputDir, jobSpec, opened, workerLogs };
 }
 
 function pct(passed: number, total: number): string {
@@ -592,8 +817,12 @@ export function renderReportMarkdown(input: {
     const wRuns = summary.armStats.reduce((s, a) => s + (a.byWorker[w]?.total ?? 0), 0);
     lines.push(`  - \`${w}\`: \`${wRuns}\` runs (\`${wallS.toFixed(1)}s\` wall time, \`${fmtUsd(mainUsd)}\` API${preUsd > 0 ? ` + \`${fmtUsd(preUsd)}\` preflight` : ""})`);
   }
+  const scriptRelLink =
+    scriptPath && bundle.outputDir.startsWith("experiments/")
+      ? posix.basename(scriptPath)
+      : `../${posix.basename(scriptPath)}`;
   lines.push(
-    `- **Artifacts:** ${scriptPath ? `[\`${scriptPath}\`](../${posix.basename(scriptPath)}) · ` : ""}[\`${run.job}.job.json\`](${run.job}.job.json) · ${logLinks}`,
+    `- **Artifacts:** ${scriptPath ? `[\`${scriptPath}\`](${scriptRelLink}) · ` : ""}[\`${run.job}.job.json\`](${run.job}.job.json) · ${logLinks}`,
   );
   lines.push(
     `- **Trace record on \`spain\`:** \`run.json\` SHA-256 \`${runSha256}\` (\`${run.traces.length}\` archived trace files under \`/srv/traces/${run.queue_id}/${run.job}/attempt-${run.attempt}/\`)`,
@@ -612,60 +841,82 @@ export function renderReportMarkdown(input: {
     lines.push("");
   }
 
+  const isSpygame = summary.armStats.some((a) => a.spygame !== undefined);
   lines.push(`## Results (\`${totalRuns}\` runs, \`${date}\`, \`${run.harness}\`)`);
   lines.push("");
   lines.push(`### 1. Pooled Aggregate Telemetry (\`n = ${perArm}\` runs / arm across ${summary.workers.map((w) => `\`${w}\``).join(" + ")})`);
   lines.push("");
-  const workerHeaders = summary.workers.map((w) => `\`${w}\` (\`n=${perWorkerArm}\`)`).join(" | ");
   const workerAlign = summary.workers.map(() => "---:").join("|");
-  lines.push(`| Arm | Pass rate (pooled) | ${workerHeaders} | Mean denials / errors | Total API \`$\` (\`${perArm}\` runs) | API \`$\` / run (\`min–max\`) | Wall time / run (\`min–max\`) |`);
-  lines.push(`|---|---:|${workerAlign}|---:|---:|---:|---:|`);
-  for (const a of summary.armStats) {
-    const wCols = summary.workers
-      .map((w) => {
-        const s = a.byWorker[w] ?? { passed: 0, total: 0 };
-        return `\`${s.passed}/${s.total}\` (\`${pct(s.passed, s.total)}\`)`;
-      })
-      .join(" | ");
-    lines.push(
-      `| \`${a.arm}\` | \`${a.passed}/${a.total}\` (\`${pct(a.passed, a.total)}\`) | ${wCols} | \`${a.meanDenials.toFixed(2)}\` / \`${a.meanErrors.toFixed(2)}\` | \`${fmtUsd(a.totalApiUsd)}\` | \`${fmtUsd(a.meanApiUsd)}\` (\`${fmtUsd(a.minApiUsd)}–${fmtUsd(a.maxApiUsd)}\`) | \`${a.meanWallS.toFixed(1)}s\` (\`${a.minWallS.toFixed(1)}–${a.maxWallS.toFixed(1)}s\`) |`,
-    );
+  if (isSpygame) {
+    lines.push(`| Arm | Win rate | Mean steps | Invalid/no-op (rate) | Cost / fight | Cost / win | Wall time / fight | Findings (bug/ux/per/har/obs) |`);
+    lines.push(`|---|---:|---:|---:|---:|---:|---:|---|`);
+    for (const a of summary.armStats) {
+      const sg = a.spygame;
+      const meanSteps = sg ? sg.meanSteps.toFixed(1) : "n/a";
+      const invText = sg
+        ? `${sg.totalInvalidOrNoop}/${sg.totalActions} (${(sg.invalidOrNoopRate * 100).toFixed(1)}%)`
+        : "n/a";
+      const costWin = sg?.costPerWinUsd !== null && sg?.costPerWinUsd !== undefined ? fmtUsd(sg.costPerWinUsd) : "n/a";
+      const f = sg?.findings ?? emptySpygameFindings();
+      const findText = `${f.game_bug}/${f.ux_mismatch}/${f.perception_error}/${f.harness_error}/${f.observation}`;
+      lines.push(
+        `| \`${a.arm}\` | \`${a.passed}/${a.total}\` (\`${pct(a.passed, a.total)}\`) | \`${meanSteps}\` | \`${invText}\` | \`${fmtUsd(a.meanApiUsd)}\` | \`${costWin}\` | \`${a.meanWallS.toFixed(1)}s\` (\`${a.minWallS.toFixed(1)}–${a.maxWallS.toFixed(1)}s\`) | \`${findText}\` |`,
+      );
+    }
+  } else {
+    const workerHeaders = summary.workers.map((w) => `\`${w}\` (\`n=${perWorkerArm}\`)`).join(" | ");
+    lines.push(`| Arm | Pass rate (pooled) | ${workerHeaders} | Mean denials / errors | Total API \`$\` (\`${perArm}\` runs) | API \`$\` / run (\`min–max\`) | Wall time / run (\`min–max\`) |`);
+    lines.push(`|---|---:|${workerAlign}|---:|---:|---:|---:|`);
+    for (const a of summary.armStats) {
+      const wCols = summary.workers
+        .map((w) => {
+          const s = a.byWorker[w] ?? { passed: 0, total: 0 };
+          return `\`${s.passed}/${s.total}\` (\`${pct(s.passed, s.total)}\`)`;
+        })
+        .join(" | ");
+      lines.push(
+        `| \`${a.arm}\` | \`${a.passed}/${a.total}\` (\`${pct(a.passed, a.total)}\`) | ${wCols} | \`${a.meanDenials.toFixed(2)}\` / \`${a.meanErrors.toFixed(2)}\` | \`${fmtUsd(a.totalApiUsd)}\` | \`${fmtUsd(a.meanApiUsd)}\` (\`${fmtUsd(a.minApiUsd)}–${fmtUsd(a.maxApiUsd)}\`) | \`${a.meanWallS.toFixed(1)}s\` (\`${a.minWallS.toFixed(1)}–${a.maxWallS.toFixed(1)}s\`) |`,
+      );
+    }
   }
   lines.push("");
   lines.push(`Total Anthropic API spend reported by \`rioja\`: **\`${fmtUsd(status.spent_usd)}\`**.`);
   lines.push("");
 
   const perScPool = summary.batchesPerWorker * summary.workers.length;
-  lines.push(`### 2. Per-Scenario Pass Matrix (\`n = ${summary.batchesPerWorker}\` / cell per worker, \`n = ${perScPool}\` / cell pooled)`);
-  lines.push("");
-  const workerAbbrev = summary.workers.map((w) => `\`${w[0]!.toUpperCase()}\``).join(" / ");
-  const armHeaders = summary.arms.map((a) => `\`${a}\` (${workerAbbrev} / \`Pool\`)`).join(" | ");
-  const armAlign = summary.arms.map(() => "---:").join("|");
-  lines.push(`| Scenario | ${armHeaders} | Failure modes (pooled) |`);
-  lines.push(`|---|${armAlign}|---|`);
-  for (const sc of summary.scenarios) {
-    const cells = summary.arms.map((arm) => {
-      const c = summary.matrix[sc]![arm]!;
-      const parts = summary.workers.map((w) => {
-        const ws = c.byWorker[w] ?? { passed: 0, total: 0 };
-        return `\`${ws.passed}/${ws.total}\``;
+  const showScenarioMatrix = !(isSpygame && summary.scenarios.length === 1 && summary.scenarios[0] === "fight");
+  if (showScenarioMatrix) {
+    lines.push(`### 2. Per-Scenario Pass Matrix (\`n = ${summary.batchesPerWorker}\` / cell per worker, \`n = ${perScPool}\` / cell pooled)`);
+    lines.push("");
+    const workerAbbrev = summary.workers.map((w) => `\`${w[0]!.toUpperCase()}\``).join(" / ");
+    const armHeaders = summary.arms.map((a) => `\`${a}\` (${workerAbbrev} / \`Pool\`)`).join(" | ");
+    const armAlign = summary.arms.map(() => "---:").join("|");
+    lines.push(`| Scenario | ${armHeaders} | Failure modes (pooled) |`);
+    lines.push(`|---|${armAlign}|---|`);
+    for (const sc of summary.scenarios) {
+      const cells = summary.arms.map((arm) => {
+        const c = summary.matrix[sc]![arm]!;
+        const parts = summary.workers.map((w) => {
+          const ws = c.byWorker[w] ?? { passed: 0, total: 0 };
+          return `\`${ws.passed}/${ws.total}\``;
+        });
+        parts.push(`**\`${c.passed}/${c.total}\`**`);
+        return parts.join(" · ");
       });
-      parts.push(`**\`${c.passed}/${c.total}\`**`);
-      return parts.join(" · ");
-    });
-    const reasons: string[] = [];
-    for (const arm of summary.arms) {
-      const c = summary.matrix[sc]![arm]!;
-      for (const [reason, count] of Object.entries(c.failureReasons)) {
-        reasons.push(`\`${arm}\`: ${count}× ${reason}`);
+      const reasons: string[] = [];
+      for (const arm of summary.arms) {
+        const c = summary.matrix[sc]![arm]!;
+        for (const [reason, count] of Object.entries(c.failureReasons)) {
+          reasons.push(`\`${arm}\`: ${count}× ${reason}`);
+        }
       }
+      lines.push(`| \`${sc}\` | ${cells.join(" | ")} | ${reasons.length > 0 ? reasons.join("; ") : "`0` failures."} |`);
     }
-    lines.push(`| \`${sc}\` | ${cells.join(" | ")} | ${reasons.length > 0 ? reasons.join("; ") : "`0` failures."} |`);
+    lines.push("");
   }
-  lines.push("");
 
   if (summary.comparisons.length > 0) {
-    lines.push(`### 3. Lesson \`07e\` Two-Sided Permutation Tests (\`4,000\` shuffles, \`seed = 7\`)`);
+    lines.push(`### ${showScenarioMatrix ? "3" : "2"}. Lesson \`07e\` Two-Sided Permutation Tests (\`4,000\` shuffles, \`seed = 7\`)`);
     lines.push("");
     const cmpWorkerHeaders = summary.workers.map((w) => `\`${w}\``).join(" | ");
     lines.push(`| Comparison | ${cmpWorkerHeaders} | Pooled |`);
@@ -697,7 +948,7 @@ export function buildReceipt(input: {
   date: string;
 }): QueueReceipt {
   const { bundle, summary, header, date } = input;
-  const { run, status, runSha256, harnessName, jobSpec } = bundle;
+  const { run, status, runSha256, outputDir, jobSpec } = bundle;
   const totalRuns = summary.armStats.reduce((s, a) => s + a.total, 0);
 
   const spendParts: string[] = [];
@@ -716,6 +967,11 @@ export function buildReceipt(input: {
   const modelField: string | string[] = models.length === 1 ? models[0]! : models.length > 1 ? models : "unknown";
 
   const armSummaries = summary.armStats.map((a) => {
+    if (a.spygame) {
+      const cw = a.spygame.costPerWinUsd !== null ? `${fmtUsd(a.spygame.costPerWinUsd)}/win` : "n/a/win";
+      const f = a.spygame.findings;
+      return `${a.arm} ${a.passed}/${a.total} wins (${pct(a.passed, a.total)}; ${a.spygame.meanSteps.toFixed(1)} steps, ${a.spygame.totalInvalidOrNoop}/${a.spygame.totalActions} inv/noop, ${fmtUsd(a.meanApiUsd)}/fight, ${cw}, ${a.meanWallS.toFixed(1)}s, findings ${f.game_bug}/${f.ux_mismatch}/${f.perception_error}/${f.harness_error}/${f.observation})`;
+    }
     const perW = summary.workers.map((w) => `${a.byWorker[w]?.passed ?? 0}/${a.byWorker[w]?.total ?? 0} ${w}`).join(", ");
     return `${a.arm} ${a.passed}/${a.total} (${pct(a.passed, a.total)}; ${perW}; ${fmtUsd(a.meanApiUsd)}/run, ${a.meanWallS.toFixed(1)}s)`;
   });
@@ -736,9 +992,9 @@ export function buildReceipt(input: {
     ts: date,
     spent_usd: status.spent_usd,
     ...(spendParts.length > 0 ? { spent_note: spendParts.join(" + ") } : {}),
-    runs: posix.join("field", harnessName, "runs", `${run.job}.md`),
+    runs: posix.join(outputDir, `${run.job}.md`),
     model: modelField,
-    harness: run.harness,
+    ...(outputDir.startsWith("experiments/") ? {} : { harness: run.harness }),
     n: Math.max(1, summary.batchesPerWorker),
     sweep: {
       job: run.job,
@@ -788,7 +1044,7 @@ export function generateReport(opts: {
     throw new Error(`generated receipt failed validation: ${problems.join("; ")}`);
   }
 
-  const runsDir = join(opts.repoRoot, "field", bundle.harnessName, "runs");
+  const runsDir = join(opts.repoRoot, bundle.outputDir);
   const mdPath = join(runsDir, `${bundle.run.job}.md`);
   const receiptPath = join(runsDir, `${bundle.run.job}.receipt.json`);
   const logPaths = workers.map((w) => join(runsDir, `${bundle.run.job}-${w}-${date}.log`));
