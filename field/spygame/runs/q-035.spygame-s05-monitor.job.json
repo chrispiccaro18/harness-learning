@@ -1,0 +1,19 @@
+{
+  "queue_id": "q-035",
+  "harness": "38ffa085069b",
+  "workers": [
+    "spain"
+  ],
+  "per_worker": "sequential",
+  "argv": [
+    "./run",
+    "field/spygame/compare-monitor.ts",
+    "--runs",
+    "5",
+    "--log",
+    "{out}/{worker}.log"
+  ],
+  "estimate_usd": 0.15,
+  "max_usd": 1,
+  "timeout_min": 45
+}
