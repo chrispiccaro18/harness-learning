@@ -630,5 +630,32 @@
         "field/customer-ops/DECISIONS.md"
       ]
     }
+  },
+  {
+    "id": "cloud-customer-ops-upkeep-screen",
+    "title": "spain cloud-sweep: customer-ops Slice 5 D-09 glossary upkeep screen (n=5)",
+    "summary": "Headless Haiku-only screen on spain comparing code-first-gardener vs. llm-doc-gardener vs. llm-gardener-gated across clean merge, invalid enum, global overwrite, and stale-drift pruning.",
+    "params": {
+      "template": "cloud-sweep",
+      "script": "field/customer-ops/compare-upkeep.ts",
+      "runs": 5,
+      "max_usd": 1.0,
+      "timeout_min": 30,
+      "slug": "cloud-upkeep-screen",
+      "source": {
+        "kind": "field",
+        "ref": "customer-ops"
+      },
+      "claim": "On customer-ops Slice 5 (D-09) glossary upkeep, llm-gardener-gated matches code-first-gardener's 0 schema/collision leaks while adding stale-drift pruning that code-first-gardener cannot perform.",
+      "expect": "Across 3 arms x 4 scenarios x n=5 batches on spain (60 runs): llm-gardener-gated passes >= 19/20 (5/5 on up-04-stale-drift, 0 enum/collision leaks) vs. code-first-gardener at 15/20 (0/5 on up-04) and ungated llm-doc-gardener.",
+      "falsified_if": "llm-gardener-gated fails to beat code-first-gardener on up-04-stale-drift (<= 2/5) or leaks any invalid enum or global overwrite.",
+      "control": "code-first-gardener and ungated llm-doc-gardener interleaved in the same sweep",
+      "detail": "Slice 5 (D-09) screen testing claude-memory-bridge code-first consolidation vs. OpenAI doc-gardening / brainmaxxing audited pruning.",
+      "data": "field/customer-ops/compare-upkeep.ts",
+      "lands_in": [
+        "docs/guides/vocabulary.md",
+        "field/customer-ops/DECISIONS.md"
+      ]
+    }
   }
 ]

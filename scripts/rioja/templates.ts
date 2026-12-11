@@ -131,6 +131,11 @@ export const CLOUD_SWEEP_SCRIPTS: Record<string, CloudScriptEntry> = {
     description: "Customer-ops shared union tools + before-hook role gate vs. per-role tools.",
     estimatePerBatchUsd: 0.035,
   },
+  "field/customer-ops/compare-upkeep.ts": {
+    harnessDir: "customer-ops",
+    description: "Customer-ops Slice 5 D-09 glossary upkeep (code-first-gardener vs. llm-doc-gardener vs. llm-gardener-gated).",
+    estimatePerBatchUsd: 0.015,
+  },
 };
 export type AllowedCloudScript = keyof typeof CLOUD_SWEEP_SCRIPTS;
 
