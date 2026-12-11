@@ -43,7 +43,53 @@ export type LoveBridgeOptions = {
   timeoutMs?: number;
   /** Connection handshake timeout in ms (default: 15_000). */
   connectTimeoutMs?: number;
+  /**
+   * Wrap `love` in `xvfb-run -a` with software OpenGL (`LIBGL_ALWAYS_SOFTWARE=1`)
+   * and dummy audio (`SDL_AUDIODRIVER=dummy`). Defaults to auto-detecting headless
+   * Linux (`!DISPLAY` or `SPYGAME_XVFB=1`) when no custom `command` is provided.
+   */
+  xvfb?: boolean;
 };
+
+export type ResolvedLoveSpawn = {
+  command: string;
+  args: string[];
+  envOverlay: Record<string, string>;
+  usesXvfb: boolean;
+};
+
+/** Resolve the executable, argv, and env overlay for launching LÖVE (with optional `xvfb-run` wrapping). */
+export function resolveLoveSpawn(
+  opts: Pick<LoveBridgeOptions, "command" | "args" | "width" | "height" | "xvfb"> = {},
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+): ResolvedLoveSpawn {
+  const baseCommand = opts.command ?? env.SPYGAME_LOVE_BIN ?? "love";
+  const baseArgs = opts.args ?? ["game", "--bridge", DEFAULT_LOVE_BRIDGE_SCRIPT];
+  const explicitXvfb = opts.xvfb;
+  const autoXvfb =
+    explicitXvfb === undefined &&
+    !opts.command &&
+    platform === "linux" &&
+    (env.SPYGAME_XVFB === "1" || !env.DISPLAY);
+  const usesXvfb = explicitXvfb === true || autoXvfb;
+
+  if (!usesXvfb) {
+    return { command: baseCommand, args: baseArgs, envOverlay: {}, usesXvfb: false };
+  }
+
+  const w = opts.width ?? 1280;
+  const h = opts.height ?? 800;
+  return {
+    command: "xvfb-run",
+    args: ["-a", "-s", `-screen 0 ${w}x${h}x24`, baseCommand, ...baseArgs],
+    envOverlay: {
+      LIBGL_ALWAYS_SOFTWARE: env.LIBGL_ALWAYS_SOFTWARE ?? "1",
+      SDL_AUDIODRIVER: env.SDL_AUDIODRIVER ?? "dummy",
+    },
+    usesXvfb: true,
+  };
+}
 
 type Pending = {
   resolve: (res: BridgeResponse) => void;
@@ -66,8 +112,9 @@ export class LoveSpygameBridge implements SpygameBridge {
 
   constructor(opts: LoveBridgeOptions = {}) {
     const spygameDir = opts.spygameDir ?? DEFAULT_SPYGAME_DIR;
-    const command = opts.command ?? "love";
-    const args = opts.args ?? ["game", "--bridge", DEFAULT_LOVE_BRIDGE_SCRIPT];
+    const resolved = resolveLoveSpawn(opts);
+    const command = resolved.command;
+    const args = resolved.args;
     const cwd = opts.cwd ?? spygameDir;
     this.timeoutMs = opts.timeoutMs ?? 45_000;
     const connectTimeoutMs = opts.connectTimeoutMs ?? 15_000;
@@ -125,6 +172,7 @@ export class LoveSpygameBridge implements SpygameBridge {
         }
         const env: NodeJS.ProcessEnv = {
           ...process.env,
+          ...resolved.envOverlay,
           SPYGAME_BRIDGE_PORT: String(addr.port),
         };
         if (opts.width) env.PATHHACK_WIDTH = String(opts.width);

@@ -34,6 +34,7 @@ import { type ImageBlock, toolsForSurface } from "../../envs/spygame/tools.ts";
 import { countFindingsByCategory, emptyFindingCounts, isNoopAction } from "./compare-shapes.ts";
 import { llmMonitor } from "./monitor.ts";
 import { defaultPlayerSystem, type PlayerVerdict } from "./player.ts";
+import { spygameStamp } from "./version.ts";
 
 export type KeyframesArm = "baseline-settled" | "always-keyframes" | "auto-triggered-keyframes";
 
@@ -575,7 +576,8 @@ function formatSummary(results: readonly KeyframesFightMetrics[]): string {
 async function main(): Promise<void> {
   const { values } = parseArgs({
     options: {
-      seeds: { type: "string", default: "42,43,44,45,46" },
+      runs: { type: "string" },
+      seeds: { type: "string" },
       arms: { type: "string", default: ALL_ARMS.join(",") },
       row: { type: "string", default: "1" },
       "max-steps": { type: "string", default: "30" },
@@ -586,7 +588,15 @@ async function main(): Promise<void> {
     },
   });
 
-  const seeds = values.seeds.split(",").map((s) => Number(s.trim())).filter((n) => Number.isFinite(n));
+  const harness = spygameStamp();
+  if (harness.origin === "unrecorded") {
+    throw new Error(`spygame harness version ${harness.id} is unrecorded in field/spygame/versions.jsonl`);
+  }
+
+  const seeds =
+    values.seeds && values.seeds.trim() !== ""
+      ? values.seeds.split(",").map((s) => Number(s.trim())).filter((n) => Number.isFinite(n))
+      : Array.from({ length: Math.max(1, Number.parseInt(values.runs ?? "5", 10)) }, (_, i) => 42 + i);
   const arms = values.arms.split(",").map((s) => s.trim() as KeyframesArm);
   const row = Number(values.row);
   const maxSteps = Number(values["max-steps"]);
@@ -605,6 +615,7 @@ async function main(): Promise<void> {
     logLines.push(line);
   };
 
+  emit(`harness version ${harness.id} (${harness.origin})`);
   emit(
     `q-026 Spygame Surface C keyframes comparison: seeds=[${seeds.join(",")}] arms=[${arms.join(",")}] ` +
       `mode=fight row=${row} maxSteps=${maxSteps} maxUsd=$${maxUsd.toFixed(2)} player=${playerModelId} monitor=${monitorModelId}`,
@@ -665,6 +676,7 @@ async function main(): Promise<void> {
   }
 
   emit(formatSummary(results));
+  emit(`RIOJA_SPENT_USD=${spentUsd.toFixed(4)}`);
   if (logPath) {
     mkdirSync(dirname(logPath), { recursive: true });
     writeFileSync(logPath, `${logLines.join("\n")}\n\n--- JSON ---\n${JSON.stringify(results, null, 2)}\n`, "utf8");
