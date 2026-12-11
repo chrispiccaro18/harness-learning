@@ -684,5 +684,32 @@
         "docs/sources.md"
       ]
     }
+  },
+  {
+    "id": "cloud-spygame-s05-monitor-screen",
+    "title": "spain cloud-sweep: spygame S-05 headless Monitor cadence screen (n=5 seeds)",
+    "summary": "Surface A headless PATH//HACK sweep on spain comparing code-only vs. triggered vs. always LLM Monitor (DECISIONS.md S-05, requires SPYGAME_DIR + pinned LuaJIT via ./tools/harness_lua.sh).",
+    "params": {
+      "template": "cloud-sweep",
+      "script": "field/spygame/compare-monitor.ts",
+      "runs": 5,
+      "max_usd": 1.0,
+      "timeout_min": 45,
+      "slug": "spygame-s05-monitor",
+      "source": {
+        "kind": "field",
+        "ref": "spygame"
+      },
+      "claim": "On PATH//HACK Surface A (headless-gated), triggered LLM Monitor captures >= 80% of actionable findings surfaced by always-on Monitor while cutting total fight cost by >= 25%.",
+      "expect": "Across 3 arms x 5 matched seeds (42..46) on spain (15 headless fights): triggered-monitor matches always-monitor on game_bug/ux_mismatch/harness_error findings while cutting mean cost/fight >= 25% vs. always-monitor.",
+      "falsified_if": "always-monitor surfaces >= 2x as many non-observation findings as triggered-monitor, OR triggered-monitor saves < 15% mean cost/fight vs. always-monitor.",
+      "control": "code-only-monitor and always-monitor interleaved seed-by-seed in the same sweep",
+      "detail": "First spygame cloud-sweep preset (Surface A headless, pinned LuaJIT 2.1.1700008891 via ./tools/harness_lua.sh, zero LÖVE/Xvfb dependency).",
+      "data": "field/spygame/compare-monitor.ts",
+      "lands_in": [
+        "docs/guides/composition.md",
+        "field/spygame/DECISIONS.md"
+      ]
+    }
   }
 ]
