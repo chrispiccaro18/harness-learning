@@ -236,6 +236,16 @@ the hooks had only been run apart.
   shared bottleneck (`3/10` vs. `0/10`), showing that a post-check that is
   load-bearing on one local model (`gemma4:e2b-lab16k`, `+55.0 pp` on `mm-01`
   in `q-011`) can be neutral on another.
+- [`q-032` · End-of-run `check()` ablation on non-thinking `gemma4:e4b-lab16k`](../../field/customer-ops/runs/q-032.gemma4-e4b-checker-ablation.md) `[strength: cost + behavior: screened · n=5/scenario per GPU (40/arm, 80 runs) · 1 parallel sweep across 2 GPUs · claude-haiku-5-5, gemma4:e4b-lab16k]`:
+  on 7.5B `gemma4:e4b-lab16k` (`thinking: false`), `gemma4+fts5-prefetch-checked`
+  (`34/40`, `85.0%`, `11.6s`/run) matched unchecked `gemma4+fts5-prefetch`
+  (`35/40`, `87.5%`, `11.3s`/run; `-2.5 pp`, `p = 1.0000`) at identical API
+  cost (`$0.0013`/run). On the targeted `mm-01-acme-collision` scenario, the
+  VAT post-check still eliminated all `3/10` missing-VAT errors (`9/10` vs.
+  `7/10`, `+20.0 pp`, `p = 0.5855`), but `mm-02-harbor-trap` variance
+  (`5/10` vs. `8/10`, `-30.0 pp`, `p = 0.3510`) offset the pooled gain —
+  reinforcing that a deterministic `check()` helps most when its target failure
+  mode is the dominant bottleneck.
 - [`q-008` · Paired `RuleSpec` affordability preconditions on PATH//HACK](../../field/spygame/runs/q-008.md) `[strength: cost + behavior: screened · n=5 matched seeds (15 fights) · 1 session · claude-haiku-5-5]`:
   adding hand-membership and affordability `before` preconditions (`templates/gated-agent/`)
   cut invalid/no-op actions `-76.3%` on `vision-semantic-gated` (`1/69`, `5/5`

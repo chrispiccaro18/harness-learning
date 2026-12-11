@@ -714,6 +714,17 @@ Swap the model behind the `Model` seam and watch what breaks. Guide:
   `france`) and `llama3.1:8b-lab16k` (`10/40` = `25.0%`, `41.2s`/run,
   `p < 0.0001`) fell well short; `gemma4:e2b-lab16k` (`80/80`, `8.5s`) stays
   the default local GPU worker.
+- `q-030`–`q-032` ([`q-030`](../field/customer-ops/runs/q-030.qwen3-14b-screen.md),
+  [`q-031`](../field/customer-ops/runs/q-031.qwen3-14b-thinking.md),
+  [`q-032`](../field/customer-ops/runs/q-032.gemma4-e4b-checker-ablation.md),
+  `160` runs across `france` + `italy`, `$0.3153`, all closed `no-change`):
+  screened `qwen3:14b-lab16k` on `france` (`thinking: false` `15/20` = `75.0%`
+  at `40.3s`/run, `0/5` on `mm-02`, `p = 0.0495`; `thinking: true` `15/20` =
+  `75.0%` at `261.9s`/run, `14.08×` Haiku, `p = 0.0465`) and ablated the VAT
+  post-check on `gemma4:e4b-lab16k` (`34/40` checked vs. `35/40` unchecked,
+  `-2.5 pp`, `p = 1.0000`, with VAT `check()` still eliminating `3/10`
+  missing-VAT errors on `mm-01`, `9/10` vs. `7/10`). `gemma4:e2b-lab16k`
+  (`thinking: disabled`) remains the default local GPU worker.
 
 **Open:**
 - **Comparisons on another Claude model.** Every comparison so far ran on

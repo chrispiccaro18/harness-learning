@@ -18,6 +18,65 @@ change was good. That's the reader's call.
 
 ---
 
+## 2026-12-11
+
+Completed the `q-030`–`q-032` `qwen3:14b-lab16k` & `gemma4:e4b-lab16k` GPU
+sweep batch (`#182`, `#183`, `#185`) and added 4 cloud-sweep Tasting Room
+presets (`#184`).
+
+- **Queue:** `0/3` open (`32` total, next `q-033` — queue cleared!).
+  - `q-030` launched in batch `#183`, run via `rioja` sequentially on `france`
+    (`c988374`, `#185`, `40` runs on `f9c1ba0b82e7`, `$0.1068` against `$1`
+    budget, `run.json` SHA-256
+    `e36463ea664e13363382ee38fbab18698064a8a89e07a2b311910dff96870c90`,
+    [results](../field/customer-ops/runs/q-030.qwen3-14b-screen.md)), and
+    **closed (`no-change`)**: both pre-registered falsifiers met (`15/20` <
+    `16/20`, `40.3s` > `40s`) — `qwen3:14b-lab16k` (`thinking=false`) passed
+    `15/20` (`75.0%`; `5/5` on `mm-01`/`mm-03`/`mm-04`, `0/5` on
+    `mm-02-harbor-trap`, `0.00` denials/errors, `40.3s`/run, `$0.0012`/run)
+    vs. `haiku+fts5-claims` `20/20` (`100.0%`, `19.2s`/run, `$0.0041`/run;
+    `-25.0 pp`, `p = 0.0495`, `-71%` API cost, `2.10×` wall time).
+  - `q-031` launched in batch `#183`, run via `rioja` sequentially on `france`
+    (`c988374`, `#185`, `40` runs on `f9c1ba0b82e7`, `$0.1041` against `$1.5`
+    budget, `run.json` SHA-256
+    `d7ad0e93b63be04aea56e1ba03578122b977b750f55a158ac3e83697f5459612`,
+    [results](../field/customer-ops/runs/q-031.qwen3-14b-thinking.md)), and
+    **closed (`no-change`)**: all three pre-registered falsifiers met
+    (`15/20` < `17/20`, `mm-02` `2/5` <= `2/5`, `261.9s` > `120s`) —
+    `qwen3:14b-lab16k` (`thinking=true`) passed `15/20` (`75.0%`; `5/5` on
+    `mm-01`/`mm-04`, `2/5` on `mm-02`, `3/5` on `mm-03`, `0.00` denials /
+    `0.05` errors per run, `261.9s`/run, `$0.0013`/run) vs.
+    `haiku+fts5-claims` `20/20` (`100.0%`, `18.6s`/run, `$0.0038`/run;
+    `-25.0 pp`, `p = 0.0465`, `-67%` API cost, `14.08×` wall time).
+  - `q-032` launched in batch `#183`, run via `rioja` in parallel across
+    `france` + `italy` (`c988374`, `#185`, `80` runs on `f9c1ba0b82e7`,
+    `$0.1044` against `$1` budget, `run.json` SHA-256
+    `acdc3c25bca58bce652e4dcc1d89571834586b0608c9743c08b1d36e11cdd8a4`,
+    [results](../field/customer-ops/runs/q-032.gemma4-e4b-checker-ablation.md)),
+    and **closed (`no-change`)**: `gemma4+fts5-prefetch-checked` (`34/40`,
+    `85.0%`, `11.6s`/run, `$0.0013`/run) matched unchecked
+    `gemma4+fts5-prefetch` (`35/40`, `87.5%`, `11.3s`/run, `$0.0013`/run;
+    `-2.5 pp`, `p = 1.0000`). On `mm-01-acme-collision` the VAT post-check
+    still eliminated all `3/10` missing-VAT errors (`9/10` vs. `7/10`,
+    `+20.0 pp`, `p = 0.5855`), offset by `mm-02-harbor-trap` noise (`5/10` vs.
+    `8/10`, `-30.0 pp`, `p = 0.3510`).
+- **Moved:**
+  - Added `q-030`–`q-032` evidence to [providers](guides/providers.md) (and
+    updated its `Revisit when` trigger past 14B), added `q-032` checker
+    ablation evidence to [control](guides/control.md), and updated
+    `field/customer-ops/DECISIONS.md` (`D-01`) and [lab.md](lab.md). No guide
+    recommendations changed (`gemma4:e2b-lab16k` with `thinking: disabled`
+    remains the default local GPU worker).
+- **Seams:** No new seams logged (batched launch `#183` + batched Stage 4
+  close `#185` merged with `0` conflicts on `docs/queue.jsonl`).
+- **Walls:** `0` `walls-change`, `0` `kit-reviewed`, `0` `big-slice` PR label
+  overrides since `2026-12-09`.
+- **Needs you:** Queue is `0/3` open (next `q-033`). The 4 new `spain`
+  cloud-sweep presets (`#184`) are ready in the Tasting Room (`:8443`) for the
+  next Pass 1 batch whenever you're ready.
+
+---
+
 ## 2026-12-10
 
 Completed the `q-021`–`q-023` `gemma4:e2b-lab16k` GPU sweep batch (`#149`,
