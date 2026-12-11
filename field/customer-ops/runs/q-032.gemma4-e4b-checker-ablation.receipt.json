@@ -1,0 +1,19 @@
+{
+  "id": "q-032",
+  "ts": "2026-12-11",
+  "spent_usd": 0.1044,
+  "spent_note": "$0.0511 france main (40 runs) + $0.0012 france preflight + $0.0510 italy main (40 runs) + $0.0010 italy preflight",
+  "runs": "field/customer-ops/runs/q-032.gemma4-e4b-checker-ablation.md",
+  "model": [
+    "claude-haiku-5-5",
+    "gemma4:e4b-lab16k"
+  ],
+  "harness": "f9c1ba0b82e7",
+  "n": 5,
+  "sweep": {
+    "job": "q-032.gemma4-e4b-checker-ablation",
+    "attempt": 1,
+    "run_sha256": "acdc3c25bca58bce652e4dcc1d89571834586b0608c9743c08b1d36e11cdd8a4"
+  },
+  "result": "80 runs (2 arms x 4 scenarios x n=5 batches/worker across france + italy, per_worker=parallel, $0.1044 total): gemma4+fts5-prefetch 35/40 (87.5%; 18/20 france, 17/20 italy; $0.0013/run, 11.3s); gemma4+fts5-prefetch-checked 34/40 (85.0%; 17/20 france, 17/20 italy; $0.0013/run, 11.6s). 07e permutation tests: Overall gemma4+fts5-prefetch-checked vs gemma4+fts5-prefetch: -2.5 pp (p = 1.0000); mm-01-acme-collision gemma4+fts5-prefetch-checked vs gemma4+fts5-prefetch: +20.0 pp (p = 0.5855); mm-02-harbor-trap gemma4+fts5-prefetch-checked vs gemma4+fts5-prefetch: -30.0 pp (p = 0.3510)."
+}
