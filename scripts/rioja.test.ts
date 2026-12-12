@@ -94,6 +94,7 @@ describe("rioja runStep (real child processes, no API)", () => {
         "ANTHROPIC_API_KEY=sk-ant-real-secret",
         "RIOJA_GITHUB_TOKEN=ghp_nope",
         "ANTHROPIC_BASE_URL=https://custom.invalid",
+        "UNLISTED_CUSTOM_VAR=should_not_pass",
         "SPYGAME_DIR=/srv/spygame",
         "export SPYGAME_LOVE_BIN=/usr/bin/love",
         "MODEL=claude-haiku-5-5",
@@ -102,6 +103,7 @@ describe("rioja runStep (real child processes, no API)", () => {
     assert.equal(sanitized.includes("ANTHROPIC_API_KEY"), false);
     assert.equal(sanitized.includes("RIOJA_GITHUB_TOKEN"), false);
     assert.equal(sanitized.includes("ANTHROPIC_BASE_URL"), false);
+    assert.equal(sanitized.includes("UNLISTED_CUSTOM_VAR"), false);
     assert.match(sanitized, /^SPYGAME_DIR=\/srv\/spygame$/m);
     assert.match(sanitized, /^SPYGAME_LOVE_BIN=\/usr\/bin\/love$/m);
     assert.match(sanitized, /^MODEL=claude-haiku-5-5$/m);

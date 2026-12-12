@@ -308,23 +308,35 @@ export async function checkNutPower(
   return null;
 }
 
-const SECRET_ENV_KEY_RE = /(?:^|_)(?:KEY|TOKEN|SECRET|PASSWORD|PASS|CREDENTIAL)$|^ANTHROPIC_BASE_URL$/i;
+/** Explicit allowlist of non-secret runtime vars copied from `job.env` into proxy-managed worktrees. */
+export const WORKTREE_ENV_ALLOWLIST: ReadonlySet<string> = new Set([
+  "MODEL",
+  "SPYGAME_DIR",
+  "SPYGAME_LOVE_BIN",
+  "SPYGAME_XVFB",
+  "LIBGL_ALWAYS_SOFTWARE",
+  "SDL_AUDIODRIVER",
+  "HARNESS_LUA_DIR",
+  "PATHHACK_WIDTH",
+  "PATHHACK_HEIGHT",
+  "PATHHACK_FULLSCREEN",
+]);
 
 /**
- * Filter a `job.env` file for proxy-managed worktrees: strips all secret keys
- * (including `ANTHROPIC_API_KEY`, `*_TOKEN`, `*_SECRET`) while preserving
- * non-secret runtime settings such as `SPYGAME_DIR`, `SPYGAME_LOVE_BIN`, and `MODEL`.
+ * Filter a `job.env` file for proxy-managed worktrees using a strict allowlist:
+ * only explicitly permitted non-secret runtime vars are copied; everything else
+ * (including `ANTHROPIC_API_KEY` and any unlisted vars) is dropped by default.
  */
 export function sanitizeJobEnvForWorktree(raw: string): string {
   const kept: string[] = [
-    "# Managed by rioja budget proxy (secrets stripped; non-secret runtime vars preserved)",
+    "# Managed by rioja budget proxy (allowlisted non-secret runtime vars only)",
   ];
   for (const line of raw.split(/\r?\n/)) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith("#")) continue;
     const m = /^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=/.exec(trimmed);
     if (!m) continue;
-    if (SECRET_ENV_KEY_RE.test(m[1]!)) continue;
+    if (!WORKTREE_ENV_ALLOWLIST.has(m[1]!)) continue;
     kept.push(trimmed.replace(/^export\s+/, ""));
   }
   return `${kept.join("\n")}\n`;
