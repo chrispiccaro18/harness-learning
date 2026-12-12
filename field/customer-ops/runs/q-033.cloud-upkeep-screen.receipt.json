@@ -1,0 +1,16 @@
+{
+  "id": "q-033",
+  "ts": "2026-12-11",
+  "spent_usd": 0.0141,
+  "spent_note": "$0.0141 spain main (60 runs)",
+  "runs": "field/customer-ops/runs/q-033.cloud-upkeep-screen.md",
+  "model": "claude-haiku-5-5",
+  "harness": "f9c1ba0b82e7",
+  "n": 5,
+  "sweep": {
+    "job": "q-033.cloud-upkeep-screen",
+    "attempt": 1,
+    "run_sha256": "a37e9e0fdf36df40a62c46f7a69b6db713c9af406c6ee785c6c9cfad9261e1fe"
+  },
+  "result": "60 runs (3 arms x 4 scenarios x n=5 batches/worker across spain, per_worker=sequential, $0.0141 total): code-first-gardener 15/20 (75.0%; 15/20 spain; $0.0000/run, 0.0s); llm-doc-gardener 20/20 (100.0%; 20/20 spain; $0.0003/run, 2.9s); llm-gardener-gated 20/20 (100.0%; 20/20 spain; $0.0004/run, 2.7s). 07e permutation tests: Overall llm-gardener-gated vs llm-doc-gardener: 0.0 pp (p = 1.0000); Overall llm-gardener-gated vs code-first-gardener: +25.0 pp (p = 0.0450)."
+}
