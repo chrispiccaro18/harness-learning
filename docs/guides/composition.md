@@ -132,6 +132,16 @@ schema, `cannot_answer`, and a hard `maxDepth` cap in code.
   `orchestrator-v2` (`$0.00216`), turns `-49.8%`/`-46.1%` (`3.69` vs.
   `7.35`/`6.85`), and wall time `-69.0%`/`-37.4%` (`11.4s` vs. `36.8s`/`18.2s`).
 
+- [`q-035` · Spygame Surface A (`headless-gated`) Monitor cadence screen (`spain`)](../../field/spygame/runs/q-035.spygame-s05-monitor.md) `[strength: cost + behavior: screened · n=5 matched seeds (15 fights) · 1 sweep on spain · claude-haiku-5-5]`:
+  comparing three read-only Monitor cadences on Surface A (`seeds 42..46`),
+  `triggered-monitor` (`4/5` wins, `$0.0062`/fight, `$0.0077`/win, `56.9s`,
+  `12` `ux_mismatch` findings) tied `always-monitor` on wins (`4/5`,
+  `p = 1.0000`) while cutting cost/fight `-21.5%` (`$0.0062` vs. `$0.0079`)
+  and wall time `-18.7%` (`56.9s` vs. `70.0s`). Tradeoff: `always-monitor`
+  surfaced `2` `game_bug` findings (plus `6` `ux_mismatch`, `3` `observation`)
+  on steps `triggered-monitor` skipped, while `code-only-monitor` cut cost
+  `-53%` (`$0.0029`/fight, `3/5` wins) at `2` `ux_mismatch` findings.
+
 **Revisit when:** tasks exceed a single model's context window (making
 `readers-writer` outperform `single` on accuracy, not just context size),
 another model family runs `compare-shapes.ts`, or parallel writers are tested

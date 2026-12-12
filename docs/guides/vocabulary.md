@@ -92,6 +92,18 @@ cost about the same.
   from `2/20` to `20/20` (`10/10` on both `france` and `italy`, `p < 0.0001`) at
   `0.00` denials/run and `3.34×` lower API spend than all-Haiku (`79/80`), while
   `mm-01-acme-collision` (`9% VAT`) remained `9/20` vs. `10/20` (`p = 1.0000`).
+- [`q-033` · Customer-ops Slice 5 (`D-09`) between-sessions glossary upkeep screen (`spain`)](../../field/customer-ops/runs/q-033.cloud-upkeep-screen.md) `[strength: cost + behavior: screened · n=5/scenario (20/arm, 60 runs) · 1 sweep on spain · claude-haiku-5-5]`:
+  across clean alias merge, invalid enum (`tier=platinum`), global overwrite
+  collision (`Juniper`), and dead-entry stale drift (`legacy-v1-daemon`),
+  `code-first-gardener` passed `15/20` (`75.0%`, `$0.0000`/run, `0.0s`) —
+  handling `up-01..up-03` cleanly (`15/15`) while missing `up-04-stale-drift`
+  (`0/5`) — whereas both `llm-doc-gardener` (`20/20`, `$0.0003`/run, `2.9s`)
+  and `llm-gardener-gated` (`20/20`, `$0.0004`/run, `2.7s`, `+25.0 pp` vs.
+  `code-first-gardener`, `p = 0.0450`) pruned the stale entry while keeping
+  `0` schema/collision leaks. Tradeoff: keep `code-first-gardener` at `$0`
+  when only gating incoming proposals, and pair LLM gardening with
+  `checkProposal()` (`llm-gardener-gated`) when stale-entry pruning is needed
+  with structural safety guarantees.
 
 **Revisit when:** testing structured alias-override header formatting on
 `gemma4:e2b-lab16k` (`mm-01` `9% VAT`), running `gemma4:e2b` with thinking

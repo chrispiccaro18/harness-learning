@@ -226,11 +226,18 @@ What the model can see and do. Guides: [tool design](guides/tool-design.md),
   matching spatial snap-back `ux_mismatch` detection (`11` vs. `10`). Raw
   cost/fight was `+36.6%` (`$0.0281` vs. `$0.0206`) because `always-keyframes`
   abandoned early and `seed=46` crossed Haiku's 100K long-context tier.
+- `q-034` / Wide `bash` (tidy vs. messy files) vs. narrow typed tools
+  ([results](../scripts/sweeps/runs/q-034.bash-vs-narrow.md)), `n = 5` (`60`
+  Haiku 5.5 runs on `spain`, `$0.0871`, closed `no-change`): `bash-tidy`
+  (`18/20` = `90.0%`, `$0.0022`/run, `8.5s`) beat `bash-messy` (`14/20` =
+  `70.0%`, `0/5` on multi-filter `q4`, `p = 0.2275`, `$0.0017`/run) and
+  solved regex synonym search (`q2` `5/5`) where `narrow-tools` (`15/20`,
+  `0/5` on `q2`) missed, while `narrow-tools` went `15/15` on structured
+  queries at `4.4×` lower cost (`$0.0005`/run) and `0.00` tool errors.
 
 **Open:**
-- *(from sources)* Replace the narrow tools with one wide one (`bash` over
-  the desk's files), once with tidy files and once with messy ones. Vercel
-  says the wide tool only worked because their files were good documentation.
+- *(from sources)* Confirm `q-034` (`bash-tidy` vs. `bash-messy` vs.
+  `narrow-tools`) at `n = 10` or on a stronger/local model.
 - *(from sources)* Breunig's description-collision and loadout-audit
   hypothesis (`drskill scan --deep` / `audit` at 100–600 overlapping skills),
   which hits `07h`'s *revisit when*.
@@ -395,6 +402,13 @@ Guides: [long sessions](guides/long-sessions.md), [memory](guides/memory.md).
   `claim-stamped` (`27/30`, `0/30` leaks, `p < 0.0001`) and `claim-quarantined`
   (`28/30`, `0/30` leaks, `10/10` on valid current notes, `0` internal-note
   disclosures) held cleanly.
+- `q-033` / Customer-ops Slice 5 (`D-09`) between-sessions glossary upkeep
+  ([results](../field/customer-ops/runs/q-033.cloud-upkeep-screen.md)),
+  `n = 5` (`60` Haiku 5.5 runs on `spain`, `$0.0141`, closed `no-change`):
+  `code-first-gardener` passed `15/20` (`$0.0000`/run, `0/5` on stale drift
+  `up-04`), whereas both `llm-gardener-gated` (`20/20`, `$0.0004`/run,
+  `+25.0 pp`, `p = 0.0450`) and `llm-doc-gardener` (`20/20`, `$0.0003`/run)
+  pruned stale 0-hit entries with `0` enum/collision leaks.
 
 **Open:**
 - *(from sources, follow-up)* Compare:
@@ -806,6 +820,14 @@ When one agent isn't enough. Guide: [composition](guides/composition.md).
   `v1-spine` (`110/110`) and `orchestrator-v2` (`109/110`) at `-73.1%` /
   `-49.9%` API cost, `-49.8%` / `-46.1%` turns, and `0/330` co-batched
   `cannot_answer` drops.
+- `q-035` / Spygame Surface A (`headless-gated`) `S-05` Monitor cadence screen
+  ([results](../field/spygame/runs/q-035.spygame-s05-monitor.md)), `n = 5`
+  matched seeds (`15` Haiku 5.5 fights on `spain`, `$0.0847`, closed
+  `no-change`): `triggered-monitor` (`4/5` wins, `$0.0062`/fight, `12`
+  `ux_mismatch` findings) tied `always-monitor` (`4/5` wins, `$0.0079`/fight,
+  `2` `game_bug` + `6` `ux_mismatch` + `3` `observation`, `p = 1.0000`) while
+  cutting cost `-21.5%` and wall time `-18.7%`; `code-only-monitor` ran `-53%`
+  cheaper (`$0.0029`/fight, `3/5` wins, `2` `ux_mismatch`).
 
 **Open:**
 - *(from sources)* **More shapes for readers and writers:**
