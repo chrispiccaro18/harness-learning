@@ -308,6 +308,28 @@ export async function checkNutPower(
   return null;
 }
 
+const SECRET_ENV_KEY_RE = /(?:^|_)(?:KEY|TOKEN|SECRET|PASSWORD|PASS|CREDENTIAL)$|^ANTHROPIC_BASE_URL$/i;
+
+/**
+ * Filter a `job.env` file for proxy-managed worktrees: strips all secret keys
+ * (including `ANTHROPIC_API_KEY`, `*_TOKEN`, `*_SECRET`) while preserving
+ * non-secret runtime settings such as `SPYGAME_DIR`, `SPYGAME_LOVE_BIN`, and `MODEL`.
+ */
+export function sanitizeJobEnvForWorktree(raw: string): string {
+  const kept: string[] = [
+    "# Managed by rioja budget proxy (secrets stripped; non-secret runtime vars preserved)",
+  ];
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const m = /^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=/.exec(trimmed);
+    if (!m) continue;
+    if (SECRET_ENV_KEY_RE.test(m[1]!)) continue;
+    kept.push(trimmed.replace(/^export\s+/, ""));
+  }
+  return `${kept.join("\n")}\n`;
+}
+
 export function realDeps(): RiojaDeps {
   const home = process.env.RIOJA_HOME ?? "/srv/chorizo";
   const repo = process.env.RIOJA_REPO ?? join(home, "repo");
@@ -380,8 +402,12 @@ export function realDeps(): RiojaDeps {
     },
     async prepare(worktree) {
       if (proxyApiKey) {
-        // When the budget proxy is active, keep the real ANTHROPIC_API_KEY out of the worktree .env.
-        writeFileSync(join(worktree, ".env"), "# Managed by rioja budget proxy (real ANTHROPIC_API_KEY is not mounted here)\n");
+        // When the budget proxy is active, keep the real ANTHROPIC_API_KEY (and any other secrets)
+        // out of the worktree .env while preserving non-secret runtime vars (e.g. SPYGAME_DIR).
+        const body = existsSync(envFile)
+          ? sanitizeJobEnvForWorktree(readFileSync(envFile, "utf8"))
+          : "# Managed by rioja budget proxy (real ANTHROPIC_API_KEY is not mounted here)\n";
+        writeFileSync(join(worktree, ".env"), body);
       } else {
         if (!existsSync(envFile)) throw new Error(`no env file at ${envFile} (set RIOJA_ENV_FILE)`);
         symlinkSync(envFile, join(worktree, ".env"));
