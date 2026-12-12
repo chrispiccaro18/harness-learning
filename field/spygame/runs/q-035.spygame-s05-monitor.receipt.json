@@ -1,0 +1,16 @@
+{
+  "id": "q-035",
+  "ts": "2026-12-12",
+  "spent_usd": 0.0847,
+  "spent_note": "$0.0847 spain main (15 runs)",
+  "runs": "field/spygame/runs/q-035.spygame-s05-monitor.md",
+  "model": "claude-haiku-5-5",
+  "harness": "38ffa085069b",
+  "n": 5,
+  "sweep": {
+    "job": "q-035.spygame-s05-monitor",
+    "attempt": 2,
+    "run_sha256": "28eae8e369ace8ae3499440c6e07c5e494b534685bc3a3ff6a4344bc31e923ce"
+  },
+  "result": "15 runs (3 arms x 1 scenarios x n=5 batches/worker across spain, per_worker=sequential, $0.0847 total): code-only-monitor 3/5 wins (60.0%; 10.0 steps, 0/86 inv/noop, $0.0029/fight, $0.0048/win, 29.6s, findings 0/2/0/0/0); triggered-monitor 4/5 wins (80.0%; 14.0 steps, 0/92 inv/noop, $0.0062/fight, $0.0077/win, 56.9s, findings 0/12/0/0/0); always-monitor 4/5 wins (80.0%; 10.2 steps, 0/68 inv/noop, $0.0079/fight, $0.0099/win, 70.0s, findings 2/6/0/0/3). 07e permutation tests: Overall always-monitor vs triggered-monitor: 0.0 pp (p = 1.0000); Overall always-monitor vs code-only-monitor: +20.0 pp (p = 1.0000); fight always-monitor vs triggered-monitor: 0.0 pp (p = 1.0000)."
+}

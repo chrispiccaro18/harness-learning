@@ -1,0 +1,25 @@
+harness version 38ffa085069b (field-fix)
+S-05 Spygame Surface A monitor comparison: seeds=[42,43,44,45,46] arms=[code-only-monitor,triggered-monitor,always-monitor] mode=fight row=1 maxSteps=30 maxUsd=$2.00 player=claude-haiku-5-5 monitor=claude-haiku-5-5
+seed=42 arm=code-only-monitor  verdict=end_turn   steps=12 turns=18 acts=20 invalid=0/20 denials=0 cost=$0.0032(p=$0.0032,m=$0.0000/0c) wall=27.5s findings=bug:0/ux:1/per:0/har:0/obs:0
+seed=42 arm=triggered-monitor  verdict=win        steps=10 turns= 6 acts=16 invalid=0/16 denials=0 cost=$0.0057(p=$0.0030,m=$0.0027/7c) wall=48.8s findings=bug:0/ux:3/per:0/har:0/obs:0
+seed=42 arm=always-monitor     verdict=win        steps= 8 turns= 4 acts=13 invalid=0/13 denials=0 cost=$0.0071(p=$0.0024,m=$0.0047/13c) wall=64.3s findings=bug:0/ux:0/per:0/har:0/obs:0
+seed=43 arm=code-only-monitor  verdict=win        steps= 6 turns= 4 acts=14 invalid=0/14 denials=0 cost=$0.0019(p=$0.0019,m=$0.0000/0c) wall=19.9s findings=bug:0/ux:0/per:0/har:0/obs:0
+seed=43 arm=triggered-monitor  verdict=win        steps=19 turns= 7 acts=26 invalid=0/26 denials=0 cost=$0.0075(p=$0.0043,m=$0.0031/8c) wall=66.4s findings=bug:0/ux:3/per:0/har:0/obs:0
+seed=43 arm=always-monitor     verdict=win        steps= 8 turns= 4 acts=13 invalid=0/13 denials=0 cost=$0.0071(p=$0.0023,m=$0.0048/13c) wall=59.9s findings=bug:1/ux:0/per:0/har:0/obs:0
+seed=44 arm=code-only-monitor  verdict=end_turn   steps= 9 turns= 6 acts=15 invalid=0/15 denials=0 cost=$0.0029(p=$0.0029,m=$0.0000/0c) wall=24.0s findings=bug:0/ux:1/per:0/har:0/obs:0
+seed=44 arm=triggered-monitor  verdict=win        steps=12 turns= 6 acts=19 invalid=0/19 denials=0 cost=$0.0064(p=$0.0037,m=$0.0027/7c) wall=53.1s findings=bug:0/ux:3/per:0/har:0/obs:0
+seed=44 arm=always-monitor     verdict=win        steps=11 turns= 4 acts=15 invalid=0/15 denials=1 cost=$0.0091(p=$0.0036,m=$0.0056/15c) wall=71.6s findings=bug:1/ux:1/per:0/har:0/obs:0
+seed=45 arm=code-only-monitor  verdict=win        steps=11 turns= 5 acts=18 invalid=0/18 denials=0 cost=$0.0031(p=$0.0031,m=$0.0000/0c) wall=38.3s findings=bug:0/ux:0/per:0/har:0/obs:0
+seed=45 arm=triggered-monitor  verdict=end_turn   steps= 7 turns= 6 acts= 9 invalid=0/9 denials=0 cost=$0.0045(p=$0.0021,m=$0.0024/6c) wall=43.5s findings=bug:0/ux:2/per:0/har:0/obs:0
+seed=45 arm=always-monitor     verdict=win        steps=14 turns= 5 acts=15 invalid=0/15 denials=0 cost=$0.0081(p=$0.0027,m=$0.0053/15c) wall=78.5s findings=bug:0/ux:0/per:0/har:0/obs:0
+seed=46 arm=code-only-monitor  verdict=win        steps=12 turns= 5 acts=19 invalid=0/19 denials=0 cost=$0.0032(p=$0.0032,m=$0.0000/0c) wall=38.2s findings=bug:0/ux:0/per:0/har:0/obs:0
+seed=46 arm=triggered-monitor  verdict=win        steps=22 turns= 6 acts=22 invalid=0/22 denials=0 cost=$0.0069(p=$0.0046,m=$0.0023/6c) wall=72.9s findings=bug:0/ux:1/per:0/har:0/obs:0
+seed=46 arm=always-monitor     verdict=end_turn   steps=10 turns= 7 acts=12 invalid=0/12 denials=0 cost=$0.0082(p=$0.0026,m=$0.0056/14c) wall=75.5s findings=bug:0/ux:5/per:0/har:0/obs:3
+
+=== S-05 Monitor Cadence Summary (Surface A headless) ===
+arm                | win   | steps | inv/noop (rate) | monCalls | mean$   | wall(s) | bug/ux/per/har/obs
+code-only-monitor  |  3/5  |  10.0 |   0/86  ( 0.0%) |        0 | $0.0029 |    29.6 | 0/2/0/0/0
+triggered-monitor  |  4/5  |  14.0 |   0/92  ( 0.0%) |       34 | $0.0062 |    57.0 | 0/12/0/0/0
+always-monitor     |  4/5  |  10.2 |   0/68  ( 0.0%) |       70 | $0.0079 |    70.0 | 2/6/0/0/3
+Grand total API spend: $0.0847 across 15 fights
+RIOJA_SPENT_USD=0.0847
