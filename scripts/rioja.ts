@@ -308,6 +308,40 @@ export async function checkNutPower(
   return null;
 }
 
+/** Explicit allowlist of non-secret runtime vars copied from `job.env` into proxy-managed worktrees. */
+export const WORKTREE_ENV_ALLOWLIST: ReadonlySet<string> = new Set([
+  "MODEL",
+  "SPYGAME_DIR",
+  "SPYGAME_LOVE_BIN",
+  "SPYGAME_XVFB",
+  "LIBGL_ALWAYS_SOFTWARE",
+  "SDL_AUDIODRIVER",
+  "HARNESS_LUA_DIR",
+  "PATHHACK_WIDTH",
+  "PATHHACK_HEIGHT",
+  "PATHHACK_FULLSCREEN",
+]);
+
+/**
+ * Filter a `job.env` file for proxy-managed worktrees using a strict allowlist:
+ * only explicitly permitted non-secret runtime vars are copied; everything else
+ * (including `ANTHROPIC_API_KEY` and any unlisted vars) is dropped by default.
+ */
+export function sanitizeJobEnvForWorktree(raw: string): string {
+  const kept: string[] = [
+    "# Managed by rioja budget proxy (allowlisted non-secret runtime vars only)",
+  ];
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const m = /^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=/.exec(trimmed);
+    if (!m) continue;
+    if (!WORKTREE_ENV_ALLOWLIST.has(m[1]!)) continue;
+    kept.push(trimmed.replace(/^export\s+/, ""));
+  }
+  return `${kept.join("\n")}\n`;
+}
+
 export function realDeps(): RiojaDeps {
   const home = process.env.RIOJA_HOME ?? "/srv/chorizo";
   const repo = process.env.RIOJA_REPO ?? join(home, "repo");
@@ -380,8 +414,12 @@ export function realDeps(): RiojaDeps {
     },
     async prepare(worktree) {
       if (proxyApiKey) {
-        // When the budget proxy is active, keep the real ANTHROPIC_API_KEY out of the worktree .env.
-        writeFileSync(join(worktree, ".env"), "# Managed by rioja budget proxy (real ANTHROPIC_API_KEY is not mounted here)\n");
+        // When the budget proxy is active, keep the real ANTHROPIC_API_KEY (and any other secrets)
+        // out of the worktree .env while preserving non-secret runtime vars (e.g. SPYGAME_DIR).
+        const body = existsSync(envFile)
+          ? sanitizeJobEnvForWorktree(readFileSync(envFile, "utf8"))
+          : "# Managed by rioja budget proxy (real ANTHROPIC_API_KEY is not mounted here)\n";
+        writeFileSync(join(worktree, ".env"), body);
       } else {
         if (!existsSync(envFile)) throw new Error(`no env file at ${envFile} (set RIOJA_ENV_FILE)`);
         symlinkSync(envFile, join(worktree, ".env"));
