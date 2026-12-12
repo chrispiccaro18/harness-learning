@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Harness Lab · Tasting Room</title>
+<style>
+  :root { color-scheme: dark; --bg: #0f1117; --card: #171a23; --border: #272c3a; --text: #e6e9f2; --muted: #8b93a7; --ok: #34d399; --warn: #fbbf24; --bad: #f87171; --accent: #60a5fa; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; border-bottom: 1px solid var(--border); background: var(--card); flex-wrap: wrap; gap: 12px; }
+  header h1 { margin: 0; font-size: 1.15rem; letter-spacing: 0.02em; }
+  .meta { font-size: 0.85rem; color: var(--muted); display: flex; gap: 12px; align-items: center; }
+  button { background: #232838; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px 12px; cursor: pointer; font-size: 0.85rem; }
+  button:hover { border-color: var(--accent); }
+  main { max-width: 1120px; margin: 20px auto; padding: 0 20px 40px; display: grid; gap: 20px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+  .card h2 { margin: 0 0 12px; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .stat { font-size: 1.5rem; font-weight: 600; }
+  .sub { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.84em; background: #10131b; padding: 2px 5px; border-radius: 4px; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+  .pill-done, .pill-guide-changed { background: rgba(52,211,153,0.16); color: var(--ok); }
+  .pill-running, .pill-preflight, .pill-queued { background: rgba(251,191,36,0.16); color: var(--warn); }
+  .pill-failed, .pill-cancelled { background: rgba(248,113,113,0.16); color: var(--bad); }
+  .pill-no-change, .pill-inconclusive { background: rgba(96,165,250,0.16); color: var(--accent); }
+  pre.changes { white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; color: #cbd2e1; background: #10131b; padding: 14px; border-radius: 8px; max-height: 420px; overflow: auto; margin: 0; }
+  .empty { color: var(--muted); font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Harness Lab · Tasting Room <span style="color:var(--muted);font-weight:400">(public snapshot)</span></h1>
+  <div class="meta">
+    <span id="updated">loading…</span>
+    <button id="refresh" type="button">Refresh</button>
+  </div>
+</header>
+<main>
+  <section class="grid">
+    <div class="card"><h2>Queue Slots</h2><div class="stat" id="q-slots">—</div><div class="sub" id="q-next"></div></div>
+    <div class="card"><h2>Cluster Lock</h2><div class="stat" id="lock-state">—</div><div class="sub" id="lock-sub"></div></div>
+    <div class="card"><h2>rioja Jobs</h2><div class="stat" id="jobs-count">—</div><div class="sub" id="jobs-spend"></div></div>
+    <div class="card" id="power-card" style="display:none"><h2>Cluster Power (UPS)</h2><div class="stat" id="power-state">—</div><div class="sub" id="power-sub"></div></div>
+  </section>
+  <section class="card">
+    <h2>Open Hypotheses</h2>
+    <div id="open-queue"></div>
+  </section>
+  <section class="card">
+    <h2>rioja Sweeps</h2>
+    <div id="jobs-table"></div>
+  </section>
+  <section class="card">
+    <h2>Recent Closed Queue Items</h2>
+    <div id="closed-queue"></div>
+  </section>
+  <section class="card">
+    <h2>Weekly Catch-Up (docs/changes.md)</h2>
+    <pre class="changes" id="changes-md">loading…</pre>
+  </section>
+</main>
+<script>
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function fmtDuration(sec) {
+  if (sec < 60) return Math.max(0, Math.round(sec)) + "s";
+  const m = Math.round(sec / 60);
+  return m < 60 ? m + "m" : Math.floor(m / 60) + "h " + (m % 60) + "m";
+}
+async function load() {
+  const qs = true ? "?t=" + Date.now() : "";
+  const fetchOpts = true ? { cache: "no-store" } : undefined;
+  const [stRes, chRes] = await Promise.all([fetch("./state.json" + qs, fetchOpts), fetch("./changes.md" + qs, fetchOpts)]);
+  const st = await stRes.json();
+  const ch = await chRes.text();
+  const genDate = new Date(st.generated_at);
+  if (true) {
+    const ageSec = Math.max(0, (Date.now() - genDate.getTime()) / 1000);
+    const cadence = st.publish_cadence_s ? " · publishes every " + fmtDuration(st.publish_cadence_s) : "";
+    document.getElementById("updated").textContent = "Snapshot " + genDate.toLocaleString() + " (" + fmtDuration(ageSec) + " ago" + cadence + ")";
+  } else {
+    document.getElementById("updated").textContent = "Updated " + genDate.toLocaleTimeString();
+  }
+  document.getElementById("q-slots").textContent = st.queue.open_count + " / " + st.queue.max_open + " open";
+  document.getElementById("q-next").textContent = st.queue.total + " total · next " + st.queue.next_id;
+  const lockBusy = st.lock && (st.lock.busy === undefined ? true : st.lock.busy);
+  document.getElementById("lock-state").textContent = lockBusy ? (st.lock.job || "busy") : "free";
+  document.getElementById("lock-sub").textContent = lockBusy
+    ? [st.lock.pid ? "pid " + st.lock.pid : "", st.lock.workers ? st.lock.workers.join(", ") : "", st.lock.started_at ? "since " + st.lock.started_at : ""].filter(Boolean).join(" · ")
+    : "no active sweep";
+  const totalSpend = st.jobs.reduce((acc, j) => acc + (j.spent_usd || 0), 0);
+  document.getElementById("jobs-count").textContent = String(st.jobs.length);
+  document.getElementById("jobs-spend").textContent = "cumulative job spend $" + totalSpend.toFixed(4);
+
+  const pCard = document.getElementById("power-card");
+  if (st.power) {
+    pCard.style.display = "";
+    if (st.power.status === "ok" || st.power.status === "online" || st.power.status === "on_battery" || st.power.status === "low_battery") {
+      const p = st.power;
+      const isLow = p.low_battery || p.status === "low_battery";
+      const isBatt = p.on_battery || p.status === "on_battery";
+      const cls = isLow ? "pill-failed" : isBatt ? "pill-running" : "pill-done";
+      const badge = p.ups_status || p.status;
+      const watts = p.watts != null ? " · ~" + p.watts + "W" : "";
+      const load = p.load_pct != null ? p.load_pct + "% load" + watts : "";
+      const batt = p.battery_charge_pct != null ? p.battery_charge_pct + "% batt" : "";
+      const rt = p.battery_runtime_s != null ? Math.round(p.battery_runtime_s / 60) + "m runtime" : "";
+      const volts = p.input_voltage_v != null ? p.input_voltage_v.toFixed(1) + "V" : "";
+      document.getElementById("power-state").innerHTML = '<span class="pill ' + cls + '">' + esc(badge) + '</span>' + (p.watts != null ? ' <span style="font-size:1.1rem">' + p.watts + 'W</span>' : '');
+      document.getElementById("power-sub").textContent = [load, batt, rt, volts].filter(Boolean).join(" · ");
+    } else {
+      document.getElementById("power-state").innerHTML = '<span class="pill pill-failed">' + esc(st.power.status || "unreachable") + '</span>';
+      document.getElementById("power-sub").textContent = st.power.error || "power telemetry unavailable";
+    }
+  } else {
+    pCard.style.display = "none";
+  }
+
+  document.getElementById("open-queue").innerHTML = st.queue.open.length === 0
+    ? '<div class="empty">Queue is clear (0/3 open).</div>'
+    : '<table><thead><tr><th>ID</th><th>Budget</th><th>Age</th><th>Claim</th></tr></thead><tbody>' +
+      st.queue.open.map((q) => '<tr><td><code>' + esc(q.id) + '</code></td><td>$' + q.spent_usd.toFixed(2) + ' / $' + q.budget_usd + '</td><td>' + q.age_days + 'd</td><td>' + esc(q.claim) + '</td></tr>').join("") +
+      '</tbody></table>';
+
+  document.getElementById("jobs-table").innerHTML = st.jobs.length === 0
+    ? '<div class="empty">No rioja jobs recorded yet.</div>'
+    : '<table><thead><tr><th>Job</th><th>State</th><th>Attempt</th><th>Spend</th><th>Isolation</th><th>Commit / Run SHA</th></tr></thead><tbody>' +
+      st.jobs.map((j) => {
+        const iso = j.isolation ? (j.isolation.proxy ? "proxy" : "direct") + (j.isolation.container ? " + " + j.isolation.container : "") : "—";
+        const sha = '<code>' + esc((j.sha || "").slice(0, 7)) + '</code>' + (j.run_sha256 ? ' · <code>' + esc(j.run_sha256.slice(0, 8)) + '</code>' : '');
+        const err = j.error ? '<div class="sub" style="color:var(--bad)">' + esc(j.error) + '</div>' : '';
+        return '<tr><td><code>' + esc(j.job) + '</code></td><td><span class="pill pill-' + esc(j.state) + '">' + esc(j.state) + '</span>' + err + '</td><td>' + j.attempt + '</td><td>$' + (j.spent_usd || 0).toFixed(4) + '</td><td>' + esc(iso) + '</td><td>' + sha + '</td></tr>';
+      }).join("") +
+      '</tbody></table>';
+
+  document.getElementById("closed-queue").innerHTML = st.queue.recent_closed.length === 0
+    ? '<div class="empty">No closed items yet.</div>'
+    : '<table><thead><tr><th>ID</th><th>Outcome</th><th>Spend</th><th>Date</th><th>Claim</th></tr></thead><tbody>' +
+      st.queue.recent_closed.map((c) => '<tr><td><code>' + esc(c.id) + '</code></td><td><span class="pill pill-' + esc(c.outcome || c.status) + '">' + esc(c.outcome || c.status) + '</span></td><td>$' + c.spent_usd.toFixed(4) + '</td><td>' + esc(c.last_ts) + '</td><td>' + esc(c.claim) + '</td></tr>').join("") +
+      '</tbody></table>';
+
+  document.getElementById("changes-md").textContent = ch.slice(0, 12000);
+}
+document.getElementById("refresh").addEventListener("click", () => load());
+load();
+
+</script>
+</body>
+</html>

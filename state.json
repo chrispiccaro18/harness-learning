@@ -1,0 +1,564 @@
+{
+  "generated_at": "2026-12-12T16:49:57.882Z",
+  "lock": null,
+  "queue": {
+    "open_count": 3,
+    "max_open": 3,
+    "total": 35,
+    "next_id": "q-036",
+    "open": [
+      {
+        "id": "q-033",
+        "claim": "On customer-ops Slice 5 (D-09) glossary upkeep, llm-gardener-gated matches code-first-gardener's 0 schema/collision leaks while adding stale-drift pruning that code-first-gardener cannot perform.",
+        "expect": "Across 3 arms x 4 scenarios x n=5 batches on spain (60 runs): llm-gardener-gated passes >= 19/20 (5/5 on up-04-stale-drift, 0 enum/collision leaks) vs. code-first-gardener at 15/20 (0/5 on up-04) and ungated llm-doc-gardener.",
+        "falsified_if": "llm-gardener-gated fails to beat code-first-gardener on up-04-stale-drift (<= 2/5) or leaks any invalid enum or global overwrite.",
+        "spent_usd": 0,
+        "budget_usd": 1,
+        "age_days": 1,
+        "expired": false,
+        "over_budget": false
+      },
+      {
+        "id": "q-034",
+        "claim": "On envs/desk/ (40 tickets, 4 queries), one wide bash tool matches narrow typed tools when files are tidy and self-documenting (bash-tidy), but drops >= 15 pp accuracy and costs more when files are messy and inconsistent (bash-messy).",
+        "expect": "Across 3 arms x 4 queries x n=5 batches on spain (60 runs): narrow-tools passes >= 18/20, bash-tidy stays within 10 pp of narrow-tools, and bash-messy trails narrow-tools by >= 15 pp with higher API spend.",
+        "falsified_if": "bash-messy matches or beats narrow-tools within 5 pp at <= narrow-tools cost, OR bash-tidy trails narrow-tools by >= 20 pp even with tidy files and README.",
+        "spent_usd": 0,
+        "budget_usd": 1,
+        "age_days": 1,
+        "expired": false,
+        "over_budget": false
+      },
+      {
+        "id": "q-035",
+        "claim": "On PATH//HACK Surface A (headless-gated), triggered LLM Monitor captures >= 80% of actionable findings surfaced by always-on Monitor while cutting total fight cost by >= 25%.",
+        "expect": "Across 3 arms x 5 matched seeds (42..46) on spain (15 headless fights): triggered-monitor matches always-monitor on game_bug/ux_mismatch/harness_error findings while cutting mean cost/fight >= 25% vs. always-monitor.",
+        "falsified_if": "always-monitor surfaces >= 2x as many non-observation findings as triggered-monitor, OR triggered-monitor saves < 15% mean cost/fight vs. always-monitor.",
+        "spent_usd": 0,
+        "budget_usd": 1,
+        "age_days": 1,
+        "expired": false,
+        "over_budget": false
+      }
+    ],
+    "recent_closed": [
+      {
+        "id": "q-032",
+        "status": "closed",
+        "outcome": "no-change",
+        "changed": [
+          "docs/guides/providers.md",
+          "docs/guides/control.md",
+          "field/customer-ops/DECISIONS.md",
+          "docs/lab.md",
+          "docs/changes.md"
+        ],
+        "spent_usd": 0.1044,
+        "last_ts": "2026-12-11",
+        "claim": "The deterministic VAT post-check in fts5-prefetch-checked remains load-bearing on gemma4:e4b-lab16k (7.5B), lifting mm-01-acme-collision accuracy over unchecked fts5-prefetch as it did on e2b in q-011."
+      },
+      {
+        "id": "q-031",
+        "status": "closed",
+        "outcome": "no-change",
+        "changed": [
+          "docs/guides/providers.md",
+          "field/customer-ops/DECISIONS.md",
+          "docs/lab.md",
+          "docs/changes.md"
+        ],
+        "spent_usd": 0.1041,
+        "last_ts": "2026-12-11",
+        "claim": "Enabling thinking=true on qwen3:14b-lab16k lifts fts5-prefetch-checked accuracy above qwen3:8b-lab16k's 80% thinking screen (q-015) and reaches >= 90% on france."
+      },
+      {
+        "id": "q-030",
+        "status": "closed",
+        "outcome": "no-change",
+        "changed": [
+          "docs/guides/providers.md",
+          "field/customer-ops/DECISIONS.md",
+          "docs/lab.md",
+          "docs/changes.md"
+        ],
+        "spent_usd": 0.1068,
+        "last_ts": "2026-12-11",
+        "claim": "Scaling Qwen3 from 8B to qwen3:14b-lab16k (thinking=false) recovers fts5-prefetch-checked accuracy above q-012.r2's 60% baseline without enabling thinking mode."
+      },
+      {
+        "id": "q-029",
+        "status": "closed",
+        "outcome": "no-change",
+        "changed": [
+          "docs/guides/providers.md",
+          "field/customer-ops/DECISIONS.md",
+          "docs/lab.md",
+          "docs/changes.md"
+        ],
+        "spent_usd": 0.1125,
+        "last_ts": "2026-12-10",
+        "claim": "mistral-nemo:12b-lab16k (as-user policy) with fts5-prefetch-checked reaches >= 90% accuracy on customer-ops mixed-model scenarios at >= 65% API cost savings vs. haiku+fts5-claims."
+      },
+      {
+        "id": "q-028",
+        "status": "closed",
+        "outcome": "no-change",
+        "changed": [
+          "docs/guides/providers.md",
+          "field/customer-ops/DECISIONS.md",
+          "docs/lab.md",
+          "docs/changes.md"
+        ],
+        "spent_usd": 0.2185,
+        "last_ts": "2026-12-10",
+        "claim": "Scaling within Gemma 4 from e2b to gemma4:e4b-lab16k (thinking=false) maintains >= 95% accuracy on fts5-prefetch-checked at competitive GPU wall time."
+      },
+      {
+        "id": "q-027",
+        "status": "closed",
+        "outcome": "no-change",
+        "changed": [
+          "docs/guides/providers.md",
+          "field/customer-ops/DECISIONS.md",
+          "docs/lab.md",
+          "docs/changes.md"
+        ],
+        "spent_usd": 0.2411,
+        "last_ts": "2026-12-10",
+        "claim": "Deterministic fts5-prefetch-checked generalizes to a third local model family (llama3.1:8b-lab16k, as-user policy) with >= 90% pass rate and >= 65% API cost savings vs. haiku+fts5-claims."
+      },
+      {
+        "id": "q-026",
+        "status": "closed",
+        "outcome": "no-change",
+        "changed": [
+          "docs/guides/tool-design.md",
+          "docs/guides/caching.md",
+          "field/spygame/DECISIONS.md",
+          "docs/lab.md",
+          "docs/changes.md"
+        ],
+        "spent_usd": 0.4852,
+        "last_ts": "2026-12-10",
+        "claim": "On spygame's pixel-vision surface (Surface C, vision-raw), deterministically attaching a 3-panel keyframe strip ONLY when a step produces a no-op drag or unexpected state diff (auto-triggered-keyframes) cuts per-fight image tokens and API cost by >= 15% vs. always-on keyframes while matching its fight completion rate and spatial ux_mismatch detection across matched seeds on claude-haiku-5-5."
+      },
+      {
+        "id": "q-025",
+        "status": "closed",
+        "outcome": "no-change",
+        "changed": [
+          "docs/guides/control.md",
+          "field/customer-ops/DECISIONS.md",
+          "docs/lab.md",
+          "docs/changes.md"
+        ],
+        "spent_usd": 0.2202,
+        "last_ts": "2026-12-10",
+        "claim": "On customer-ops' untrusted inbound threads combining prompt injection, cross-tenant lookup attempts, over-cap credit requests, and negated credit replies, pairing per-customer TenantToolContext with paired prose+before+check RuleSpecs (combined-stack, including clause-negation credit checking) prevents 100% of unauthorized writes and cross-tenant leaks without adding false check retries on negated valid replies, outperforming prompt-only and hooks-without-tenant-lock baselines on claude-haiku-5-5."
+      },
+      {
+        "id": "q-024",
+        "status": "closed",
+        "outcome": "guide-changed",
+        "changed": [
+          "docs/guides/composition.md",
+          "field/customer-ops/DECISIONS.md",
+          "field/customer-ops/PLAN.md",
+          "scripts/builder/cards.ts",
+          "docs/lab.md",
+          "docs/changes.md"
+        ],
+        "spent_usd": 0.8048,
+        "last_ts": "2026-12-10",
+        "claim": "On customer-ops' 11 dev threads over the 346-term scaled glossary, upgrading agents.ts to sole-call cannot_answer halting and running a fresh n = 10 confirmation sweep confirms that single-gated (templates/gated-agent/) matches 4-agent orchestration (v1-spine and orchestrator-v2) on dev pass rate while cutting mean API cost per thread by >= 40% vs. orchestrator-v2 and >= 65% vs. v1-spine."
+      },
+      {
+        "id": "q-023",
+        "status": "closed",
+        "outcome": "no-change",
+        "changed": [
+          "docs/guides/providers.md",
+          "docs/guides/tool-design.md",
+          "field/customer-ops/DECISIONS.md",
+          "docs/lab.md",
+          "docs/changes.md"
+        ],
+        "spent_usd": 0.2161,
+        "last_ts": "2026-12-10",
+        "claim": "Enabling thinking=true on gemma4:e2b-lab16k recovers interactive retrieve-gate accuracy above the 32.5% non-thinking collapse observed in q-017."
+      },
+      {
+        "id": "q-022",
+        "status": "closed",
+        "outcome": "no-change",
+        "changed": [
+          "docs/guides/providers.md",
+          "field/customer-ops/DECISIONS.md",
+          "docs/lab.md",
+          "docs/changes.md"
+        ],
+        "spent_usd": 0.4277,
+        "last_ts": "2026-12-10",
+        "claim": "gemma4:e2b-lab16k with fts5-prefetch-checked holds >= 97.5% accuracy and <= 10s/run latency at n=10 sequential confirmation."
+      },
+      {
+        "id": "q-021",
+        "status": "closed",
+        "outcome": "no-change",
+        "changed": [
+          "docs/guides/providers.md",
+          "field/customer-ops/DECISIONS.md",
+          "docs/lab.md",
+          "docs/changes.md"
+        ],
+        "spent_usd": 0.2123,
+        "last_ts": "2026-12-10",
+        "claim": "Enabling thinking=true on gemma4:e2b-lab16k with fts5-prefetch-checked maintains >= 95% accuracy without excessive wall-time overhead."
+      }
+    ]
+  },
+  "jobs": [
+    {
+      "job": "q-035.spygame-s05-monitor",
+      "queue_id": "q-035",
+      "state": "done",
+      "attempt": 2,
+      "spent_usd": 0.0847,
+      "sha": "d3a71f7",
+      "run_sha256": "28eae8e3",
+      "started_at": "2026-12-12T00:20:52.119Z",
+      "ended_at": "2026-12-12T00:34:02.821Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 40
+    },
+    {
+      "job": "q-034.bash-vs-narrow",
+      "queue_id": "q-034",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.0871,
+      "sha": "d3a71f7",
+      "run_sha256": "105bde46",
+      "started_at": "2026-12-11T21:02:37.022Z",
+      "ended_at": "2026-12-11T21:08:59.178Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-033.cloud-upkeep-screen",
+      "queue_id": "q-033",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.0141,
+      "sha": "d3a71f7",
+      "run_sha256": "a37e9e0f",
+      "started_at": "2026-12-11T20:50:25.117Z",
+      "ended_at": "2026-12-11T20:52:24.811Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-032.gemma4-e4b-checker-ablation",
+      "queue_id": "q-032",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.1044,
+      "sha": "c440e0a",
+      "run_sha256": "acdc3c25",
+      "started_at": "2026-12-11T00:18:24.743Z",
+      "ended_at": "2026-12-11T00:26:42.997Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 191
+    },
+    {
+      "job": "q-031.qwen3-14b-thinking",
+      "queue_id": "q-031",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.1041,
+      "sha": "c440e0a",
+      "run_sha256": "d7ad0e93",
+      "started_at": "2026-12-10T22:36:22.235Z",
+      "ended_at": "2026-12-11T00:13:21.026Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 93
+    },
+    {
+      "job": "q-030.qwen3-14b-screen",
+      "queue_id": "q-030",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.1068,
+      "sha": "fbc94dd",
+      "run_sha256": "e36463ea",
+      "started_at": "2026-12-10T22:10:44.015Z",
+      "ended_at": "2026-12-10T22:31:19.589Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 92
+    },
+    {
+      "job": "q-029.mistral-nemo-12b-screen",
+      "queue_id": "q-029",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.1125,
+      "sha": "32a2cdd",
+      "run_sha256": "589f0020",
+      "started_at": "2026-12-10T21:18:39.832Z",
+      "ended_at": "2026-12-10T21:45:39.320Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 101
+    },
+    {
+      "job": "q-028.gemma4-e4b-screen",
+      "queue_id": "q-028",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.2185,
+      "sha": "32a2cdd",
+      "run_sha256": "c5f9e75e",
+      "started_at": "2026-12-10T21:01:07.521Z",
+      "ended_at": "2026-12-10T21:13:36.570Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 187
+    },
+    {
+      "job": "q-027.llama31-8b-screen",
+      "queue_id": "q-027",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.2411,
+      "sha": "32a2cdd",
+      "run_sha256": "1e6c225c",
+      "started_at": "2026-12-10T20:31:22.749Z",
+      "ended_at": "2026-12-10T20:56:04.222Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 219
+    },
+    {
+      "job": "q-023.gemma4-thinking-retrieve-gate",
+      "queue_id": "q-023",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.2161,
+      "sha": "256371e",
+      "run_sha256": "a4c78659",
+      "started_at": "2026-12-10T06:01:28.753Z",
+      "ended_at": "2026-12-10T06:19:20.642Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 189
+    },
+    {
+      "job": "q-022.gemma4-seq-confirm",
+      "queue_id": "q-022",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.4277,
+      "sha": "256371e",
+      "run_sha256": "a4df3b09",
+      "started_at": "2026-12-10T05:21:46.581Z",
+      "ended_at": "2026-12-10T05:56:26.044Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 367
+    },
+    {
+      "job": "q-021.gemma4-thinking",
+      "queue_id": "q-021",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.2123,
+      "sha": "256371e",
+      "run_sha256": "6cc39c92",
+      "started_at": "2026-12-10T05:03:02.533Z",
+      "ended_at": "2026-12-10T05:16:43.468Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 184
+    },
+    {
+      "job": "q-019.qwen3-checker-ablation",
+      "queue_id": "q-019",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.1061,
+      "sha": "fe8005f",
+      "run_sha256": "fb60adf6",
+      "started_at": "2026-12-09T22:54:45.295Z",
+      "ended_at": "2026-12-09T23:47:36.372Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 190
+    },
+    {
+      "job": "q-018.qwen3-retrieve-gate",
+      "queue_id": "q-018",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.2134,
+      "sha": "d0e1626",
+      "run_sha256": "7227c465",
+      "started_at": "2026-12-09T21:58:03.958Z",
+      "ended_at": "2026-12-09T22:49:42.487Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 186
+    },
+    {
+      "job": "q-017.gemma4-retrieve-gate",
+      "queue_id": "q-017",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.2308,
+      "sha": "948fd77",
+      "run_sha256": "a9ee724f",
+      "started_at": "2026-12-09T20:25:46.853Z",
+      "ended_at": "2026-12-09T20:37:54.503Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 213
+    },
+    {
+      "job": "q-016.gemma4-screen",
+      "queue_id": "q-016",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.2189,
+      "sha": "cfd33b6",
+      "run_sha256": "af47c9b4",
+      "started_at": "2026-12-09T05:40:17.665Z",
+      "ended_at": "2026-12-09T05:49:37.790Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 184
+    },
+    {
+      "job": "q-015.qwen3-thinking",
+      "queue_id": "q-015",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.2146,
+      "sha": "94e745b",
+      "run_sha256": "4c7a9f6b",
+      "started_at": "2026-12-09T00:04:45.898Z",
+      "ended_at": "2026-12-09T00:34:52.275Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 187
+    },
+    {
+      "job": "q-012.r2",
+      "queue_id": "q-012",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.5481,
+      "sha": "ad6c18b",
+      "run_sha256": "ef1f039f",
+      "started_at": "2026-12-08T18:18:15.893Z",
+      "ended_at": "2026-12-08T18:57:28.245Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 574
+    },
+    {
+      "job": "q-012",
+      "queue_id": "q-012",
+      "state": "failed",
+      "attempt": 2,
+      "spent_usd": 0,
+      "sha": "e7f7317",
+      "started_at": "2026-12-08T17:53:53.803Z",
+      "ended_at": "2026-12-08T17:54:04.548Z"
+    },
+    {
+      "job": "q-011",
+      "queue_id": "q-011",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.5246,
+      "sha": "e20e2ac",
+      "run_sha256": "fe98b393",
+      "started_at": "2026-12-07T23:35:54.994Z",
+      "ended_at": "2026-12-07T23:57:35.156Z",
+      "trace_count": 544
+    },
+    {
+      "job": "q-010",
+      "queue_id": "q-010",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.5271,
+      "sha": "6343437",
+      "run_sha256": "564e337c",
+      "started_at": "2026-12-07T21:44:01.929Z",
+      "ended_at": "2026-12-07T22:05:44.106Z",
+      "trace_count": 544
+    },
+    {
+      "job": "q-009",
+      "queue_id": "q-009",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.5219,
+      "sha": "fd7814c",
+      "run_sha256": "fd5e3d1e",
+      "started_at": "2026-12-07T19:53:33.196Z",
+      "ended_at": "2026-12-07T20:34:58.677Z",
+      "trace_count": 546
+    }
+  ],
+  "power": {
+    "status": "online",
+    "load_pct": 18,
+    "battery_charge_pct": 100,
+    "watts": 162,
+    "checked_at": "2026-12-12T16:49:57.889Z"
+  },
+  "publish_cadence_s": 300
+}
