@@ -208,6 +208,18 @@ trap, the limit, and what to use instead, and leave the rest out.
   cost/fight was `+36.6%` higher (`$0.0281` vs. `$0.0206`) because
   `always-keyframes` abandoned early and `seed=46`'s 74-action win crossed
   Haiku's 100K long-context tier.
+- [`q-034` · Wide `bash` (tidy vs. messy files) vs. narrow typed tools on `envs/desk/` (`spain`)](../../scripts/sweeps/runs/q-034.bash-vs-narrow.md) `[strength: cost + behavior: screened · n=5/query (20/arm, 60 runs) · 1 sweep on spain · claude-haiku-5-5]`:
+  testing Vercel's "good documentation" caveat across 4 desk queries (`40`
+  tickets), `bash-tidy` (`./tickets/T-NNNN.md` + `./README.md`) scored `18/20`
+  (`90.0%`, `$0.0022`/run, `8.5s`, `1.20` errors/run) vs. `bash-messy`
+  (`14/20`, `70.0%`, `-20.0 pp`, `p = 0.2275`, `$0.0017`/run, `6.9s`, `0/5` on
+  multi-filter `q4-acme-open-bugs`) and `narrow-tools` (`15/20`, `75.0%`,
+  `$0.0005`/run = `4.4×` cheaper than `bash-tidy`, `3.4s`, `0.00` errors/run).
+  Tradeoff: `narrow-tools` went `15/15` on structured queries (`q1`, `q3`,
+  `q4`) at `3.4–4.4×` lower cost and `0` tool errors but went `0/5` on
+  `q2-timeouts-all` (literal substring search missed `"timed out"`/`"times out"`
+  synonyms), whereas `bash-tidy` solved `q2` (`5/5`) via regex but lost
+  accuracy once files became inconsistent (`bash-messy`, `0/5` on `q4`).
 
 **Revisit when:** running a tool twice safely (lesson 06d), and in the
 spygame, where a fake shell may be the right tool. *Updated after 06a:* tools
