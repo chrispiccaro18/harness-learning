@@ -21,10 +21,48 @@ change was good. That's the reader's call.
 ## 2026-12-11
 
 Completed the `q-030`–`q-032` `qwen3:14b-lab16k` & `gemma4:e4b-lab16k` GPU
-sweep batch (`#182`, `#183`, `#185`) and added 4 cloud-sweep Tasting Room
-presets (`#184`).
+sweep batch (`#182`, `#183`, `#185`), expanded `rioja`'s `spain` `cloud-sweep`
+pipeline to cover multi-format Stage 4 reports, `scripts/sweeps/`, and
+`field/spygame/` with `xvfb-run` + default-deny `WORKTREE_ENV_ALLOWLIST`
+(`#184`, `#187`–`#193`, `#196`), and completed the first cross-category `spain`
+`cloud-sweep` batch `q-033`–`q-035` (`#194`, `#195`, `#197`).
 
-- **Queue:** `0/3` open (`32` total, next `q-033` — queue cleared!).
+- **Queue:** `0/3` open (`35` total, next `q-036` — queue cleared!).
+  - `q-033` launched in batch `#194`, run via `rioja` `cloud-sweep` on `spain`
+    (`1635f3f`, `#195`, `60` Haiku 5.5 runs on `f9c1ba0b82e7`, `$0.0141`
+    against `$1` budget, `run.json` SHA-256
+    `a37e9e0fdf36df40a62c46f7a69b6db713c9af406c6ee785c6c9cfad9261e1fe`,
+    [results](../field/customer-ops/runs/q-033.cloud-upkeep-screen.md)), and
+    **closed (`no-change`)**: pre-registered screen bar met cleanly (`n = 5`) —
+    `llm-gardener-gated` (`20/20`, `100.0%`, `$0.0004`/run, `2.7s`, `p = 0.0450`
+    vs. `code-first-gardener`) and `llm-doc-gardener` (`20/20`, `$0.0003`/run,
+    `2.9s`) both pruned stale 0-hit glossary drift (`5/5` on `up-04`) with `0`
+    enum/collision leaks, while `code-first-gardener` passed `15/20` (`$0.0000`,
+    `0/5` on `up-04`).
+  - `q-034` launched in batch `#194`, run via `rioja` `cloud-sweep` on `spain`
+    (`1635f3f`, `#195`, `60` Haiku 5.5 runs, `$0.0871` against `$1` budget,
+    `run.json` SHA-256
+    `105bde460c23606eb5ba46ff69c3a75be0ea65d039f76ab4ff6beab4ba7ff727`,
+    [results](../scripts/sweeps/runs/q-034.bash-vs-narrow.md)), and **closed
+    (`no-change`)**: `n = 5` screen testing Vercel's "good documentation"
+    caveat — `bash-tidy` (`18/20` = `90.0%`, `$0.0022`/run, `8.5s`) beat
+    `bash-messy` (`14/20` = `70.0%`, `0/5` on multi-filter `q4`, `p = 0.2275`,
+    `$0.0017`/run) and solved regex synonym search (`q2` `5/5`) where
+    `narrow-tools` (`15/20`, `0/5` on `q2`) missed, while `narrow-tools` went
+    `15/15` on structured queries at `4.4×` lower cost (`$0.0005`/run) and
+    `0.00` tool errors.
+  - `q-035` launched in batch `#194`, retried cleanly on `spain` after `#196`
+    added `WORKTREE_ENV_ALLOWLIST` (`b631e6e`, `#197`, `15` headless Haiku 5.5
+    fights on `38ffa085069b`, `$0.0847` against `$1` budget, `run.json`
+    SHA-256 `28eae8e369ace8ae3499440c6e07c5e494b534685bc3a3ff6a4344bc31e923ce`,
+    [results](../field/spygame/runs/q-035.spygame-s05-monitor.md)), and
+    **closed (`no-change`)**: `n = 5` Surface A `S-05` Monitor screen —
+    `triggered-monitor` (`4/5` wins, `$0.0062`/fight, `56.9s`, `12`
+    `ux_mismatch` findings) tied `always-monitor` (`4/5` wins, `$0.0079`/fight,
+    `70.0s`, `2` `game_bug` + `6` `ux_mismatch` + `3` `observation`,
+    `p = 1.0000`) while cutting cost `-21.5%` and wall time `-18.7%`;
+    `code-only-monitor` ran `-53%` cheaper (`$0.0029`/fight, `3/5` wins, `2`
+    `ux_mismatch`).
   - `q-030` launched in batch `#183`, run via `rioja` sequentially on `france`
     (`c988374`, `#185`, `40` runs on `f9c1ba0b82e7`, `$0.1068` against `$1`
     budget, `run.json` SHA-256
@@ -63,17 +101,24 @@ presets (`#184`).
 - **Moved:**
   - Added `q-030`–`q-032` evidence to [providers](guides/providers.md) (and
     updated its `Revisit when` trigger past 14B), added `q-032` checker
-    ablation evidence to [control](guides/control.md), and updated
-    `field/customer-ops/DECISIONS.md` (`D-01`) and [lab.md](lab.md). No guide
-    recommendations changed (`gemma4:e2b-lab16k` with `thinking: disabled`
-    remains the default local GPU worker).
-- **Seams:** No new seams logged (batched launch `#183` + batched Stage 4
-  close `#185` merged with `0` conflicts on `docs/queue.jsonl`).
+    ablation evidence to [control](guides/control.md), added `q-033`–`q-035`
+    screened evidence to [vocabulary](guides/vocabulary.md),
+    [tool-design](guides/tool-design.md), [composition](guides/composition.md),
+    and [sources.md](sources.md) (Vercel `bash` tidy vs. messy + OpenAI
+    doc-gardening), and updated `field/customer-ops/DECISIONS.md` (`D-01`,
+    `D-09`), `field/spygame/DECISIONS.md` (`S-05`), and [lab.md](lab.md). No
+    guide default recommendations changed (`q-033`–`q-035` were `n = 5`
+    screens).
+- **Seams:** No new seams logged (batched launches `#183`/`#194` + Closing PRs
+  `#185`/`#195`/`#197` merged with `0` conflicts on `docs/queue.jsonl`;
+  `#196` added default-deny `WORKTREE_ENV_ALLOWLIST` for proxy-managed
+  worktrees).
 - **Walls:** `0` `walls-change`, `0` `kit-reviewed`, `0` `big-slice` PR label
-  overrides since `2026-12-09`.
-- **Needs you:** Queue is `0/3` open (next `q-033`). The 4 new `spain`
-  cloud-sweep presets (`#184`) are ready in the Tasting Room (`:8443`) for the
-  next Pass 1 batch whenever you're ready.
+  overrides since `2026-12-10`.
+- **Needs you:** Queue is `0/3` open (next `q-036`). Ready for the next batch
+  (e.g., `S-08` image compaction screen, `S-02` `n = 10` keyframes confirm, or
+  promoting `q-033`/`q-034` to `n = 10` confirmation) from `:8443` whenever
+  you're ready.
 
 ---
 
