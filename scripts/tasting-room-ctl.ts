@@ -45,7 +45,7 @@ import {
   buildLaunchPlan,
   CLOUD_SWEEP_SCRIPTS,
   type LaunchPlan,
-  loadPlanContextFromDisk,
+  loadPlanContextFromRef,
   MAX_TEMPLATE_USD,
   MAX_TIMEOUT_MIN,
   MIN_TEMPLATE_USD,
@@ -1268,7 +1268,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     observatoryDir,
     ...(ghRepo ? { ghRepo } : {}),
     ...(allowedOrigin ? { allowedOrigin } : {}),
-    loadPlanContext: () => loadPlanContextFromDisk(repo),
+    loadPlanContext: () => {
+      try {
+        git(repo, ["fetch", "--quiet", "origin", "master"]);
+      } catch {
+        // Offline or non-origin repo; fall back to existing origin/master ref or disk.
+      }
+      return loadPlanContextFromRef(repo, "origin/master");
+    },
     loadCandidates: (excludeClaims) => loadSweepCandidates(repo, { excludeClaims }),
     repoFileExists,
     openLaunchPr: async (plan) => {

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,6 +10,7 @@ import {
   ALLOWED_MIXED_ARMS,
   buildLaunchPlan,
   loadPlanContextFromDisk,
+  loadPlanContextFromRef,
   type MixedModelSweepParams,
   type PlanContext,
   writeLaunchPlan,
@@ -218,6 +220,57 @@ describe("rioja parameterized sweep templates", () => {
       assert.equal(ctx.latestHarnessVersionByDir?.["customer-ops"], "cust1111");
       assert.equal(ctx.latestHarnessVersionByDir?.spygame, "spyg2222");
       assert.ok(ctx.harnessVersionsByDir?.spygame?.has("spyg2222"));
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("loadPlanContextFromRef reads fresh queue & versions from origin/master even when local working tree is stale", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "rioja-ref-ctx-"));
+    const runGit = (args: string[]) => execFileSync("git", ["-C", tmp, ...args], { stdio: "ignore" });
+    try {
+      runGit(["init", "-q", "-b", "master"]);
+      runGit(["config", "user.name", "test"]);
+      runGit(["config", "user.email", "test@example.com"]);
+
+      mkdirSync(join(tmp, "docs"), { recursive: true });
+      mkdirSync(join(tmp, "field", "customer-ops"), { recursive: true });
+      mkdirSync(join(tmp, "field", "spygame"), { recursive: true });
+      const openLine = JSON.stringify({
+        ts: "2026-12-11",
+        id: "q-001",
+        event: "opened",
+        source: { kind: "field", ref: "customer-ops" },
+        claim: "c",
+        expect: "e",
+        falsified_if: "f",
+        control: "ctl",
+        budget_usd: 1,
+        lands_in: ["docs/lab.md"],
+      });
+      writeFileSync(join(tmp, "docs", "queue.jsonl"), `${openLine}\n`, "utf8");
+      writeFileSync(join(tmp, "field", "customer-ops", "versions.jsonl"), `${JSON.stringify({ id: "cust1111" })}\n`, "utf8");
+      writeFileSync(join(tmp, "field", "spygame", "versions.jsonl"), `${JSON.stringify({ id: "spyg2222" })}\n`, "utf8");
+      runGit(["add", "."]);
+      runGit(["commit", "-q", "-m", "open q-001"]);
+      const staleSha = execFileSync("git", ["-C", tmp, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+
+      // Advance commit on origin/master closing q-001, then reset local working tree back to staleSha.
+      const closeLine = JSON.stringify({ ts: "2026-12-12", id: "q-001", event: "closed", outcome: "no-change", changed: [] });
+      writeFileSync(join(tmp, "docs", "queue.jsonl"), `${openLine}\n${closeLine}\n`, "utf8");
+      runGit(["add", "docs/queue.jsonl"]);
+      runGit(["commit", "-q", "-m", "close q-001"]);
+      runGit(["update-ref", "refs/remotes/origin/master", "HEAD"]);
+      runGit(["reset", "--hard", "-q", staleSha]);
+
+      // Disk still sees 1 open; origin/master sees 0 open.
+      assert.equal(loadPlanContextFromDisk(tmp, "2026-12-12").derived.open.length, 1);
+      const refCtx = loadPlanContextFromRef(tmp, "origin/master", "2026-12-12");
+      assert.equal(refCtx.derived.open.length, 0);
+      assert.equal(refCtx.derived.nextId, "q-002");
+      assert.equal(refCtx.latestHarnessVersionByDir?.spygame, "spyg2222");
+      assert.equal(refCtx.exists("docs/queue.jsonl"), true);
+      assert.equal(refCtx.exists("does-not-exist.ts"), false);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }

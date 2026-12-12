@@ -6,6 +6,7 @@
 // argv — and validates both the generated `QueueOpenedEvent` (Ground Rule 8)
 // and `RiojaJob` before anything is written.
 
+import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 import {
@@ -530,15 +531,83 @@ export function buildLaunchPlan(raw: unknown, ctx: PlanContext): { plan?: Launch
   };
 }
 
-function readVersionIds(versionsPath: string): string[] {
+function parseVersionIds(text: string): string[] {
   const versionIds: string[] = [];
-  if (!existsSync(versionsPath)) return versionIds;
-  for (const line of readFileSync(versionsPath, "utf8").split(/\r?\n/)) {
+  for (const line of text.split(/\r?\n/)) {
     if (!line.trim()) continue;
     const id = (JSON.parse(line) as { id?: unknown }).id;
     if (typeof id === "string" && id !== "") versionIds.push(id);
   }
   return versionIds;
+}
+
+function readVersionIds(versionsPath: string): string[] {
+  if (!existsSync(versionsPath)) return [];
+  return parseVersionIds(readFileSync(versionsPath, "utf8"));
+}
+
+/** Load queue + per-harness version context from a git ref (e.g. `origin/master`), falling back to disk. */
+export function loadPlanContextFromRef(repoRoot: string, ref = "origin/master", today = todayIso()): PlanContext {
+  const gitShow = (relPath: string): string | null => {
+    try {
+      return execFileSync("git", ["-C", repoRoot, "show", `${ref}:${relPath}`], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+        maxBuffer: 16 * 1024 * 1024,
+      });
+    } catch {
+      return null;
+    }
+  };
+  const queueText = gitShow("docs/queue.jsonl");
+  if (queueText === null) return loadPlanContextFromDisk(repoRoot, today);
+
+  const { events } = parseQueueText(queueText);
+  const derived = deriveQueue(events, today);
+
+  const harnessVersionsByDir: Record<string, ReadonlySet<string>> = {};
+  const latestHarnessVersionByDir: Record<string, string | null> = {};
+  let fieldEntries: string[] = [];
+  try {
+    fieldEntries = execFileSync("git", ["-C", repoRoot, "ls-tree", "--name-only", ref, "field/"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    })
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter((s) => s.startsWith("field/"));
+  } catch {
+    fieldEntries = [];
+  }
+  for (const entry of fieldEntries) {
+    const dir = entry.slice("field/".length);
+    if (!dir || dir.includes("/")) continue;
+    const vText = gitShow(`field/${dir}/versions.jsonl`);
+    if (vText === null) continue;
+    const ids = parseVersionIds(vText);
+    harnessVersionsByDir[dir] = new Set(ids);
+    latestHarnessVersionByDir[dir] = ids.at(-1) ?? null;
+  }
+
+  const custVersions = harnessVersionsByDir["customer-ops"] ?? new Set<string>();
+  const custLatest = latestHarnessVersionByDir["customer-ops"] ?? null;
+  return {
+    events,
+    derived,
+    harnessVersions: custVersions,
+    latestHarnessVersion: custLatest,
+    harnessVersionsByDir,
+    latestHarnessVersionByDir,
+    exists: (relPath) => {
+      try {
+        execFileSync("git", ["-C", repoRoot, "cat-file", "-e", `${ref}:${relPath}`], { stdio: "ignore" });
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    today,
+  };
 }
 
 /** Load queue + per-harness version context from a repo root on disk. */
