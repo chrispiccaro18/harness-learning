@@ -3,7 +3,7 @@
   "name": "customer-ops",
   "created_at": "2026-12-10",
   "template": "templates/orchestrator",
-  "template_commit": "d1fb8d9",
+  "template_commit": "e293d1a",
   "template_dirty": false,
   "situation": {
     "name": "customer-ops",
@@ -139,6 +139,38 @@
       "strength": "mechanism",
       "fit": "inside",
       "guide": "docs/guides/recovery.md"
+    },
+    {
+      "card_id": "DC-10",
+      "category": "code-mode",
+      "picked": "direct-host-tools",
+      "strength": "mechanism",
+      "fit": "inside",
+      "guide": "docs/guides/code-mode.md"
+    },
+    {
+      "card_id": "DC-11",
+      "category": "memory",
+      "picked": "harness-memory-file",
+      "strength": "confirmed",
+      "fit": "outside",
+      "guide": "docs/guides/memory.md"
+    },
+    {
+      "card_id": "DC-12",
+      "category": "durability",
+      "picked": "delta-sync-tool-boundary",
+      "strength": "preliminary",
+      "fit": "outside",
+      "guide": "docs/guides/durability.md"
+    },
+    {
+      "card_id": "DC-13",
+      "category": "evals",
+      "picked": "interleaved-control-sweep",
+      "strength": "confirmed",
+      "fit": "inside",
+      "guide": "docs/guides/evals.md"
     }
   ]
 }

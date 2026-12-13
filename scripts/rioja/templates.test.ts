@@ -205,6 +205,74 @@ describe("rioja parameterized sweep templates", () => {
     assert.match(bad.problems.join("\n"), /not allowlisted/);
   });
 
+  it("builds a validated canary-sweep plan on spain and rejects unknown models or canaries", () => {
+    const canaryCtx = makeCtx();
+    canaryCtx.exists = (rel) => rel === "scripts/sweeps/run-canaries.ts" || rel === SCRIPT;
+    const res = buildLaunchPlan(
+      {
+        template: "canary-sweep",
+        candidate_model: "claude-sonnet-5-5",
+        control_model: "claude-haiku-5-5",
+        canaries: ["canary-06a-gates", "canary-07h-tool-count"],
+        runs: 5,
+        max_usd: 2.5,
+        timeout_min: 90,
+        slug: "sonnet-canary",
+        source: { kind: "lab", ref: "observatory:canaries" },
+        claim: "Core harness guide picks hold when transferring from Haiku 5.5 to Sonnet 5.5.",
+        expect: "Behavior canaries stay within 15 pp (p >= 0.05) of Haiku 5.5 control.",
+        falsified_if: "Any canary clears >= 15 pp & p < 0.05, reopening its guarded guide.",
+        control: "claude-haiku-5-5 running the same pinned canary scripts in the same sweep",
+        lands_in: ["docs/guides/control.md", "docs/guides/tool-design.md"],
+        detail: "First cross-tier frontier model canary sweep on spain.",
+      },
+      canaryCtx,
+    );
+    assert.deepEqual(res.problems, []);
+    assert.ok(res.plan);
+    assert.equal(res.plan.template, "canary-sweep");
+    assert.equal(res.plan.jobPath, "scripts/sweeps/runs/q-001.sonnet-canary.job.json");
+    assert.deepEqual(res.plan.job.workers, ["spain"]);
+    assert.equal(res.plan.job.harness, "experiment");
+    assert.deepEqual(res.plan.job.argv, [
+      "./run",
+      "scripts/sweeps/run-canaries.ts",
+      "--candidate",
+      "claude-sonnet-5-5",
+      "--control",
+      "claude-haiku-5-5",
+      "--runs",
+      "5",
+      "--canaries",
+      "canary-06a-gates,canary-07h-tool-count",
+      "--max-usd",
+      "2.5",
+      "--log",
+      "{out}/{worker}.log",
+    ]);
+
+    const bad = buildLaunchPlan(
+      {
+        template: "canary-sweep",
+        candidate_model: "gpt-99; rm -rf /",
+        canaries: ["canary-does-not-exist"],
+        runs: 5,
+        max_usd: 2,
+        source: { kind: "lab", ref: "observatory:canaries" },
+        claim: "c",
+        expect: "e",
+        falsified_if: "f",
+        control: "ctrl",
+        lands_in: ["docs/guides/control.md"],
+      },
+      canaryCtx,
+    );
+    assert.equal(bad.plan, undefined);
+    const joined = bad.problems.join("\n");
+    assert.match(joined, /candidate_model.*not allowlisted/);
+    assert.match(joined, /canary.*not allowlisted/);
+  });
+
   it("loads per-harness versions.jsonl for both customer-ops and spygame from disk", () => {
     const tmp = mkdtempSync(join(tmpdir(), "rioja-multi-harness-"));
     try {

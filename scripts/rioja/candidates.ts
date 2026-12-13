@@ -19,7 +19,7 @@ import {
   readFieldHarnesses,
   scanFieldPlanOpenItems,
 } from "../queue.ts";
-import type { CloudSweepParams, MixedModelSweepParams } from "./templates.ts";
+import type { CanarySweepParams, CloudSweepParams, MixedModelSweepParams } from "./templates.ts";
 
 export type SweepCandidateOrigin = "preset" | "field-claim" | "field-plan" | "watch";
 
@@ -30,14 +30,14 @@ export type SweepCandidate = {
   summary: string;
   /** True when the candidate carries a full launchable preset (including Ground Rule 8). */
   ready: boolean;
-  prefill: Partial<MixedModelSweepParams> | Partial<CloudSweepParams>;
+  prefill: Partial<MixedModelSweepParams> | Partial<CloudSweepParams> | Partial<CanarySweepParams>;
 };
 
 type RawPreset = {
   id: string;
   title: string;
   summary?: string;
-  params: Partial<MixedModelSweepParams> | Partial<CloudSweepParams>;
+  params: Partial<MixedModelSweepParams> | Partial<CloudSweepParams> | Partial<CanarySweepParams>;
 };
 
 export type LoadCandidatesOpts = {

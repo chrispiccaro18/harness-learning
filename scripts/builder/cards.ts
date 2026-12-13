@@ -56,7 +56,11 @@ export type DecisionCard = {
     | "schemas"
     | "caching"
     | "long-sessions"
-    | "recovery";
+    | "recovery"
+    | "code-mode"
+    | "memory"
+    | "durability"
+    | "evals";
   guide: string; // repo-relative path under docs/guides/
   question: string;
   options: readonly DecisionOption[];
@@ -429,5 +433,192 @@ export const DECISION_CARDS: readonly DecisionCard[] = [
       },
     ],
     pick: (s) => (s.world_lifetime === "external-process" || s.max_turns > 15 ? "append-only-session-log" : "in-memory-restart"),
+  },
+  {
+    id: "DC-10",
+    category: "code-mode",
+    guide: "docs/guides/code-mode.md",
+    question: "Code mode execution sandbox & credential isolation",
+    options: [
+      {
+        id: "direct-host-tools",
+        label: "Direct host tools (no code-execution sandbox needed)",
+        summary: "Expose narrow typed tools directly up front when catalogs stay <= 40 tools and tasks don't chain multi-table loops.",
+        strength: "mechanism",
+        evidence: ["07h (40 tools broke nothing on Haiku 5.5)", "11a"],
+        tested_envelope: {
+          models: ["claude-haiku-5-5", "gemma4:e2b-lab16k", "qwen3:8b-lab16k"],
+          modalities: ["text", "vision"],
+          max_tools: 40,
+        },
+        tradeoffs: "Zero sandbox surface and simplest debugging; pays full upfront schema overhead once catalogs pass ~100 tools.",
+      },
+      {
+        id: "worker-vm-readonly",
+        label: "Warm Worker + frozen-intrinsic VM (`[search_tools, execute_code]`, trusted/read-only)",
+        summary: "Isolate generated JS in a zero-env Worker speaking JSON-RPC to a frozen-intrinsic VM with fuel/timeout kill.",
+        strength: "preliminary",
+        evidence: [
+          "11a (120 tools: seen in 4/4, 2.0x cheaper & 1.6x faster than upfront)",
+          "11b (0 escapes, 0.51ms warm VM vs 11.4ms cold)",
+        ],
+        tested_envelope: {
+          models: ["claude-haiku-5-5"],
+          modalities: ["text"],
+          max_tools: 120,
+          trust_scopes: ["trusted"],
+        },
+        tradeoffs: "Cuts prompt tokens ~2.3x on 100+ tool joins while keeping request.tools static; Node Workers share the host kernel so adversarial code still needs Wasm/bwrap.",
+      },
+      {
+        id: "worker-vm-callback-gate",
+        label: "Warm Worker + frozen-intrinsic VM + zero-secret callback & host policy gate",
+        summary: "Keep all real API keys out of the sandbox behind host callbacks and gate mutating routes against trusted host records.",
+        strength: "preliminary",
+        evidence: [
+          "11a (120 tools, seen in 4/4)",
+          "11b (0 escapes, 23x faster warm VM)",
+          "11c (0/2 confused-deputy credits with policy gate vs 6/6 ungated)",
+        ],
+        tested_envelope: {
+          models: ["claude-haiku-5-5"],
+          modalities: ["text"],
+          max_tools: 120,
+          trust_scopes: ["trusted", "untrusted"],
+        },
+        tradeoffs: "Stops both raw secret theft and confused-deputy writes on allowed hosts; requires route-specific host policy checks and only tested at n=2/cell live.",
+      },
+    ],
+    pick: (s) => {
+      if (s.tool_count <= 40) return "direct-host-tools";
+      if (s.has_side_effects || s.trust_scope === "untrusted") return "worker-vm-callback-gate";
+      return "worker-vm-readonly";
+    },
+  },
+  {
+    id: "DC-11",
+    category: "memory",
+    guide: "docs/guides/memory.md",
+    question: "Cross-session memory & stale-fact handling",
+    options: [
+      {
+        id: "stateless-session",
+        label: "Independent sessions (no cross-session memory)",
+        summary: "Keep each session self-contained without persisting notes across days.",
+        strength: "mechanism",
+        evidence: ["05e", "05f (message threads expire in 5m and are transport, not memory)"],
+        tested_envelope: {
+          models: ["claude-haiku-5-5", "gemma4:e2b-lab16k", "qwen3:8b-lab16k"],
+          modalities: ["text", "vision"],
+        },
+        tradeoffs: "Zero stale-fact risk and zero rewrite cost; forgets user preferences and prior corrections between sessions.",
+      },
+      {
+        id: "harness-memory-file",
+        label: "Harness-managed memory file + claim-stamped/quarantined stale notes",
+        summary: "Rewrite a compact schema-checked memory file at session end, always load it, and stamp/quarantine stale policy claims.",
+        strength: "confirmed",
+        evidence: [
+          "05e (seen in 9/9, 240-360 char file)",
+          "06c (5/5 stale note trap)",
+          "q-013 (n=10: 0/30 stale leaks with claim-stamped/quarantined vs 30/30 unstamped)",
+        ],
+        tested_envelope: {
+          models: ["claude-haiku-5-5"],
+          modalities: ["text"],
+          trust_scopes: ["trusted", "untrusted"],
+        },
+        tradeoffs: "Always runs, stays small, and stops stale notes from leaking into replies; adds one end-of-session rewrite call and requires hash/source checks.",
+      },
+      {
+        id: "model-memory-tool",
+        label: "Model-managed memory tool (`memory_20250818`) + harness claim checks",
+        summary: "Let the model choose what to read/write in `/memories` while enforcing path checks and stale-claim rules in code.",
+        strength: "preliminary",
+        evidence: ["05e (seen in 9/9, +1,400 tok/req)", "06c"],
+        tested_envelope: {
+          models: ["claude-haiku-5-5"],
+          modalities: ["text"],
+          trust_scopes: ["trusted", "untrusted"],
+        },
+        tradeoffs: "Flexible multi-file memory chosen by the model; adds ~1,400 tokens per request and tends to grow unbounded progress logs unless pruned.",
+      },
+    ],
+    pick: (s) => {
+      if (!s.has_side_effects && s.trust_scope === "trusted" && s.glossary_terms <= 25 && s.max_turns <= 15) {
+        return "stateless-session";
+      }
+      return "harness-memory-file";
+    },
+  },
+  {
+    id: "DC-12",
+    category: "durability",
+    guide: "docs/guides/durability.md",
+    question: "Async pauses, worker lease fencing, and mid-run steering",
+    options: [
+      {
+        id: "sync-request-scoped",
+        label: "Single-request synchronous loop (no async pause or steering)",
+        summary: "Run to completion within one synchronous request with no mid-flight inbox or worker lease queue.",
+        strength: "mechanism",
+        evidence: ["10a"],
+        tested_envelope: {
+          models: ["claude-haiku-5-5", "gemma4:e2b-lab16k", "qwen3:8b-lab16k"],
+          modalities: ["text", "vision"],
+          max_turns: 15,
+          world_lifetimes: ["in-memory"],
+        },
+        tradeoffs: "Minimal storage and concurrency complexity; cannot pause hours for human approval or survive worker handoffs.",
+      },
+      {
+        id: "delta-sync-tool-boundary",
+        label: "Delta log + periodic snapshots (`durability: sync`) + tool-boundary pauses + `steer`/`queue-safe`",
+        summary: "Persist delta logs with sync writes, pause at tool boundaries, fence retries with `lease_epoch` + outbox + SHA-256 drift checks, and drain mid-flight messages safely.",
+        strength: "preliminary",
+        evidence: [
+          "10a (15.3x smaller than O(N^2) snapshots, 0 turns lost on sync crash)",
+          "10b (seen in 2/2 single-effect tool-boundary pause)",
+          "10c (AB002 lease fencing + transactional outbox + SHA-256 drift)",
+          "10d (seen in 2/2 steer/queue-safe, 0 stranded messages)",
+        ],
+        tested_envelope: {
+          models: ["claude-haiku-5-5"],
+          modalities: ["text", "vision"],
+          world_lifetimes: ["in-memory", "external-process"],
+        },
+        tradeoffs: "Prevents duplicate side effects, zombie overwrites, and stranded follow-ups across crashes; adds storage/outbox machinery and live runs are n=2/arm.",
+      },
+    ],
+    pick: (s) =>
+      s.world_lifetime === "external-process" || s.max_turns > 15 || s.has_side_effects
+        ? "delta-sync-tool-boundary"
+        : "sync-request-scoped",
+  },
+  {
+    id: "DC-13",
+    category: "evals",
+    guide: "docs/guides/evals.md",
+    question: "Evaluation, significance testing, and harness ablation",
+    options: [
+      {
+        id: "interleaved-control-sweep",
+        label: "Interleaved in-sweep control (`n = 5-10`) + `07e` permutation test + `pass^k` + `07i` ablation",
+        summary: "Pre-register thresholds, interleave treatment and control in one sweep, report pass^k alongside pass@1, keep traces for free re-grading, and ablate parts on model changes.",
+        strength: "confirmed",
+        evidence: [
+          "07a-e (340+ runs, permutation test p=0.035)",
+          "07i (2,912 runs Haiku ablation)",
+          "08d (gemma4:e2b ablation: descriptions 4/8 -> 0/8)",
+          "09e (between-sessions eval gate)",
+        ],
+        tested_envelope: {
+          models: ["claude-haiku-5-5", "gemma4:e2b-lab16k", "qwen3:8b-lab16k"],
+          modalities: ["text", "vision"],
+        },
+        tradeoffs: "Separates real gains from session drift and flags dead weight per model; requires an in-sweep control arm and >= 5-10 runs per cell.",
+      },
+    ],
+    pick: () => "interleaved-control-sweep",
   },
 ];

@@ -21,6 +21,7 @@ import {
   validateOpenedEvent,
   type WatchBrief,
 } from "../queue.ts";
+import { CANARY_SUITE, planCanarySweep } from "../observatory/canaries.ts";
 import { EXPERIMENT_HARNESS_ID, LAB_SWEEP_DIR, type RiojaJob, validateJob } from "./job.ts";
 
 export const ALLOWED_WORKERS = ["france", "italy"] as const;
@@ -76,7 +77,17 @@ export const MAX_TEMPLATE_USD = 5;
 export const MIN_TIMEOUT_MIN = 15;
 export const MAX_TIMEOUT_MIN = 180;
 
+export const ALLOWED_CLOUD_MODELS = [
+  "claude-haiku-5-5",
+  "claude-sonnet-5-5",
+  "claude-opus-5-5",
+  "claude-haiku-5-6",
+  "claude-sonnet-5-6",
+] as const;
+export type AllowedCloudModel = (typeof ALLOWED_CLOUD_MODELS)[number];
+
 const MIXED_MODEL_SCRIPT = "field/customer-ops/compare-mixed-models.ts";
+const CANARY_SWEEP_SCRIPT = "scripts/sweeps/run-canaries.ts";
 const DEFAULT_PREFLIGHT_SCENARIO = "mm-01-acme-collision";
 const SLUG_RE = /^[a-z0-9-]+$/;
 
@@ -92,6 +103,12 @@ export const SWEEP_TEMPLATES = {
     harnessDir: "customer-ops",
     script: "",
     description: "Cloud / Haiku-only headless sweep running directly on spain (no Ollama GPU worker; budget-capped Anthropic proxy).",
+  },
+  "canary-sweep": {
+    id: "canary-sweep",
+    harnessDir: "lab",
+    script: CANARY_SWEEP_SCRIPT,
+    description: "Model-drift Canary Suite (06a, 07h, 07i, 09c) comparing a candidate cloud model against an in-sweep control on spain.",
   },
 } as const;
 
@@ -213,6 +230,29 @@ export type MixedModelSweepParams = {
   brief?: WatchBrief;
 };
 
+export type CanarySweepParams = {
+  template: "canary-sweep";
+  candidate_model: AllowedCloudModel;
+  control_model?: AllowedCloudModel;
+  canaries?: string[];
+  runs: (typeof ALLOWED_RUN_COUNTS)[number];
+  max_usd: number;
+  estimate_usd?: number;
+  budget_usd?: number;
+  timeout_min?: number;
+  harness?: string;
+  slug?: string;
+  source: QueueSource;
+  claim: string;
+  expect: string;
+  falsified_if: string;
+  control: string;
+  lands_in: string[];
+  detail?: string;
+  data?: string;
+  brief?: WatchBrief;
+};
+
 export type PlanContext = {
   events: readonly QueueEvent[];
   derived: DerivedQueue;
@@ -265,7 +305,8 @@ export function buildLaunchPlan(raw: unknown, ctx: PlanContext): { plan?: Launch
   const problems: string[] = [];
 
   const isCloud = p.template === "cloud-sweep";
-  if (p.template !== "mixed-model-sweep" && !isCloud) {
+  const isCanary = p.template === "canary-sweep";
+  if (p.template !== "mixed-model-sweep" && !isCloud && !isCanary) {
     problems.push(`unknown template "${String(p.template)}" (allowed: ${Object.keys(SWEEP_TEMPLATES).join(", ")})`);
   }
 
@@ -274,17 +315,53 @@ export function buildLaunchPlan(raw: unknown, ctx: PlanContext): { plan?: Launch
   }
 
   let cloudScript: AllowedCloudScript | null = null;
+  let candidateModel: AllowedCloudModel | null = null;
+  let controlModel: AllowedCloudModel = "claude-haiku-5-5";
+  let selectedCanaries: string[] = [];
   let ollamaModel: unknown = undefined;
   let arms: AllowedMixedArm[] = [];
   let thinking: unknown = false;
   let workers: string[] = [];
-  let perWorker: unknown = isCloud ? "sequential" : (p.per_worker ?? "parallel");
+  let perWorker: unknown = isCloud || isCanary ? "sequential" : (p.per_worker ?? "parallel");
 
   if (isCloud) {
     if (typeof p.script !== "string" || !(p.script in CLOUD_SWEEP_SCRIPTS)) {
       problems.push(`script "${String(p.script)}" is not allowlisted (allowed: ${Object.keys(CLOUD_SWEEP_SCRIPTS).join(", ")})`);
     } else {
       cloudScript = p.script as AllowedCloudScript;
+    }
+    workers = ["spain"];
+    perWorker = "sequential";
+  } else if (isCanary) {
+    if (typeof p.candidate_model !== "string" || !(ALLOWED_CLOUD_MODELS as readonly string[]).includes(p.candidate_model)) {
+      problems.push(`candidate_model "${String(p.candidate_model)}" is not allowlisted (allowed: ${ALLOWED_CLOUD_MODELS.join(", ")})`);
+    } else {
+      candidateModel = p.candidate_model as AllowedCloudModel;
+    }
+    if (p.control_model !== undefined) {
+      if (typeof p.control_model !== "string" || !(ALLOWED_CLOUD_MODELS as readonly string[]).includes(p.control_model)) {
+        problems.push(`control_model "${String(p.control_model)}" is not allowlisted (allowed: ${ALLOWED_CLOUD_MODELS.join(", ")})`);
+      } else {
+        controlModel = p.control_model as AllowedCloudModel;
+      }
+    }
+    if (p.canaries !== undefined) {
+      const validIds = new Set(CANARY_SUITE.map((c) => c.id));
+      if (!Array.isArray(p.canaries) || p.canaries.length === 0) {
+        problems.push(`canaries must be a non-empty subset of [${[...validIds].join(", ")}]`);
+      } else {
+        const seen = new Set<string>();
+        for (const id of p.canaries) {
+          if (typeof id !== "string" || !validIds.has(id)) {
+            problems.push(`canary "${String(id)}" is not allowlisted (allowed: ${[...validIds].join(", ")})`);
+          } else if (seen.has(id)) {
+            problems.push(`canary "${id}" is repeated`);
+          } else {
+            seen.add(id);
+            selectedCanaries.push(id);
+          }
+        }
+      }
     }
     workers = ["spain"];
     perWorker = "sequential";
@@ -368,7 +445,11 @@ export function buildLaunchPlan(raw: unknown, ctx: PlanContext): { plan?: Launch
     problems.push(`slug "${String(slug)}" must match /^[a-z0-9-]+$/`);
   }
 
-  const harnessDir = isCloud && cloudScript ? CLOUD_SWEEP_SCRIPTS[cloudScript]!.harnessDir : "customer-ops";
+  const harnessDir = isCanary
+    ? "lab"
+    : isCloud && cloudScript
+      ? CLOUD_SWEEP_SCRIPTS[cloudScript]!.harnessDir
+      : "customer-ops";
   const isUnversioned = harnessDir === "experiment" || harnessDir === "lab";
   const dirVersions: ReadonlySet<string> = isUnversioned
     ? new Set([EXPERIMENT_HARNESS_ID])
@@ -394,9 +475,17 @@ export function buildLaunchPlan(raw: unknown, ctx: PlanContext): { plan?: Launch
   const queueId = ctx.derived.nextId;
   const estimateUsd = isFiniteNum(p.estimate_usd)
     ? p.estimate_usd
-    : isCloud && cloudScript
-      ? Math.min(maxUsd as number, Math.max(0.05, Math.round(CLOUD_SWEEP_SCRIPTS[cloudScript]!.estimatePerBatchUsd * (runs as number) * 100) / 100))
-      : defaultEstimateUsd(arms.length, runs as number, workers.length, maxUsd as number);
+    : isCanary && candidateModel
+      ? (() => {
+          const plan = planCanarySweep(candidateModel, controlModel);
+          const subset = selectedCanaries.length > 0 ? plan.canaries.filter((c) => selectedCanaries.includes(c.id)) : plan.canaries;
+          const scale = (runs as number) / 5;
+          const rawEst = subset.reduce((s, c) => s + (c.kind === "behavior" ? c.est_usd_both * scale : c.est_usd_both), 0);
+          return Math.min(maxUsd as number, Math.max(0.05, Math.round(rawEst * 100) / 100));
+        })()
+      : isCloud && cloudScript
+        ? Math.min(maxUsd as number, Math.max(0.05, Math.round(CLOUD_SWEEP_SCRIPTS[cloudScript]!.estimatePerBatchUsd * (runs as number) * 100) / 100))
+        : defaultEstimateUsd(arms.length, runs as number, workers.length, maxUsd as number);
 
   const openedEvent: QueueOpenedEvent = {
     ts: today,
@@ -411,7 +500,7 @@ export function buildLaunchPlan(raw: unknown, ctx: PlanContext): { plan?: Launch
     estimate_usd: estimateUsd,
     lands_in: p.lands_in as string[],
     ...(nonEmptyStr(p.detail) ? { detail: p.detail } : {}),
-    ...(nonEmptyStr(p.data) ? { data: p.data } : isCloud && cloudScript ? { data: cloudScript } : {}),
+    ...(nonEmptyStr(p.data) ? { data: p.data } : isCanary ? { data: CANARY_SWEEP_SCRIPT } : isCloud && cloudScript ? { data: cloudScript } : {}),
     ...(p.brief && typeof p.brief === "object" ? { brief: p.brief as WatchBrief } : {}),
   };
 
@@ -426,7 +515,32 @@ export function buildLaunchPlan(raw: unknown, ctx: PlanContext): { plan?: Launch
         ? posix.join(posix.dirname(cloudScript), `${queueId}${slugSuffix}.job.json`)
         : `field/${harnessDir}/runs/${queueId}${slugSuffix}.job.json`;
 
-  const job: RiojaJob = isCloud && cloudScript
+  const job: RiojaJob = isCanary && candidateModel
+    ? {
+        queue_id: queueId,
+        harness: harness as string,
+        workers: ["spain"],
+        per_worker: "sequential",
+        argv: [
+          "./run",
+          CANARY_SWEEP_SCRIPT,
+          "--candidate",
+          candidateModel,
+          "--control",
+          controlModel,
+          "--runs",
+          String(runs),
+          ...(selectedCanaries.length > 0 ? ["--canaries", selectedCanaries.join(",")] : []),
+          "--max-usd",
+          String(maxUsd),
+          "--log",
+          "{out}/{worker}.log",
+        ],
+        estimate_usd: estimateUsd,
+        max_usd: maxUsd as number,
+        timeout_min: timeoutMin as number,
+      }
+    : isCloud && cloudScript
     ? {
         queue_id: queueId,
         harness: harness as string,
@@ -489,10 +603,24 @@ export function buildLaunchPlan(raw: unknown, ctx: PlanContext): { plan?: Launch
   if (problems.length > 0) return { problems };
 
   const branch = `launch-${queueId}${typeof slug === "string" ? `-${slug}` : ""}`;
-  const prTitle = isCloud && cloudScript
-    ? `${queueId}: launch cloud sweep ${cloudScript.split("/").at(-1)} (${runs} runs on spain)`
-    : `${queueId}: launch ${ollamaModel} sweep (${arms.length} arms × ${runs} runs)`;
-  const prBody = isCloud && cloudScript
+  const prTitle = isCanary && candidateModel
+    ? `${queueId}: launch canary sweep ${candidateModel} vs ${controlModel} (${runs} runs on spain)`
+    : isCloud && cloudScript
+      ? `${queueId}: launch cloud sweep ${cloudScript.split("/").at(-1)} (${runs} runs on spain)`
+      : `${queueId}: launch ${ollamaModel} sweep (${arms.length} arms × ${runs} runs)`;
+  const prBody = isCanary && candidateModel
+    ? [
+        `Combined Launch PR generated by \`rioja plan\` (\`canary-sweep\` template on \`spain\`).`,
+        "",
+        `- **Queue item:** \`${queueId}\` (appended to \`docs/queue.jsonl\`)`,
+        `- **Job file:** \`${jobPath}\``,
+        `- **Models:** candidate \`${candidateModel}\` vs. in-sweep control \`${controlModel}\``,
+        `- **Canaries:** ${selectedCanaries.length > 0 ? selectedCanaries.map((c) => `\`${c}\``).join(", ") : "all 4 (`06a`, `07h`, `07i`, `09c`)"} (\`${runs}\` behavior runs on \`spain\`)`,
+        `- **Budget:** estimate \`$${estimateUsd.toFixed(2)}\`, hard cap \`$${(maxUsd as number).toFixed(2)}\`, timeout \`${timeoutMin}m\``,
+        "",
+        `Once merged, \`rioja\` on \`spain\` will pick up \`${jobPath}\` automatically.`,
+      ].join("\n")
+    : isCloud && cloudScript
     ? [
         `Combined Launch PR generated by \`rioja plan\` (\`cloud-sweep\` template on \`spain\`).`,
         "",
@@ -518,7 +646,7 @@ export function buildLaunchPlan(raw: unknown, ctx: PlanContext): { plan?: Launch
 
   return {
     plan: {
-      template: isCloud ? "cloud-sweep" : "mixed-model-sweep",
+      template: isCanary ? "canary-sweep" : isCloud ? "cloud-sweep" : "mixed-model-sweep",
       queueId,
       openedEvent,
       jobPath,
