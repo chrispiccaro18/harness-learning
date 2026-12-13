@@ -141,6 +141,16 @@ schema, `cannot_answer`, and a hard `maxDepth` cap in code.
   surfaced `2` `game_bug` findings (plus `6` `ux_mismatch`, `3` `observation`)
   on steps `triggered-monitor` skipped, while `code-only-monitor` cut cost
   `-53%` (`$0.0029`/fight, `3/5` wins) at `2` `ux_mismatch` findings.
+- [`q-038` · Customer-ops `cloud-shapes-screen` on `spain`](../../field/customer-ops/runs/q-038.cloud-shapes-screen.md) `[strength: cost + behavior: screened · n=5/thread (55/shape, 165 runs) · 1 sweep on spain · claude-haiku-5-5]`:
+  re-checking `q-024`'s confirmed `DC-01` `single-gated` tradeoff through
+  `rioja`'s Haiku-only `cloud-sweep` pipeline on `spain` (`11` dev threads,
+  `346`-term glossary, `f9c1ba0b82e7`), `single-gated` (`53/55`, `96.4%`,
+  `$0.0012`/run, `9.8s`, `0` co-batched `cannot_answer` drops) tied
+  `orchestrator-v2` (`53/55`, `96.4%`, `$0.0021`/run, `14.8s`; `0.0 pp`,
+  `p = 1.0000`) and stayed within noise of `v1-spine` (`55/55`, `100.0%`,
+  `$0.0040`/run, `30.3s`; `-3.6 pp`, `p = 0.4828`), cutting mean API cost
+  `-45.8%` vs. `orchestrator-v2` (`-70.7%` vs. `v1-spine`) and wall time
+  `-33.8%` (`-67.7%` vs. `v1-spine`).
 
 **Revisit when:** tasks exceed a single model's context window (making
 `readers-writer` outperform `single` on accuracy, not just context size),

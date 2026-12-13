@@ -246,6 +246,16 @@ the hooks had only been run apart.
   (`5/10` vs. `8/10`, `-30.0 pp`, `p = 0.3510`) offset the pooled gain —
   reinforcing that a deterministic `check()` helps most when its target failure
   mode is the dominant bottleneck.
+- [`q-037` · End-of-run `check()` ablation on non-thinking `qwen3:14b-lab16k`](../../field/customer-ops/runs/q-037.qwen3-14b-checker-ablation.md) `[strength: cost + behavior: screened · n=5/scenario (20/arm, 40 runs) · 1 sequential sweep on france · claude-haiku-5-5, qwen3:14b-lab16k]`:
+  on 14B `qwen3:14b-lab16k` (`thinking: false`), unchecked `qwen3+fts5-prefetch`
+  (`15/20`, `75.0%`, `41.0s`/run, `$0.0012`/run) tied
+  `qwen3+fts5-prefetch-checked` (`15/20`, `75.0%`, `41.3s`/run, `$0.0012`/run;
+  `0.0 pp`, `p = 1.0000`), with both arms scoring `5/5` on `mm-01-acme-collision`
+  and `0/5` on `mm-02-harbor-trap`. Like `q-019` and `q-032`, the deterministic
+  VAT post-check adds near-zero cost (`+$0.0000`/run, `+0.3s`/run) as a safety
+  net, while its accuracy lift depends on whether the underlying model actually
+  drops VAT citations (`gemma4:e2b` in `q-011`, `gemma4:e4b` on `mm-01` in
+  `q-032`) vs. already handling `mm-01` cleanly (`qwen3:14b`).
 - [`q-008` · Paired `RuleSpec` affordability preconditions on PATH//HACK](../../field/spygame/runs/q-008.md) `[strength: cost + behavior: screened · n=5 matched seeds (15 fights) · 1 session · claude-haiku-5-5]`:
   adding hand-membership and affordability `before` preconditions (`templates/gated-agent/`)
   cut invalid/no-op actions `-76.3%` on `vision-semantic-gated` (`1/69`, `5/5`
