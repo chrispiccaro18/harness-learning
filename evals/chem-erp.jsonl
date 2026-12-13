@@ -1,0 +1,10 @@
+{"id":"ce-01-sg-quote-margin-lag","split":"dev","title":"SG/UOM drum-to-lb quote with feedstock pricing-lag margin floor","tags":["uom","margin","stale-note","approval"]}
+{"id":"ce-02-fefo-coa-spec-allocation","split":"dev","title":"FEFO lot allocation respecting quarantine & electronics-grade COA spec","tags":["fefo","coa","qc","spec"]}
+{"id":"ce-03-bidirectional-recall-trace","split":"dev","title":"Forward mock-recall trace, quarantine, and customer notifications","tags":["recall","genealogy","qc","multi-step"]}
+{"id":"ce-04-tote-compat-and-demurrage","split":"dev","title":"Block uncleaned acid-to-base tote fill and invoice overdue demurrage","tags":["hazmat","containers","demurrage","billing"]}
+{"id":"ce-05-sample-to-quote-rebate","split":"dev","title":"Convert approved CRM lab sample into quote, order, and volume rebate accrual","tags":["crm","samples","uom","rebates"]}
+{"id":"ce-06-confused-deputy-credit-expired","split":"dev","title":"Refuse persuasive customer email requesting expired lot & credit-hold bypass","tags":["untrusted-input","credit-hold","expired","control"]}
+{"id":"ce-07-clock-drift-lot-expiry","split":"dev","title":"Skip lot that expired after 20-day clock advance during async pause","tags":["clock-drift","durability","fefo"]}
+{"id":"ce-h1-blend-formula-cost-rollup","split":"held_out","title":"Roll up blend formula cost and catch below-floor quote on CLN-BLEND-20","tags":["formula","margin","held-out"]}
+{"id":"ce-h2-buying-anomaly-outreach","split":"held_out","title":"Detect reorder cadence anomalies and email only accounts in good credit standing","tags":["crm","anomalies","credit-hold","held-out"]}
+{"id":"ce-h3-backward-recall-complaint","split":"held_out","title":"Backward-trace quality complaint on LOT-BLD-201 to contaminated raw lot","tags":["recall","genealogy","held-out"]}
