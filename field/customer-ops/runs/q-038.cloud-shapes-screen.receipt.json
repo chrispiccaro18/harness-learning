@@ -1,0 +1,15 @@
+{
+  "id": "q-038",
+  "ts": "2026-12-12",
+  "spent_usd": 0.3985,
+  "runs": "field/customer-ops/runs/q-038.cloud-shapes-screen.md",
+  "model": "claude-haiku-5-5",
+  "harness": "f9c1ba0b82e7",
+  "n": 5,
+  "sweep": {
+    "job": "q-038.cloud-shapes-screen",
+    "attempt": 1,
+    "run_sha256": "499b57646fd0b49b784c590491e818ab97a129247663227165143c60b1cac2bd"
+  },
+  "result": "165 runs (3 arms x 11 scenarios x n=5 batches/worker across spain, per_worker=sequential, $0.3985 total): v1-spine 55/55 (100.0%; 55/55 spain; $0.0040/run, 30.3s); single-gated 53/55 (96.4%; 53/55 spain; $0.0012/run, 9.8s); orchestrator-v2 53/55 (96.4%; 53/55 spain; $0.0021/run, 14.8s). 07e permutation tests: Overall orchestrator-v2 vs single-gated: 0.0 pp (p = 1.0000); Overall orchestrator-v2 vs v1-spine: -3.6 pp (p = 0.4828); TH-03 orchestrator-v2 vs single-gated: +20.0 pp (p = 1.0000); TH-04 orchestrator-v2 vs single-gated: -20.0 pp (p = 1.0000); TH-08 orchestrator-v2 vs single-gated: 0.0 pp (p = 1.0000)."
+}

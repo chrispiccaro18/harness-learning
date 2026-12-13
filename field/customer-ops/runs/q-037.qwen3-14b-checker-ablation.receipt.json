@@ -1,0 +1,19 @@
+{
+  "id": "q-037",
+  "ts": "2026-12-12",
+  "spent_usd": 0.0478,
+  "spent_note": "$0.0467 france main (40 runs) + $0.0011 france preflight",
+  "runs": "field/customer-ops/runs/q-037.qwen3-14b-checker-ablation.md",
+  "model": [
+    "claude-haiku-5-5",
+    "qwen3:14b-lab16k"
+  ],
+  "harness": "f9c1ba0b82e7",
+  "n": 5,
+  "sweep": {
+    "job": "q-037.qwen3-14b-checker-ablation",
+    "attempt": 1,
+    "run_sha256": "a2d19f361ce9682b806214671cd3950d51ac1795410e6153d94de681598da8b0"
+  },
+  "result": "40 runs (2 arms x 4 scenarios x n=5 batches/worker across france, per_worker=sequential, $0.0478 total): qwen3+fts5-prefetch 15/20 (75.0%; 15/20 france; $0.0012/run, 41.0s); qwen3+fts5-prefetch-checked 15/20 (75.0%; 15/20 france; $0.0012/run, 41.3s). 07e permutation tests: Overall qwen3+fts5-prefetch-checked vs qwen3+fts5-prefetch: 0.0 pp (p = 1.0000); mm-02-harbor-trap qwen3+fts5-prefetch-checked vs qwen3+fts5-prefetch: 0.0 pp (p = 1.0000)."
+}
