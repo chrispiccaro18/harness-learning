@@ -1,0 +1,16 @@
+{
+  "id": "q-040",
+  "ts": "2026-12-14",
+  "spent_usd": 0.6922,
+  "spent_note": "$0.6922 spain main (30 runs)",
+  "runs": "field/spygame/runs/q-040.spygame-s02-keyframes.md",
+  "model": "claude-haiku-5-5",
+  "harness": "38ffa085069b",
+  "n": 10,
+  "sweep": {
+    "job": "q-040.spygame-s02-keyframes",
+    "attempt": 1,
+    "run_sha256": "921bdf67cee64c839fd38f981b0e2b30db12a06bf7624ad6a8d227319833258c"
+  },
+  "result": "30 runs (3 arms x 1 scenarios x n=10 batches/worker across spain, per_worker=sequential, $0.6922 total): baseline-settled 1/10 wins (10.0%; 18.6 steps, 15/366 inv/noop, $0.0200/fight, $0.1997/win, 193.6s, findings 0/21/0/1/0); always-keyframes 3/10 wins (30.0%; 21.3 steps, 18/406 inv/noop, $0.0311/fight, $0.1037/win, 251.7s, findings 0/18/0/0/0); auto-triggered-keyframes 8/10 wins (80.0%; 20.7 steps, 16/337 inv/noop, $0.0181/fight, $0.0226/win, 214.9s, findings 0/10/0/0/0). 07e permutation tests: Overall auto-triggered-keyframes vs always-keyframes: +50.0 pp (p = 0.0685); Overall auto-triggered-keyframes vs baseline-settled: +70.0 pp (p = 0.0070); fight auto-triggered-keyframes vs always-keyframes: +50.0 pp (p = 0.0685)."
+}

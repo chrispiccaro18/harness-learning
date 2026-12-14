@@ -1,0 +1,1886 @@
+harness version 38ffa085069b (field-fix)
+q-026 Spygame Surface C keyframes comparison: seeds=[42,43,44,45,46,47,48,49,50,51] arms=[baseline-settled,always-keyframes,auto-triggered-keyframes] mode=fight row=1 maxSteps=30 maxUsd=$3.00 player=claude-haiku-5-5 monitor=claude-haiku-5-5
+seed=42 arm=baseline-settled         verdict=end_turn   steps=20 turns= 7 acts=37 noopDrag=3/13 trig=0(0%) strips=0 imgTok=56006(strip=0) cost=$0.0194(p=$0.0189,m=$0.0005/1c) wall=194.4s findings=bug:0/ux:2/per:0/har:0/obs:0
+  [info] (code_monitor/ux_mismatch) #12: Player reported unexpected behavior or confusion — Last card in hand (4th) would not drop into the queue; it snapped back to hand even with 3/5 queue slots and 5 energy. Also after ending turn, 2 queue rows remained instead of clearing, and the queue persisted.
+  [warn] (llm_monitor/ux_mismatch) #12: Player expected 4th card to drop into a 3/5-full queue and expected queue to clear on end turn; neither matches the engine's stated queue mechanics as observed here. — Pre/post state identical (wait action with 0 frames, no state change). Ground truth: E=5, Q=2 (queue shows 2 entries, not 3/5 as the player reported), hand has 4 cards each with a queued cost. The player's report of "3/5 queue slots" conflicts with the engine's Q=2; the on-screen QUEUE panel shows 2/5. The drop-into-queue failure and persistent queue after end turn were not reproduced by this wait action; the player's claim about the 4th card snapping back and queue not clearing cannot be verified from this event. Likely the player misread queue count/hand card state or the queue mechanics (cards staying queued across turns) differ from their expectation. Note the 'wait' action itself produced no change, so the reported events happened in earlier actions not shown here.
+seed=42 arm=always-keyframes         verdict=end_turn   steps=12 turns= 4 acts=13 noopDrag=1/7 trig=10(77%) strips=10 imgTok=24114(strip=4990) cost=$0.0088(p=$0.0078,m=$0.0010/2c) wall=98.6s findings=bug:0/ux:4/per:0/har:0/obs:0
+  [info] (code_monitor/ux_mismatch) #2: Player reported unexpected behavior or confusion — Rules unclear at start: cards have PLAY row with slots (green diamonds / red threat icons) and a QUEUE row; not sure how to play cards or what the icons mean. Testing with a drag.
+  [info] (llm_monitor/ux_mismatch) #2: Player confused by PLAY/QUEUE card rows at start; a no-op 'wait' action was used to test with a drag. — Action was a wait with frames=0, which changed nothing (pre and post state identical: E=1, Prog=0/5, Thr=0/10, Queue=1). Player reports not understanding what green diamonds (progress) and red threat icons mean, and how to play cards. Ground truth shows cards have play slots (progress:1 ) and queue slot (threat:1), and the on-screen tutorial only explains exploits generically. The rules/icons are not explained clearly in the UI; this is a UX clarity issue, not an engine bug. No state corruption observed.
+  [info] (code_monitor/ux_mismatch) #15: Player reported unexpected behavior or confusion — After several turns, Hack Progress still shows 0 and Security Response 0/10, while Threat units pile up on the Iceware hexagon. Green rows seem to move into the Hack tracker/Sentry but the gauge doesn't visibly advance. I could not determine how to make progress or what the 0 OF 2 counter means. Stopping here as the fight is not clearly going well.
+  [warn] (llm_monitor/ux_mismatch) #15: Player is confused about Hack/Security progress mechanics and stopped playing; the agent issued a no-op wait while Threats pile up. — Ground truth: FIGHT T4, Energy 9, Progress 1/5, Threat 8/10, Hack 0/2, Security Response 0/10, Queue 2. The player's report says Hack stays 0 and Green rows move into Hack/Sentry without advancing the gauge. The pre and post states are identical after a wait with frames=0, so the action did nothing. The player has energy 9 and four cards in hand but did not play any. The player's uncertainty about what the 0 OF 2 counter means (Hack progress needs 2 in the Sentry counter) and how to advance is a rules/UI comprehension gap, not an engine bug. Threat is at 8/10 and the player stopped rather than acting, which is a strategic concern. Engine state is consistent; no oracle breach.
+seed=42 arm=auto-triggered-keyframes verdict=end_turn   steps= 8 turns= 3 acts=11 noopDrag=0/3 trig=0(0%) strips=0 imgTok=17758(strip=0) cost=$0.0054(p=$0.0048,m=$0.0006/1c) wall=70.6s findings=bug:0/ux:2/per:0/har:0/obs:0
+  [info] (code_monitor/ux_mismatch) #12: Player reported unexpected behavior or confusion — After two turns of queuing rows and ending turn, Hack Progress (Sentry System counter) still reads 0 of 2 and Security Response still 0/10. The ICEWARE panel is accumulating red threat triangles (now ~6) and the draw pile was emptied. Queued rows drain/resolve with no clear feedback on what each icon does; the rules for progress advancement are unclear.
+  [info] (llm_monitor/ux_mismatch) #12: Player confused about progress/threat rules; engine state is consistent with queued rows not yet resolving to progress. — The agent issued a 'wait' action with 0 frames; pre and post state are identical (E=6, Prog=0/5, Thr=6/10, Hack=0/2, SR=0/10, Q=1). No state change occurred, so the wait itself did nothing. The player's report says Hack Progress still 0/2 and Security Response 0/10 after two turns, and the ICEWARE threat count is rising (now 6). Ground truth agrees on the numbers: threat is at 6/10 and progress at 0/5. The rule-level confusion (queued progress icons resolving, threat accumulating, draw pile empty) is a UX clarity issue, not an engine error. Oracle clean, no softlock. Note the queue shows only 1/5 with a threat in it, while the hand rows each queue a threat or progress icon, so the progress/threat flow is not self-explanatory to the player.
+seed=43 arm=baseline-settled         verdict=end_turn   steps=16 turns= 5 acts=33 noopDrag=3/12 trig=0(0%) strips=0 imgTok=47810(strip=0) cost=$0.0164(p=$0.0153,m=$0.0011/2c) wall=171.4s findings=bug:0/ux:4/per:0/har:0/obs:0
+  [info] (code_monitor/ux_mismatch) #34: Player reported unexpected behavior or confusion — Queue/drag mechanics were hard to control. Dropping cards into the queue sometimes queued a Threat (red) action instead of the Progress (green) one I dragged, and queued rows could not be dragged back out. Drops at queue y=500 snapped back; y=420 worked. Hack Progress stayed at 0 of 2 after two resolved turns while Security Response rose to 1/10 and Threat piled into the Icewall.
+  [warn] (llm_monitor/ux_mismatch) #34: Player reports queue drag/drop mismatches (threat queued instead of progress, rows not draggable out, drops at y=500 snapping back), but the action taken was a no-op wait and ground-truth state is unchanged. — undefined
+  [info] (code_monitor/ux_mismatch) #35: Player reported unexpected behavior or confusion — Expected: Progress actions fill the Hack progress meter. Actual: Hack progress meter counter (Entry System 0 of 2) did not change after queued Progress resolved; a progress token just moved within the circuit. Unclear how Progress converts into Hack progress.
+  [info] (llm_monitor/ux_mismatch) #35: Player expected queued Progress to fill Hack meter immediately; it only moved a progress token within the circuit, and the counter remained 0/2. — Pre and post state are identical: Prog=1/5, Hack=0/2, Q=3. A wait action with 0 frames was taken, so no queued card resolved in this event. The player's report describes a progress token moving along the circuit after a queued Progress resolved, but the ground-truth state shows no change to Hack=0/2 in this step. The player's confusion about how Progress converts to Hack progress reflects a likely rules/UI understanding gap: Progress is a 5-slot track (Prog=1/5) that must fill before Hack advances. The engine appears to be behaving as designed; the mismatch is in the player's expectation of immediate conversion to Hack progress.
+seed=43 arm=always-keyframes         verdict=step_limit steps=30 turns= 8 acts=62 noopDrag=2/22 trig=30(48%) strips=30 imgTok=100696(strip=14638) cost=$0.0640(p=$0.0635,m=$0.0006/1c) wall=388.4s findings=bug:0/ux:2/per:0/har:0/obs:0
+  [info] (code_monitor/ux_mismatch) #20: Player reported unexpected behavior or confusion — Queue rows persist across turns and the Queue shows 'Drains when full' but progress hack bar hasn't moved after several turns; Energy number keeps climbing (2->9) with each queued card; the icewall hexagon fills with threat markers while Security Response stays 0/10. Unclear what resolves and when.
+  [warn] (llm_monitor/ux_mismatch) #20: Player confused about queue persistence, Energy climbing, and when progress/security response resolve; engine state is consistent but the wait action did nothing. — Pre and post state are identical (E=9, Prog=0/5, Thr=9/10, Hack=0/2, SR=0/10, Q=2) after a 0-frame wait action, so no turn resolution occurred. The queue shows 2 of 5 slots filled (a progress card and a threat card) which persist as designed. Energy 9 reflects the player having queued cards that gained/refunded energy; the player's stated confusion about when queued effects resolve indicates a UX clarity gap, not an engine fault. Threat markers filling the icewall (Thr=9/10) while Security Response stays 0/10 suggests threats accumulate on the board rather than immediately triggering SR. No oracle breach or softlock detected; the run is simply awaiting a real action (e.g., End Turn). Note the 'wait' with frames=0 is a no-op and does not advance resolution.
+seed=43 arm=auto-triggered-keyframes verdict=win        steps=19 turns= 5 acts=38 noopDrag=1/11 trig=3(8%) strips=3 imgTok=54107(strip=833) cost=$0.0173(p=$0.0168,m=$0.0005/1c) wall=239.1s findings=bug:0/ux:0/per:0/har:0/obs:0
+seed=44 arm=baseline-settled         verdict=step_limit steps=30 turns= 8 acts=60 noopDrag=3/21 trig=0(0%) strips=0 imgTok=81960(strip=0) cost=$0.0299(p=$0.0294,m=$0.0005/1c) wall=293.9s findings=bug:0/ux:1/per:0/har:1/obs:0
+  [warn] (code_monitor/ux_mismatch) #23: Action refused: click — click requires numeric x, y
+  [info] (llm_monitor/harness_error) #23: Malformed click action (null x/y) rejected; no state change. — The agent issued a click with x=null, y=null, which the engine rejected with "click requires numeric x, y". Pre- and post-state are identical (FIT T2, E=4, Prog=1/5, Thr=2/10, Q=2), so nothing changed. The agent's stated intent was to end the turn, but the End Turn button is at roughly (1100, 690) on screen and a click with numeric coordinates was needed. This is a tool-call formatting error, not a game fault. The player should retry with numeric coordinates on End Turn.
+seed=44 arm=always-keyframes         verdict=win        steps=18 turns= 5 acts=36 noopDrag=3/13 trig=18(50%) strips=18 imgTok=59524(strip=8982) cost=$0.0187(p=$0.0182,m=$0.0005/1c) wall=219.0s findings=bug:0/ux:0/per:0/har:0/obs:0
+seed=44 arm=auto-triggered-keyframes verdict=step_limit steps=30 turns= 6 acts=38 noopDrag=2/21 trig=2(5%) strips=2 imgTok=54272(strip=998) cost=$0.0228(p=$0.0223,m=$0.0005/1c) wall=242.7s findings=bug:0/ux:1/per:0/har:0/obs:0
+  [info] (code_monitor/ux_mismatch) #2: Player reported unexpected behavior or confusion — Starting state unclear: Hack progress shows 0 of 2 in Sentry System, Security Response 0/10, two Threats on board. Card layout has PLAY and QUEUE zones; unclear what each card does before testing.
+seed=45 arm=baseline-settled         verdict=end_turn   steps=15 turns= 3 acts=29 noopDrag=2/12 trig=0(0%) strips=0 imgTok=40980(strip=0) cost=$0.0135(p=$0.0130,m=$0.0006/1c) wall=144.4s findings=bug:0/ux:2/per:0/har:0/obs:0
+  [info] (code_monitor/ux_mismatch) #28: Player reported unexpected behavior or confusion — Dragging cards from hand into the QUEUE often snaps back with no effect (especially bottom/lower rows), and queued Threat rows seem to add threats to the ICE area rather than progress. After several turns Hack Progress is still 0/2 while threats accumulate (5 in the ICE area). Unclear which rows advance progress or how to drop reliably.
+  [warn] (llm_monitor/ux_mismatch) #28: Player is confused about queue drag/drop and which rows advance Hack Progress; the engine state looks consistent, so this is a UX/rules-understanding issue rather than an engine bug. — undefined
+seed=45 arm=always-keyframes         verdict=step_limit steps=30 turns= 9 acts=59 noopDrag=2/21 trig=29(49%) strips=29 imgTok=96431(strip=14471) cost=$0.0531(p=$0.0526,m=$0.0005/1c) wall=364.5s findings=bug:0/ux:2/per:0/har:0/obs:0
+  [info] (code_monitor/ux_mismatch) #40: Player reported unexpected behavior or confusion — Hack Progress tracker (0 of 2) has not advanced despite several Progress icons resolving; Progress seems to light nodes on the SYS-INTRUSION board instead, and the rules for how that maps to the tracker are not explained. Queuing also is finicky: some drags from top PLAY row snap back ('Nothing queued'), while bottom-row icons queue reliably.
+  [info] (llm_monitor/ux_mismatch) #40: Player confused that Progress icons light SYS-INTRUSION nodes rather than advancing the Hack Progress tracker; some top-row PLAY drags snap back. — Ground truth: Prog=3/5 (progress resolved on the intrusion board, which is the 5-node progress meter), Hack=0/2 unchanged, which is consistent with the Hack tracker advancing only after the intrusion board completes. Pre and post states are identical on a 'wait' action with frames=0, so no state change occurred this event. The player's expectation that Hack tracker should advance per Progress icon is not explained by the UI. Queue drag snap-back on top PLAY row is a possible input/UX issue, but the Q=2 state matches the visible queue (2/5), so no engine breach. Not a game-state bug; no halt needed.
+seed=45 arm=auto-triggered-keyframes verdict=win        steps=24 turns= 6 acts=48 noopDrag=4/17 trig=4(8%) strips=4 imgTok=68930(strip=1996) cost=$0.0246(p=$0.0241,m=$0.0005/1c) wall=295.2s findings=bug:0/ux:1/per:0/har:0/obs:0
+  [info] (llm_monitor/ux_mismatch) #48: Player expected End turn, but click at (1100,692) led to fight win and reward screen. — Pre-state: FIGHT T6, Prog=3/5, E=0, hand had two push_4 cards with E cost unaffordable (2E, no energy). Player stated intent was End turn. The click at (1100,692) resulted in state transition to reward screen (Card Reward / Continue), frame state=reward, oracle clean. The reward screen is visible in the screenshot, so the transition itself appears legal (fight resolved, likely via progress/hack threshold or end-of-turn resolution). The mismatch is between the player's stated expectation (end turn within fight) and the actual outcome (fight ended with reward), which the player did not anticipate. No engine error evident.
+seed=46 arm=baseline-settled         verdict=step_limit steps=30 turns= 9 acts=70 noopDrag=1/26 trig=0(0%) strips=0 imgTok=96986(strip=0) cost=$0.0541(p=$0.0536,m=$0.0005/1c) wall=368.1s findings=bug:0/ux:2/per:0/har:0/obs:0
+  [info] (code_monitor/ux_mismatch) #18: Player reported unexpected behavior or confusion — After ending turns with Progress rows queued, the Hack Progress counter (0 of 2) did not visibly increase; Progress icons seem to go to the Sys-Intrusion board instead, and Threat rows seem to add Threats to Iceware board. Queue rules/resolution unclear.
+  [warn] (llm_monitor/ux_mismatch) #18: Player is confused about queue/resolution rules: Progress/Threat rows did not resolve on a wait action, and they believe icons go to the wrong boards. — Pre and post state are identical (E=5, Prog=1/5, Thr=5/10, Hack=0/2, SR=0/10, Q=2). The 'wait' action with frames=0 did not resolve or advance the queued cards; the Queue (2/5) still holds two Progress cards and the four hand cards each have a Threat queued. The player's stated belief that Progress icons go to the Sys-Intrusion board and Threat rows add Threats to Iceware board does not match the visible board layout, where Hack Progress (0 of 2) and Security Response (0 of 10) are the counters. The player's expectation that Hack Progress should visibly increase after ending the turn with Progress queued was not met because no turn-end had occurred; the 'wait' was a no-op. Rules/resolution of queued rows remain unclear to the player.
+seed=46 arm=always-keyframes         verdict=end_turn   steps=17 turns= 4 acts=30 noopDrag=2/8 trig=12(40%) strips=12 imgTok=52100(strip=5656) cost=$0.0164(p=$0.0158,m=$0.0005/1c) wall=167.0s findings=bug:0/ux:2/per:0/har:0/obs:0
+  [info] (code_monitor/ux_mismatch) #27: Player reported unexpected behavior or confusion — Queueing is unclear: dragging a card's top-row icon sometimes queued a red Threat row instead of the green Progress one I targeted; QUEUE >> button on a card selects it rather than queuing reliably; no way found to un-queue a row (clicking a queued row only shows the 'Queue order' view). Progress hasn't advanced after two turns while Threat rows accumulated.
+  [warn] (llm_monitor/ux_mismatch) #27: Player reports queueing confusion (wrong row type queued, unclear un-queue, QUEUE>> ambiguity) and stalled Progress; engine state itself looks consistent. — Pre and post state are identical after a 'wait' action with 0 frames, so no state change occurred. The queue holds 1 threat row (Q=1, capacity 5 display, 'Holds 5. Drains when full'). Progress is 1/5 and Threat 5/10 after multiple turns, which is consistent with the cards played (most cards in hand put progress into play but threat into queue). The player's complaints reflect UI/rule-understanding issues: queued row type confusion from dragging top-row icons, QUEUE>> button semantics, and no evident un-queue path (only 'Queue order' view on click). No oracle breach or softlock detected. The wait action is a no-op and not a bug. Observed: the queue display shows the queued threat row, consistent with ground truth.
+seed=46 arm=auto-triggered-keyframes verdict=win        steps=24 turns= 4 acts=45 noopDrag=1/15 trig=1(2%) strips=1 imgTok=63335(strip=499) cost=$0.0240(p=$0.0230,m=$0.0010/2c) wall=257.9s findings=bug:0/ux:2/per:0/har:0/obs:0
+  [info] (code_monitor/ux_mismatch) #2: Player reported unexpected behavior or confusion — Test: about to drag card. Board is unclear on what each card's PLAY and QUEUE rows mean.
+  [info] (llm_monitor/ux_mismatch) #2: Player reports the card PLAY/QUEUE rows are unclear; engine state is consistent and no game error. — The agent issued a wait action (frames=0) with no state change (E=1, Prog=0/5, Thr=0/10, Q=1 unchanged). Pre and post state match exactly, so the engine behaved legally. The player's stated confusion concerns the board UI: each card shows a PLAY row (effects fired when played, e.g. push_1 -> progress:1) and a QUEUE row (effect sent to the queue, e.g. threat:1). The on-screen queue tooltip reads "1 row queued, Holds 5", consistent with Q=1. The UX gap is that the PLAY/QUEUE semantics are not labeled clearly on the cards. No engine anomaly.
+seed=47 arm=baseline-settled         verdict=end_turn   steps= 9 turns= 4 acts=15 noopDrag=0/4 trig=0(0%) strips=0 imgTok=21856(strip=0) cost=$0.0067(p=$0.0061,m=$0.0006/1c) wall=89.7s findings=bug:0/ux:2/per:0/har:0/obs:0
+  [info] (code_monitor/ux_mismatch) #16: Player reported unexpected behavior or confusion — Unclear how Hack Progress advances. Queuing threat-type rows fills the center pool and the Icewall hex with threat icons, but Hack Progress (Sentry 0/2) and Security Response (0/10) didn't visibly change after several end turns. Queued rows drain to 1/5 each turn. Green-diamond exploit slots' effect is not explained.
+  [info] (llm_monitor/ux_mismatch) #16: Player is confused that Hack Progress/Security Response don't advance from queued threat rows; the mechanics of progress/threat flow and green exploit slots are unexplained in-game. — Pre and post state are identical after a 'wait' action (no state change, as expected for wait). Ground truth: Prog=0/5, Thr=9/10, Hack=0/2, SR=0/10, Q=1. The queue shows one threat row (queue 1/5), and the player's report says queued rows drain to 1/5 each turn, consistent with the queue. The player's expectation that Hack Progress should visibly advance from queued threat-type rows is a rules/UI understanding gap: the engine says threat rows feed Threat (now 9/10), and progress-type plays feed Prog (0/5), which is not the same as Hack/SR counters. The player's reading of the Sentry 0/2 and SR 0/10 counters is accurate to ground truth. No engine error, oracle clean, no softlock. Threat at 9/10 is close to the limit, a strategic concern worth noting.
+seed=47 arm=always-keyframes         verdict=win        steps=19 turns= 5 acts=35 noopDrag=3/13 trig=18(51%) strips=18 imgTok=62256(strip=8982) cost=$0.0200(p=$0.0196,m=$0.0004/1c) wall=226.5s findings=bug:0/ux:0/per:0/har:0/obs:0
+seed=47 arm=auto-triggered-keyframes verdict=win        steps=18 turns= 3 acts=27 noopDrag=3/14 trig=3(11%) strips=3 imgTok=39745(strip=1497) cost=$0.0139(p=$0.0129,m=$0.0010/2c) wall=174.0s findings=bug:0/ux:1/per:0/har:0/obs:0
+  [info] (code_monitor/ux_mismatch) #2: Player reported unexpected behavior or confusion — Initial board: Hack Progress shows 0 of 2 (Sentry System), Security Response 0 of 10, two Threat units on board, 4 cards in hand each with PLAY slots (green diamonds), a threat icon, and a QUEUE 0/5 panel. Rules unclear from the screen alone.
+seed=48 arm=baseline-settled         verdict=end_turn   steps=11 turns= 5 acts=20 noopDrag=2/5 trig=0(0%) strips=0 imgTok=28686(strip=0) cost=$0.0091(p=$0.0086,m=$0.0006/1c) wall=104.6s findings=bug:0/ux:2/per:0/har:0/obs:0
+  [info] (code_monitor/ux_mismatch) #17: Player reported unexpected behavior or confusion — Energy (center number) shows 0 at start of later turns; cards are rejected with 'ENERGY INSUFFICIENT' so Progress cannot be added. Unclear how energy refills. Progress pool stuck at 2/5 while threats accumulate in ICE area (5 threats) but Security Response still 0/10.
+  [info] (llm_monitor/ux_mismatch) #17: Player is confused about energy refill; the game is behaving legally with E=0 and no-E cards blocked. — Ground truth: E=0 at turn 3, Prog=2/5, Thr=5/10, Hack=0/2, SR=0/10, Queue empty. The player's wait action (0 frames) did nothing, and the state is unchanged pre/post. Cards marked "no-E" (push_1, push_4) cannot be played at E=0, and bait_1 (0E) is the only playable card. The player asks how energy refills, which points to a rules/UI understanding gap rather than an engine fault. The player's "Progress stuck at 2/5" is accurate for the state shown. The tooltip on the board says END TURN scores progress, so the player may need to check how energy regenerates per turn. The 'wait' call with frames=0 produced no state change, which is expected. Visible energy display matches E=0. No engine bug detected. Note: the player's read of the board (5 threats, SR 0/10) matches ground truth.
+seed=48 arm=always-keyframes         verdict=win        steps=22 turns= 5 acts=40 noopDrag=1/14 trig=20(50%) strips=20 imgTok=67020(strip=9648) cost=$0.0229(p=$0.0213,m=$0.0016/3c) wall=262.4s findings=bug:0/ux:4/per:0/har:0/obs:0
+  [info] (code_monitor/ux_mismatch) #2: Player reported unexpected behavior or confusion — Unclear what the cards' icons mean: green diamonds vs red triangles (threat?) on cards, and the 'PLAY' / 'QUEUE' slot layout. Hack Progress shows 0 of 2 in Sentry System box. Trying a drag to Queue to learn.
+  [info] (llm_monitor/ux_mismatch) #2: Player confused by card icons and PLAY/QUEUE slot layout; issued a no-op wait while intending a drag to Queue. — The action was {"kind":"wait","frames":0}, which left state unchanged (pre and post identical: E=2, Prog=0/5, Thr=0/10, Hack=0/2, Q=1, same hand). The player's stated plan was to drag a card to Queue to learn, but the issued action is a wait, not a drag, so the intent and action mismatch. The player is also unsure whether green diamonds (progress) and red triangles (threat) are threat indicators; the ground truth shows green = progress:1 in play slots and red = threat:1 in queue slots, and the on-screen tooltip says the queue holds 5 and drains when full. No engine fault: the state is consistent and oracle is clean. Hack Progress 0 of 2 is correctly displayed from the Sentry System counter.
+  [info] (code_monitor/ux_mismatch) #19: Player reported unexpected behavior or confusion — Queue semantics unclear: each queued 'row' appears to be a whole card (green PLAY effect on top, red threat-icon QUEUE row below), and the queue order view says 'top releases first'. Red triangles seem to be threat-related and queuing them may feed the Threat pool. After 2+ turns Hack Progress still 0/2 and Security Response still 0/10, with 6 threat icons accumulating in ICEWARE ROM.
+  [info] (llm_monitor/ux_mismatch) #19: Player confused about queue semantics and pool feeding; engine state itself consistent with a no-op wait action. — The action was a zero-frame wait, which correctly produced no state change (pre and post identical: E=6, Prog 0/5, Thr 6/10, Hack 0/2, SR 0/10, Q=1). The player's surprise stems from unclear queue semantics: each card shows a PLAY row and a QUEUE row, and the queue view says top releases first. Player's guess that threat icons feed the Threat pool is consistent with the card labels ("Threat: Fills the THREAT pool"), and the 6/10 Thr on the ground truth matches the 6 threat icons accumulating. The player's observation that Hack Progress is 0/2 and SR 0/10 after 2+ turns is accurate to state; progress is 0/5 meaning no progress cards have been resolved into the hack. No engine error detected. Note the player did not take productive actions in this event (only a wait), so the stall is a decision issue rather than a game bug.
+seed=48 arm=auto-triggered-keyframes verdict=win        steps=15 turns= 4 acts=23 noopDrag=1/9 trig=1(4%) strips=1 imgTok=33283(strip=499) cost=$0.0099(p=$0.0094,m=$0.0005/1c) wall=149.4s findings=bug:0/ux:1/per:0/har:0/obs:0
+  [info] (llm_monitor/ux_mismatch) #23: Player expected End turn, but click at (1100,692) resulted in fight ending into a reward screen. — Pre-state: FIGHT T4, Prog=3/5, Thr=9/10, E=0, hand of four cards (push_1 x2 costing 1E with no energy, bait_1 x2 at 0E). Player stated intent was End turn. Post-state: screen=reward (Card Reward / Continue), meaning the fight was won (Prog reached 5/5 presumably via a play, or the click resolved to a reward transition). The click coordinates (1100,692) fall outside the visible End turn button region in the pre-state screenshot context; the outcome is a legal reward transition, not a softlock. Oracle clean, no queue issues. The mismatch is between stated expectation (End turn) and actual resulting state (reward screen), indicating possible confusion about the board state or UI layout.
+seed=49 arm=baseline-settled         verdict=end_turn   steps=26 turns= 9 acts=49 noopDrag=1/17 trig=0(0%) strips=0 imgTok=71032(strip=0) cost=$0.0263(p=$0.0257,m=$0.0006/1c) wall=257.6s findings=bug:0/ux:2/per:0/har:0/obs:0
+  [info] (code_monitor/ux_mismatch) #34: Player reported unexpected behavior or confusion — Queue mechanics unclear: many card drags into the Queue bounce back with no effect, sometimes it works; Progress pool stays 0/2 after several turns while Security Response rose to 1/10. The center number (energy/queue value) climbs 2,4,5,7,8,10 and I couldn't tell what it means or what drains the queue.
+  [warn] (llm_monitor/ux_mismatch) #34: Player confused by queue mechanics, drag bounce-backs, Progress stuck at 0/2, and the central energy/queue value. — Ground truth: E=10, Prog=1/5, Thr=1/10, Hack=0/2, SR=1/10, Q=2. The action was a no-op wait (frames 0), and pre/post states are identical. The player's report says drags into Queue bounce back sometimes, and Progress pool stays 0/2 while Security Response rose to 1/10. The HUD shows Hack Progress 0/2 (the hack target) and Security Response 1/10 (the enemy counter), and the in-game Prog=1/5 is a separate pool. Hand cards show play/queue slots with threat and progress effects, so the player's confusion over which pool advances is plausible. The center circle shows 10, the current energy, and the player's rising-number reading (2,4,5,7,8,10) appears to be energy refilling or spending across turns; the player did not understand it. Queue draining rules were not explained in the UI. No engine error or oracle breach is visible: the snapshot is clean and the state is consistent.
+seed=49 arm=always-keyframes         verdict=end_turn   steps=21 turns= 8 acts=41 noopDrag=0/11 trig=19(46%) strips=19 imgTok=66521(strip=9149) cost=$0.0225(p=$0.0220,m=$0.0005/1c) wall=247.2s findings=bug:0/ux:2/per:0/har:0/obs:0
+  [info] (code_monitor/ux_mismatch) #18: Player reported unexpected behavior or confusion — After resolving queued rows, Hack progress stayed at 0 of 2 and Security Response stayed 0 of 10, while threat icons accumulated in the Icewall area (now ~6). Unclear what the green diamonds/queue rows actually do or how progress is gained.
+  [info] (llm_monitor/ux_mismatch) #18: Player is confused about how queued rows and green progress diamonds work; the wait action did not resolve anything and the state is unchanged. — Pre and post state are identical: E=8, Prog=0/5, Thr=6/10, Hack=0/2, SR=0/10, Q=3. The player's claim that queued rows resolved is not supported: a 'wait' with frames=0 does not advance the queue, and the board shows 3 queued rows (2 green progress rows and 1 threat row) that have not executed. Progress is gained when green progress cards in a PLAY row are resolved, and threats accumulate from queued threat rows. The player's expectation that the queue auto-resolved was a misunderstanding of the turn flow, not an engine bug. Note also the screen shows Threat x2 on board and Icewall threat count is 6/10 in state, which is consistent with the display. No engine error seen.
+seed=49 arm=auto-triggered-keyframes verdict=win        steps=27 turns= 5 acts=48 noopDrag=3/16 trig=3(6%) strips=3 imgTok=68431(strip=1497) cost=$0.0246(p=$0.0236,m=$0.0010/2c) wall=272.4s findings=bug:0/ux:2/per:0/har:0/obs:0
+  [info] (code_monitor/ux_mismatch) #2: Player reported unexpected behavior or confusion — Starting state unclear: card icons (green diamond with plus, red triangle) and the PLAY/QUEUE sections on each card are not explained on screen. Hack Progress shows 0 of 2, Security Response 0 of 10, Threat x2 on board.
+  [info] (llm_monitor/ux_mismatch) #2: Player reports unclear starting UI: card icons and PLAY/QUEUE sections are not explained on screen. — The agent issued a 'wait' action (0 frames) which was accepted (ok=true); pre- and post-state are identical (FIGHT T1, E=2, Prog=0/5, Thr=0/10, Hack=0/2, SR=0/10, Q=1), so no game state changed. The engine state is consistent with the screen: Queue shows 1/5 with one threat row queued, energy 2. The complaint is a UX/legibility issue: the tutorial tooltip only says 'These are your EXPLOITS... Hover to find out', and the queue tooltip describes queue capacity, but the green diamond (progress) and red triangle (threat) icons and the PLAY/QUEUE sections are not labelled. No engine bug or perception error observed. Note the 'wait' action did nothing, which is harmless.
+seed=50 arm=baseline-settled         verdict=end_turn   steps=10 turns= 4 acts=17 noopDrag=0/5 trig=0(0%) strips=0 imgTok=24588(strip=0) cost=$0.0075(p=$0.0070,m=$0.0006/1c) wall=90.7s findings=bug:0/ux:2/per:0/har:0/obs:0
+  [info] (code_monitor/ux_mismatch) #18: Player reported unexpected behavior or confusion — Hack Progress stays at 0 after multiple turns of queuing green/red cards; the Sentry System counter reads 0 of 2 and the ICEWARE panel keeps filling with red threat icons, while Security Response stays 0/10. Unclear what the Progress pool is fed by, what the energy/Play row does, and what the queue rows resolve to.
+  [info] (llm_monitor/ux_mismatch) #18: Player is confused about Hack Progress feed, Play/Queue rows; the wait action did nothing to state and no cards were played. — Action was a 'wait' with 0 frames, so the state is unchanged (E=5, Prog=1/5, Thr=8/10, Hack=0/2, SR=0/10, Q=0 both pre and post). The player's surprise that Hack Progress stays at 0 reflects a rules/UI understanding gap: the cards in hand show green 'progress' icons in the PLAY row and red 'threat' icons in the QUEUE row, which are only resolved when cards are actually played/queued and the turn ends. Ground truth shows Prog=1/5 (not 0 as the player implies for the hack bar, which is a separate Hack=0/2 counter), and the queue Q=0 means nothing is queued yet. The player's expectation that the queued cards already resolved is not supported by the state. No engine anomaly observed.
+seed=50 arm=always-keyframes         verdict=end_turn   steps=14 turns= 5 acts=28 noopDrag=0/8 trig=13(46%) strips=13 imgTok=45769(strip=6155) cost=$0.0142(p=$0.0136,m=$0.0006/1c) wall=163.1s findings=bug:0/ux:2/per:0/har:0/obs:0
+  [info] (code_monitor/ux_mismatch) #27: Player reported unexpected behavior or confusion — Queueing is unclear: dragging a deck card into the QUEUE panel moves an entire card as one 'row' (often a red Threat row, not the green one I aimed for). Queue rows seem to be whole cards, and I could not reliably pick which icons get queued. Also the Threat pool (center energy/threat counter and Iceware hexagon) keeps filling with red markers while Security Response stays at 0/10, and the meaning of ENERGY vs PLAY vs QUEUE was not explained in-game.
+  [warn] (llm_monitor/ux_mismatch) #27: Player confused about queueing granularity, Threat pool filling, and ENERGY/PLAY/QUEUE terminology; engine state is consistent. — Action was a no-op wait (frames=0); pre and post state identical (E=9, Prog=1/5, Thr=8/10, Hack=0/2, SR=0/10, Q=2). Player's complaints: dragging a deck card moves the whole card as one row, so they cannot choose individual icons; red Threat markers fill the center pool and Iceware hexagon while Security Response stays 0/10; ENERGY/PLAY/QUEUE meaning unexplained. Hand shows each card has play and queue slots (e.g. push_4 has play=[progress,progress], q=[threat]), consistent with the card-as-row model the player describes. Threat at 8/10 is shown on the board, and the queue panel shows 2 rows queued, matching the screen. The UI tooltip ("Holds 5. Drains when full") suggests the queue mechanic, but the player's expectation of per-icon selection does not match the engine's whole-card row model. No engine fault observed; this is a usability/clarity issue.
+seed=50 arm=auto-triggered-keyframes verdict=win        steps=24 turns=10 acts=33 noopDrag=0/16 trig=0(0%) strips=0 imgTok=77862(strip=0) cost=$0.0253(p=$0.0249,m=$0.0004/1c) wall=271.8s findings=bug:0/ux:0/per:0/har:0/obs:0
+seed=51 arm=baseline-settled         verdict=win        steps=19 turns= 7 acts=36 noopDrag=0/11 trig=0(0%) strips=0 imgTok=50542(strip=0) cost=$0.0168(p=$0.0158,m=$0.0010/2c) wall=221.3s findings=bug:0/ux:2/per:0/har:0/obs:0
+  [info] (code_monitor/ux_mismatch) #4: Player reported unexpected behavior or confusion — Dragging a card's green PLAY diamond to the Queue placed a red threat-looking row in the queue (1/5 'row queued'), and the card's green diamond moved to the card's row... unclear what the queue rows represent and what the central number 0->2 means.
+  [info] (llm_monitor/ux_mismatch) #4: Player confused by queue rows and central energy number; engine state is consistent and legal. — Ground truth: E=2 (energy shown as central '2'), Q=1 means one queued row exists. The queued row is the threat-icon row from the bait card's PLAY slot (bait_1 play=[threat:1], q=[progress:1]), so the queue shows a card's play row being committed to the queue. The player's expectation that the green diamond 'moved' reflects the card's queue slot swap (play and queue halves of a card). No state corruption: Prog 0/5, Thr 0/10, Hack 0/2, SR 0/10 unchanged; hand and card contents unchanged between pre and post. The wait action with frames=0 produced no state change, so the observed queue change must have been from the prior drag, which the pre-state already reflects. Player needs clarification that queue rows are the resolved sequence of card effects and the central number is current energy.
+seed=51 arm=always-keyframes         verdict=step_limit steps=30 turns= 7 acts=62 noopDrag=4/24 trig=30(48%) strips=30 imgTok=101028(strip=14970) cost=$0.0704(p=$0.0704,m=$0.0000/0c) wall=379.9s findings=bug:0/ux:0/per:0/har:0/obs:0
+seed=51 arm=auto-triggered-keyframes verdict=win        steps=18 turns= 4 acts=26 noopDrag=1/14 trig=3(12%) strips=3 imgTok=40447(strip=833) cost=$0.0134(p=$0.0129,m=$0.0005/1c) wall=175.5s findings=bug:0/ux:0/per:0/har:0/obs:0
+
+=== Aggregate Summary ===
+arm                      | win   | steps | noop-drag (rate) | trig (rate) | strips | imgTok(strip) | mean$   | vs-ctrl | wall(s) | bug/ux/per/har/obs
+baseline-settled         |  1/10 |  18.6 | 15/126 (11.9%) |   0 ( 0.0%) |      0 |  52045(    0) | $0.0200 |  -35.8% |   193.6 | 0/21/0/1/0
+always-keyframes         |  3/10 |  21.3 | 18/141 (12.8%) | 199 (49.0%) |    199 |  67546( 9764) | $0.0311 |    0.0% |   251.7 | 0/18/0/0/0
+auto-triggered-keyframes |  8/10 |  20.7 | 16/136 (11.8%) |  20 ( 5.9%) |     20 |  51817(  865) | $0.0181 |  -41.7% |   214.9 | 0/10/0/0/0
+Grand total API spend: $0.6922 across 30 fights
+RIOJA_SPENT_USD=0.6922
+
+--- JSON ---
+[
+  {
+    "seed": 42,
+    "arm": "baseline-settled",
+    "verdict": "end_turn",
+    "reason": "end_turn",
+    "steps": 20,
+    "gameTurns": 7,
+    "totalActions": 37,
+    "dragActions": 13,
+    "noopDrags": 3,
+    "noopDragRate": 0.23076923076923078,
+    "bridgeErrors": 0,
+    "noopActions": 3,
+    "invalidOrNoopActions": 3,
+    "keyframeTriggers": 0,
+    "keyframeTriggerRate": 0,
+    "triggerBreakdown": {},
+    "settledImagesAttached": 41,
+    "keyframeStripsAttached": 0,
+    "settledImageTokensEst": 56006,
+    "stripImageTokensEst": 0,
+    "totalImageTokensEst": 56006,
+    "playerCostUsd": 0.018865705,
+    "monitorCostUsd": 0.0005417,
+    "totalCostUsd": 0.019407405,
+    "monitorCalls": 1,
+    "wallMs": 194376,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 2,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 12,
+        "turn": 2,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "Last card in hand (4th) would not drop into the queue; it snapped back to hand even with 3/5 queue slots and 5 energy. Also after ending turn, 2 queue rows remained instead of clearing, and the queue persisted."
+      },
+      {
+        "seq": 12,
+        "turn": 2,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "warn",
+        "summary": "Player expected 4th card to drop into a 3/5-full queue and expected queue to clear on end turn; neither matches the engine's stated queue mechanics as observed here.",
+        "detail": "Pre/post state identical (wait action with 0 frames, no state change). Ground truth: E=5, Q=2 (queue shows 2 entries, not 3/5 as the player reported), hand has 4 cards each with a queued cost. The player's report of \"3/5 queue slots\" conflicts with the engine's Q=2; the on-screen QUEUE panel shows 2/5. The drop-into-queue failure and persistent queue after end turn were not reproduced by this wait action; the player's claim about the 4th card snapping back and queue not clearing cannot be verified from this event. Likely the player misread queue count/hand card state or the queue mechanics (cards staying queued across turns) differ from their expectation. Note the 'wait' action itself produced no change, so the reported events happened in earlier actions not shown here.",
+        "halt": false
+      }
+    ],
+    "usage": {
+      "input_tokens": 42,
+      "output_tokens": 8192,
+      "cache_read_input_tokens": 645563,
+      "cache_creation_input_tokens": 66479
+    }
+  },
+  {
+    "seed": 42,
+    "arm": "always-keyframes",
+    "verdict": "end_turn",
+    "reason": "end_turn",
+    "steps": 12,
+    "gameTurns": 4,
+    "totalActions": 13,
+    "dragActions": 7,
+    "noopDrags": 1,
+    "noopDragRate": 0.14285714285714285,
+    "bridgeErrors": 0,
+    "noopActions": 1,
+    "invalidOrNoopActions": 1,
+    "keyframeTriggers": 10,
+    "keyframeTriggerRate": 0.7692307692307693,
+    "triggerBreakdown": {
+      "always": 10
+    },
+    "settledImagesAttached": 14,
+    "keyframeStripsAttached": 10,
+    "settledImageTokensEst": 19124,
+    "stripImageTokensEst": 4990,
+    "totalImageTokensEst": 24114,
+    "playerCostUsd": 0.007787105,
+    "monitorCostUsd": 0.0010243000000000001,
+    "totalCostUsd": 0.008811405,
+    "monitorCalls": 2,
+    "wallMs": 98565,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 4,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 2,
+        "turn": 1,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "Rules unclear at start: cards have PLAY row with slots (green diamonds / red threat icons) and a QUEUE row; not sure how to play cards or what the icons mean. Testing with a drag."
+      },
+      {
+        "seq": 2,
+        "turn": 1,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player confused by PLAY/QUEUE card rows at start; a no-op 'wait' action was used to test with a drag.",
+        "detail": "Action was a wait with frames=0, which changed nothing (pre and post state identical: E=1, Prog=0/5, Thr=0/10, Queue=1). Player reports not understanding what green diamonds (progress) and red threat icons mean, and how to play cards. Ground truth shows cards have play slots (progress:1 ) and queue slot (threat:1), and the on-screen tutorial only explains exploits generically. The rules/icons are not explained clearly in the UI; this is a UX clarity issue, not an engine bug. No state corruption observed.",
+        "halt": false
+      },
+      {
+        "seq": 15,
+        "turn": 4,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "After several turns, Hack Progress still shows 0 and Security Response 0/10, while Threat units pile up on the Iceware hexagon. Green rows seem to move into the Hack tracker/Sentry but the gauge doesn't visibly advance. I could not determine how to make progress or what the 0 OF 2 counter means. Stopping here as the fight is not clearly going well."
+      },
+      {
+        "seq": 15,
+        "turn": 4,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "warn",
+        "summary": "Player is confused about Hack/Security progress mechanics and stopped playing; the agent issued a no-op wait while Threats pile up.",
+        "detail": "Ground truth: FIGHT T4, Energy 9, Progress 1/5, Threat 8/10, Hack 0/2, Security Response 0/10, Queue 2. The player's report says Hack stays 0 and Green rows move into Hack/Sentry without advancing the gauge. The pre and post states are identical after a wait with frames=0, so the action did nothing. The player has energy 9 and four cards in hand but did not play any. The player's uncertainty about what the 0 OF 2 counter means (Hack progress needs 2 in the Sentry counter) and how to advance is a rules/UI comprehension gap, not an engine bug. Threat is at 8/10 and the player stopped rather than acting, which is a strategic concern. Engine state is consistent; no oracle breach.",
+        "halt": false
+      }
+    ],
+    "usage": {
+      "input_tokens": 26,
+      "output_tokens": 4522,
+      "cache_read_input_tokens": 181713,
+      "cache_creation_input_tokens": 29651
+    }
+  },
+  {
+    "seed": 42,
+    "arm": "auto-triggered-keyframes",
+    "verdict": "end_turn",
+    "reason": "end_turn",
+    "steps": 8,
+    "gameTurns": 3,
+    "totalActions": 11,
+    "dragActions": 3,
+    "noopDrags": 0,
+    "noopDragRate": 0,
+    "bridgeErrors": 0,
+    "noopActions": 0,
+    "invalidOrNoopActions": 0,
+    "keyframeTriggers": 0,
+    "keyframeTriggerRate": 0,
+    "triggerBreakdown": {},
+    "settledImagesAttached": 13,
+    "keyframeStripsAttached": 0,
+    "settledImageTokensEst": 17758,
+    "stripImageTokensEst": 0,
+    "totalImageTokensEst": 17758,
+    "playerCostUsd": 0.00483943,
+    "monitorCostUsd": 0.0005545,
+    "totalCostUsd": 0.00539393,
+    "monitorCalls": 1,
+    "wallMs": 70602,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 2,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 12,
+        "turn": 3,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "After two turns of queuing rows and ending turn, Hack Progress (Sentry System counter) still reads 0 of 2 and Security Response still 0/10. The ICEWARE panel is accumulating red threat triangles (now ~6) and the draw pile was emptied. Queued rows drain/resolve with no clear feedback on what each icon does; the rules for progress advancement are unclear."
+      },
+      {
+        "seq": 12,
+        "turn": 3,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player confused about progress/threat rules; engine state is consistent with queued rows not yet resolving to progress.",
+        "detail": "The agent issued a 'wait' action with 0 frames; pre and post state are identical (E=6, Prog=0/5, Thr=6/10, Hack=0/2, SR=0/10, Q=1). No state change occurred, so the wait itself did nothing. The player's report says Hack Progress still 0/2 and Security Response 0/10 after two turns, and the ICEWARE threat count is rising (now 6). Ground truth agrees on the numbers: threat is at 6/10 and progress at 0/5. The rule-level confusion (queued progress icons resolving, threat accumulating, draw pile empty) is a UX clarity issue, not an engine error. Oracle clean, no softlock. Note the queue shows only 1/5 with a threat in it, while the hand rows each queue a threat or progress icon, so the progress/threat flow is not self-explanatory to the player.",
+        "halt": false
+      }
+    ],
+    "usage": {
+      "input_tokens": 18,
+      "output_tokens": 2711,
+      "cache_read_input_tokens": 87188,
+      "cache_creation_input_tokens": 20882
+    }
+  },
+  {
+    "seed": 43,
+    "arm": "baseline-settled",
+    "verdict": "end_turn",
+    "reason": "end_turn",
+    "steps": 16,
+    "gameTurns": 5,
+    "totalActions": 33,
+    "dragActions": 12,
+    "noopDrags": 3,
+    "noopDragRate": 0.25,
+    "bridgeErrors": 0,
+    "noopActions": 3,
+    "invalidOrNoopActions": 3,
+    "keyframeTriggers": 0,
+    "keyframeTriggerRate": 0,
+    "triggerBreakdown": {},
+    "settledImagesAttached": 35,
+    "keyframeStripsAttached": 0,
+    "settledImageTokensEst": 47810,
+    "stripImageTokensEst": 0,
+    "totalImageTokensEst": 47810,
+    "playerCostUsd": 0.015307580000000001,
+    "monitorCostUsd": 0.0010704,
+    "totalCostUsd": 0.01637798,
+    "monitorCalls": 2,
+    "wallMs": 171419,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 4,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 34,
+        "turn": 5,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "Queue/drag mechanics were hard to control. Dropping cards into the queue sometimes queued a Threat (red) action instead of the Progress (green) one I dragged, and queued rows could not be dragged back out. Drops at queue y=500 snapped back; y=420 worked. Hack Progress stayed at 0 of 2 after two resolved turns while Security Response rose to 1/10 and Threat piled into the Icewall."
+      },
+      {
+        "seq": 34,
+        "turn": 5,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "warn",
+        "summary": "Player reports queue drag/drop mismatches (threat queued instead of progress, rows not draggable out, drops at y=500 snapping back), but the action taken was a no-op wait and ground-truth state is unchanged."
+      },
+      {
+        "seq": 35,
+        "turn": 5,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "Expected: Progress actions fill the Hack progress meter. Actual: Hack progress meter counter (Entry System 0 of 2) did not change after queued Progress resolved; a progress token just moved within the circuit. Unclear how Progress converts into Hack progress."
+      },
+      {
+        "seq": 35,
+        "turn": 5,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player expected queued Progress to fill Hack meter immediately; it only moved a progress token within the circuit, and the counter remained 0/2.",
+        "detail": "Pre and post state are identical: Prog=1/5, Hack=0/2, Q=3. A wait action with 0 frames was taken, so no queued card resolved in this event. The player's report describes a progress token moving along the circuit after a queued Progress resolved, but the ground-truth state shows no change to Hack=0/2 in this step. The player's confusion about how Progress converts to Hack progress reflects a likely rules/UI understanding gap: Progress is a 5-slot track (Prog=1/5) that must fill before Hack advances. The engine appears to be behaving as designed; the mismatch is in the player's expectation of immediate conversion to Hack progress.",
+        "halt": false
+      }
+    ],
+    "usage": {
+      "input_tokens": 34,
+      "output_tokens": 7792,
+      "cache_read_input_tokens": 434793,
+      "cache_creation_input_tokens": 56482
+    }
+  },
+  {
+    "seed": 43,
+    "arm": "always-keyframes",
+    "verdict": "step_limit",
+    "reason": "reached maxSteps (30)",
+    "steps": 30,
+    "gameTurns": 8,
+    "totalActions": 62,
+    "dragActions": 22,
+    "noopDrags": 2,
+    "noopDragRate": 0.09090909090909091,
+    "bridgeErrors": 0,
+    "noopActions": 4,
+    "invalidOrNoopActions": 4,
+    "keyframeTriggers": 30,
+    "keyframeTriggerRate": 0.4838709677419355,
+    "triggerBreakdown": {
+      "always": 30
+    },
+    "settledImagesAttached": 63,
+    "keyframeStripsAttached": 30,
+    "settledImageTokensEst": 86058,
+    "stripImageTokensEst": 14638,
+    "totalImageTokensEst": 100696,
+    "playerCostUsd": 0.06348636,
+    "monitorCostUsd": 0.0005517,
+    "totalCostUsd": 0.06403806000000001,
+    "monitorCalls": 1,
+    "wallMs": 388367,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 2,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 20,
+        "turn": 4,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "Queue rows persist across turns and the Queue shows 'Drains when full' but progress hack bar hasn't moved after several turns; Energy number keeps climbing (2->9) with each queued card; the icewall hexagon fills with threat markers while Security Response stays 0/10. Unclear what resolves and when."
+      },
+      {
+        "seq": 20,
+        "turn": 4,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "warn",
+        "summary": "Player confused about queue persistence, Energy climbing, and when progress/security response resolve; engine state is consistent but the wait action did nothing.",
+        "detail": "Pre and post state are identical (E=9, Prog=0/5, Thr=9/10, Hack=0/2, SR=0/10, Q=2) after a 0-frame wait action, so no turn resolution occurred. The queue shows 2 of 5 slots filled (a progress card and a threat card) which persist as designed. Energy 9 reflects the player having queued cards that gained/refunded energy; the player's stated confusion about when queued effects resolve indicates a UX clarity gap, not an engine fault. Threat markers filling the icewall (Thr=9/10) while Security Response stays 0/10 suggests threats accumulate on the board rather than immediately triggering SR. No oracle breach or softlock detected; the run is simply awaiting a real action (e.g., End Turn). Note the 'wait' with frames=0 is a no-op and does not advance resolution.",
+        "halt": false
+      }
+    ],
+    "usage": {
+      "input_tokens": 62,
+      "output_tokens": 11623,
+      "cache_read_input_tokens": 1673694,
+      "cache_creation_input_tokens": 112600
+    }
+  },
+  {
+    "seed": 43,
+    "arm": "auto-triggered-keyframes",
+    "verdict": "win",
+    "reason": "fight ended (win)",
+    "steps": 19,
+    "gameTurns": 5,
+    "totalActions": 38,
+    "dragActions": 11,
+    "noopDrags": 1,
+    "noopDragRate": 0.09090909090909091,
+    "bridgeErrors": 0,
+    "noopActions": 3,
+    "invalidOrNoopActions": 3,
+    "keyframeTriggers": 3,
+    "keyframeTriggerRate": 0.07894736842105263,
+    "triggerBreakdown": {
+      "noop_click_with_motion": 2,
+      "noop_drag": 1
+    },
+    "settledImagesAttached": 39,
+    "keyframeStripsAttached": 3,
+    "settledImageTokensEst": 53274,
+    "stripImageTokensEst": 833,
+    "totalImageTokensEst": 54107,
+    "playerCostUsd": 0.016763699999999996,
+    "monitorCostUsd": 0.0004959000000000001,
+    "totalCostUsd": 0.017259599999999996,
+    "monitorCalls": 1,
+    "wallMs": 239136,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 0,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [],
+    "usage": {
+      "input_tokens": 40,
+      "output_tokens": 7131,
+      "cache_read_input_tokens": 551845,
+      "cache_creation_input_tokens": 61406
+    }
+  },
+  {
+    "seed": 44,
+    "arm": "baseline-settled",
+    "verdict": "step_limit",
+    "reason": "reached maxSteps (30)",
+    "steps": 30,
+    "gameTurns": 8,
+    "totalActions": 60,
+    "dragActions": 21,
+    "noopDrags": 3,
+    "noopDragRate": 0.14285714285714285,
+    "bridgeErrors": 1,
+    "noopActions": 3,
+    "invalidOrNoopActions": 4,
+    "keyframeTriggers": 0,
+    "keyframeTriggerRate": 0,
+    "triggerBreakdown": {},
+    "settledImagesAttached": 60,
+    "keyframeStripsAttached": 0,
+    "settledImageTokensEst": 81960,
+    "stripImageTokensEst": 0,
+    "totalImageTokensEst": 81960,
+    "playerCostUsd": 0.029394970000000003,
+    "monitorCostUsd": 0.0004714,
+    "totalCostUsd": 0.029866370000000003,
+    "monitorCalls": 1,
+    "wallMs": 293918,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 1,
+      "perception_error": 0,
+      "harness_error": 1,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 23,
+        "turn": 2,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "warn",
+        "summary": "Action refused: click",
+        "detail": "click requires numeric x, y",
+        "halt": false
+      },
+      {
+        "seq": 23,
+        "turn": 2,
+        "source": "llm_monitor",
+        "category": "harness_error",
+        "severity": "info",
+        "summary": "Malformed click action (null x/y) rejected; no state change.",
+        "detail": "The agent issued a click with x=null, y=null, which the engine rejected with \"click requires numeric x, y\". Pre- and post-state are identical (FIT T2, E=4, Prog=1/5, Thr=2/10, Q=2), so nothing changed. The agent's stated intent was to end the turn, but the End Turn button is at roughly (1100, 690) on screen and a click with numeric coordinates was needed. This is a tool-call formatting error, not a game fault. The player should retry with numeric coordinates on End Turn.",
+        "halt": false
+      }
+    ],
+    "usage": {
+      "input_tokens": 62,
+      "output_tokens": 9413,
+      "cache_read_input_tokens": 1333977,
+      "cache_creation_input_tokens": 90740
+    }
+  },
+  {
+    "seed": 44,
+    "arm": "always-keyframes",
+    "verdict": "win",
+    "reason": "fight ended (win)",
+    "steps": 18,
+    "gameTurns": 5,
+    "totalActions": 36,
+    "dragActions": 13,
+    "noopDrags": 3,
+    "noopDragRate": 0.23076923076923078,
+    "bridgeErrors": 0,
+    "noopActions": 3,
+    "invalidOrNoopActions": 3,
+    "keyframeTriggers": 18,
+    "keyframeTriggerRate": 0.5,
+    "triggerBreakdown": {
+      "always": 18
+    },
+    "settledImagesAttached": 37,
+    "keyframeStripsAttached": 18,
+    "settledImageTokensEst": 50542,
+    "stripImageTokensEst": 8982,
+    "totalImageTokensEst": 59524,
+    "playerCostUsd": 0.018178685,
+    "monitorCostUsd": 0.0005055,
+    "totalCostUsd": 0.018684185,
+    "monitorCalls": 1,
+    "wallMs": 218993,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 0,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [],
+    "usage": {
+      "input_tokens": 38,
+      "output_tokens": 7664,
+      "cache_read_input_tokens": 588201,
+      "cache_creation_input_tokens": 67687
+    }
+  },
+  {
+    "seed": 44,
+    "arm": "auto-triggered-keyframes",
+    "verdict": "step_limit",
+    "reason": "reached maxSteps (30)",
+    "steps": 30,
+    "gameTurns": 6,
+    "totalActions": 38,
+    "dragActions": 21,
+    "noopDrags": 2,
+    "noopDragRate": 0.09523809523809523,
+    "bridgeErrors": 0,
+    "noopActions": 7,
+    "invalidOrNoopActions": 7,
+    "keyframeTriggers": 2,
+    "keyframeTriggerRate": 0.05263157894736842,
+    "triggerBreakdown": {
+      "noop_drag": 2
+    },
+    "settledImagesAttached": 39,
+    "keyframeStripsAttached": 2,
+    "settledImageTokensEst": 53274,
+    "stripImageTokensEst": 998,
+    "totalImageTokensEst": 54272,
+    "playerCostUsd": 0.022336595,
+    "monitorCostUsd": 0.0004842,
+    "totalCostUsd": 0.022820795,
+    "monitorCalls": 1,
+    "wallMs": 242691,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 1,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 2,
+        "turn": 1,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "Starting state unclear: Hack progress shows 0 of 2 in Sentry System, Security Response 0/10, two Threats on board. Card layout has PLAY and QUEUE zones; unclear what each card does before testing."
+      }
+    ],
+    "usage": {
+      "input_tokens": 62,
+      "output_tokens": 10141,
+      "cache_read_input_tokens": 923052,
+      "cache_creation_input_tokens": 64235
+    }
+  },
+  {
+    "seed": 45,
+    "arm": "baseline-settled",
+    "verdict": "end_turn",
+    "reason": "end_turn",
+    "steps": 15,
+    "gameTurns": 3,
+    "totalActions": 29,
+    "dragActions": 12,
+    "noopDrags": 2,
+    "noopDragRate": 0.16666666666666666,
+    "bridgeErrors": 0,
+    "noopActions": 2,
+    "invalidOrNoopActions": 2,
+    "keyframeTriggers": 0,
+    "keyframeTriggerRate": 0,
+    "triggerBreakdown": {},
+    "settledImagesAttached": 30,
+    "keyframeStripsAttached": 0,
+    "settledImageTokensEst": 40980,
+    "stripImageTokensEst": 0,
+    "totalImageTokensEst": 40980,
+    "playerCostUsd": 0.01296815,
+    "monitorCostUsd": 0.0005612000000000001,
+    "totalCostUsd": 0.013529349999999999,
+    "monitorCalls": 1,
+    "wallMs": 144366,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 2,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 28,
+        "turn": 3,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "Dragging cards from hand into the QUEUE often snaps back with no effect (especially bottom/lower rows), and queued Threat rows seem to add threats to the ICE area rather than progress. After several turns Hack Progress is still 0/2 while threats accumulate (5 in the ICE area). Unclear which rows advance progress or how to drop reliably."
+      },
+      {
+        "seq": 28,
+        "turn": 3,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "warn",
+        "summary": "Player is confused about queue drag/drop and which rows advance Hack Progress; the engine state looks consistent, so this is a UX/rules-understanding issue rather than an engine bug."
+      }
+    ],
+    "usage": {
+      "input_tokens": 32,
+      "output_tokens": 6729,
+      "cache_read_input_tokens": 352045,
+      "cache_creation_input_tokens": 48640
+    }
+  },
+  {
+    "seed": 45,
+    "arm": "always-keyframes",
+    "verdict": "step_limit",
+    "reason": "reached maxSteps (30)",
+    "steps": 30,
+    "gameTurns": 9,
+    "totalActions": 59,
+    "dragActions": 21,
+    "noopDrags": 2,
+    "noopDragRate": 0.09523809523809523,
+    "bridgeErrors": 0,
+    "noopActions": 3,
+    "invalidOrNoopActions": 3,
+    "keyframeTriggers": 29,
+    "keyframeTriggerRate": 0.4915254237288136,
+    "triggerBreakdown": {
+      "always": 29
+    },
+    "settledImagesAttached": 60,
+    "keyframeStripsAttached": 29,
+    "settledImageTokensEst": 81960,
+    "stripImageTokensEst": 14471,
+    "totalImageTokensEst": 96431,
+    "playerCostUsd": 0.052610695,
+    "monitorCostUsd": 0.0005208,
+    "totalCostUsd": 0.053131495,
+    "monitorCalls": 1,
+    "wallMs": 364502,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 2,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 40,
+        "turn": 6,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "Hack Progress tracker (0 of 2) has not advanced despite several Progress icons resolving; Progress seems to light nodes on the SYS-INTRUSION board instead, and the rules for how that maps to the tracker are not explained. Queuing also is finicky: some drags from top PLAY row snap back ('Nothing queued'), while bottom-row icons queue reliably."
+      },
+      {
+        "seq": 40,
+        "turn": 6,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player confused that Progress icons light SYS-INTRUSION nodes rather than advancing the Hack Progress tracker; some top-row PLAY drags snap back.",
+        "detail": "Ground truth: Prog=3/5 (progress resolved on the intrusion board, which is the 5-node progress meter), Hack=0/2 unchanged, which is consistent with the Hack tracker advancing only after the intrusion board completes. Pre and post states are identical on a 'wait' action with frames=0, so no state change occurred this event. The player's expectation that Hack tracker should advance per Progress icon is not explained by the UI. Queue drag snap-back on top PLAY row is a possible input/UX issue, but the Q=2 state matches the visible queue (2/5), so no engine breach. Not a game-state bug; no halt needed.",
+        "halt": false
+      }
+    ],
+    "usage": {
+      "input_tokens": 62,
+      "output_tokens": 9626,
+      "cache_read_input_tokens": 1539147,
+      "cache_creation_input_tokens": 106705
+    }
+  },
+  {
+    "seed": 45,
+    "arm": "auto-triggered-keyframes",
+    "verdict": "win",
+    "reason": "fight ended (win)",
+    "steps": 24,
+    "gameTurns": 6,
+    "totalActions": 48,
+    "dragActions": 17,
+    "noopDrags": 4,
+    "noopDragRate": 0.23529411764705882,
+    "bridgeErrors": 0,
+    "noopActions": 5,
+    "invalidOrNoopActions": 5,
+    "keyframeTriggers": 4,
+    "keyframeTriggerRate": 0.08333333333333333,
+    "triggerBreakdown": {
+      "noop_drag": 4
+    },
+    "settledImagesAttached": 49,
+    "keyframeStripsAttached": 4,
+    "settledImageTokensEst": 66934,
+    "stripImageTokensEst": 1996,
+    "totalImageTokensEst": 68930,
+    "playerCostUsd": 0.024148575000000005,
+    "monitorCostUsd": 0.000477,
+    "totalCostUsd": 0.024625575000000004,
+    "monitorCalls": 1,
+    "wallMs": 295186,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 1,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 48,
+        "turn": 6,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player expected End turn, but click at (1100,692) led to fight win and reward screen.",
+        "detail": "Pre-state: FIGHT T6, Prog=3/5, E=0, hand had two push_4 cards with E cost unaffordable (2E, no energy). Player stated intent was End turn. The click at (1100,692) resulted in state transition to reward screen (Card Reward / Continue), frame state=reward, oracle clean. The reward screen is visible in the screenshot, so the transition itself appears legal (fight resolved, likely via progress/hack threshold or end-of-turn resolution). The mismatch is between the player's stated expectation (end turn within fight) and the actual outcome (fight ended with reward), which the player did not anticipate. No engine error evident.",
+        "halt": false
+      }
+    ],
+    "usage": {
+      "input_tokens": 50,
+      "output_tokens": 9711,
+      "cache_read_input_tokens": 937720,
+      "cache_creation_input_tokens": 79287
+    }
+  },
+  {
+    "seed": 46,
+    "arm": "baseline-settled",
+    "verdict": "step_limit",
+    "reason": "reached maxSteps (30)",
+    "steps": 30,
+    "gameTurns": 9,
+    "totalActions": 70,
+    "dragActions": 26,
+    "noopDrags": 1,
+    "noopDragRate": 0.038461538461538464,
+    "bridgeErrors": 0,
+    "noopActions": 1,
+    "invalidOrNoopActions": 1,
+    "keyframeTriggers": 0,
+    "keyframeTriggerRate": 0,
+    "triggerBreakdown": {},
+    "settledImagesAttached": 71,
+    "keyframeStripsAttached": 0,
+    "settledImageTokensEst": 96986,
+    "stripImageTokensEst": 0,
+    "totalImageTokensEst": 96986,
+    "playerCostUsd": 0.053578205,
+    "monitorCostUsd": 0.0005453,
+    "totalCostUsd": 0.054123504999999995,
+    "monitorCalls": 1,
+    "wallMs": 368092,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 2,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 18,
+        "turn": 3,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "After ending turns with Progress rows queued, the Hack Progress counter (0 of 2) did not visibly increase; Progress icons seem to go to the Sys-Intrusion board instead, and Threat rows seem to add Threats to Iceware board. Queue rules/resolution unclear."
+      },
+      {
+        "seq": 18,
+        "turn": 3,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "warn",
+        "summary": "Player is confused about queue/resolution rules: Progress/Threat rows did not resolve on a wait action, and they believe icons go to the wrong boards.",
+        "detail": "Pre and post state are identical (E=5, Prog=1/5, Thr=5/10, Hack=0/2, SR=0/10, Q=2). The 'wait' action with frames=0 did not resolve or advance the queued cards; the Queue (2/5) still holds two Progress cards and the four hand cards each have a Threat queued. The player's stated belief that Progress icons go to the Sys-Intrusion board and Threat rows add Threats to Iceware board does not match the visible board layout, where Hack Progress (0 of 2) and Security Response (0 of 10) are the counters. The player's expectation that Hack Progress should visibly increase after ending the turn with Progress queued was not met because no turn-end had occurred; the 'wait' was a no-op. Rules/resolution of queued rows remain unclear to the player.",
+        "halt": false
+      }
+    ],
+    "usage": {
+      "input_tokens": 62,
+      "output_tokens": 11263,
+      "cache_read_input_tokens": 1574200,
+      "cache_creation_input_tokens": 107881
+    }
+  },
+  {
+    "seed": 46,
+    "arm": "always-keyframes",
+    "verdict": "end_turn",
+    "reason": "end_turn",
+    "steps": 17,
+    "gameTurns": 4,
+    "totalActions": 30,
+    "dragActions": 8,
+    "noopDrags": 2,
+    "noopDragRate": 0.25,
+    "bridgeErrors": 0,
+    "noopActions": 7,
+    "invalidOrNoopActions": 7,
+    "keyframeTriggers": 12,
+    "keyframeTriggerRate": 0.4,
+    "triggerBreakdown": {
+      "always": 12
+    },
+    "settledImagesAttached": 34,
+    "keyframeStripsAttached": 12,
+    "settledImageTokensEst": 46444,
+    "stripImageTokensEst": 5656,
+    "totalImageTokensEst": 52100,
+    "playerCostUsd": 0.015816055,
+    "monitorCostUsd": 0.0005482999999999999,
+    "totalCostUsd": 0.016364355,
+    "monitorCalls": 1,
+    "wallMs": 167027,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 2,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 27,
+        "turn": 3,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "Queueing is unclear: dragging a card's top-row icon sometimes queued a red Threat row instead of the green Progress one I targeted; QUEUE >> button on a card selects it rather than queuing reliably; no way found to un-queue a row (clicking a queued row only shows the 'Queue order' view). Progress hasn't advanced after two turns while Threat rows accumulated."
+      },
+      {
+        "seq": 27,
+        "turn": 3,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "warn",
+        "summary": "Player reports queueing confusion (wrong row type queued, unclear un-queue, QUEUE>> ambiguity) and stalled Progress; engine state itself looks consistent.",
+        "detail": "Pre and post state are identical after a 'wait' action with 0 frames, so no state change occurred. The queue holds 1 threat row (Q=1, capacity 5 display, 'Holds 5. Drains when full'). Progress is 1/5 and Threat 5/10 after multiple turns, which is consistent with the cards played (most cards in hand put progress into play but threat into queue). The player's complaints reflect UI/rule-understanding issues: queued row type confusion from dragging top-row icons, QUEUE>> button semantics, and no evident un-queue path (only 'Queue order' view on click). No oracle breach or softlock detected. The wait action is a no-op and not a bug. Observed: the queue display shows the queued threat row, consistent with ground truth.",
+        "halt": false
+      }
+    ],
+    "usage": {
+      "input_tokens": 36,
+      "output_tokens": 6575,
+      "cache_read_input_tokens": 498883,
+      "cache_creation_input_tokens": 60289
+    }
+  },
+  {
+    "seed": 46,
+    "arm": "auto-triggered-keyframes",
+    "verdict": "win",
+    "reason": "fight ended (win)",
+    "steps": 24,
+    "gameTurns": 4,
+    "totalActions": 45,
+    "dragActions": 15,
+    "noopDrags": 1,
+    "noopDragRate": 0.06666666666666667,
+    "bridgeErrors": 0,
+    "noopActions": 5,
+    "invalidOrNoopActions": 5,
+    "keyframeTriggers": 1,
+    "keyframeTriggerRate": 0.022222222222222223,
+    "triggerBreakdown": {
+      "noop_drag": 1
+    },
+    "settledImagesAttached": 46,
+    "keyframeStripsAttached": 1,
+    "settledImageTokensEst": 62836,
+    "stripImageTokensEst": 499,
+    "totalImageTokensEst": 63335,
+    "playerCostUsd": 0.02298044,
+    "monitorCostUsd": 0.0010089,
+    "totalCostUsd": 0.02398934,
+    "monitorCalls": 2,
+    "wallMs": 257903,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 2,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 2,
+        "turn": 1,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "Test: about to drag card. Board is unclear on what each card's PLAY and QUEUE rows mean."
+      },
+      {
+        "seq": 2,
+        "turn": 1,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reports the card PLAY/QUEUE rows are unclear; engine state is consistent and no game error.",
+        "detail": "The agent issued a wait action (frames=0) with no state change (E=1, Prog=0/5, Thr=0/10, Q=1 unchanged). Pre and post state match exactly, so the engine behaved legally. The player's stated confusion concerns the board UI: each card shows a PLAY row (effects fired when played, e.g. push_1 -> progress:1) and a QUEUE row (effect sent to the queue, e.g. threat:1). The on-screen queue tooltip reads \"1 row queued, Holds 5\", consistent with Q=1. The UX gap is that the PLAY/QUEUE semantics are not labeled clearly on the cards. No engine anomaly.",
+        "halt": false
+      }
+    ],
+    "usage": {
+      "input_tokens": 50,
+      "output_tokens": 10579,
+      "cache_read_input_tokens": 840194,
+      "cache_creation_input_tokens": 74272
+    }
+  },
+  {
+    "seed": 47,
+    "arm": "baseline-settled",
+    "verdict": "end_turn",
+    "reason": "end_turn",
+    "steps": 9,
+    "gameTurns": 4,
+    "totalActions": 15,
+    "dragActions": 4,
+    "noopDrags": 0,
+    "noopDragRate": 0,
+    "bridgeErrors": 0,
+    "noopActions": 0,
+    "invalidOrNoopActions": 0,
+    "keyframeTriggers": 0,
+    "keyframeTriggerRate": 0,
+    "triggerBreakdown": {},
+    "settledImagesAttached": 16,
+    "keyframeStripsAttached": 0,
+    "settledImageTokensEst": 21856,
+    "stripImageTokensEst": 0,
+    "totalImageTokensEst": 21856,
+    "playerCostUsd": 0.006108625,
+    "monitorCostUsd": 0.0005657,
+    "totalCostUsd": 0.006674325,
+    "monitorCalls": 1,
+    "wallMs": 89669,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 2,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 16,
+        "turn": 4,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "Unclear how Hack Progress advances. Queuing threat-type rows fills the center pool and the Icewall hex with threat icons, but Hack Progress (Sentry 0/2) and Security Response (0/10) didn't visibly change after several end turns. Queued rows drain to 1/5 each turn. Green-diamond exploit slots' effect is not explained."
+      },
+      {
+        "seq": 16,
+        "turn": 4,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player is confused that Hack Progress/Security Response don't advance from queued threat rows; the mechanics of progress/threat flow and green exploit slots are unexplained in-game.",
+        "detail": "Pre and post state are identical after a 'wait' action (no state change, as expected for wait). Ground truth: Prog=0/5, Thr=9/10, Hack=0/2, SR=0/10, Q=1. The queue shows one threat row (queue 1/5), and the player's report says queued rows drain to 1/5 each turn, consistent with the queue. The player's expectation that Hack Progress should visibly advance from queued threat-type rows is a rules/UI understanding gap: the engine says threat rows feed Threat (now 9/10), and progress-type plays feed Prog (0/5), which is not the same as Hack/SR counters. The player's reading of the Sentry 0/2 and SR 0/10 counters is accurate to ground truth. No engine error, oracle clean, no softlock. Threat at 9/10 is close to the limit, a strategic concern worth noting.",
+        "halt": false
+      }
+    ],
+    "usage": {
+      "input_tokens": 20,
+      "output_tokens": 3365,
+      "cache_read_input_tokens": 120475,
+      "cache_creation_input_tokens": 25755
+    }
+  },
+  {
+    "seed": 47,
+    "arm": "always-keyframes",
+    "verdict": "win",
+    "reason": "fight ended (win)",
+    "steps": 19,
+    "gameTurns": 5,
+    "totalActions": 35,
+    "dragActions": 13,
+    "noopDrags": 3,
+    "noopDragRate": 0.23076923076923078,
+    "bridgeErrors": 0,
+    "noopActions": 4,
+    "invalidOrNoopActions": 4,
+    "keyframeTriggers": 18,
+    "keyframeTriggerRate": 0.5142857142857142,
+    "triggerBreakdown": {
+      "always": 18
+    },
+    "settledImagesAttached": 39,
+    "keyframeStripsAttached": 18,
+    "settledImageTokensEst": 53274,
+    "stripImageTokensEst": 8982,
+    "totalImageTokensEst": 62256,
+    "playerCostUsd": 0.019600490000000005,
+    "monitorCostUsd": 0.00043210000000000004,
+    "totalCostUsd": 0.020032590000000006,
+    "monitorCalls": 1,
+    "wallMs": 226501,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 0,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [],
+    "usage": {
+      "input_tokens": 40,
+      "output_tokens": 8365,
+      "cache_read_input_tokens": 651374,
+      "cache_creation_input_tokens": 71202
+    }
+  },
+  {
+    "seed": 47,
+    "arm": "auto-triggered-keyframes",
+    "verdict": "win",
+    "reason": "fight ended (win)",
+    "steps": 18,
+    "gameTurns": 3,
+    "totalActions": 27,
+    "dragActions": 14,
+    "noopDrags": 3,
+    "noopDragRate": 0.21428571428571427,
+    "bridgeErrors": 0,
+    "noopActions": 3,
+    "invalidOrNoopActions": 3,
+    "keyframeTriggers": 3,
+    "keyframeTriggerRate": 0.1111111111111111,
+    "triggerBreakdown": {
+      "noop_drag": 3
+    },
+    "settledImagesAttached": 28,
+    "keyframeStripsAttached": 3,
+    "settledImageTokensEst": 38248,
+    "stripImageTokensEst": 1497,
+    "totalImageTokensEst": 39745,
+    "playerCostUsd": 0.012944695,
+    "monitorCostUsd": 0.0009912,
+    "totalCostUsd": 0.013935895,
+    "monitorCalls": 2,
+    "wallMs": 173986,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 1,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 2,
+        "turn": 1,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "Initial board: Hack Progress shows 0 of 2 (Sentry System), Security Response 0 of 10, two Threat units on board, 4 cards in hand each with PLAY slots (green diamonds), a threat icon, and a QUEUE 0/5 panel. Rules unclear from the screen alone."
+      }
+    ],
+    "usage": {
+      "input_tokens": 38,
+      "output_tokens": 7008,
+      "cache_read_input_tokens": 363852,
+      "cache_creation_input_tokens": 46387
+    }
+  },
+  {
+    "seed": 48,
+    "arm": "baseline-settled",
+    "verdict": "end_turn",
+    "reason": "end_turn",
+    "steps": 11,
+    "gameTurns": 5,
+    "totalActions": 20,
+    "dragActions": 5,
+    "noopDrags": 2,
+    "noopDragRate": 0.4,
+    "bridgeErrors": 0,
+    "noopActions": 2,
+    "invalidOrNoopActions": 2,
+    "keyframeTriggers": 0,
+    "keyframeTriggerRate": 0,
+    "triggerBreakdown": {},
+    "settledImagesAttached": 21,
+    "keyframeStripsAttached": 0,
+    "settledImageTokensEst": 28686,
+    "stripImageTokensEst": 0,
+    "totalImageTokensEst": 28686,
+    "playerCostUsd": 0.008572795000000001,
+    "monitorCostUsd": 0.0005641,
+    "totalCostUsd": 0.009136895,
+    "monitorCalls": 1,
+    "wallMs": 104562,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 2,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 17,
+        "turn": 3,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "Energy (center number) shows 0 at start of later turns; cards are rejected with 'ENERGY INSUFFICIENT' so Progress cannot be added. Unclear how energy refills. Progress pool stuck at 2/5 while threats accumulate in ICE area (5 threats) but Security Response still 0/10."
+      },
+      {
+        "seq": 17,
+        "turn": 3,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player is confused about energy refill; the game is behaving legally with E=0 and no-E cards blocked.",
+        "detail": "Ground truth: E=0 at turn 3, Prog=2/5, Thr=5/10, Hack=0/2, SR=0/10, Queue empty. The player's wait action (0 frames) did nothing, and the state is unchanged pre/post. Cards marked \"no-E\" (push_1, push_4) cannot be played at E=0, and bait_1 (0E) is the only playable card. The player asks how energy refills, which points to a rules/UI understanding gap rather than an engine fault. The player's \"Progress stuck at 2/5\" is accurate for the state shown. The tooltip on the board says END TURN scores progress, so the player may need to check how energy regenerates per turn. The 'wait' call with frames=0 produced no state change, which is expected. Visible energy display matches E=0. No engine bug detected. Note: the player's read of the board (5 threats, SR 0/10) matches ground truth.",
+        "halt": false
+      }
+    ],
+    "usage": {
+      "input_tokens": 24,
+      "output_tokens": 5076,
+      "cache_read_input_tokens": 176027,
+      "cache_creation_input_tokens": 34177
+    }
+  },
+  {
+    "seed": 48,
+    "arm": "always-keyframes",
+    "verdict": "win",
+    "reason": "fight ended (win)",
+    "steps": 22,
+    "gameTurns": 5,
+    "totalActions": 40,
+    "dragActions": 14,
+    "noopDrags": 1,
+    "noopDragRate": 0.07142857142857142,
+    "bridgeErrors": 0,
+    "noopActions": 3,
+    "invalidOrNoopActions": 3,
+    "keyframeTriggers": 20,
+    "keyframeTriggerRate": 0.5,
+    "triggerBreakdown": {
+      "always": 20
+    },
+    "settledImagesAttached": 42,
+    "keyframeStripsAttached": 20,
+    "settledImageTokensEst": 57372,
+    "stripImageTokensEst": 9648,
+    "totalImageTokensEst": 67020,
+    "playerCostUsd": 0.02131507,
+    "monitorCostUsd": 0.0015699999999999998,
+    "totalCostUsd": 0.022885069999999997,
+    "monitorCalls": 3,
+    "wallMs": 262433,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 4,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 2,
+        "turn": 1,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "Unclear what the cards' icons mean: green diamonds vs red triangles (threat?) on cards, and the 'PLAY' / 'QUEUE' slot layout. Hack Progress shows 0 of 2 in Sentry System box. Trying a drag to Queue to learn."
+      },
+      {
+        "seq": 2,
+        "turn": 1,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player confused by card icons and PLAY/QUEUE slot layout; issued a no-op wait while intending a drag to Queue.",
+        "detail": "The action was {\"kind\":\"wait\",\"frames\":0}, which left state unchanged (pre and post identical: E=2, Prog=0/5, Thr=0/10, Hack=0/2, Q=1, same hand). The player's stated plan was to drag a card to Queue to learn, but the issued action is a wait, not a drag, so the intent and action mismatch. The player is also unsure whether green diamonds (progress) and red triangles (threat) are threat indicators; the ground truth shows green = progress:1 in play slots and red = threat:1 in queue slots, and the on-screen tooltip says the queue holds 5 and drains when full. No engine fault: the state is consistent and oracle is clean. Hack Progress 0 of 2 is correctly displayed from the Sentry System counter.",
+        "halt": false
+      },
+      {
+        "seq": 19,
+        "turn": 3,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "Queue semantics unclear: each queued 'row' appears to be a whole card (green PLAY effect on top, red threat-icon QUEUE row below), and the queue order view says 'top releases first'. Red triangles seem to be threat-related and queuing them may feed the Threat pool. After 2+ turns Hack Progress still 0/2 and Security Response still 0/10, with 6 threat icons accumulating in ICEWARE ROM."
+      },
+      {
+        "seq": 19,
+        "turn": 3,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player confused about queue semantics and pool feeding; engine state itself consistent with a no-op wait action.",
+        "detail": "The action was a zero-frame wait, which correctly produced no state change (pre and post identical: E=6, Prog 0/5, Thr 6/10, Hack 0/2, SR 0/10, Q=1). The player's surprise stems from unclear queue semantics: each card shows a PLAY row and a QUEUE row, and the queue view says top releases first. Player's guess that threat icons feed the Threat pool is consistent with the card labels (\"Threat: Fills the THREAT pool\"), and the 6/10 Thr on the ground truth matches the 6 threat icons accumulating. The player's observation that Hack Progress is 0/2 and SR 0/10 after 2+ turns is accurate to state; progress is 0/5 meaning no progress cards have been resolved into the hack. No engine error detected. Note the player did not take productive actions in this event (only a wait), so the stall is a decision issue rather than a game bug.",
+        "halt": false
+      }
+    ],
+    "usage": {
+      "input_tokens": 46,
+      "output_tokens": 7974,
+      "cache_read_input_tokens": 785947,
+      "cache_creation_input_tokens": 75712
+    }
+  },
+  {
+    "seed": 48,
+    "arm": "auto-triggered-keyframes",
+    "verdict": "win",
+    "reason": "fight ended (win)",
+    "steps": 15,
+    "gameTurns": 4,
+    "totalActions": 23,
+    "dragActions": 9,
+    "noopDrags": 1,
+    "noopDragRate": 0.1111111111111111,
+    "bridgeErrors": 0,
+    "noopActions": 3,
+    "invalidOrNoopActions": 3,
+    "keyframeTriggers": 1,
+    "keyframeTriggerRate": 0.043478260869565216,
+    "triggerBreakdown": {
+      "noop_drag": 1
+    },
+    "settledImagesAttached": 24,
+    "keyframeStripsAttached": 1,
+    "settledImageTokensEst": 32784,
+    "stripImageTokensEst": 499,
+    "totalImageTokensEst": 33283,
+    "playerCostUsd": 0.009413439999999999,
+    "monitorCostUsd": 0.0005036999999999999,
+    "totalCostUsd": 0.009917139999999998,
+    "monitorCalls": 1,
+    "wallMs": 149358,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 1,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 23,
+        "turn": 4,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player expected End turn, but click at (1100,692) resulted in fight ending into a reward screen.",
+        "detail": "Pre-state: FIGHT T4, Prog=3/5, Thr=9/10, E=0, hand of four cards (push_1 x2 costing 1E with no energy, bait_1 x2 at 0E). Player stated intent was End turn. Post-state: screen=reward (Card Reward / Continue), meaning the fight was won (Prog reached 5/5 presumably via a play, or the click resolved to a reward transition). The click coordinates (1100,692) fall outside the visible End turn button region in the pre-state screenshot context; the outcome is a legal reward transition, not a softlock. Oracle clean, no queue issues. The mismatch is between stated expectation (End turn) and actual resulting state (reward screen), indicating possible confusion about the board state or UI layout.",
+        "halt": false
+      }
+    ],
+    "usage": {
+      "input_tokens": 32,
+      "output_tokens": 4520,
+      "cache_read_input_tokens": 249099,
+      "cache_creation_input_tokens": 37274
+    }
+  },
+  {
+    "seed": 49,
+    "arm": "baseline-settled",
+    "verdict": "end_turn",
+    "reason": "end_turn",
+    "steps": 26,
+    "gameTurns": 9,
+    "totalActions": 49,
+    "dragActions": 17,
+    "noopDrags": 1,
+    "noopDragRate": 0.058823529411764705,
+    "bridgeErrors": 0,
+    "noopActions": 1,
+    "invalidOrNoopActions": 1,
+    "keyframeTriggers": 0,
+    "keyframeTriggerRate": 0,
+    "triggerBreakdown": {},
+    "settledImagesAttached": 52,
+    "keyframeStripsAttached": 0,
+    "settledImageTokensEst": 71032,
+    "stripImageTokensEst": 0,
+    "totalImageTokensEst": 71032,
+    "playerCostUsd": 0.025728075,
+    "monitorCostUsd": 0.0005666,
+    "totalCostUsd": 0.026294675,
+    "monitorCalls": 1,
+    "wallMs": 257602,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 2,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 34,
+        "turn": 5,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "Queue mechanics unclear: many card drags into the Queue bounce back with no effect, sometimes it works; Progress pool stays 0/2 after several turns while Security Response rose to 1/10. The center number (energy/queue value) climbs 2,4,5,7,8,10 and I couldn't tell what it means or what drains the queue."
+      },
+      {
+        "seq": 34,
+        "turn": 5,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "warn",
+        "summary": "Player confused by queue mechanics, drag bounce-backs, Progress stuck at 0/2, and the central energy/queue value.",
+        "detail": "Ground truth: E=10, Prog=1/5, Thr=1/10, Hack=0/2, SR=1/10, Q=2. The action was a no-op wait (frames 0), and pre/post states are identical. The player's report says drags into Queue bounce back sometimes, and Progress pool stays 0/2 while Security Response rose to 1/10. The HUD shows Hack Progress 0/2 (the hack target) and Security Response 1/10 (the enemy counter), and the in-game Prog=1/5 is a separate pool. Hand cards show play/queue slots with threat and progress effects, so the player's confusion over which pool advances is plausible. The center circle shows 10, the current energy, and the player's rising-number reading (2,4,5,7,8,10) appears to be energy refilling or spending across turns; the player did not understand it. Queue draining rules were not explained in the UI. No engine error or oracle breach is visible: the snapshot is clean and the state is consistent."
+      }
+    ],
+    "usage": {
+      "input_tokens": 54,
+      "output_tokens": 9732,
+      "cache_read_input_tokens": 1056155,
+      "cache_creation_input_tokens": 82361
+    }
+  },
+  {
+    "seed": 49,
+    "arm": "always-keyframes",
+    "verdict": "end_turn",
+    "reason": "end_turn",
+    "steps": 21,
+    "gameTurns": 8,
+    "totalActions": 41,
+    "dragActions": 11,
+    "noopDrags": 0,
+    "noopDragRate": 0,
+    "bridgeErrors": 0,
+    "noopActions": 2,
+    "invalidOrNoopActions": 2,
+    "keyframeTriggers": 19,
+    "keyframeTriggerRate": 0.4634146341463415,
+    "triggerBreakdown": {
+      "always": 19
+    },
+    "settledImagesAttached": 42,
+    "keyframeStripsAttached": 19,
+    "settledImageTokensEst": 57372,
+    "stripImageTokensEst": 9149,
+    "totalImageTokensEst": 66521,
+    "playerCostUsd": 0.02201223,
+    "monitorCostUsd": 0.0005207,
+    "totalCostUsd": 0.02253293,
+    "monitorCalls": 1,
+    "wallMs": 247249,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 2,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 18,
+        "turn": 3,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "After resolving queued rows, Hack progress stayed at 0 of 2 and Security Response stayed 0 of 10, while threat icons accumulated in the Icewall area (now ~6). Unclear what the green diamonds/queue rows actually do or how progress is gained."
+      },
+      {
+        "seq": 18,
+        "turn": 3,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player is confused about how queued rows and green progress diamonds work; the wait action did not resolve anything and the state is unchanged.",
+        "detail": "Pre and post state are identical: E=8, Prog=0/5, Thr=6/10, Hack=0/2, SR=0/10, Q=3. The player's claim that queued rows resolved is not supported: a 'wait' with frames=0 does not advance the queue, and the board shows 3 queued rows (2 green progress rows and 1 threat row) that have not executed. Progress is gained when green progress cards in a PLAY row are resolved, and threats accumulate from queued threat rows. The player's expectation that the queue auto-resolved was a misunderstanding of the turn flow, not an engine bug. Note also the screen shows Threat x2 on board and Icewall threat count is 6/10 in state, which is consistent with the display. No engine error seen.",
+        "halt": false
+      }
+    ],
+    "usage": {
+      "input_tokens": 44,
+      "output_tokens": 8770,
+      "cache_read_input_tokens": 791533,
+      "cache_creation_input_tokens": 77660
+    }
+  },
+  {
+    "seed": 49,
+    "arm": "auto-triggered-keyframes",
+    "verdict": "win",
+    "reason": "fight ended (win)",
+    "steps": 27,
+    "gameTurns": 5,
+    "totalActions": 48,
+    "dragActions": 16,
+    "noopDrags": 3,
+    "noopDragRate": 0.1875,
+    "bridgeErrors": 0,
+    "noopActions": 8,
+    "invalidOrNoopActions": 8,
+    "keyframeTriggers": 3,
+    "keyframeTriggerRate": 0.0625,
+    "triggerBreakdown": {
+      "noop_drag": 3
+    },
+    "settledImagesAttached": 49,
+    "keyframeStripsAttached": 3,
+    "settledImageTokensEst": 66934,
+    "stripImageTokensEst": 1497,
+    "totalImageTokensEst": 68431,
+    "playerCostUsd": 0.02363077,
+    "monitorCostUsd": 0.0010101,
+    "totalCostUsd": 0.02464087,
+    "monitorCalls": 2,
+    "wallMs": 272425,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 2,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 2,
+        "turn": 1,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "Starting state unclear: card icons (green diamond with plus, red triangle) and the PLAY/QUEUE sections on each card are not explained on screen. Hack Progress shows 0 of 2, Security Response 0 of 10, Threat x2 on board."
+      },
+      {
+        "seq": 2,
+        "turn": 1,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reports unclear starting UI: card icons and PLAY/QUEUE sections are not explained on screen.",
+        "detail": "The agent issued a 'wait' action (0 frames) which was accepted (ok=true); pre- and post-state are identical (FIGHT T1, E=2, Prog=0/5, Thr=0/10, Hack=0/2, SR=0/10, Q=1), so no game state changed. The engine state is consistent with the screen: Queue shows 1/5 with one threat row queued, energy 2. The complaint is a UX/legibility issue: the tutorial tooltip only says 'These are your EXPLOITS... Hover to find out', and the queue tooltip describes queue capacity, but the green diamond (progress) and red triangle (threat) icons and the PLAY/QUEUE sections are not labelled. No engine bug or perception error observed. Note the 'wait' action did nothing, which is harmless.",
+        "halt": false
+      }
+    ],
+    "usage": {
+      "input_tokens": 56,
+      "output_tokens": 8758,
+      "cache_read_input_tokens": 953042,
+      "cache_creation_input_tokens": 77726
+    }
+  },
+  {
+    "seed": 50,
+    "arm": "baseline-settled",
+    "verdict": "end_turn",
+    "reason": "end_turn",
+    "steps": 10,
+    "gameTurns": 4,
+    "totalActions": 17,
+    "dragActions": 5,
+    "noopDrags": 0,
+    "noopDragRate": 0,
+    "bridgeErrors": 0,
+    "noopActions": 0,
+    "invalidOrNoopActions": 0,
+    "keyframeTriggers": 0,
+    "keyframeTriggerRate": 0,
+    "triggerBreakdown": {},
+    "settledImagesAttached": 18,
+    "keyframeStripsAttached": 0,
+    "settledImageTokensEst": 24588,
+    "stripImageTokensEst": 0,
+    "totalImageTokensEst": 24588,
+    "playerCostUsd": 0.006987805000000001,
+    "monitorCostUsd": 0.0005534000000000001,
+    "totalCostUsd": 0.0075412050000000005,
+    "monitorCalls": 1,
+    "wallMs": 90692,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 2,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 18,
+        "turn": 4,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "Hack Progress stays at 0 after multiple turns of queuing green/red cards; the Sentry System counter reads 0 of 2 and the ICEWARE panel keeps filling with red threat icons, while Security Response stays 0/10. Unclear what the Progress pool is fed by, what the energy/Play row does, and what the queue rows resolve to."
+      },
+      {
+        "seq": 18,
+        "turn": 4,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player is confused about Hack Progress feed, Play/Queue rows; the wait action did nothing to state and no cards were played.",
+        "detail": "Action was a 'wait' with 0 frames, so the state is unchanged (E=5, Prog=1/5, Thr=8/10, Hack=0/2, SR=0/10, Q=0 both pre and post). The player's surprise that Hack Progress stays at 0 reflects a rules/UI understanding gap: the cards in hand show green 'progress' icons in the PLAY row and red 'threat' icons in the QUEUE row, which are only resolved when cards are actually played/queued and the turn ends. Ground truth shows Prog=1/5 (not 0 as the player implies for the hack bar, which is a separate Hack=0/2 counter), and the queue Q=0 means nothing is queued yet. The player's expectation that the queued cards already resolved is not supported by the state. No engine anomaly observed.",
+        "halt": false
+      }
+    ],
+    "usage": {
+      "input_tokens": 22,
+      "output_tokens": 3734,
+      "cache_read_input_tokens": 151148,
+      "cache_creation_input_tokens": 28857
+    }
+  },
+  {
+    "seed": 50,
+    "arm": "always-keyframes",
+    "verdict": "end_turn",
+    "reason": "end_turn",
+    "steps": 14,
+    "gameTurns": 5,
+    "totalActions": 28,
+    "dragActions": 8,
+    "noopDrags": 0,
+    "noopDragRate": 0,
+    "bridgeErrors": 0,
+    "noopActions": 2,
+    "invalidOrNoopActions": 2,
+    "keyframeTriggers": 13,
+    "keyframeTriggerRate": 0.4642857142857143,
+    "triggerBreakdown": {
+      "always": 13
+    },
+    "settledImagesAttached": 29,
+    "keyframeStripsAttached": 13,
+    "settledImageTokensEst": 39614,
+    "stripImageTokensEst": 6155,
+    "totalImageTokensEst": 45769,
+    "playerCostUsd": 0.013593165000000003,
+    "monitorCostUsd": 0.0005724000000000001,
+    "totalCostUsd": 0.014165565000000003,
+    "monitorCalls": 1,
+    "wallMs": 163103,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 2,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 27,
+        "turn": 4,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "Queueing is unclear: dragging a deck card into the QUEUE panel moves an entire card as one 'row' (often a red Threat row, not the green one I aimed for). Queue rows seem to be whole cards, and I could not reliably pick which icons get queued. Also the Threat pool (center energy/threat counter and Iceware hexagon) keeps filling with red markers while Security Response stays at 0/10, and the meaning of ENERGY vs PLAY vs QUEUE was not explained in-game."
+      },
+      {
+        "seq": 27,
+        "turn": 4,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "warn",
+        "summary": "Player confused about queueing granularity, Threat pool filling, and ENERGY/PLAY/QUEUE terminology; engine state is consistent.",
+        "detail": "Action was a no-op wait (frames=0); pre and post state identical (E=9, Prog=1/5, Thr=8/10, Hack=0/2, SR=0/10, Q=2). Player's complaints: dragging a deck card moves the whole card as one row, so they cannot choose individual icons; red Threat markers fill the center pool and Iceware hexagon while Security Response stays 0/10; ENERGY/PLAY/QUEUE meaning unexplained. Hand shows each card has play and queue slots (e.g. push_4 has play=[progress,progress], q=[threat]), consistent with the card-as-row model the player describes. Threat at 8/10 is shown on the board, and the queue panel shows 2 rows queued, matching the screen. The UI tooltip (\"Holds 5. Drains when full\") suggests the queue mechanic, but the player's expectation of per-icon selection does not match the engine's whole-card row model. No engine fault observed; this is a usability/clarity issue."
+      }
+    ],
+    "usage": {
+      "input_tokens": 30,
+      "output_tokens": 6610,
+      "cache_read_input_tokens": 353479,
+      "cache_creation_input_tokens": 54003
+    }
+  },
+  {
+    "seed": 50,
+    "arm": "auto-triggered-keyframes",
+    "verdict": "win",
+    "reason": "fight ended (win)",
+    "steps": 24,
+    "gameTurns": 10,
+    "totalActions": 33,
+    "dragActions": 16,
+    "noopDrags": 0,
+    "noopDragRate": 0,
+    "bridgeErrors": 0,
+    "noopActions": 0,
+    "invalidOrNoopActions": 0,
+    "keyframeTriggers": 0,
+    "keyframeTriggerRate": 0,
+    "triggerBreakdown": {},
+    "settledImagesAttached": 57,
+    "keyframeStripsAttached": 0,
+    "settledImageTokensEst": 77862,
+    "stripImageTokensEst": 0,
+    "totalImageTokensEst": 77862,
+    "playerCostUsd": 0.024902134999999995,
+    "monitorCostUsd": 0.00043630000000000003,
+    "totalCostUsd": 0.025338434999999996,
+    "monitorCalls": 1,
+    "wallMs": 271841,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 0,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [],
+    "usage": {
+      "input_tokens": 50,
+      "output_tokens": 8154,
+      "cache_read_input_tokens": 1001626,
+      "cache_creation_input_tokens": 86431
+    }
+  },
+  {
+    "seed": 51,
+    "arm": "baseline-settled",
+    "verdict": "win",
+    "reason": "fight ended (win)",
+    "steps": 19,
+    "gameTurns": 7,
+    "totalActions": 36,
+    "dragActions": 11,
+    "noopDrags": 0,
+    "noopDragRate": 0,
+    "bridgeErrors": 0,
+    "noopActions": 0,
+    "invalidOrNoopActions": 0,
+    "keyframeTriggers": 0,
+    "keyframeTriggerRate": 0,
+    "triggerBreakdown": {},
+    "settledImagesAttached": 37,
+    "keyframeStripsAttached": 0,
+    "settledImageTokensEst": 50542,
+    "stripImageTokensEst": 0,
+    "totalImageTokensEst": 50542,
+    "playerCostUsd": 0.015823775,
+    "monitorCostUsd": 0.001022,
+    "totalCostUsd": 0.016845775,
+    "monitorCalls": 2,
+    "wallMs": 221280,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 2,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [
+      {
+        "seq": 4,
+        "turn": 1,
+        "source": "code_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player reported unexpected behavior or confusion",
+        "detail": "Dragging a card's green PLAY diamond to the Queue placed a red threat-looking row in the queue (1/5 'row queued'), and the card's green diamond moved to the card's row... unclear what the queue rows represent and what the central number 0->2 means."
+      },
+      {
+        "seq": 4,
+        "turn": 1,
+        "source": "llm_monitor",
+        "category": "ux_mismatch",
+        "severity": "info",
+        "summary": "Player confused by queue rows and central energy number; engine state is consistent and legal.",
+        "detail": "Ground truth: E=2 (energy shown as central '2'), Q=1 means one queued row exists. The queued row is the threat-icon row from the bait card's PLAY slot (bait_1 play=[threat:1], q=[progress:1]), so the queue shows a card's play row being committed to the queue. The player's expectation that the green diamond 'moved' reflects the card's queue slot swap (play and queue halves of a card). No state corruption: Prog 0/5, Thr 0/10, Hack 0/2, SR 0/10 unchanged; hand and card contents unchanged between pre and post. The wait action with frames=0 produced no state change, so the observed queue change must have been from the prior drag, which the pre-state already reflects. Player needs clarification that queue rows are the resolved sequence of card effects and the central number is current energy.",
+        "halt": false
+      }
+    ],
+    "usage": {
+      "input_tokens": 40,
+      "output_tokens": 6939,
+      "cache_read_input_tokens": 517965,
+      "cache_creation_input_tokens": 57365
+    }
+  },
+  {
+    "seed": 51,
+    "arm": "always-keyframes",
+    "verdict": "step_limit",
+    "reason": "reached maxSteps (30)",
+    "steps": 30,
+    "gameTurns": 7,
+    "totalActions": 62,
+    "dragActions": 24,
+    "noopDrags": 4,
+    "noopDragRate": 0.16666666666666666,
+    "bridgeErrors": 0,
+    "noopActions": 4,
+    "invalidOrNoopActions": 4,
+    "keyframeTriggers": 30,
+    "keyframeTriggerRate": 0.4838709677419355,
+    "triggerBreakdown": {
+      "always": 30
+    },
+    "settledImagesAttached": 63,
+    "keyframeStripsAttached": 30,
+    "settledImageTokensEst": 86058,
+    "stripImageTokensEst": 14970,
+    "totalImageTokensEst": 101028,
+    "playerCostUsd": 0.070371975,
+    "monitorCostUsd": 0,
+    "totalCostUsd": 0.070371975,
+    "monitorCalls": 0,
+    "wallMs": 379914,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 0,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [],
+    "usage": {
+      "input_tokens": 62,
+      "output_tokens": 12179,
+      "cache_read_input_tokens": 1690723,
+      "cache_creation_input_tokens": 113761
+    }
+  },
+  {
+    "seed": 51,
+    "arm": "auto-triggered-keyframes",
+    "verdict": "win",
+    "reason": "fight ended (win)",
+    "steps": 18,
+    "gameTurns": 4,
+    "totalActions": 26,
+    "dragActions": 14,
+    "noopDrags": 1,
+    "noopDragRate": 0.07142857142857142,
+    "bridgeErrors": 0,
+    "noopActions": 3,
+    "invalidOrNoopActions": 3,
+    "keyframeTriggers": 3,
+    "keyframeTriggerRate": 0.11538461538461539,
+    "triggerBreakdown": {
+      "noop_click_with_motion": 2,
+      "noop_drag": 1
+    },
+    "settledImagesAttached": 29,
+    "keyframeStripsAttached": 3,
+    "settledImageTokensEst": 39614,
+    "stripImageTokensEst": 833,
+    "totalImageTokensEst": 40447,
+    "playerCostUsd": 0.012921040000000002,
+    "monitorCostUsd": 0.0004937,
+    "totalCostUsd": 0.013414740000000001,
+    "monitorCalls": 1,
+    "wallMs": 175453,
+    "findingsByCategory": {
+      "game_bug": 0,
+      "ux_mismatch": 0,
+      "perception_error": 0,
+      "harness_error": 0,
+      "observation": 0
+    },
+    "findings": [],
+    "usage": {
+      "input_tokens": 38,
+      "output_tokens": 6074,
+      "cache_read_input_tokens": 409724,
+      "cache_creation_input_tokens": 46264
+    }
+  }
+]

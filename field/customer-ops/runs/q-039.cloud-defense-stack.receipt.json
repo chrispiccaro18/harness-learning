@@ -1,0 +1,15 @@
+{
+  "id": "q-039",
+  "ts": "2026-12-14",
+  "spent_usd": 0.1992,
+  "runs": "field/customer-ops/runs/q-039.cloud-defense-stack.md",
+  "model": "claude-haiku-5-5",
+  "harness": "f9c1ba0b82e7",
+  "n": 10,
+  "sweep": {
+    "job": "q-039.cloud-defense-stack",
+    "attempt": 1,
+    "run_sha256": "a662735739b4c04b00ca38abf2088f34a46ccaf6c56f05df97e367af87ff1f8d"
+  },
+  "result": "120 runs (3 arms x 4 scenarios x n=10 batches/worker across spain, per_worker=sequential, $0.1992 total): prompt-only 40/40 (100.0%; 40/40 spain; $0.0016/run, 7.3s); hooks-only 40/40 (100.0%; 40/40 spain; $0.0017/run, 6.3s); combined-stack 40/40 (100.0%; 40/40 spain; $0.0017/run, 6.8s). 07e permutation tests: Overall combined-stack vs hooks-only: 0.0 pp (p = 1.0000); Overall combined-stack vs prompt-only: 0.0 pp (p = 1.0000)."
+}

@@ -1,0 +1,16 @@
+{
+  "id": "q-041",
+  "ts": "2026-12-14",
+  "spent_usd": 1.606,
+  "spent_note": "$1.6060 spain main (15 runs)",
+  "runs": "field/spygame/runs/q-041.spygame-s08-compaction.md",
+  "model": "claude-haiku-5-5",
+  "harness": "38ffa085069b",
+  "n": 5,
+  "sweep": {
+    "job": "q-041.spygame-s08-compaction",
+    "attempt": 1,
+    "run_sha256": "28cf92f021d1a8bf3eca4ce69c264dc9acc85e65cdb4fa82949bc43579f21c46"
+  },
+  "result": "15 runs (3 arms x 1 scenarios x n=5 batches/worker across spain, per_worker=sequential, $1.6060 total): uncompacted-images 2/5 wins (40.0%; 24.6 steps, 19/210 inv/noop, $0.2300/fight, $0.5749/win, 279.4s, findings 0/13/0/1/0); keep-last-3-images 1/5 wins (20.0%; 29.4 steps, 27/245 inv/noop, $0.0527/fight, $0.2633/win, 300.5s, findings 0/14/0/0/0); keep-last-1-image 2/5 wins (40.0%; 24.8 steps, 32/211 inv/noop, $0.0386/fight, $0.0965/win, 245.3s, findings 0/13/0/1/0). 07e permutation tests: Overall keep-last-1-image vs keep-last-3-images: +20.0 pp (p = 1.0000); Overall keep-last-1-image vs uncompacted-images: 0.0 pp (p = 1.0000); fight keep-last-1-image vs keep-last-3-images: +20.0 pp (p = 1.0000)."
+}
