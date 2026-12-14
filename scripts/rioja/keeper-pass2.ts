@@ -29,6 +29,7 @@ import {
   todayIso,
   validateClosedEvent,
 } from "../queue.ts";
+import { updateClaimStatusInRepo } from "../sources.ts";
 
 const PROTECTED_CHANGE_PREFIXES = [
   "docs/guides/",
@@ -161,6 +162,16 @@ export function runHeadlessPass2(opts: {
       runsPath: receipt.runs,
       today,
     });
+    // If the queue item originated from a `docs/sources.jsonl#sc-NNN` claim, update its status & re-render `docs/sources.md`.
+    const item = deriveQueue(parseQueueText(queueText).events, today).byId.get(receipt.id);
+    const refMatch = item?.opened.source.ref.match(/docs\/sources\.jsonl#(sc-\d+)/);
+    if (refMatch) {
+      updateClaimStatusInRepo(
+        opts.repoRoot,
+        refMatch[1]!,
+        `**screened** (\`${receipt.id}\`, \`${receipt.model}\`, \`n = ${receipt.n}\`): ${receipt.result} *Revisit when* confirmed at \`n = 10\` or run on another model.`,
+      );
+    }
   }
   return decision;
 }
