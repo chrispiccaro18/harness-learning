@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -22,6 +22,13 @@ describe("Stage 2 Decision Cards & Builder v0", () => {
         assert.ok(opt.tested_envelope.models.length >= 1, `${card.id}/${opt.id} must list tested models`);
       }
     }
+    // Every practical guide under docs/guides/ (except README.md) must have a Decision Card (13/13 coverage).
+    const allGuides = readdirSync(join(ROOT, "docs", "guides"))
+      .filter((f) => f.endsWith(".md") && f !== "README.md")
+      .map((f) => `docs/guides/${f}`)
+      .sort();
+    const coveredGuides = [...new Set(DECISION_CARDS.map((c) => c.guide))].sort();
+    assert.deepEqual(coveredGuides, allGuides);
   });
 
   it("recommends orchestrator + fts5-prefetch-checked for customer-ops mixed-model with gemma4 worker", () => {
@@ -115,5 +122,24 @@ describe("Stage 2 Decision Cards & Builder v0", () => {
     assert.ok(draft.falsified_if.length > 20);
     assert.ok(draft.lands_in.includes("docs/guides/schemas.md"));
     assert.throws(() => draftQueueEnvelopeForGap(rep, "DC-01"), /No gap found/);
+  });
+
+  it("covers code-mode, memory, durability, and evals via DC-10..DC-13", () => {
+    const rep = buildRecommendations({
+      name: "code-mode-ops",
+      model: "claude-haiku-5-5",
+      modality: "text",
+      tool_count: 120,
+      max_turns: 25,
+      glossary_terms: 60,
+      trust_scope: "untrusted",
+      world_lifetime: "external-process",
+      has_side_effects: true,
+    });
+    const byId = new Map(rep.picks.map((p) => [p.card_id, p]));
+    assert.equal(byId.get("DC-10")!.picked.id, "worker-vm-callback-gate");
+    assert.equal(byId.get("DC-11")!.picked.id, "harness-memory-file");
+    assert.equal(byId.get("DC-12")!.picked.id, "delta-sync-tool-boundary");
+    assert.equal(byId.get("DC-13")!.picked.id, "interleaved-control-sweep");
   });
 });

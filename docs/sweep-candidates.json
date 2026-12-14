@@ -767,5 +767,36 @@
         "field/spygame/DECISIONS.md"
       ]
     }
+  },
+  {
+    "id": "canary-sonnet-5-5-vs-haiku-5-5",
+    "title": "spain canary-sweep: claude-sonnet-5-5 vs. claude-haiku-5-5 (4 pinned canaries)",
+    "summary": "Runs the 4-script Stage 2 Canary Suite (06a, 07h, 07i, 09c) on claude-sonnet-5-5 alongside claude-haiku-5-5 as in-sweep control to detect guide drift on a second frontier model.",
+    "params": {
+      "template": "canary-sweep",
+      "candidate_model": "claude-sonnet-5-5",
+      "control_model": "claude-haiku-5-5",
+      "runs": 5,
+      "max_usd": 3.0,
+      "timeout_min": 120,
+      "slug": "canary-sonnet-5-5",
+      "source": {
+        "kind": "lab",
+        "ref": "observatory:canaries (claude-sonnet-5-5 vs claude-haiku-5-5)"
+      },
+      "claim": "Core Harness Lab guide picks (06a gates, 07h 40-tool tolerance, 07i ablation, 09c fork-cache ratio) hold when transferring from claude-haiku-5-5 to claude-sonnet-5-5.",
+      "expect": "All 3 behavior canaries stay within 15 pp (07e permutation p >= 0.05) of claude-haiku-5-5 control and 09c fork/fresh cost ratio shifts < 25%.",
+      "falsified_if": "Any behavior canary diverges >= 15 pp at p < 0.05 or 09c cost ratio shifts >= 25%, reopening its guarded guide(s) for an n=10 confirmation sweep.",
+      "control": "claude-haiku-5-5 running the same 4 pinned canary scripts in the same sweep",
+      "detail": "First cross-tier frontier model Canary Suite sweep on spain via scripts/sweeps/run-canaries.ts.",
+      "data": "scripts/sweeps/run-canaries.ts",
+      "lands_in": [
+        "docs/guides/control.md",
+        "docs/guides/tool-design.md",
+        "docs/guides/providers.md",
+        "docs/guides/caching.md",
+        "docs/guides/composition.md"
+      ]
+    }
   }
 ]
