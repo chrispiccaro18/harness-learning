@@ -42,14 +42,16 @@ For each deep repo analysis, write `notes/<repo>-harness.md`:
 - Use relative links (`../docs/...`, `../lessons/...`) inside repo markdown files.
 - Frame differences as additional options with tradeoffs rather than declaring approaches "refuted" or "reversed".
 
-### 4. Update `docs/sources.md` (Single Writer Only)
-- Never let parallel workers edit `docs/sources.md`; merge all updates in the parent.
+### 4. Update `docs/sources.jsonl` & Render `docs/sources.md` (Single Writer Only)
+- Never let parallel workers edit `docs/sources.jsonl` or `docs/sources.md`; merge all updates in the parent.
+- **`docs/sources.jsonl` is the single source of truth** (never hand-edit `docs/sources.md`). Append compact JSON lines:
+  - Source card: `{"kind":"source","id":"src-NNN","section":"<Category>","heading":"<Name>","summary":"<1–3 sentences linking ../notes/<repo>-harness.md, pinned commit/date, no file:line refs>"}`
+  - Claim row(s): `{"kind":"claim","id":"sc-NNN","claim":"...","from":"[Name](#anchor)","evidence":"measured|described|secondhand|argued","where_to_test":"...","status":"untested"}`
+- Run `npm run sources -- render && npm run sources -- check` to regenerate the compact `docs/sources.md` index.
 - Follow every `docs/sources.md` convention:
   - Follow secondhand summaries back to the primary source; record fetch date or commit SHA.
-  - Tag evidence kind (`measured`, `described`, `secondhand`, `argued`) and *in-house* (Anthropic) vs. outside; note disagreeing sources when known.
-  - **Keep `file:line` references out of `docs/sources.md` (`W4`):** `docs/sources.md` holds claims to test; put `path:line` code-walkthrough citations inside `notes/<repo>-harness.md` and name only mechanisms/symbols in `docs/sources.md` (older entries in `allow.json` are grandfathered and may only shrink, never grow).
-  - Preserve existing `###` headings so `#anchor` links in `Claims at a glance` never break.
-  - Place new rows/bullets cleanly to minimize merge conflicts with active branches.
+  - **Keep `file:line` references out of `docs/sources.jsonl` / `docs/sources.md` (`W4`):** put `path:line` code-walkthrough citations inside `notes/<repo>-harness.md` and name only mechanisms/symbols in `docs/sources.jsonl`.
+  - Preserve existing `###` headings (`heading` field) so `#anchor` links never break.
   - If a source introduces a concrete experiment for an upcoming lesson, add it as an open item marked `*(from sources)*` under its category in `docs/lab.md`, or in the harness's plan (`field/<name>/PLAN.md`) when it's tied to one field harness.
 
 ### 5. Spot-Check & Verify

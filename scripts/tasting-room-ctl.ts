@@ -37,7 +37,9 @@ import { loadSweepCandidates, type SweepCandidate } from "./rioja/candidates.ts"
 import { repoFromRemote } from "./rioja/github.ts";
 import { jobOutputDirFromPath } from "./rioja/job.ts";
 import { attemptDir, type JobStatus, listStatuses, readLock, readStatus } from "./rioja/store.ts";
+import { CANARY_SUITE } from "./observatory/canaries.ts";
 import {
+  ALLOWED_CLOUD_MODELS,
   ALLOWED_MIXED_ARMS,
   ALLOWED_OLLAMA_MODELS,
   ALLOWED_RUN_COUNTS,
@@ -377,9 +379,11 @@ const CTL_HTML = `<!doctype html>
       <summary>Custom Parameterized Sweep (Opens Combined Launch PR) <span style="font-size:0.78rem;text-transform:none;letter-spacing:0">click to expand</span></summary>
       <form id="launch-form">
         <div class="row">
-          <div><label>Template</label><select id="template" onchange="toggleTemplateFields()"><option value="mixed-model-sweep">mixed-model-sweep (GPU workers)</option><option value="cloud-sweep">cloud-sweep (Haiku-only on spain)</option></select></div>
+          <div><label>Template</label><select id="template" onchange="toggleTemplateFields()"><option value="mixed-model-sweep">mixed-model-sweep (GPU workers)</option><option value="cloud-sweep">cloud-sweep (Anthropic/OpenAI on spain)</option><option value="canary-sweep">canary-sweep (model-drift canaries on spain)</option></select></div>
           <div class="gpu-only"><label>Ollama Model</label><select id="ollama_model"></select></div>
           <div class="cloud-only" style="display:none"><label>Cloud Script (spain)</label><select id="cloud_script"></select></div>
+          <div class="canary-only" style="display:none"><label>Candidate Model</label><select id="candidate_model"></select></div>
+          <div class="canary-only" style="display:none"><label>Control Model</label><select id="control_model"></select></div>
           <div><label>Runs / Worker</label><select id="runs"><option value="5">5 (screen)</option><option value="10">10 (guide-change)</option></select></div>
           <div><label>Max USD</label><input id="max_usd" type="number" step="0.1" min="0.5" max="5" value="2" /></div>
           <div><label>Timeout (min)</label><input id="timeout_min" type="number" min="15" max="180" value="90" /></div>
@@ -393,6 +397,10 @@ const CTL_HTML = `<!doctype html>
           <div class="checks" id="workers"></div>
           <label>Arms (pick at least 2: treatment + in-sweep control)</label>
           <div class="checks" id="arms"></div>
+        </div>
+        <div class="canary-only" style="display:none">
+          <label>Canaries (leave all checked for full 4-canary suite)</label>
+          <div class="checks" id="canaries"></div>
         </div>
         <div class="row">
           <div><label>Claim (Ground Rule 8)</label><input id="claim" required /></div>
@@ -509,9 +517,12 @@ window.refreshOpsBrief = async () => {
 };
 
 window.toggleTemplateFields = () => {
-  const isCloud = document.getElementById("template").value === "cloud-sweep";
-  for (const el of document.querySelectorAll(".gpu-only")) el.style.display = isCloud ? "none" : "";
+  const tpl = document.getElementById("template").value;
+  const isCloud = tpl === "cloud-sweep";
+  const isCanary = tpl === "canary-sweep";
+  for (const el of document.querySelectorAll(".gpu-only")) el.style.display = !isCloud && !isCanary ? "" : "none";
   for (const el of document.querySelectorAll(".cloud-only")) el.style.display = isCloud ? "" : "none";
+  for (const el of document.querySelectorAll(".canary-only")) el.style.display = isCanary ? "" : "none";
 };
 
 async function init() {
@@ -520,6 +531,10 @@ async function init() {
   const tpl = await fetch("/api/templates").then((r) => r.json());
   document.getElementById("ollama_model").innerHTML = tpl.models.map((m) => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join("");
   document.getElementById("cloud_script").innerHTML = Object.entries(tpl.cloud_scripts || {}).map(([k, v]) => '<option value="' + esc(k) + '">' + esc(k.split("/").pop()) + ' — ' + esc(v.description) + '</option>').join("");
+  const cloudModels = tpl.cloud_models || [];
+  document.getElementById("candidate_model").innerHTML = cloudModels.map((m) => '<option value="' + esc(m) + '"' + (m === "claude-sonnet-5-5" ? " selected" : "") + '>' + esc(m) + '</option>').join("");
+  document.getElementById("control_model").innerHTML = cloudModels.map((m) => '<option value="' + esc(m) + '"' + (m === "claude-haiku-5-5" ? " selected" : "") + '>' + esc(m) + '</option>').join("");
+  document.getElementById("canaries").innerHTML = (tpl.canaries || []).map((c) => '<label><input type="checkbox" name="canary" value="' + esc(c.id) + '" checked /> ' + esc(c.id) + '</label>').join("");
   document.getElementById("workers").innerHTML = tpl.workers.map((w) => '<label><input type="checkbox" name="worker" value="' + esc(w) + '" checked /> ' + esc(w) + '</label>').join("");
   document.getElementById("arms").innerHTML = tpl.arms.map((a) => '<label><input type="checkbox" name="arm" value="' + esc(a) + '" /> ' + esc(a) + '</label>').join("");
   toggleTemplateFields();
@@ -734,9 +749,16 @@ window.loadCandidate = (idx) => {
   const c = loadedCandidates[idx];
   if (!c || !c.prefill) return;
   const p = c.prefill;
-  document.getElementById("template").value = p.template === "cloud-sweep" ? "cloud-sweep" : "mixed-model-sweep";
+  document.getElementById("template").value = p.template === "cloud-sweep" ? "cloud-sweep" : p.template === "canary-sweep" ? "canary-sweep" : "mixed-model-sweep";
   toggleTemplateFields();
   if (p.script) document.getElementById("cloud_script").value = p.script;
+  if (p.candidate_model) document.getElementById("candidate_model").value = p.candidate_model;
+  if (p.control_model) document.getElementById("control_model").value = p.control_model;
+  if (Array.isArray(p.canaries)) {
+    for (const cb of document.querySelectorAll('input[name="canary"]')) cb.checked = p.canaries.includes(cb.value);
+  } else {
+    for (const cb of document.querySelectorAll('input[name="canary"]')) cb.checked = true;
+  }
   if (p.ollama_model) document.getElementById("ollama_model").value = p.ollama_model;
   if (p.runs) document.getElementById("runs").value = String(p.runs);
   if (p.max_usd != null) document.getElementById("max_usd").value = String(p.max_usd);
@@ -869,20 +891,28 @@ document.getElementById("launch-form").addEventListener("submit", async (e) => {
     detail: document.getElementById("detail").value.trim(),
     lands_in: document.getElementById("lands_in").value.split(",").map((s) => s.trim()).filter(Boolean),
   };
-  const payload = template === "cloud-sweep"
+  const payload = template === "canary-sweep"
     ? {
         ...base,
-        script: document.getElementById("cloud_script").value,
-        data: document.getElementById("cloud_script").value,
+        candidate_model: document.getElementById("candidate_model").value,
+        control_model: document.getElementById("control_model").value,
+        canaries: [...document.querySelectorAll('input[name="canary"]:checked')].map((i) => i.value),
+        data: "scripts/sweeps/run-canaries.ts",
       }
-    : {
-        ...base,
-        ollama_model: document.getElementById("ollama_model").value,
-        thinking: document.getElementById("thinking").checked,
-        workers: [...document.querySelectorAll('input[name="worker"]:checked')].map((i) => i.value),
-        arms: [...document.querySelectorAll('input[name="arm"]:checked')].map((i) => i.value),
-        data: selectedData,
-      };
+    : template === "cloud-sweep"
+      ? {
+          ...base,
+          script: document.getElementById("cloud_script").value,
+          data: document.getElementById("cloud_script").value,
+        }
+      : {
+          ...base,
+          ollama_model: document.getElementById("ollama_model").value,
+          thinking: document.getElementById("thinking").checked,
+          workers: [...document.querySelectorAll('input[name="worker"]:checked')].map((i) => i.value),
+          arms: [...document.querySelectorAll('input[name="arm"]:checked')].map((i) => i.value),
+          data: selectedData,
+        };
   const out = document.getElementById("launch-out");
   out.style.display = "";
   out.textContent = "Submitting…";
@@ -924,6 +954,8 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
       sendJson(res, 200, {
         templates: SWEEP_TEMPLATES,
         cloud_scripts: CLOUD_SWEEP_SCRIPTS,
+        cloud_models: ALLOWED_CLOUD_MODELS,
+        canaries: CANARY_SUITE.map((c) => ({ id: c.id, kind: c.kind, lesson: c.lesson })),
         models: ALLOWED_OLLAMA_MODELS,
         arms: ALLOWED_MIXED_ARMS,
         workers: ALLOWED_WORKERS,
