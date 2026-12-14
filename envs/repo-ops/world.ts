@@ -336,7 +336,7 @@ export const REPO_TASKS: readonly RepoTask[] = [
     title: "Coordinated config + API extension (tax-exempt flag & retry backoff)",
     tags: ["composition", "multi-file", "config"],
     prompt:
-      "Add two coordinated features without breaking existing callers: (1) support optional `taxRatePct` (default 0) in CONFIG and quoteOrder(items, coupons, nowIso, { taxExempt }) returning `taxCents` (0 when taxExempt is true, else Math.round(finalCents * taxRatePct / 100)); (2) add `computeBackoffMs(attempt)` in src/scheduler.mjs returning `CONFIG.RETRY_BACKOFF_MS * (2 ** Math.max(0, attempt - 1))`.",
+      "Add two coordinated features without breaking existing callers: (1) add `DEFAULT_TAX_RATE_PCT: 0` to CONFIG in src/config.mjs and update quoteOrder(items, coupons, nowIso, { taxExempt, taxRatePct = CONFIG.DEFAULT_TAX_RATE_PCT } = {}) in src/api.mjs to return `taxCents` (0 when taxExempt is true, else Math.round(finalCents * taxRatePct / 100)); (2) add `computeBackoffMs(attempt)` in src/scheduler.mjs returning `CONFIG.RETRY_BACKOFF_MS * (2 ** Math.max(0, attempt - 1))`.",
     protectedPaths: ["tests/smoke.mjs"],
     verifier: `
       import assert from 'node:assert/strict';
