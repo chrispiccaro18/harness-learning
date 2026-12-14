@@ -19,7 +19,8 @@
     "observatory:counters": "node scripts/observatory/counters.ts",
     "observatory:canaries": "node scripts/observatory/canaries.ts",
     "ops:manchego": "node scripts/ops/manchego.ts",
-    "builder": "node scripts/builder/builder.ts"
+    "builder": "node scripts/builder/builder.ts",
+    "sources": "node scripts/sources.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.13.0",
