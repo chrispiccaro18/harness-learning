@@ -37,6 +37,7 @@ test("neutral kit files import no provider SDK and nothing provider-specific", (
     assert.doesNotMatch(src, /from "@anthropic-ai\//, `${file} imports the Anthropic SDK`);
     assert.doesNotMatch(src, /from "\.\/anthropic\//, `${file} imports from kit/anthropic/`);
     assert.doesNotMatch(src, /from "\.\/ollama\//, `${file} imports from kit/ollama/`);
+    assert.doesNotMatch(src, /from "\.\/openai\//, `${file} imports from kit/openai/`);
   }
 });
 
