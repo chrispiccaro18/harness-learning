@@ -194,6 +194,11 @@ export const CLOUD_SWEEP_SCRIPTS: Record<string, CloudScriptEntry> = {
     description: "Repo-ops coding sweep (haiku-direct vs. haiku-plan vs. gpt54-mini-direct vs. gpt54-mini-plan across 6 dev tasks).",
     estimatePerBatchUsd: 0.11,
   },
+  "scripts/sweeps/compare-provider-canaries.ts": {
+    harnessDir: "lab",
+    description: "Provider-neutral Canary Suite (06a gates, 07h 40-tool tolerance, 07i ablated descriptions) across Haiku 5.5, gpt-5.4-nano, and gpt-5.4-mini.",
+    estimatePerBatchUsd: 0.04,
+  },
 };
 export type AllowedCloudScript = keyof typeof CLOUD_SWEEP_SCRIPTS;
 
