@@ -1,0 +1,19 @@
+harness version 38ffa085069b (field-fix)
+S-08 Spygame Surface C image compaction: seeds=[42,43,44,45,46] arms=[uncompacted-images,keep-last-3-images,keep-last-1-image] mode=fight row=1 maxSteps=40 maxUsd=$3.00 player=claude-haiku-5-5 monitor=claude-haiku-5-5
+seed=42 arm=uncompacted-images verdict=step_limit steps=40 turns= 9 acts=83 invalid=6/83 omit=0 peakTok=136378 cost=$0.8680(p=$0.8676,m=$0.0004/1c) wall=555.2s findings=bug:0/ux:1/per:0/har:1/obs:0
+seed=42 arm=keep-last-3-images verdict=end_turn   steps=30 turns=11 acts=54 invalid=6/54 omit=53 peakTok=23071 cost=$0.0532(p=$0.0526,m=$0.0006/1c) wall=346.0s findings=bug:0/ux:2/per:0/har:0/obs:0
+seed=42 arm=keep-last-1-image  verdict=end_turn   steps=30 turns= 5 acts=55 invalid=8/55 omit=59 peakTok=25868 cost=$0.0534(p=$0.0524,m=$0.0010/2c) wall=300.2s findings=bug:0/ux:3/per:0/har:1/obs:0
+seed=43 arm=uncompacted-images verdict=win        steps=24 turns= 0 acts=44 invalid=4/44 omit=0 peakTok=75922 cost=$0.1002(p=$0.0986,m=$0.0015/3c) wall=288.7s findings=bug:0/ux:4/per:0/har:0/obs:0
+seed=43 arm=keep-last-3-images verdict=win        steps=18 turns= 0 acts=34 invalid=3/34 omit=30 peakTok=20158 cost=$0.0295(p=$0.0290,m=$0.0005/1c) wall=196.5s findings=bug:0/ux:0/per:0/har:0/obs:0
+seed=43 arm=keep-last-1-image  verdict=end_turn   steps=31 turns= 6 acts=55 invalid=9/55 omit=68 peakTok=27086 cost=$0.0551(p=$0.0546,m=$0.0005/1c) wall=308.9s findings=bug:0/ux:2/per:0/har:0/obs:0
+seed=44 arm=uncompacted-images verdict=win        steps=15 turns= 0 acts=22 invalid=1/22 omit=0 peakTok=37441 cost=$0.0332(p=$0.0322,m=$0.0011/2c) wall=162.8s findings=bug:0/ux:2/per:0/har:0/obs:0
+seed=44 arm=keep-last-3-images verdict=step_limit steps=40 turns= 9 acts=48 invalid=9/48 omit=51 peakTok=25682 cost=$0.0699(p=$0.0689,m=$0.0011/2c) wall=324.6s findings=bug:0/ux:4/per:0/har:0/obs:0
+seed=44 arm=keep-last-1-image  verdict=win        steps=21 turns= 0 acts=24 invalid=7/24 omit=29 peakTok=14140 cost=$0.0235(p=$0.0219,m=$0.0016/3c) wall=170.5s findings=bug:0/ux:4/per:0/har:0/obs:0
+seed=45 arm=uncompacted-images verdict=end_turn   steps=14 turns= 3 acts=25 invalid=5/25 omit=0 peakTok=43702 cost=$0.0385(p=$0.0379,m=$0.0005/1c) wall=126.5s findings=bug:0/ux:2/per:0/har:0/obs:0
+seed=45 arm=keep-last-3-images verdict=end_turn   steps=27 turns=12 acts=48 invalid=7/48 omit=49 peakTok=22683 cost=$0.0477(p=$0.0460,m=$0.0017/3c) wall=302.2s findings=bug:0/ux:6/per:0/har:0/obs:0
+seed=45 arm=keep-last-1-image  verdict=end_turn   steps=15 turns= 3 acts=25 invalid=4/25 omit=30 peakTok=14580 cost=$0.0187(p=$0.0181,m=$0.0006/1c) wall=139.6s findings=bug:0/ux:2/per:0/har:0/obs:0
+seed=46 arm=uncompacted-images verdict=end_turn   steps=30 turns= 7 acts=36 invalid=3/36 omit=0 peakTok=64809 cost=$0.1099(p=$0.1089,m=$0.0011/2c) wall=263.8s findings=bug:0/ux:4/per:0/har:0/obs:0
+seed=46 arm=keep-last-3-images verdict=end_turn   steps=32 turns=12 acts=61 invalid=2/61 omit=58 peakTok=25842 cost=$0.0630(p=$0.0624,m=$0.0006/1c) wall=333.0s findings=bug:0/ux:2/per:0/har:0/obs:0
+seed=46 arm=keep-last-1-image  verdict=win        steps=27 turns= 0 acts=52 invalid=4/52 omit=54 peakTok=21274 cost=$0.0422(p=$0.0412,m=$0.0010/2c) wall=307.4s findings=bug:0/ux:2/per:0/har:0/obs:0
+Grand total API spend: $1.6060 across 15 fights
+RIOJA_SPENT_USD=1.6060
