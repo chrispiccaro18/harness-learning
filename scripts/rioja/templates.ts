@@ -73,7 +73,7 @@ export type AllowedMixedArm = (typeof ALLOWED_MIXED_ARMS)[number];
 
 export const ALLOWED_RUN_COUNTS = [5, 10] as const;
 export const MIN_TEMPLATE_USD = 0.5;
-export const MAX_TEMPLATE_USD = 5;
+export const MAX_TEMPLATE_USD = 10;
 export const MIN_TIMEOUT_MIN = 15;
 export const MAX_TIMEOUT_MIN = 180;
 

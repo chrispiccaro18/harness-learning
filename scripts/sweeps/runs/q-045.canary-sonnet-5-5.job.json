@@ -1,5 +1,5 @@
 {
-  "queue_id": "q-042",
+  "queue_id": "q-045",
   "harness": "experiment",
   "workers": [
     "spain"
@@ -15,11 +15,11 @@
     "--runs",
     "5",
     "--max-usd",
-    "3",
+    "10",
     "--log",
     "{out}/{worker}.log"
   ],
-  "estimate_usd": 0.9,
-  "max_usd": 3,
+  "estimate_usd": 6,
+  "max_usd": 10,
   "timeout_min": 120
 }
