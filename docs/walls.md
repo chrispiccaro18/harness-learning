@@ -147,8 +147,8 @@ reason.
   stays partly a judgment call.
 
 **W2 · Slice budget per PR (CI only).** A PR adds at most 1,500 non-test lines
-across `lessons/`, `field/` and `replications/`, unless you add the
-`big-slice` label.
+across `lessons/`, `field/` and `replications/` (excluding sweep outputs under
+`field/*/runs/` — `.log`, `.md`, `.json`), unless you add the `big-slice` label.
 
 - *Why 1,500:* every lesson PR before Nov 30 fit under it except lesson 04
   (1,595, a direct commit) and lesson 07's first PR (1,568). Lessons 09, 10
