@@ -374,6 +374,9 @@ export function realDeps(): RiojaDeps {
   const proxyApiKey = proxyOff
     ? undefined
     : process.env.RIOJA_ANTHROPIC_API_KEY ?? process.env.ANTHROPIC_API_KEY ?? readDotEnvKey(envFile, "ANTHROPIC_API_KEY");
+  const proxyOpenAiKey = proxyOff
+    ? undefined
+    : process.env.RIOJA_OPENAI_API_KEY ?? process.env.OPENAI_API_KEY ?? readDotEnvKey(envFile, "OPENAI_API_KEY");
   const rawRuntime = process.env.RIOJA_CONTAINER_RUNTIME;
   const containerRuntime: ContainerRuntime | undefined =
     rawRuntime === "podman" || rawRuntime === "docker" ? rawRuntime : undefined;
@@ -445,6 +448,7 @@ export function realDeps(): RiojaDeps {
           startProxy: (opts) =>
             startBudgetProxy({
               apiKey: proxyApiKey,
+              ...(proxyOpenAiKey ? { openaiApiKey: proxyOpenAiKey } : {}),
               maxUsd: opts.maxUsd,
               bindHost: proxyBindHost,
               onSpend: opts.onSpend,

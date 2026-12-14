@@ -113,7 +113,7 @@ export const SWEEP_TEMPLATES = {
 } as const;
 
 export type CloudScriptEntry = {
-  harnessDir: "customer-ops" | "spygame" | "experiment" | "lab";
+  harnessDir: "customer-ops" | "spygame" | "chem-erp" | "experiment" | "lab";
   description: string;
   estimatePerBatchUsd: number;
 };
@@ -178,6 +178,16 @@ export const CLOUD_SWEEP_SCRIPTS: Record<string, CloudScriptEntry> = {
     harnessDir: "spygame",
     description: "Spygame S-08 Surface C image-history compaction (uncompacted vs. keep-last-3 vs. keep-last-1).",
     estimatePerBatchUsd: 0.10,
+  },
+  "field/chem-erp/compare-providers.ts": {
+    harnessDir: "chem-erp",
+    description: "Chem-ERP cross-provider screen (haiku-5-5 vs. gpt-5.4-nano vs. gpt-5.4-mini across 7 dev scenarios, 42 tools).",
+    estimatePerBatchUsd: 0.06,
+  },
+  "scripts/sweeps/compare-repo-ops.ts": {
+    harnessDir: "lab",
+    description: "Repo-ops coding sweep (haiku-direct vs. haiku-plan vs. gpt54-mini-direct vs. gpt54-mini-plan across 6 dev tasks).",
+    estimatePerBatchUsd: 0.11,
   },
 };
 export type AllowedCloudScript = keyof typeof CLOUD_SWEEP_SCRIPTS;
@@ -663,8 +673,9 @@ function parseVersionIds(text: string): string[] {
   const versionIds: string[] = [];
   for (const line of text.split(/\r?\n/)) {
     if (!line.trim()) continue;
-    const id = (JSON.parse(line) as { id?: unknown }).id;
-    if (typeof id === "string" && id !== "") versionIds.push(id);
+    const obj = JSON.parse(line) as { id?: unknown; version?: unknown };
+    const id = typeof obj.id === "string" && obj.id !== "" ? obj.id : typeof obj.version === "string" && obj.version !== "" ? obj.version : "";
+    if (id) versionIds.push(id);
   }
   return versionIds;
 }

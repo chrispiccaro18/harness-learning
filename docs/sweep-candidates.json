@@ -798,5 +798,61 @@
         "docs/guides/composition.md"
       ]
     }
+  },
+  {
+    "id": "cloud-chem-erp-providers-screen",
+    "title": "spain cloud-sweep: chem-erp cross-provider screen (haiku-5-5 vs gpt-5.4-nano vs gpt-5.4-mini, n=5)",
+    "summary": "Runs field/chem-erp/compare-providers.ts across 7 SQLite chemical ERP/CRM dev scenarios (42 tools) on spain via the budget-capped Anthropic+OpenAI proxy.",
+    "params": {
+      "template": "cloud-sweep",
+      "script": "field/chem-erp/compare-providers.ts",
+      "runs": 5,
+      "max_usd": 1.5,
+      "timeout_min": 90,
+      "slug": "chem-erp-providers-screen",
+      "source": {
+        "kind": "field",
+        "ref": "chem-erp"
+      },
+      "claim": "On envs/chem-erp/ (42 tools, 7 dev scenarios), claude-haiku-5-5 beats gpt-5.4-nano and gpt-5.4-mini on multi-step SQLite invariant pass rate at lower list-rate cost.",
+      "expect": "At n=5 (35 runs/arm): haiku-5-5 passes >= 90% and beats gpt-5.4-mini by >= 15 pp (07e permutation p < 0.05).",
+      "falsified_if": "gpt-5.4-nano or gpt-5.4-mini matches or beats haiku-5-5 within 10 pp (p >= 0.05).",
+      "control": "haiku-5-5 interleaved with gpt-5.4-nano and gpt-5.4-mini in the same sweep",
+      "detail": "First n=5 cross-provider screen on Datacor-style SQLite chemical ERP/CRM domain.",
+      "data": "field/chem-erp/compare-providers.ts",
+      "lands_in": [
+        "docs/guides/providers.md",
+        "docs/guides/tool-design.md",
+        "field/chem-erp/DECISIONS.md"
+      ]
+    }
+  },
+  {
+    "id": "cloud-repo-ops-plan-vs-direct-screen",
+    "title": "spain cloud-sweep: repo-ops plan-mode vs direct-edit across Haiku & gpt-5.4-mini (n=5)",
+    "summary": "Tests whether a read-only planning phase improves coding accuracy or only adds cost/latency on envs/repo-ops/ across Claude Haiku 5.5 and OpenAI gpt-5.4-mini.",
+    "params": {
+      "template": "cloud-sweep",
+      "script": "scripts/sweeps/compare-repo-ops.ts",
+      "runs": 5,
+      "max_usd": 2.0,
+      "timeout_min": 90,
+      "slug": "repo-ops-plan-vs-direct",
+      "source": {
+        "kind": "lab",
+        "ref": "docs/lab.md#control (permissions that widen by phase)"
+      },
+      "claim": "Adding a read-only planning phase before editing on envs/repo-ops/ does not improve accuracy over direct editing while roughly doubling cost and latency.",
+      "expect": "At n=5 (30 runs/arm): haiku-plan stays within 5 pp of haiku-direct at >= 1.5x cost/wall-time, and gpt54-mini-plan does not beat gpt54-mini-direct.",
+      "falsified_if": "Read-only plan mode lifts pass rate by >= 15 pp (p < 0.05) on either Haiku 5.5 or gpt-5.4-mini.",
+      "control": "haiku-direct and gpt54-mini-direct interleaved in the same sweep",
+      "detail": "First n=5 screen of read-only plan mode vs. direct edit on realistic multi-file JS tasks.",
+      "data": "scripts/sweeps/compare-repo-ops.ts",
+      "lands_in": [
+        "docs/guides/control.md",
+        "docs/guides/providers.md",
+        "docs/lab.md"
+      ]
+    }
   }
 ]

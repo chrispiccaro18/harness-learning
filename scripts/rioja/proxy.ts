@@ -13,9 +13,12 @@ import { randomBytes } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { cost } from "../../kit/anthropic/usage.ts";
+import { openaiCost } from "../../kit/openai/model.ts";
 
 export type BudgetProxyHandle = {
   url: string;
+  /** OpenAI base URL (`http://<host>:<port>/openai/v1`) when `openaiApiKey` is configured. */
+  openaiUrl?: string;
   port: number;
   placeholderToken: string;
   spentUsd(): number;
@@ -28,6 +31,9 @@ export type BudgetProxyOpts = {
   apiKey: string;
   maxUsd: number;
   upstreamUrl?: string;
+  /** Optional real OpenAI API key kept inside the daemon; enables `POST /openai/v1/chat/completions`. */
+  openaiApiKey?: string;
+  openaiUpstreamUrl?: string;
   bindHost?: string;
   /** Optional host advertised in `url` (e.g. `host.containers.internal` for rootless Podman). */
   advertiseHost?: string;
@@ -115,9 +121,38 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.end(text);
 }
 
-/** Start an ephemeral local HTTP proxy that injects `apiKey` and enforces `maxUsd` mid-step. */
+/** Compute USD cost from an OpenAI `/v1/chat/completions` JSON response body. */
+export function estimateOpenAICallUsd(bodyText: string, fallbackModel: string | undefined): number {
+  try {
+    const parsed = JSON.parse(bodyText) as {
+      model?: string;
+      usage?: {
+        prompt_tokens?: number;
+        completion_tokens?: number;
+        prompt_tokens_details?: { cached_tokens?: number };
+      };
+    };
+    const u = parsed.usage;
+    if (!u) return 0;
+    const totalPrompt = u.prompt_tokens ?? 0;
+    const cached = u.prompt_tokens_details?.cached_tokens ?? 0;
+    const uncached = Math.max(0, totalPrompt - cached);
+    const out = u.completion_tokens ?? 0;
+    const known = openaiCost(
+      { input_tokens: uncached, output_tokens: out, cache_read_input_tokens: cached },
+      parsed.model ?? fallbackModel,
+    );
+    if (known !== undefined) return known;
+    return (uncached * FALLBACK_PRICE_PER_M.input + cached * FALLBACK_PRICE_PER_M.cacheRead + out * FALLBACK_PRICE_PER_M.output) / 1e6;
+  } catch {
+    return 0;
+  }
+}
+
+/** Start an ephemeral local HTTP proxy that injects `apiKey` (and optional `openaiApiKey`) and enforces `maxUsd` mid-step. */
 export async function startBudgetProxy(opts: BudgetProxyOpts): Promise<BudgetProxyHandle> {
   const upstreamBase = (opts.upstreamUrl ?? "https://api.anthropic.com").replace(/\/+$/, "");
+  const openaiUpstreamBase = (opts.openaiUpstreamUrl ?? "https://api.openai.com/v1").replace(/\/+$/, "");
   const bindHost = opts.bindHost ?? "127.0.0.1";
   const httpFetch = opts.fetch ?? fetch;
   const placeholderToken = `rioja-proxy-${randomBytes(24).toString("hex")}`;
@@ -148,7 +183,9 @@ export async function startBudgetProxy(opts: BudgetProxyOpts): Promise<BudgetPro
       }
 
       const urlPath = (req.url ?? "/").split("?")[0]!;
-      if (req.method !== "POST" || urlPath !== "/v1/messages") {
+      const isAnthropicRoute = req.method === "POST" && urlPath === "/v1/messages";
+      const isOpenAIRoute = Boolean(opts.openaiApiKey) && req.method === "POST" && urlPath === "/openai/v1/chat/completions";
+      if (!isAnthropicRoute && !isOpenAIRoute) {
         sendJson(res, 403, {
           type: "error",
           error: { type: "permission_error", message: `rioja proxy: ${req.method} ${urlPath} is not permitted` },
@@ -174,16 +211,24 @@ export async function startBudgetProxy(opts: BudgetProxyOpts): Promise<BudgetPro
         reqModel = (JSON.parse(body.toString("utf8")) as { model?: string }).model;
       } catch {}
 
-      const forwardHeaders: Record<string, string> = {
-        ...(usedBearer ? { authorization: `Bearer ${opts.apiKey}` } : { "x-api-key": opts.apiKey }),
-        "content-type": String(req.headers["content-type"] ?? "application/json"),
-      };
-      for (const h of ["anthropic-version", "anthropic-beta", "accept"]) {
-        const v = req.headers[h];
-        if (typeof v === "string") forwardHeaders[h] = v;
+      const targetUrl = isOpenAIRoute ? `${openaiUpstreamBase}/chat/completions` : `${upstreamBase}${req.url ?? "/v1/messages"}`;
+      const forwardHeaders: Record<string, string> = isOpenAIRoute
+        ? {
+            authorization: `Bearer ${opts.openaiApiKey!}`,
+            "content-type": String(req.headers["content-type"] ?? "application/json"),
+          }
+        : {
+            ...(usedBearer ? { authorization: `Bearer ${opts.apiKey}` } : { "x-api-key": opts.apiKey }),
+            "content-type": String(req.headers["content-type"] ?? "application/json"),
+          };
+      if (!isOpenAIRoute) {
+        for (const h of ["anthropic-version", "anthropic-beta", "accept"]) {
+          const v = req.headers[h];
+          if (typeof v === "string") forwardHeaders[h] = v;
+        }
       }
 
-      const upstreamRes = await httpFetch(`${upstreamBase}${req.url ?? "/v1/messages"}`, {
+      const upstreamRes = await httpFetch(targetUrl, {
         method: "POST",
         headers: forwardHeaders,
         body: new Uint8Array(body),
@@ -193,8 +238,13 @@ export async function startBudgetProxy(opts: BudgetProxyOpts): Promise<BudgetPro
 
       if (upstreamRes.ok) {
         callCount += 1;
-        const { model, usage } = extractUsageFromBody(contentType, resBuf.toString("utf8"));
-        const callUsd = estimateCallUsd(usage, model ?? reqModel);
+        let callUsd = 0;
+        if (isOpenAIRoute) {
+          callUsd = estimateOpenAICallUsd(resBuf.toString("utf8"), reqModel);
+        } else {
+          const { model, usage } = extractUsageFromBody(contentType, resBuf.toString("utf8"));
+          callUsd = estimateCallUsd(usage, model ?? reqModel);
+        }
         if (callUsd > 0) {
           spent += callUsd;
           opts.onSpend?.(Math.round(spent * 1e6) / 1e6);
@@ -206,13 +256,14 @@ export async function startBudgetProxy(opts: BudgetProxyOpts): Promise<BudgetPro
         "content-type": contentType,
         "content-length": String(resBuf.length),
       };
-      const reqId = upstreamRes.headers.get("request-id");
-      if (reqId) outHeaders["request-id"] = reqId;
+      const reqId = upstreamRes.headers.get("request-id") ?? upstreamRes.headers.get("x-request-id");
+      if (reqId) outHeaders[isOpenAIRoute ? "x-request-id" : "request-id"] = reqId;
       res.writeHead(upstreamRes.status, outHeaders);
       res.end(resBuf);
     } catch (err) {
-      // Never leak opts.apiKey in error messages.
-      const safeMsg = (err as Error).message.replaceAll(opts.apiKey, "[REDACTED]");
+      // Never leak real API keys in error messages.
+      let safeMsg = (err as Error).message.replaceAll(opts.apiKey, "[REDACTED]");
+      if (opts.openaiApiKey) safeMsg = safeMsg.replaceAll(opts.openaiApiKey, "[REDACTED]");
       sendJson(res, 502, { type: "error", error: { type: "api_error", message: `rioja proxy upstream error: ${safeMsg}` } });
     }
   });
@@ -225,8 +276,10 @@ export async function startBudgetProxy(opts: BudgetProxyOpts): Promise<BudgetPro
   const addr = server.address() as AddressInfo;
   const hostForUrl = opts.advertiseHost ?? (bindHost === "0.0.0.0" ? "127.0.0.1" : bindHost);
 
+  const baseUrl = `http://${hostForUrl}:${addr.port}`;
   return {
-    url: `http://${hostForUrl}:${addr.port}`,
+    url: baseUrl,
+    ...(opts.openaiApiKey ? { openaiUrl: `${baseUrl}/openai/v1` } : {}),
     port: addr.port,
     placeholderToken,
     spentUsd: () => Math.round(spent * 1e6) / 1e6,
