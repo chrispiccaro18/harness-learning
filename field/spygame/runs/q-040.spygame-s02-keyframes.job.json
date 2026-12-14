@@ -1,0 +1,19 @@
+{
+  "queue_id": "q-040",
+  "harness": "38ffa085069b",
+  "workers": [
+    "spain"
+  ],
+  "per_worker": "sequential",
+  "argv": [
+    "./run",
+    "field/spygame/compare-keyframes.ts",
+    "--runs",
+    "10",
+    "--log",
+    "{out}/{worker}.log"
+  ],
+  "estimate_usd": 1,
+  "max_usd": 3,
+  "timeout_min": 120
+}
