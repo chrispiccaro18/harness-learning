@@ -321,6 +321,7 @@ export async function runJob(deps: RiojaDeps, c: Candidate): Promise<JobStatus> 
         RIOJA_WORKER: worker,
         RIOJA_OUT: out,
         ...(proxy ? { ANTHROPIC_BASE_URL: proxy.url, ANTHROPIC_API_KEY: proxy.placeholderToken } : {}),
+        ...(proxy?.openaiUrl ? { OPENAI_BASE_URL: proxy.openaiUrl, OPENAI_API_KEY: proxy.placeholderToken } : {}),
       },
     });
     harvestTraces(cwd, join(tracesDir, worker, phase));

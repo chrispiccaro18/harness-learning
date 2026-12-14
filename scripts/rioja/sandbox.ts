@@ -60,7 +60,7 @@ export function buildContainerArgv(opts: ContainerWrapOpts): string[] {
   for (const [k, v] of Object.entries(opts.env)) {
     if (k === "RIOJA_OUT") {
       containerEnv[k] = "/out";
-    } else if (k === "ANTHROPIC_BASE_URL" || k === "OLLAMA_HOST") {
+    } else if (k === "ANTHROPIC_BASE_URL" || k === "OPENAI_BASE_URL" || k === "OLLAMA_HOST") {
       containerEnv[k] = rewriteLoopbackForContainer(v, opts.runtime);
     } else {
       containerEnv[k] = v;

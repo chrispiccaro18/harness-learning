@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { describe, it } from "node:test";
 import Anthropic from "@anthropic-ai/sdk";
+import { openaiModel } from "../../kit/openai/model.ts";
 import { estimateCallUsd, extractUsageFromBody, startBudgetProxy } from "./proxy.ts";
 
 describe("rioja budget-capped Anthropic proxy", () => {
@@ -158,6 +159,53 @@ describe("rioja budget-capped Anthropic proxy", () => {
     } finally {
       await proxy.close();
       await new Promise<void>((r) => upstream.close(() => r()));
+    }
+  });
+
+  it("proxies OpenAI /openai/v1/chat/completions via openaiModel, injects real key, and meters spend", async () => {
+    let seenAuth = "";
+    const openaiUpstream = createServer((req, res) => {
+      seenAuth = String(req.headers.authorization ?? "");
+      assert.equal(req.url, "/v1/chat/completions");
+      res.writeHead(200, { "content-type": "application/json", "x-request-id": "req_oai_1" });
+      res.end(
+        JSON.stringify({
+          id: "chatcmpl_1",
+          model: "gpt-5.4-nano",
+          choices: [{ finish_reason: "stop", message: { role: "assistant", content: "ok" } }],
+          // 100k uncached ($0.02) + 0 cached + 8k output ($0.01) = $0.03
+          usage: { prompt_tokens: 100_000, completion_tokens: 8_000, prompt_tokens_details: { cached_tokens: 0 } },
+        }),
+      );
+    });
+    await new Promise<void>((r) => openaiUpstream.listen(0, "127.0.0.1", () => r()));
+    const oaiPort = (openaiUpstream.address() as AddressInfo).port;
+
+    const proxy = await startBudgetProxy({
+      apiKey: "sk-ant-real",
+      openaiApiKey: "sk-oai-real-secret",
+      openaiUpstreamUrl: `http://127.0.0.1:${oaiPort}/v1`,
+      maxUsd: 0.05,
+    });
+    try {
+      assert.equal(proxy.openaiUrl, `${proxy.url}/openai/v1`);
+      const model = openaiModel({
+        apiKey: proxy.placeholderToken,
+        baseURL: proxy.openaiUrl,
+        model: "gpt-5.4-nano",
+      });
+      const msg = await model({
+        model: "gpt-5.4-nano",
+        max_tokens: 16,
+        messages: [{ role: "user", content: "hi" }],
+      });
+      assert.equal(msg.id, "chatcmpl_1");
+      assert.equal(seenAuth, "Bearer sk-oai-real-secret");
+      assert.equal(proxy.spentUsd(), 0.03);
+      assert.equal((msg as { _request_id?: string })._request_id, "req_oai_1");
+    } finally {
+      await proxy.close();
+      await new Promise<void>((r) => openaiUpstream.close(() => r()));
     }
   });
 });
