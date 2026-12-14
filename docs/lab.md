@@ -739,6 +739,17 @@ Swap the model behind the `Model` seam and watch what breaks. Guide:
   `-2.5 pp`, `p = 1.0000`, with VAT `check()` still eliminating `3/10`
   missing-VAT errors on `mm-01`, `9/10` vs. `7/10`). `gemma4:e2b-lab16k`
   (`thinking: disabled`) remains the default local GPU worker.
+- `q-036`–`q-037` ([`q-036`](../field/customer-ops/runs/q-036.gemma4-e4b-thinking.md),
+  [`q-037`](../field/customer-ops/runs/q-037.qwen3-14b-checker-ablation.md),
+  `120` runs across `france` + `italy`, `$0.2663`, both closed `no-change`):
+  enabling `thinking: true` on `gemma4:e4b-lab16k` (`q-036`) scored `34/40`
+  (`85.0%`, `6/10` on `mm-02`, `p = 0.1150` vs. Haiku `39/40`, `-67%` API cost)
+  while nearly tripling wall time over non-thinking `e4b` (`36.3s` vs. `12.7s`
+  in `q-028`); ablating the VAT post-check on non-thinking `qwen3:14b-lab16k`
+  (`q-037` on `france`) tied `15/20` vs. `15/20` (`0.0 pp`, `p = 1.0000`,
+  `5/5` on `mm-01`/`mm-03`/`mm-04` and `0/5` on `mm-02` on both arms, `41.3s`
+  vs. `41.0s`/run). `gemma4:e2b-lab16k` (`thinking: disabled`) remains the
+  default local GPU worker.
 
 **Open:**
 - **Comparisons on another Claude model.** Every comparison so far ran on
@@ -828,6 +839,15 @@ When one agent isn't enough. Guide: [composition](guides/composition.md).
   `2` `game_bug` + `6` `ux_mismatch` + `3` `observation`, `p = 1.0000`) while
   cutting cost `-21.5%` and wall time `-18.7%`; `code-only-monitor` ran `-53%`
   cheaper (`$0.0029`/fight, `3/5` wins, `2` `ux_mismatch`).
+- `q-038` / Customer-ops `cloud-shapes-screen`
+  ([results](../field/customer-ops/runs/q-038.cloud-shapes-screen.md)), `n = 5`
+  (`165` Haiku 5.5 runs on `spain`, `$0.3985`, closed `no-change`): replicated
+  `q-024`'s confirmed `DC-01` `single-gated` tradeoff through `rioja`'s
+  `cloud-sweep` pipeline — `single-gated` (`53/55`, `96.4%`, `$0.0012`/run,
+  `9.8s`, `0` co-batched `cannot_answer` drops) tied `orchestrator-v2`
+  (`53/55`, `96.4%`, `$0.0021`/run, `14.8s`; `p = 1.0000`) and stayed within
+  noise of `v1-spine` (`55/55`, `100.0%`, `$0.0040`/run, `30.3s`; `p = 0.4828`)
+  while cutting cost `-45.8%` vs. `orchestrator-v2` and `-70.7%` vs. `v1-spine`.
 
 **Open:**
 - *(from sources)* **More shapes for readers and writers:**

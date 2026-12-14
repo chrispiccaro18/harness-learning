@@ -228,10 +228,27 @@ seen in 3 of 3 on `gemma4:e2b`).
   `$0.0013`/run; `-2.5 pp`, `p = 1.0000`). On the targeted `mm-01-acme-collision`
   scenario, the checker still prevented all `3/10` missing-VAT errors (`9/10`
   vs. `7/10`, `+20.0 pp`, `p = 0.5855`), but `mm-02-harbor-trap` noise
-  (`5/10` vs. `8/10`, `-30.0 pp`, `p = 0.3510`) erased the pooled lift. Across
-  six screened local models across four families (`gemma4:e2b`, `gemma4:e4b`,
-  `qwen3:8b`, `qwen3:14b`, `llama3.1:8b`, `mistral-nemo:12b`),
-  `gemma4:e2b-lab16k` with `thinking: disabled` remains the strongest accuracy/latency tradeoff on
+  (`5/10` vs. `8/10`, `-30.0 pp`, `p = 0.3510`) erased the pooled lift.
+- [`q-036` · `gemma4:e4b-lab16k` (`thinking: enabled`) `fts5-prefetch-checked` GPU screen (`france` + `italy`)](../../field/customer-ops/runs/q-036.gemma4-e4b-thinking.md) `[strength: cost + behavior: screened · n=5/scenario per GPU (40/arm, 80 runs) · 1 parallel sweep across 2 GPUs · claude-haiku-5-5, gemma4:e4b-lab16k]`:
+  enabling `thinking: true` on `gemma4:e4b-lab16k` scored `34/40` (`85.0%`;
+  `18/20` `france`, `16/20` `italy`; `10/10` on `mm-04`, `9/10` on
+  `mm-01`/`mm-03`, `6/10` on `mm-02-harbor-trap` with `2×` missed `T-106` and
+  `2×` missing sync bug report, `0.00` denials/errors) vs. `haiku+fts5-claims`
+  `39/40` (`97.5%`; `-12.5 pp`, `p = 0.1150`, `-67%` API spend at `$0.0013`
+  vs. `$0.0041`/run) while nearly tripling wall time over non-thinking `e4b`
+  (`36.3s` vs. `12.7s` in `q-028`, `1.78×` Haiku's `20.3s`/run). Mirroring
+  `q-021` on `e2b`, enabling thinking on `gemma4:e4b` did not recover `mm-02`
+  and traded away its latency advantage.
+- [`q-037` · `qwen3:14b-lab16k` (`thinking: disabled`) checker ablation GPU screen (`france`)](../../field/customer-ops/runs/q-037.qwen3-14b-checker-ablation.md) `[strength: cost + behavior: screened · n=5/scenario (20/arm, 40 runs) · 1 sequential sweep on france · claude-haiku-5-5, qwen3:14b-lab16k]`:
+  ablating the deterministic VAT post-check on non-thinking `qwen3:14b-lab16k`
+  produced an exact tie: `qwen3+fts5-prefetch` (`15/20`, `75.0%`, `41.0s`/run,
+  `$0.0012`/run) matched `qwen3+fts5-prefetch-checked` (`15/20`, `75.0%`,
+  `41.3s`/run, `$0.0012`/run; `0.0 pp`, `p = 1.0000`), with both arms passing
+  `5/5` on `mm-01`/`mm-03`/`mm-04` and failing `0/5` on `mm-02-harbor-trap`
+  (`5×` missing sync bug report each). Across six screened local models across
+  four families (`gemma4:e2b`, `gemma4:e4b`, `qwen3:8b`, `qwen3:14b`,
+  `llama3.1:8b`, `mistral-nemo:12b`), `gemma4:e2b-lab16k` with
+  `thinking: disabled` remains the strongest accuracy/latency tradeoff on
   customer-ops' pre-fetched specialist tasks.
 
 **Revisit when:** a larger or newer local model family (e.g., 24B–32B or a new

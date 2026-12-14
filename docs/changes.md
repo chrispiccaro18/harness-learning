@@ -18,6 +18,63 @@ change was good. That's the reader's call.
 
 ---
 
+## 2026-12-13
+
+Completed the `q-036`–`q-038` mixed GPU + `spain` `cloud-sweep` batch
+(`#200`, `#201`, `$0.6648` total API spend across `285` live runs) and fixed
+Tasting Room's `PlanContext` fetch to read `origin/master` (`#199`).
+
+- **Queue:** `0/3` open (`38` total, next `q-039` — queue cleared!).
+  - `q-036` launched in batch `#200`, run via `rioja` in parallel across
+    `france` + `italy` (`e293d1a`, `#201`, `80` runs on `f9c1ba0b82e7`,
+    `$0.2185` against `$1.5` budget, `run.json` SHA-256
+    `8be7b19b6e2ae6a444b73e5963a5ccf9725888b2787665351ce979e7c2475d97`,
+    [results](../field/customer-ops/runs/q-036.gemma4-e4b-thinking.md)), and
+    **closed (`no-change`)**: pre-registered accuracy falsifier met (`34/40` <=
+    `35/40`) — `gemma4:e4b-lab16k` (`thinking=true`) passed `34/40` (`85.0%`;
+    `18/20` `france`, `16/20` `italy`, `6/10` on `mm-02-harbor-trap`,
+    `0.00` denials/errors, `36.3s`/run, `$0.0013`/run) vs. `haiku+fts5-claims`
+    `39/40` (`97.5%`, `20.3s`/run, `$0.0041`/run; `-12.5 pp`, `p = 0.1150`,
+    `-67%` API cost, `1.78×` wall time; nearly `2.9×` slower than non-thinking
+    `e4b` at `12.7s`/run in `q-028`).
+  - `q-037` launched in batch `#200`, run via `rioja` sequentially on `france`
+    (`e293d1a`, `#201`, `40` runs on `f9c1ba0b82e7`, `$0.0478` against `$1`
+    budget, `run.json` SHA-256
+    `a2d19f361ce9682b806214671cd3950d51ac1795410e6153d94de681598da8b0`,
+    [results](../field/customer-ops/runs/q-037.qwen3-14b-checker-ablation.md)),
+    and **closed (`no-change`)**: pre-registered falsifier met (`0.0 pp` <=
+    `5 pp`) — unchecked `qwen3+fts5-prefetch` (`15/20`, `75.0%`, `41.0s`/run,
+    `$0.0012`/run) tied `qwen3+fts5-prefetch-checked` (`15/20`, `75.0%`,
+    `41.3s`/run, `$0.0012`/run; `p = 1.0000`), with both arms passing `5/5` on
+    `mm-01`/`mm-03`/`mm-04` and failing `0/5` on `mm-02-harbor-trap`.
+  - `q-038` launched in batch `#200`, run via `rioja` `cloud-sweep` on `spain`
+    (`e293d1a`, `#201`, `165` Haiku 5.5 runs on `f9c1ba0b82e7`, `$0.3985`
+    against `$1` budget, `run.json` SHA-256
+    `499b57646fd0b49b784c590491e818ab97a129247663227165143c60b1cac2bd`,
+    [results](../field/customer-ops/runs/q-038.cloud-shapes-screen.md)), and
+    **closed (`no-change`)**: pre-registered screen bar met cleanly (`n = 5`) —
+    `single-gated` (`53/55`, `96.4%`, `$0.0012`/run, `9.8s`, `0` co-batched
+    `cannot_answer` drops) tied `orchestrator-v2` (`53/55`, `96.4%`,
+    `$0.0021`/run, `14.8s`; `p = 1.0000`) and stayed within noise of `v1-spine`
+    (`55/55`, `100.0%`, `$0.0040`/run, `30.3s`; `p = 0.4828`), cutting cost
+    `-45.8%` vs. `orchestrator-v2` and `-70.7%` vs. `v1-spine`.
+- **Moved:**
+  - Added `q-036`–`q-037` evidence to [providers](guides/providers.md), added
+    `q-037` checker ablation evidence to [control](guides/control.md), added
+    `q-038` `cloud-shapes-screen` evidence to [composition](guides/composition.md),
+    and updated `field/customer-ops/DECISIONS.md` (`D-01`, `D-07`) and
+    [lab.md](lab.md). No guide default recommendations changed (`gemma4:e2b-lab16k`
+    with `thinking: disabled` remains the default local GPU worker, and
+    `single-gated` remains the confirmed all-Haiku customer-ops default).
+- **Seams:** No new seams logged (batched launch `#200` + batched Closing PR
+  `#201` merged with `0` conflicts on `docs/queue.jsonl`).
+- **Walls:** `0` `walls-change`, `0` `kit-reviewed`, `0` `big-slice` PR label
+  overrides since `2026-12-11`.
+- **Needs you:** Queue is `0/3` open (next `q-039`). Ready for the next batch
+  from `:8443` whenever you're ready.
+
+---
+
 ## 2026-12-11
 
 Completed the `q-030`–`q-032` `qwen3:14b-lab16k` & `gemma4:e4b-lab16k` GPU
