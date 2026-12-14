@@ -777,7 +777,7 @@
       "candidate_model": "claude-sonnet-5-5",
       "control_model": "claude-haiku-5-5",
       "runs": 5,
-      "max_usd": 3.0,
+      "max_usd": 10.0,
       "timeout_min": 120,
       "slug": "canary-sonnet-5-5",
       "source": {

@@ -95,7 +95,7 @@ describe("rioja parameterized sweep templates", () => {
     assert.match(joined, /at least 2 allowlisted arms/);
     assert.match(joined, /worker "mars" is not allowlisted/);
     assert.match(joined, /runs must be one of 5 or 10/);
-    assert.match(joined, /max_usd must be a number between 0\.5 and 5/);
+    assert.match(joined, /max_usd must be a number between 0\.5 and 10/);
     assert.match(joined, /timeout_min must be an integer between 15 and 180/);
     assert.match(joined, /slug.*must match/);
   });
