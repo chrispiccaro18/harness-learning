@@ -78,6 +78,18 @@ changes, and compact past it.
 - [05d · When the window fills](../../lessons/05-context/README.md#d--when-the-window-fills) `[strength: mechanism + cost: preliminary + behavior: preliminary · n=2 10-question sessions/arm · 1 session · claude-haiku-5-5]`:
   four strategies on one ten-question session, run twice (seen in 2 of 2
   sessions per strategy).
+- [`q-041` · Spygame Surface C `S-08` image-history compaction screen (`spain`)](../../field/spygame/runs/q-041.spygame-s08-compaction.md) `[strength: cost + behavior: screened · n=5 matched seeds (15 fights) · 1 sweep on spain · claude-haiku-5-5]`:
+  on `40`-step multimodal Surface C fights (`seeds 42..46`, `38ffa085069b`),
+  `uncompacted-images` crossed Haiku's `100K` single-request tier (`136,378`
+  peak tokens on `seed=42`, `$0.8680` for one fight; `$0.2300`/fight, `2/5`
+  wins). Sliding-window image compaction kept peak tokens `< 28K` on both arms:
+  `keep-last-3-images` (`20,158–25,842` peak tokens, `$0.0527`/fight = `-77.1%`,
+  `1/5` wins, `11.0%` invalid actions) and `keep-last-1-image` (`14,140–27,086`
+  peak tokens, `$0.0386`/fight = `-83.2%`, `2/5` wins, `$0.0965`/win, `p =
+  1.0000` vs. uncompacted, though invalid actions rose to `15.2%` vs. `9.0%`
+  uncompacted). Tradeoff: image compaction prevents 100K-tier cost spikes on
+  long vision loops; run a fresh `n = 10` sweep to confirm `keep-last-3` vs.
+  `keep-last-1` win/invalid-action tradeoffs before changing defaults.
 
 **Revisit when:** something important isn't salient (Try 13 in lesson 05),
 the data changes during a session, or a session has to survive a restart
