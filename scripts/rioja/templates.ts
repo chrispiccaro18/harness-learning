@@ -184,6 +184,11 @@ export const CLOUD_SWEEP_SCRIPTS: Record<string, CloudScriptEntry> = {
     description: "Chem-ERP cross-provider screen (haiku-5-5 vs. gpt-5.4-nano vs. gpt-5.4-mini across 7 dev scenarios, 42 tools).",
     estimatePerBatchUsd: 0.06,
   },
+  "field/chem-erp/compare-tool-surface.ts": {
+    harnessDir: "chem-erp",
+    description: "Chem-ERP 42-tool surface sweep (upfront-42 vs. lazy-dispatch vs. namespace-routed across Haiku 5.5 and gpt-5.4-mini).",
+    estimatePerBatchUsd: 0.12,
+  },
   "scripts/sweeps/compare-repo-ops.ts": {
     harnessDir: "lab",
     description: "Repo-ops coding sweep (haiku-direct vs. haiku-plan vs. gpt54-mini-direct vs. gpt54-mini-plan across 6 dev tasks).",
