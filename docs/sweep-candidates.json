@@ -882,5 +882,34 @@
         "docs/guides/providers.md"
       ]
     }
+  },
+  {
+    "id": "cloud-chem-erp-tool-surface-screen",
+    "title": "spain cloud-sweep: chem-erp 42-tool surface (upfront-42 vs lazy-dispatch vs namespace-routed, n=5)",
+    "summary": "Compares all 42 tools upfront, 2-tool lazy search+dispatch, and lexical namespace routing across Claude Haiku 5.5 and OpenAI gpt-5.4-mini on envs/chem-erp/.",
+    "params": {
+      "template": "cloud-sweep",
+      "script": "field/chem-erp/compare-tool-surface.ts",
+      "runs": 5,
+      "max_usd": 3.0,
+      "timeout_min": 120,
+      "slug": "chem-erp-tool-surface",
+      "source": {
+        "kind": "field",
+        "ref": "chem-erp"
+      },
+      "claim": "On a 42-tool enterprise ERP (envs/chem-erp/), static-prefix upfront-42 beats 2-tool lazy-dispatch on accuracy and wall time, while lexical namespace-routed matches upfront-42 at lower input token cost.",
+      "expect": "At n=5 (35 runs/arm): upfront-42 and namespace-routed stay within 5 pp of each other on Haiku 5.5 and beat lazy-dispatch on turns/latency; gpt-5.4-mini benefits more from namespace-routed trimming.",
+      "falsified_if": "lazy-dispatch matches or beats upfront-42 on accuracy at lower cost, or namespace-routed drops >= 15 pp (p < 0.05) due to router misses.",
+      "control": "haiku-upfront-42 and gpt54-mini-upfront-42 interleaved in the same sweep",
+      "detail": "First n=5 tool-surface architecture screen on envs/chem-erp/ (42 tools, 6 namespaces) across Haiku 5.5 and gpt-5.4-mini.",
+      "data": "field/chem-erp/compare-tool-surface.ts",
+      "lands_in": [
+        "docs/guides/tool-design.md",
+        "docs/guides/caching.md",
+        "docs/guides/providers.md",
+        "field/chem-erp/DECISIONS.md"
+      ]
+    }
   }
 ]
