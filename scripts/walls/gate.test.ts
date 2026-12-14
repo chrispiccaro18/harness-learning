@@ -12,13 +12,28 @@ const file = (filename: string, additions = 1, previous_filename?: string): g.Pr
 });
 const walls = (fs: g.Finding[]) => fs.map((f) => `${f.wall}${f.overriddenBy ? ` (${f.overriddenBy})` : ""}`);
 
-test("W2 counts non-test lines under lessons/, field/ and replications/ against 1,500", () => {
-  const fits = [file("lessons/12-x/a-one.ts", 1000), file("field/f/run.ts", 500), file("lessons/12-x/a.test.ts", 4000), file("docs/sources.md", 9000)];
+test("W2 counts non-test lines under lessons/, field/ and replications/ against 1,500, excluding field/*/runs/ outputs", () => {
+  const fits = [
+    file("lessons/12-x/a-one.ts", 1000),
+    file("field/f/run.ts", 500),
+    file("lessons/12-x/a.test.ts", 4000),
+    file("field/spygame/runs/q-040.log", 2000),
+    file("field/spygame/runs/q-040.md", 100),
+    file("field/spygame/runs/q-040.receipt.json", 50),
+    file("field/customer-ops/runs/q-039.job.json", 50),
+    file("docs/sources.md", 9000),
+  ];
   assert.deepEqual(g.sliceBudget(fits, []), []);
   const over = [...fits, file("replications/noodle/run.ts", 1)];
   assert.deepEqual(walls(g.sliceBudget(over, [])), ["W2"]);
   assert.match(g.sliceBudget(over, [])[0]?.message ?? "", /adds 1,501 lines/);
   assert.deepEqual(walls(g.sliceBudget(over, ["big-slice"])), ["W2 (big-slice)"]);
+  // Code files placed under field/*/runs/ still count against W2.
+  const codeInRuns = [...fits, file("field/spygame/runs/helper.ts", 1)];
+  assert.deepEqual(walls(g.sliceBudget(codeInRuns, [])), ["W2"]);
+  // Non-run .md/.json files under field/ still count against W2.
+  const planInField = [...fits, file("field/spygame/PLAN.md", 1)];
+  assert.deepEqual(walls(g.sliceBudget(planInField, [])), ["W2"]);
 });
 
 test("W8 asks for a person on any change to kit/, renames out of it included", () => {

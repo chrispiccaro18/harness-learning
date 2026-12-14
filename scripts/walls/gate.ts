@@ -16,6 +16,8 @@ export const LABELS = { bigSlice: "big-slice", kitReviewed: "kit-reviewed", wall
 
 export const SLICE_BUDGET = 1500;
 export const SLICE_DIRS = ["lessons/", "field/", "replications/"];
+/** Sweep outputs under field/<name>/runs/ (.log, .md, .job.json, .receipt.json) are not code slices. */
+const FIELD_RUN_ARTIFACT = /^field\/[^/]+\/runs\/.+\.(log|md|json)$/;
 export const ALLOW_FILE = "scripts/walls/allow.json";
 export const QUEUE_FILE = "docs/queue.jsonl";
 /** The walls themselves. allow.json is judged by the ratchet instead, so removing entries needs no label. */
@@ -35,16 +37,20 @@ export type Finding = { wall: string; message: string; overriddenBy?: string };
 
 const paths = (f: PrFile) => [f.filename, ...(f.previous_filename ? [f.previous_filename] : [])];
 
-/** W2: added non-test lines under lessons/, field/ and replications/. */
+export function isSliceFile(filename: string): boolean {
+  return SLICE_DIRS.some((d) => filename.startsWith(d)) && !filename.endsWith(".test.ts") && !FIELD_RUN_ARTIFACT.test(filename);
+}
+
+/** W2: added non-test, non-run-artifact lines under lessons/, field/ and replications/. */
 export function sliceBudget(files: readonly PrFile[], labels: readonly string[]): Finding[] {
-  const counted = files.filter((f) => SLICE_DIRS.some((d) => f.filename.startsWith(d)) && !f.filename.endsWith(".test.ts"));
+  const counted = files.filter((f) => isSliceFile(f.filename));
   const added = counted.reduce((n, f) => n + f.additions, 0);
   if (added <= SLICE_BUDGET) return [];
   return [{
     wall: "W2",
     message:
       `This PR adds ${added.toLocaleString("en-US")} lines to lessons/, field/ and replications/ (budget ` +
-      `${SLICE_BUDGET.toLocaleString("en-US")}, tests not counted). Land one slice per PR, measured before the ` +
+      `${SLICE_BUDGET.toLocaleString("en-US")}, tests and field/*/runs/ outputs not counted). Land one slice per PR, measured before the ` +
       `next. If this really is one slice, ask the repo owner for the ${LABELS.bigSlice} label.`,
     ...(labels.includes(LABELS.bigSlice) ? { overriddenBy: LABELS.bigSlice } : {}),
   }];
@@ -223,7 +229,7 @@ async function main() {
     headQueue: touchesQueue ? (await textAt(pull.head.sha, QUEUE_FILE)) ?? "" : "",
   });
 
-  const added = files.filter((f) => SLICE_DIRS.some((d) => f.filename.startsWith(d)) && !f.filename.endsWith(".test.ts")).reduce((n, f) => n + f.additions, 0);
+  const added = files.filter((f) => isSliceFile(f.filename)).reduce((n, f) => n + f.additions, 0);
   const lines = [
     `walls-gate for PR #${pr}: ${files.length} files; ${added} of ${SLICE_BUDGET} slice lines; labels: ${labels.join(", ") || "none"}`,
     ...findings.map((f) => (f.overriddenBy ? `overridden by ${f.overriddenBy}: ${f.wall} ${f.message}` : `FAIL ${f.wall} ${f.message}`)),
