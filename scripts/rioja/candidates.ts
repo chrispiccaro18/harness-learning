@@ -19,9 +19,10 @@ import {
   readFieldHarnesses,
   scanFieldPlanOpenItems,
 } from "../queue.ts";
+import { listUntestedClaims, parseSourcesJsonl } from "../sources.ts";
 import type { CanarySweepParams, CloudSweepParams, MixedModelSweepParams } from "./templates.ts";
 
-export type SweepCandidateOrigin = "preset" | "field-claim" | "field-plan" | "watch";
+export type SweepCandidateOrigin = "preset" | "field-claim" | "field-plan" | "watch" | "source-claim";
 
 export type SweepCandidate = {
   id: string;
@@ -163,6 +164,34 @@ export function loadSweepCandidates(repoRoot: string, opts: LoadCandidatesOpts =
         lands_in: ["docs/sources.md"],
       },
     });
+  }
+
+  // 4. Untested source claims from docs/sources.jsonl (top 15 so UI stays crisp)
+  const sourcesJsonlText = show("docs/sources.jsonl");
+  if (sourcesJsonlText) {
+    const parsedSources = parseSourcesJsonl(sourcesJsonlText);
+    const untested = listUntestedClaims(parsedSources.claims);
+    let added = 0;
+    for (const sc of untested) {
+      if (added >= 15) break;
+      if (existingClaims.has(sc.claim.trim())) continue;
+      added += 1;
+      candidates.push({
+        id: `source-claim:${sc.id}`,
+        origin: "source-claim",
+        title: `Source claim ${sc.id} (${sc.where_to_test || "lab"})`,
+        summary: sc.claim,
+        ready: false,
+        prefill: {
+          template: "cloud-sweep",
+          source: { kind: "lab", ref: `docs/sources.jsonl#${sc.id}` },
+          claim: sc.claim,
+          detail: `Untested claim from ${sc.from} (${sc.evidence}). Target: ${sc.where_to_test}.`,
+          data: "docs/sources.jsonl",
+          lands_in: ["docs/sources.jsonl", "docs/sources.md"],
+        },
+      });
+    }
   }
 
   return candidates;

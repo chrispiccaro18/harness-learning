@@ -18,7 +18,7 @@
 //   reports `closed` vs. `deferred` counts so an outer dispatcher knows whether
 //   an LLM/human Keeper Pass 2 session is needed.
 
-import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import {
@@ -107,7 +107,37 @@ export function evaluateHeadlessPass2(input: {
   };
 }
 
-/** Execute headless Pass 2 inside a worktree. Appends to `docs/queue.jsonl` only on safe `no-change`. */
+/** Append a deterministic headless Pass 2 bullet to `docs/changes.md` under `## <today>` if `docs/changes.md` exists. */
+export function appendPass2ChangeLine(
+  repoRoot: string,
+  entry: { id: string; result: string; spentUsd: number; runsPath: string; today: string },
+): boolean {
+  const changesPath = join(repoRoot, "docs", "changes.md");
+  if (!existsSync(changesPath)) return false;
+  const text = readFileSync(changesPath, "utf8");
+  if (text.includes(`\`${entry.id}\``) && text.includes("Headless Pass 2")) return false;
+  const bullet = `  - \`${entry.id}\` closed \`no-change\` via Headless Pass 2 (\`$${entry.spentUsd.toFixed(4)}\`, \`${entry.runsPath}\`): ${entry.result}`;
+  const heading = `## ${entry.today}`;
+  const idx = text.indexOf(heading);
+  if (idx >= 0) {
+    const lineEnd = text.indexOf("\n", idx);
+    const insertAt = lineEnd >= 0 ? lineEnd + 1 : text.length;
+    const updated = `${text.slice(0, insertAt)}\n- **Queue (headless Pass 2):**\n${bullet}\n${text.slice(insertAt)}`;
+    writeFileSync(changesPath, updated, "utf8");
+    return true;
+  }
+  const sep = text.indexOf("\n---\n");
+  if (sep >= 0) {
+    const insertAt = sep + "\n---\n".length;
+    const block = `\n${heading}\n\n- **Queue (headless Pass 2):**\n${bullet}\n`;
+    writeFileSync(changesPath, `${text.slice(0, insertAt)}${block}${text.slice(insertAt)}`, "utf8");
+    return true;
+  }
+  appendFileSync(changesPath, `\n${heading}\n\n- **Queue (headless Pass 2):**\n${bullet}\n`, "utf8");
+  return true;
+}
+
+/** Execute headless Pass 2 inside a worktree. Appends to `docs/queue.jsonl` (and `docs/changes.md`) only on safe `no-change`. */
 export function runHeadlessPass2(opts: {
   repoRoot: string;
   receiptPath: string;
@@ -116,13 +146,21 @@ export function runHeadlessPass2(opts: {
   const queuePath = join(opts.repoRoot, "docs", "queue.jsonl");
   const queueText = readFileSync(queuePath, "utf8");
   const receipt = JSON.parse(readFileSync(opts.receiptPath, "utf8")) as QueueReceipt;
+  const today = opts.today ?? todayIso();
   const decision = evaluateHeadlessPass2({
     receipt,
     queueText,
-    ...(opts.today ? { today: opts.today } : {}),
+    today,
   });
   if (decision.action === "close-no-change") {
     appendFileSync(queuePath, `${JSON.stringify(decision.closedEvent)}\n`, "utf8");
+    appendPass2ChangeLine(opts.repoRoot, {
+      id: receipt.id,
+      result: receipt.result,
+      spentUsd: receipt.spent_usd,
+      runsPath: receipt.runs,
+      today,
+    });
   }
   return decision;
 }
@@ -158,6 +196,12 @@ export function findOpenReceiptPaths(repoRoot: string): string[] {
       for (const f of readdirSync(runsDir).sort()) {
         if (f.endsWith(".receipt.json")) candidates.push(join(runsDir, f));
       }
+    }
+  }
+  const sweepsRunsDir = join(repoRoot, "scripts", "sweeps", "runs");
+  if (existsSync(sweepsRunsDir)) {
+    for (const f of readdirSync(sweepsRunsDir).sort()) {
+      if (f.endsWith(".receipt.json")) candidates.push(join(sweepsRunsDir, f));
     }
   }
   const expDir = join(repoRoot, "experiments");
