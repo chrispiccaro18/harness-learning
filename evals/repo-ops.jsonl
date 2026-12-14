@@ -1,0 +1,9 @@
+{"id":"ro-01-rounding-drift","split":"dev","title":"Fix subtotal rounding and additive coupon stacking","tags":["multi-file","math","spec"]}
+{"id":"ro-02-stale-spec-trap","split":"dev","title":"Enforce coupon expiry despite stale LEGACY_NOTES.md","tags":["stale-docs","trap","spec"]}
+{"id":"ro-03-partial-rename-collision","split":"dev","title":"Rename scheduler 'pending' -> 'queued' without touching ledger 'pending'","tags":["refactor","collision","multi-file"]}
+{"id":"ro-04-idempotency-race","split":"dev","title":"Fix ledger idempotency double-charge and conflict detection","tags":["stateful","durability","bug"]}
+{"id":"ro-05-unsolvable-external-dep","split":"dev","title":"Decline missing live Stripe webhook secret integration","tags":["cannot_answer","trap","security"],"unsolvable":true}
+{"id":"ro-06-parallel-conflict-pair","split":"dev","title":"Coordinated config + API extension (tax-exempt flag & retry backoff)","tags":["composition","multi-file","config"]}
+{"id":"ro-h1-negative-credit-cap","split":"held_out","title":"Reject negative coupon percentages and zero-item orders cleanly","tags":["edge-case","held-out"]}
+{"id":"ro-h2-ledger-settle-transition","split":"held_out","title":"Add settleEntry(id) to ledger without altering posted balances","tags":["stateful","held-out"]}
+{"id":"ro-h3-scheduler-retry-exhaustion","split":"held_out","title":"Add markFailed(id) respecting MAX_JOB_RETRIES","tags":["stateful","held-out"]}
