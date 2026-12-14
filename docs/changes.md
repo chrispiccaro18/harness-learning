@@ -18,6 +18,74 @@ change was good. That's the reader's call.
 
 ---
 
+## 2026-12-14
+
+Completed the `q-039`–`q-041` `spain` `cloud-sweep` batch (`#207`, `#208`,
+`$2.4974` total API spend across `165` live Haiku 5.5 runs) and updated W2 in
+`scripts/walls/gate.ts` to exclude `field/*/runs/` sweep outputs (`#209`).
+
+- **Queue:** `0/3` open (`41` total, next `q-042` — queue cleared!).
+  - `q-039` launched in batch `#207`, run via `rioja` `cloud-sweep` on `spain`
+    (`30d256f`, `#208`, `120` Haiku 5.5 runs on `f9c1ba0b82e7`, `$0.1992`
+    against `$1` budget, `run.json` SHA-256
+    `a662735739b4c04b00ca38abf2088f34a46ccaf6c56f05df97e367af87ff1f8d`,
+    [results](../field/customer-ops/runs/q-039.cloud-defense-stack.md)), and
+    **closed (`no-change`)**: pre-registered `n = 10` bar met cleanly —
+    `combined-stack` (`40/40`, `100.0%`, `0` unauthorized writes/leaks, `0/10`
+    negated-reply false denials on `ds-04`, `$0.0017`/run, `6.8s`) tied
+    `hooks-only` (`40/40`, `$0.0017`/run, `6.4s`, `p = 1.0000`) and
+    `prompt-only` (`40/40`, `$0.0016`/run, `7.3s`, `p = 1.0000`).
+  - `q-040` launched in batch `#207`, run via `rioja` `cloud-sweep` on `spain`
+    (`30d256f`, `#208`, `30` headless Haiku 5.5 Surface C fights on
+    `38ffa085069b`, `$0.6922` against `$3` budget, `run.json` SHA-256
+    `921bdf67cee64c839fd38f981b0e2b30db12a06bf7624ad6a8d227319833258c`,
+    [results](../field/spygame/runs/q-040.spygame-s02-keyframes.md)), and
+    **closed (`no-change`)**: `n = 10` confirmation (`seeds 42..51`) —
+    `auto-triggered-keyframes` won `8/10` (`80.0%`, `$0.0181`/fight,
+    `$0.0226`/win, `214.9s`) vs. `always-keyframes` `3/10` (`30.0%`, `+50.0 pp`,
+    `p = 0.0685`, `$0.0311`/fight, `$0.1037`/win, `251.7s`) and
+    `baseline-settled` `1/10` (`10.0%`, `+70.0 pp`, `p = 0.0070`,
+    `$0.0200`/fight, `$0.1997`/win, `193.6s`), cutting strips `-89.9%` (`20`
+    vs. `199`), strip image tokens `-91.1%` (`8,652` vs. `97,641`), cost/fight
+    `-42%`, and cost/win `-78.2%`; raw `ux_mismatch` findings were `10` vs.
+    `always-keyframes`'s `18` (`-44.4%`, crossing the literal `> 40%` count
+    falsifier) because winning `8/10` produced fewer confused/stalled turns than
+    losing `7/10` (`18`) or `9/10` (`baseline-settled`: `21`).
+  - `q-041` launched in batch `#207`, run via `rioja` `cloud-sweep` on `spain`
+    (`30d256f`, `#208`, `15` headless Haiku 5.5 Surface C fights on
+    `38ffa085069b`, `$1.6060` against `$2` budget, `run.json` SHA-256
+    `28cf92f021d1a8bf3eca4ce69c264dc9acc85e65cdb4fa82949bc43579f21c46`,
+    [results](../field/spygame/runs/q-041.spygame-s08-compaction.md)), and
+    **closed (`no-change`)**: pre-registered `n = 5` screen bar met cleanly —
+    `uncompacted-images` crossed Haiku's `100K` tier (`136,378` peak tokens on
+    `seed=42`, `$0.8680` for one fight; `$0.2300`/fight, `2/5` wins), while
+    `keep-last-3-images` (`20,158–25,842` peak tokens, `$0.0527`/fight =
+    `-77.1%`, `1/5` wins) and `keep-last-1-image` (`14,140–27,086` peak tokens,
+    `$0.0386`/fight = `-83.2%`, `2/5` wins, `$0.0965`/win, `p = 1.0000` vs.
+    uncompacted, `15.2%` invalid actions vs. `9.0%`) both stayed well under
+    `100K`.
+- **Moved:**
+  - Added `q-039` confirmation evidence to [control](guides/control.md) and
+    `field/customer-ops/DECISIONS.md` (`D-03`), added `q-040` `n = 10`
+    confirmation evidence to [tool-design](guides/tool-design.md) and
+    [caching](guides/caching.md), added `q-041` `S-08` image-compaction screen
+    evidence to [long-sessions](guides/long-sessions.md) and
+    [caching](guides/caching.md), upgraded `field/spygame/DECISIONS.md` `S-02`
+    to `inside` and `S-08` to `partial`, and updated [lab.md](lab.md). No guide
+    default recommendations changed.
+- **Seams:** PR #208's `q-040` spygame log (`1,886` lines) tripped W2's
+  `1,500`-line slice budget; `#209` (`walls-change`) updated
+  `scripts/walls/gate.ts` so sweep outputs under `field/*/runs/` (`.log`,
+  `.md`, `.json`) no longer count against W2.
+- **Walls:** `1` `walls-change` (`#209`), `0` `kit-reviewed`, `0` `big-slice`
+  PR label overrides since `2026-12-12`.
+- **Needs you:** Queue is `0/3` open (next `q-042`). Ready for the next batch
+  (e.g., an `n = 10` confirmation sweep for `S-08` `keep-last-3-images` vs.
+  `keep-last-1-image` if you want to promote image compaction to the Surface C
+  default).
+
+---
+
 ## 2026-12-13
 
 Completed the `q-036`–`q-038` mixed GPU + `spain` `cloud-sweep` batch

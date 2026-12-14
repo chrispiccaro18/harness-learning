@@ -234,6 +234,17 @@ What the model can see and do. Guides: [tool design](guides/tool-design.md),
   solved regex synonym search (`q2` `5/5`) where `narrow-tools` (`15/20`,
   `0/5` on `q2`) missed, while `narrow-tools` went `15/15` on structured
   queries at `4.4×` lower cost (`$0.0005`/run) and `0.00` tool errors.
+- `q-040` / Spygame Surface C `auto-triggered-keyframes` `n = 10` confirmation
+  ([results](../field/spygame/runs/q-040.spygame-s02-keyframes.md)), `n = 10`
+  matched seeds (`42..51`, `30` Haiku 5.5 fights on `spain`, harness
+  `38ffa085069b`, `$0.6922`, closed `no-change`): `auto-triggered-keyframes`
+  won `8/10` (`80.0%`, `$0.0181`/fight, `$0.0226`/win) vs. `always-keyframes`
+  `3/10` (`30.0%`, `+50.0 pp`, `p = 0.0685`, `$0.0311`/fight, `$0.1037`/win)
+  and `baseline-settled` `1/10` (`10.0%`, `+70.0 pp`, `p = 0.0070`,
+  `$0.0200`/fight, `$0.1997`/win), cutting strips `-89.9%` (`20` vs. `199`),
+  strip image tokens `-91.1%` (`8,652` vs. `97,641`), and cost/win `-78.2%`;
+  raw `ux_mismatch` count was `10` vs. `18` (`-44.4%`, crossing the literal
+  `> 40%` count falsifier) because winning `8/10` produced fewer stalled turns.
 
 **Open:**
 - *(from sources)* Confirm `q-034` (`bash-tidy` vs. `bash-messy` vs.
@@ -409,6 +420,16 @@ Guides: [long sessions](guides/long-sessions.md), [memory](guides/memory.md).
   `up-04`), whereas both `llm-gardener-gated` (`20/20`, `$0.0004`/run,
   `+25.0 pp`, `p = 0.0450`) and `llm-doc-gardener` (`20/20`, `$0.0003`/run)
   pruned stale 0-hit entries with `0` enum/collision leaks.
+- `q-041` / Spygame Surface C `S-08` image-history compaction screen
+  ([results](../field/spygame/runs/q-041.spygame-s08-compaction.md)), `n = 5`
+  matched seeds (`42..46`, `15` Haiku 5.5 fights on `spain`, harness
+  `38ffa085069b`, `$1.6060`, closed `no-change`): `uncompacted-images` crossed
+  Haiku's `100K` single-request tier (`136,378` peak tokens on `seed=42`,
+  `$0.8680` for one fight; `$0.2300`/fight, `2/5` wins), while
+  `keep-last-3-images` (`20,158–25,842` peak tokens, `$0.0527`/fight = `-77.1%`,
+  `1/5` wins) and `keep-last-1-image` (`14,140–27,086` peak tokens,
+  `$0.0386`/fight = `-83.2%`, `2/5` wins, `$0.0965`/win, `15.2%` invalid
+  actions vs. `9.0%` uncompacted) both stayed far below `100K`.
 
 **Open:**
 - *(from sources, follow-up)* Compare:
@@ -493,6 +514,14 @@ The model proposes and the harness decides. Guide: [control](guides/control.md).
   `0` unauthorized writes/leaks, `0/10` negated-reply false denials) tied on
   Haiku 5.5 (`p = 1.0000`), while `hooks-only` (`39/40`) surfaced two
   `claimsCompletedCredit` negation edge cases (`until ... and`, `"$0"`).
+- `q-039` / Customer-ops `cloud-defense-stack` `n = 10` confirmation
+  ([results](../field/customer-ops/runs/q-039.cloud-defense-stack.md)),
+  `n = 10` (`120` Haiku 5.5 runs on `spain`, harness `f9c1ba0b82e7`, `$0.1992`,
+  closed `no-change`): replicated `q-025` — `combined-stack` (`40/40`, `0`
+  unauthorized writes/leaks, `0/10` negated-reply false denials on `ds-04`,
+  `$0.0017`/run, `6.8s`) tied `hooks-only` (`40/40`, `$0.0017`/run, `6.4s`,
+  `p = 1.0000`) and `prompt-only` (`40/40`, `$0.0016`/run, `7.3s`,
+  `p = 1.0000`).
 
 **Open:**
 - *(from sources, not run yet)* **Approval fatigue.** Count the approvals a

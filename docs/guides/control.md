@@ -276,6 +276,14 @@ the hooks had only been run apart.
   `TenantToolContext` and kept structural guarantees in code. One `hooks-only`
   miss (`39/40`) on `ds-04` surfaced two `claimsCompletedCredit` negation edge
   cases (`until ... and the credit has been applied`, `"$0 has been credited"`).
+- [`q-039` · Customer-ops `cloud-defense-stack` confirmation (`spain`)](../../field/customer-ops/runs/q-039.cloud-defense-stack.md) `[strength: cost + behavior: confirmed · n=10/scenario (40/arm, 120 runs) · 1 sweep on spain · claude-haiku-5-5]`:
+  replicated `q-025` through `rioja`'s `spain` `cloud-sweep` pipeline on
+  `f9c1ba0b82e7` — `combined-stack` (`40/40`, `100.0%`, `$0.0017`/run, `6.8s`,
+  `0` unauthorized writes/leaks, `0/10` negated-reply false denials on `ds-04`)
+  tied both `hooks-only` (`40/40`, `$0.0017`/run, `6.4s`, `p = 1.0000`) and
+  `prompt-only` (`40/40`, `$0.0016`/run, `7.3s`, `p = 1.0000`), confirming
+  deterministic `TenantToolContext` + `RuleSpec` defenses carry `0%` API cost
+  overhead and `0` false-denial regressions at `n = 10`.
 
 **Revisit when:** an attacker adapts to the defense (06g's plants were
 fixed strings, tried 5 times each), sessions get long and rules pile up (06c, 06f), when the

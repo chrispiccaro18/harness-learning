@@ -208,6 +208,19 @@ trap, the limit, and what to use instead, and leave the rest out.
   cost/fight was `+36.6%` higher (`$0.0281` vs. `$0.0206`) because
   `always-keyframes` abandoned early and `seed=46`'s 74-action win crossed
   Haiku's 100K long-context tier.
+- [`q-040` · Spygame Surface C `auto-triggered-keyframes` `n = 10` confirmation (`spain`)](../../field/spygame/runs/q-040.spygame-s02-keyframes.md) `[strength: cost + behavior: confirmed · n=10 matched seeds (30 fights) · 1 sweep on spain · claude-haiku-5-5]`:
+  confirmed `q-026` at `n = 10` (`seeds 42..51`, harness `38ffa085069b`) —
+  `auto-triggered-keyframes` won `8/10` (`80.0%`, `$0.0181`/fight,
+  `$0.0226`/win, `214.9s`) vs. `always-keyframes` `3/10` (`30.0%`, `+50.0 pp`,
+  `p = 0.0685`, `$0.0311`/fight, `$0.1037`/win, `251.7s`) and
+  `baseline-settled` `1/10` (`10.0%`, `+70.0 pp`, `p = 0.0070`, `$0.0200`/fight,
+  `$0.1997`/win, `193.6s`), cutting strips `-89.9%` (`20` vs. `199`), strip
+  image tokens `-91.1%` (`8,652` vs. `97,641`), cost/fight `-42%`, and cost/win
+  `-78.2%` vs. `always-keyframes`. Tradeoff: raw `ux_mismatch` findings were
+  `10` vs. `always-keyframes`'s `18` (`-44.4%`, exceeding the literal `> 40%`
+  pre-registered count falsifier) because winning `8/10` fights produced fewer
+  confused/stalled turns than losing `7/10` (`18`) or `9/10`
+  (`baseline-settled`: `21`).
 - [`q-034` · Wide `bash` (tidy vs. messy files) vs. narrow typed tools on `envs/desk/` (`spain`)](../../scripts/sweeps/runs/q-034.bash-vs-narrow.md) `[strength: cost + behavior: screened · n=5/query (20/arm, 60 runs) · 1 sweep on spain · claude-haiku-5-5]`:
   testing Vercel's "good documentation" caveat across 4 desk queries (`40`
   tickets), `bash-tidy` (`./tickets/T-NNNN.md` + `./README.md`) scored `18/20`

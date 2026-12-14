@@ -78,6 +78,20 @@ prompt practical ([vocabulary](vocabulary.md)). Use both markers, and the
   `-87.2%` (`1,032` vs. `8,052`/fight), while showing that settled frames
   (`1,366` tokens/step) and Haiku's 100K long-context tier (`seed=46`,
   `74` actions, `$0.0646` alone) dominate total multimodal fight spend.
+- [`q-040` · Spygame Surface C `auto-triggered-keyframes` `n = 10` image-token & cost confirmation (`spain`)](../../field/spygame/runs/q-040.spygame-s02-keyframes.md) `[strength: cost + behavior: confirmed · n=10 matched seeds (30 fights) · 1 sweep on spain · claude-haiku-5-5]`:
+  across `seeds 42..51` (`38ffa085069b`), `auto-triggered-keyframes` cut strip
+  image tokens `-91.1%` (`8,652` across `20` strips vs. `97,641` across `199`
+  strips on `always-keyframes`), cut total image tokens `-23.3%` (`518,170` vs.
+  `675,459`), lowered mean cost/fight `-42%` (`$0.0181` vs. `$0.0311`), and cut
+  cost/win `-78.2%` (`$0.0226` vs. `$0.1037`, `8/10` vs. `3/10` wins;
+  `baseline-settled` `$0.0200`/fight, `$0.1997`/win, `1/10`).
+- [`q-041` · Spygame Surface C `S-08` image-history compaction screen (`spain`)](../../field/spygame/runs/q-041.spygame-s08-compaction.md) `[strength: cost + behavior: screened · n=5 matched seeds (15 fights) · 1 sweep on spain · claude-haiku-5-5]`:
+  replacing older screenshots with compact placeholders kept peak single-request
+  tokens far below Haiku's `100K` tier (`20,158–25,842` on
+  `keep-last-3-images` and `14,140–27,086` on `keep-last-1-image` vs. up to
+  `136,378` on `uncompacted-images`, where `seed=42` alone cost `$0.8680`),
+  cutting mean cost/fight `-77.1%` (`$0.0527` vs. `$0.2300`) for
+  `keep-last-3-images` and `-83.2%` (`$0.0386`) for `keep-last-1-image`.
 
 **Revisit when:** conversations get long (lesson 05's window-filling script),
 or a second cloud provider with different caching semantics enters the picture.
