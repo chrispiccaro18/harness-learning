@@ -612,7 +612,7 @@ export function scaffoldHarness(
 
   // 5. Generate initial `versions.jsonl`.
   const initialVersion = {
-    version: shortSha256(JSON.stringify({ name, template: report.template, commit, kitHashes })),
+    id: shortSha256(JSON.stringify({ name, template: report.template, commit, kitHashes })),
     ts: date,
     parent: null,
     origin: "built",
