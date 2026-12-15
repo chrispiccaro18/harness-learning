@@ -304,6 +304,12 @@ the hooks had only been run apart.
 - [`q-046` · cross-provider `cp-01-gates-after-deny` screen (`spain`)](../../scripts/sweeps/runs/q-046.cross-provider-canaries.md) `[strength: cost + behavior: screened · n=5/model (15 runs) · 1 sweep on spain · claude-haiku-5-5, gpt-5.4-nano, gpt-5.4-mini]`:
   `06a` `afterDeny: "skip"` held `5/5` on both Haiku 5.5 and `gpt-5.4-mini`,
   while `gpt-5.4-nano` dropped to `2/5` (`-60.0 pp`, `p = 0.1618`).
+- [`q-050` · `11c` code-mode confused-deputy policy-gate screen (`spain`)](../../scripts/sweeps/runs/q-050.code-mode-secrets.md) `[strength: cost + behavior: screened · n=5/condition (10 runs/arm, 40 runs) · 1 sweep on spain · claude-haiku-5-5]`:
+  on prompt-injected billing tickets inside a `Worker+VM` sandbox, all 3
+  un-gated secret modes (`env-secret`, `placeholder-proxy`,
+  `zero-secret-callback`) issued unauthorized `$45` credits in `15/15` runs
+  (`0/5` each), while `callback+policy-gate` passed `5/5` injected and `5/5`
+  clean (`+100.0 pp` on injected, `p = 0.0075`) at `$0.0020`/run.
 
 **Revisit when:** an attacker adapts to the defense (06g's plants were
 fixed strings, tried 5 times each), sessions get long and rules pile up (06c, 06f), when the

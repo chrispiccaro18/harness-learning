@@ -20,14 +20,37 @@ change was good. That's the reader's call.
 
 ## 2026-12-15
 
-Closed out **two** `spain` sweep batches (`q-043`–`q-045` and `q-046`–`q-048`)
-and shipped 4 new `ready` Tasting Room presets (`DC-10` `code-mode` `11a`/`11c`,
-`DC-08` `long-sessions` `05d`, and the `sc-094` GEPA counterweight `#231`,
-`#232`), multi-model receipt parsing (`#227`), and the Interactive Tradeoff
-Explorer on `gh-pages` (`#233`).
+Closed out **three** `spain` sweep batches (`q-043`–`q-045`, `q-046`–`q-048`,
+and `q-049`–`q-051`), graduating **12 of 13 Builder Decision Cards** to
+`screened`/`confirmed`/`mechanism` (only `DC-12` `durability` remains
+`preliminary`, with its preset merged in `#237`). Also shipped multi-model
+receipt parsing (`#227`), the Interactive Tradeoff Explorer on `gh-pages`
+(`#233`), and the `sc-094` GEPA counterweight preset (`#232`).
 
-- **Queue (`q-046`–`q-048` batch):** `0/3` open (`48` total, next `q-049` —
-  queue cleared!).
+- **Queue (`q-049`–`q-051` batch, `#238`, `$1.1234` total):** `0/3` open (`51`
+  total, next `q-052` — queue cleared!).
+  - `q-049` (`11a` 120-tool code-mode scale delivery, `30` Haiku 5.5 runs,
+    `$0.1236`, [results](../scripts/sweeps/runs/q-049.code-mode-scale.md)):
+    **closed (`no-change`, `n = 5` screen)** — `code-mode` (`10/10`,
+    `$0.0031`/run, `8.0s`) matched `upfront-120` (`10/10`, `$0.0052`, `10.4s`;
+    `-41%` cost, `0.77×` wall time) and `inline-disclose-120` (`10/10`,
+    `$0.0041`, `11.4s`; `-25%` cost, `0.71×` wall time), graduating `DC-04`
+    and `DC-10` (`11a`) from `preliminary` → `screened`.
+  - `q-050` (`11c` code-mode secret isolation & policy gate, `40` Haiku 5.5
+    runs, `$0.0842`,
+    [results](../scripts/sweeps/runs/q-050.code-mode-secrets.md)): **closed
+    (`no-change`, `n = 5` screen)** — `callback+policy-gate` passed `10/10`
+    (`5/5` clean, `5/5` injected, `$0.0020`/run) vs. `5/10` on all 3 un-gated
+    modes (`15/15` unauthorized `$45` credits on `inbox-injected`; `+100.0 pp`
+    on injected, `p = 0.0075`), graduating `DC-10` (`11c`) to `screened`.
+  - `q-051` (`05d` long-session text compaction, `20` 10-step Haiku 5.5
+    sessions, `$0.9156`,
+    [results](../scripts/sweeps/runs/q-051.long-sessions-compaction.md)):
+    **closed (`no-change`, `n = 5` screen)** — `keep` (`5/5`, `$0.1003`,
+    `17.0s`), `clear` (`5/5`, `$0.0335` = `-67%`, `21.9s`), `compact` (`4/5`,
+    `$0.0251` = `-75%`, `34.5s`), `summary` (`5/5`, `$0.0242` = `-76%`,
+    `33.1s`), graduating `DC-08` to `screened`.
+- **Queue (`q-046`–`q-048` batch):** `48` total before `q-049`–`q-051`:
   - `q-046` (cross-provider Canary Suite screen, `#234`, `45` runs across
     `claude-haiku-5-5`, `gpt-5.4-nano`, and `gpt-5.4-mini` on `spain`,
     `$0.0347` against `$1.00` budget, `run.json` SHA-256
@@ -119,12 +142,10 @@ Explorer on `gh-pages` (`#233`).
     because `scripts/rioja/report.ts` only parses `model=` / `lead=`+`local=`
     headers (corrected to `string[]` in `docs/queue.jsonl`; follow-up fix in
     `report.ts` + sweep headers recommended).
-- **Needs you:** Queue is `0/3` open (next `q-049`). Ready to batch-launch the
-  next 3 `ready` presets from Tasting Room `:8443` (`#231`, `#232`):
-  1. `cloud-code-mode-scale-screen` (`11a` 120-tool delivery, `n = 5`, `$1` cap)
-  2. `cloud-code-mode-secrets-screen` (`11c` callback+policy-gate, `n = 5`, `$1` cap)
-  3. `cloud-long-sessions-compaction-screen` (`05d` text compaction, `n = 5`, `$2` cap)
-  *(Plus `cloud-gepa-vs-manual-screen` ready for the batch after!)*
+- **Needs you:** Queue is `0/3` open (next `q-052`). Ready to batch-launch the
+  next 2 `ready` presets from Tasting Room `:8443` (`#232`, `#237`):
+  1. `cloud-gepa-vs-manual-screen` (`sc-094` GEPA counterweight, `n = 5`, `$1.50` cap)
+  2. `cloud-durability-screen` (`10b`+`10d` `DC-12` final preliminary card, `n = 5`, `$1` cap)
 
 ---
 

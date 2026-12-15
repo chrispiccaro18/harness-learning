@@ -90,6 +90,15 @@ changes, and compact past it.
   uncompacted). Tradeoff: image compaction prevents 100K-tier cost spikes on
   long vision loops; run a fresh `n = 10` sweep to confirm `keep-last-3` vs.
   `keep-last-1` win/invalid-action tradeoffs before changing defaults.
+- [`q-051` · `05d` long-session text compaction screen (`spain`)](../../scripts/sweeps/runs/q-051.long-sessions-compaction.md) `[strength: cost + behavior: screened · n=5 10-step sessions/arm (20 sessions) · 1 sweep on spain · claude-haiku-5-5]`:
+  graduated `05d` text compaction to `n = 5` on the 6,000-ticket desk (`$0.9156`
+  total): `keep` (`5/5` core recall, `$0.1003`/session, `17.0s`), `clear`
+  (`5/5`, `$0.0335`/session = `-67%` cost, `21.9s`), `compact` (`4/5`,
+  `$0.0251`/session = `-75%` cost, `34.5s`), and `summary` (`5/5`,
+  `$0.0242`/session = `-76%` cost, `33.1s`; `0.0 pp` vs. `keep`/`clear`,
+  `p = 1.0000`). Tradeoff: `clear` gives `67%` savings with minimal latency
+  overhead (`1.29×` `keep`), while `summary` cuts cost `-76%` at `1.94×` wall
+  time.
 
 **Revisit when:** something important isn't salient (Try 13 in lesson 05),
 the data changes during a session, or a session has to survive a restart

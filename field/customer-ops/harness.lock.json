@@ -3,7 +3,7 @@
   "name": "customer-ops",
   "created_at": "2026-12-10",
   "template": "templates/orchestrator",
-  "template_commit": "b0da85d",
+  "template_commit": "11a094a",
   "template_dirty": false,
   "situation": {
     "name": "customer-ops",

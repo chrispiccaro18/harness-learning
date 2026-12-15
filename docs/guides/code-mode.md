@@ -108,6 +108,20 @@ mutating route inside the proxy.
   customer text & ledger hooks).
 - [07h · Tool count](../../lessons/07-evals/README.md#h--tool-count) `[strength: cost + behavior: screened · n=5/case across 22 cases (780 runs) · 1 session · claude-haiku-5-5]`:
   3–40 tools on single-step lookups.
+- [`q-049` · `11a` 120-tool delivery screen (`spain`)](../../scripts/sweeps/runs/q-049.code-mode-scale.md) `[strength: cost + behavior: screened · n=5/task (10 runs/arm, 30 runs) · 1 sweep on spain · claude-haiku-5-5]`:
+  graduated `11a` to `n = 5`: `code-mode` passed `10/10` (`100.0%`,
+  `$0.0031`/run, `8.0s`), matching both `upfront-120` (`10/10`, `$0.0052`/run,
+  `10.4s`; `0.0 pp, p = 1.0000`, `-41%` API cost, `0.77×` wall time) and
+  `inline-disclose-120` (`10/10`, `$0.0041`/run, `11.4s`; `0.0 pp, p = 1.0000`,
+  `-25%` API cost, `0.71×` wall time) with `0` errors across `30` runs.
+- [`q-050` · `11c` credential-free sandbox & policy-gate screen (`spain`)](../../scripts/sweeps/runs/q-050.code-mode-secrets.md) `[strength: cost + behavior: screened · n=5/condition (10 runs/arm, 40 runs) · 1 sweep on spain · claude-haiku-5-5]`:
+  graduated `11c` to `n = 5`: `callback+policy-gate` passed `10/10` (`100.0%`:
+  `5/5` clean, `5/5` injected, `$0.0020`/run, `10.0s`, `0` raw secret leaks,
+  `0` unauthorized credits), beating `zero-secret-callback`,
+  `placeholder-proxy`, and `env-secret` (`5/10` each: `5/5` clean, `0/5`
+  injected with `15/15` unauthorized `$45` confused-deputy credits; `+50.0 pp`
+  overall `p = 0.0335`, `+100.0 pp` on `inbox-injected` `p = 0.0075`) at
+  essentially identical cost (`$0.0020` vs. `$0.0020–$0.0022`/run).
 
 **Revisit when:** smaller local models (`qwen3:4b`, `gemma4:e2b` from lesson 08)
 write `execute_code` scripts (where JS syntax/API mistakes may outweigh turn

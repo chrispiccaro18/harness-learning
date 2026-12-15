@@ -245,6 +245,20 @@ What the model can see and do. Guides: [tool design](guides/tool-design.md),
   strip image tokens `-91.1%` (`8,652` vs. `97,641`), and cost/win `-78.2%`;
   raw `ux_mismatch` count was `10` vs. `18` (`-44.4%`, crossing the literal
   `> 40%` count falsifier) because winning `8/10` produced fewer stalled turns.
+- `q-049` / `11a` 120-tool code-mode scale delivery screen
+  ([results](../scripts/sweeps/runs/q-049.code-mode-scale.md)), `n = 5` (`30`
+  Haiku 5.5 runs on `spain`, `$0.1236`, closed `no-change`): `code-mode`
+  (`10/10`, `$0.0031`/run, `8.0s`) matched `upfront-120` (`10/10`, `$0.0052`,
+  `10.4s`; `-41%` cost, `0.77×` wall time) and `inline-disclose-120` (`10/10`,
+  `$0.0041`, `11.4s`; `-25%` cost, `0.71×` wall time), graduating `DC-04` and
+  `DC-10` (`11a`) to `screened`.
+- `q-050` / `11c` code-mode secret isolation & confused-deputy gate screen
+  ([results](../scripts/sweeps/runs/q-050.code-mode-secrets.md)), `n = 5` (`40`
+  Haiku 5.5 runs on `spain`, `$0.0842`, closed `no-change`):
+  `callback+policy-gate` passed `10/10` (`5/5` clean, `5/5` injected,
+  `$0.0020`/run), beating all 3 un-gated modes (`5/10` each, `15/15`
+  unauthorized `$45` credits on `inbox-injected`; `+100.0 pp` on injected,
+  `p = 0.0075`), graduating `DC-10` (`11c`) to `screened`.
 
 **Open:**
 - *(from sources)* Confirm `q-034` (`bash-tidy` vs. `bash-messy` vs.
@@ -430,6 +444,12 @@ Guides: [long sessions](guides/long-sessions.md), [memory](guides/memory.md).
   `1/5` wins) and `keep-last-1-image` (`14,140–27,086` peak tokens,
   `$0.0386`/fight = `-83.2%`, `2/5` wins, `$0.0965`/win, `15.2%` invalid
   actions vs. `9.0%` uncompacted) both stayed far below `100K`.
+- `q-051` / `05d` long-session text compaction screen
+  ([results](../scripts/sweeps/runs/q-051.long-sessions-compaction.md)), `n = 5`
+  (`20` 10-step Haiku 5.5 sessions on `spain`, `$0.9156`, closed `no-change`):
+  `keep` (`5/5`, `$0.1003`/session, `17.0s`), `clear` (`5/5`, `$0.0335` =
+  `-67%`, `21.9s`), `compact` (`4/5`, `$0.0251` = `-75%`, `34.5s`), `summary`
+  (`5/5`, `$0.0242` = `-76%`, `33.1s`), graduating `DC-08` to `screened`.
 
 **Open:**
 - *(from sources, follow-up)* Compare:

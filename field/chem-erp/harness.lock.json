@@ -3,7 +3,7 @@
   "name": "chem-erp",
   "created_at": "2026-12-14",
   "template": "templates/gated-agent",
-  "template_commit": "b0da85d",
+  "template_commit": "11a094a",
   "template_dirty": false,
   "situation": {
     "name": "chem-erp",
@@ -83,8 +83,8 @@
       "card_id": "DC-04",
       "category": "tool-design",
       "picked": "code-mode-or-deferred",
-      "strength": "preliminary",
-      "fit": "partial",
+      "strength": "screened",
+      "fit": "inside",
       "guide": "docs/guides/tool-design.md"
     },
     {
@@ -115,8 +115,8 @@
       "card_id": "DC-08",
       "category": "long-sessions",
       "picked": "staged-compaction",
-      "strength": "preliminary",
-      "fit": "partial",
+      "strength": "screened",
+      "fit": "inside",
       "guide": "docs/guides/long-sessions.md"
     },
     {
@@ -131,8 +131,8 @@
       "card_id": "DC-10",
       "category": "code-mode",
       "picked": "worker-vm-callback-gate",
-      "strength": "preliminary",
-      "fit": "partial",
+      "strength": "screened",
+      "fit": "inside",
       "guide": "docs/guides/code-mode.md"
     },
     {
