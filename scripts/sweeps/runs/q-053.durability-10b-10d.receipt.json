@@ -1,0 +1,15 @@
+{
+  "id": "q-053",
+  "ts": "2026-12-15",
+  "spent_usd": 0.0279,
+  "spent_note": "$0.0279 spain main (30 runs)",
+  "runs": "scripts/sweeps/runs/q-053.durability-10b-10d.md",
+  "model": "claude-haiku-5-5",
+  "n": 5,
+  "sweep": {
+    "job": "q-053.durability-10b-10d",
+    "attempt": 1,
+    "run_sha256": "8cf43fe330d1d81c1cc69007d2a060065cf0367cbe8152324f5244f89a111378"
+  },
+  "result": "30 runs (3 arms x 2 scenarios x n=5 batches/worker across spain, per_worker=sequential, $0.0279 total): baseline-unprotected 0/10 (0.0%; 0/10 spain; $0.0008/run, 5.9s); memo-and-queue-safe 10/10 (100.0%; 10/10 spain; $0.0012/run, 7.7s); tool-boundary-and-steer 10/10 (100.0%; 10/10 spain; $0.0008/run, 5.3s). 07e permutation tests: Overall tool-boundary-and-steer vs memo-and-queue-safe: 0.0 pp (p = 1.0000); Overall tool-boundary-and-steer vs baseline-unprotected: +100.0 pp (p < 0.0001)."
+}
