@@ -172,15 +172,27 @@ describe("tasting-room public sanitizer", () => {
         }),
       });
 
-      assert.deepEqual(res.files, ["index.html", "state.json", "changes.md", ".nojekyll"]);
+      assert.deepEqual(res.files, ["index.html", "state.json", "changes.md", "explorer.json", ".nojekyll"]);
       for (const f of res.files) assert.ok(existsSync(join(outDir, f)));
 
       const html = readFileSync(join(outDir, "index.html"), "utf8");
       assert.match(html, /fetch\("\.\/state\.json" \+ qs, fetchOpts\)/);
       assert.match(html, /fetch\("\.\/changes\.md" \+ qs, fetchOpts\)/);
+      assert.match(html, /Tradeoff Explorer \(13 Cards\)/);
+      assert.match(html, /EXPLORER_CARDS/);
       assert.match(html, /cache: "no-store"/);
       assert.doesNotMatch(html, /\/srv\/chorizo/);
       assert.doesNotMatch(html, /setInterval/);
+
+      const explorer = JSON.parse(readFileSync(join(outDir, "explorer.json"), "utf8")) as {
+        card_count: number;
+        cards: { id: string }[];
+        strength_counts: Record<string, number>;
+      };
+      assert.equal(explorer.card_count, 13);
+      assert.equal(explorer.cards[0]!.id, "DC-01");
+      assert.equal(explorer.cards[12]!.id, "DC-13");
+      assert.ok((explorer.strength_counts.confirmed ?? 0) > 0);
 
       const changes = readFileSync(join(outDir, "changes.md"), "utf8");
       assert.doesNotMatch(changes, /100\.110\.63\.21/);

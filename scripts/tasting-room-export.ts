@@ -13,8 +13,55 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { DECISION_CARDS, type DecisionOption, type EvidenceStrength } from "./builder/cards.ts";
 import { type NutPowerHealth, queryNutPower } from "./nut.ts";
 import { loadTastingRoomState, renderTastingRoomHtml, type TastingRoomState } from "./tasting-room.ts";
+
+export type PublicExplorerCard = {
+  id: string;
+  category: string;
+  guide: string;
+  question: string;
+  options: readonly DecisionOption[];
+};
+
+export type PublicExplorerCatalog = {
+  generated_at: string;
+  repo_blob_base: string;
+  card_count: number;
+  strength_counts: Record<EvidenceStrength, number>;
+  cards: PublicExplorerCard[];
+};
+
+/** Build a sanitized, static-safe catalog of all Builder Decision Cards for the public Tradeoff Explorer. */
+export function buildTradeoffExplorerCatalog(now = new Date().toISOString()): PublicExplorerCatalog {
+  const strength_counts: Record<EvidenceStrength, number> = {
+    mechanism: 0,
+    confirmed: 0,
+    screened: 0,
+    cost: 0,
+    preliminary: 0,
+  };
+  const cards: PublicExplorerCard[] = DECISION_CARDS.map((c) => {
+    for (const o of c.options) {
+      strength_counts[o.strength] = (strength_counts[o.strength] ?? 0) + 1;
+    }
+    return {
+      id: c.id,
+      category: c.category,
+      guide: c.guide,
+      question: c.question,
+      options: c.options,
+    };
+  });
+  return {
+    generated_at: now,
+    repo_blob_base: "https://github.com/chrispiccaro18/harness-learning/blob/master/",
+    card_count: cards.length,
+    strength_counts,
+    cards,
+  };
+}
 
 export type PublicPowerHealth =
   | {
@@ -189,12 +236,14 @@ export async function exportPublicTastingRoom(opts: ExportOpts): Promise<{
   };
   const changesRaw = show("docs/changes.md") ?? "# No docs/changes.md found\n";
   const changesSanitized = sanitizeText(changesRaw);
+  const explorerCatalog = buildTradeoffExplorerCatalog(publicState.generated_at);
 
   mkdirSync(opts.outDir, { recursive: true });
-  const files = ["index.html", "state.json", "changes.md", ".nojekyll"];
+  const files = ["index.html", "state.json", "changes.md", "explorer.json", ".nojekyll"];
   writeFileSync(join(opts.outDir, "index.html"), renderTastingRoomHtml({ mode: "static" }), "utf8");
   writeFileSync(join(opts.outDir, "state.json"), `${JSON.stringify(publicState, null, 2)}\n`, "utf8");
   writeFileSync(join(opts.outDir, "changes.md"), changesSanitized, "utf8");
+  writeFileSync(join(opts.outDir, "explorer.json"), `${JSON.stringify(explorerCatalog, null, 2)}\n`, "utf8");
   writeFileSync(join(opts.outDir, ".nojekyll"), "", "utf8");
 
   return { outDir: opts.outDir, files, state: publicState };
