@@ -173,6 +173,28 @@ export type CanarySweepRunSummary = {
   reopenedGuides: string[];
 };
 
+/**
+ * `lessons/07-evals/i-ablate.ts` arms excluding `narrow-no-thinking`, which sends
+ * `thinking: { type: "disabled" }`. Models like `claude-sonnet-5-5` reject
+ * `"disabled"` with HTTP 400 (requiring `"between_tools"` instead).
+ */
+export const ABLATE_COMPAT_ARMS =
+  "narrow-no-system,narrow-bare,narrow-no-count,narrow-bare-errors,narrow-unstrict";
+
+export function requiresBetweenToolsThinking(model: string): boolean {
+  return /^claude-(sonnet|opus)-(5-[5-9]|[6-9]-)/i.test(model);
+}
+
+function isThinkingDisabledError(err: unknown): boolean {
+  const msg = err instanceof Error ? `${err.message} ${String((err as { stderr?: unknown }).stderr ?? "")}` : String(err);
+  return msg.includes("between_tools") || (msg.includes("thinking") && msg.includes("disabled"));
+}
+
+function withAblateCompatArms(argv: readonly string[]): string[] {
+  if (argv.includes("--arms")) return [...argv];
+  return [...argv, "--arms", ABLATE_COMPAT_ARMS];
+}
+
 export function runCanarySuite(opts: CanarySweepRunOpts): CanarySweepRunSummary {
   const emit = opts.emit ?? ((line: string) => console.log(line));
   const execCanary = opts.execCanary ?? defaultExecCanary;
@@ -236,16 +258,37 @@ export function runCanarySuite(opts: CanarySweepRunOpts): CanarySweepRunSummary 
       if (v.reopen) for (const g of v.guards_guides) reopenedGuides.add(g);
       emit(`# CANARY_VERDICT ${JSON.stringify(v)}`);
     } else if (spec.id === "canary-07i-ablate") {
-      const ctlRes = execCanary(argv, opts.controlModel);
+      const needsCompat =
+        requiresBetweenToolsThinking(opts.candidateModel) || requiresBetweenToolsThinking(opts.controlModel);
+      let ablateArgv = needsCompat ? withAblateCompatArms(argv) : argv;
+      if (needsCompat) {
+        emit(
+          `# API_DRIFT ${spec.id}: ${opts.candidateModel} rejects thinking.type="disabled" (requires "between_tools"); running 5 compatible arms without narrow-no-thinking`,
+        );
+      }
+      const ctlRes = execCanary(ablateArgv, opts.controlModel);
       const ctl = parseAblateOutput(ctlRes.stdout);
-      const candRes = execCanary(argv, opts.candidateModel);
+      let candRes: { stdout: string; wallMs: number };
+      try {
+        candRes = execCanary(ablateArgv, opts.candidateModel);
+      } catch (err) {
+        if (!ablateArgv.includes("--arms") && isThinkingDisabledError(err)) {
+          ablateArgv = withAblateCompatArms(argv);
+          emit(
+            `# API_DRIFT ${spec.id}: ${opts.candidateModel} rejected thinking.type="disabled"; retrying with 5 compatible arms without narrow-no-thinking`,
+          );
+          candRes = execCanary(ablateArgv, opts.candidateModel);
+        } else {
+          throw err;
+        }
+      }
       const cand = parseAblateOutput(candRes.stdout);
 
       const ctlCost = ctl.costUsd > 0 ? ctl.costUsd : spec.est_usd_per_model;
       const candCost = cand.costUsd > 0 ? cand.costUsd : spec.est_usd_per_model;
       spentUsd += ctlCost + candCost;
 
-      const parts = Object.keys(ctl.armPasses);
+      const parts = Object.keys(ctl.armPasses).filter((p) => p in cand.armPasses);
       const ctlAll = parts.flatMap((p) => ctl.armPasses[p] ?? []);
       const candAll = parts.flatMap((p) => cand.armPasses[p] ?? []);
       emitBehaviorRows(emit, spec.id, controlArm, ctlAll, ctlCost, ctlRes.wallMs);

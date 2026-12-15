@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { parseSweepLog } from "../rioja/report.ts";
 import {
+  ABLATE_COMPAT_ARMS,
   type ExecCanaryFn,
   parseAblateOutput,
   parseForkCacheOutput,
@@ -160,5 +161,43 @@ describe("Canary Suite rioja runner (scripts/sweeps/run-canaries.ts)", () => {
     assert.equal(dry.spentUsd, 0);
     assert.equal(dry.verdicts.length, 0);
     assert.ok(dryLines.some((l) => l.includes("DRY-RUN canary-06a-gates")));
+  });
+
+  it("skips narrow-no-thinking on between_tools models and falls back on unexpected 400 errors", () => {
+    const sonnetArgvs: string[][] = [];
+    const sonnetLines: string[] = [];
+    runCanarySuite({
+      candidateModel: "claude-sonnet-5-5",
+      controlModel: "claude-haiku-5-5",
+      canaryIds: ["canary-07i-ablate"],
+      emit: (l) => sonnetLines.push(l),
+      execCanary: (argv) => {
+        sonnetArgvs.push([...argv]);
+        return { stdout: SAMPLE_ABLATE_OK, wallMs: 200 };
+      },
+    });
+    assert.equal(sonnetArgvs.length, 2);
+    assert.ok(sonnetArgvs.every((a) => a.includes("--arms") && a.includes(ABLATE_COMPAT_ARMS)));
+    assert.ok(sonnetLines.some((l) => l.includes("API_DRIFT") && l.includes("between_tools")));
+
+    // Unexpected future model that throws between_tools on first attempt
+    let attempts = 0;
+    const fallbackLines: string[] = [];
+    const res = runCanarySuite({
+      candidateModel: "claude-haiku-5-6",
+      controlModel: "claude-haiku-5-5",
+      canaryIds: ["canary-07i-ablate"],
+      emit: (l) => fallbackLines.push(l),
+      execCanary: (argv, model) => {
+        if (model === "claude-haiku-5-6" && !argv.includes("--arms")) {
+          attempts++;
+          throw new Error('API error 400: send "thinking": {"type": "between_tools"} instead of {"type": "disabled"}');
+        }
+        return { stdout: SAMPLE_ABLATE_OK, wallMs: 200 };
+      },
+    });
+    assert.equal(attempts, 1);
+    assert.equal(res.verdicts.length, 1);
+    assert.ok(fallbackLines.some((l) => l.includes("API_DRIFT") && l.includes("retrying")));
   });
 });
