@@ -288,4 +288,84 @@ describe("rioja deterministic Stage 4 report generator", () => {
       rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it("parses multi-model headers (models= and candidate=/control=) into string[] receipts and report metadata", () => {
+    const multiLog = [
+      "# chem-erp compare-providers · date=2026-12-15 · models=claude-haiku-5-5,gpt-5.4-nano,gpt-5.4-mini · arms=haiku-5-5,gpt-5.4-nano,gpt-5.4-mini · scenarios=1 · runs=1",
+      'RIOJA_ROW {"batch":1,"arm":"haiku-5-5","scenario":"ce-01","pass":true,"denials":0,"errors":0,"api_usd":0.0015,"wall_s":8.0}',
+      'RIOJA_ROW {"batch":1,"arm":"gpt-5.4-nano","scenario":"ce-01","pass":true,"denials":0,"errors":0,"api_usd":0.0018,"wall_s":7.5}',
+      'RIOJA_ROW {"batch":1,"arm":"gpt-5.4-mini","scenario":"ce-01","pass":true,"denials":0,"errors":0,"api_usd":0.0043,"wall_s":6.0}',
+    ].join("\n");
+    const parsedMulti = parseSweepLog(multiLog, "spain");
+    assert.deepEqual(parsedMulti.header.models, ["claude-haiku-5-5", "gpt-5.4-nano", "gpt-5.4-mini"]);
+
+    const canaryLog = [
+      "# canary-sweep · date=2026-12-14 · candidate=claude-sonnet-5-5 · control=claude-haiku-5-5 · runs=5",
+      'RIOJA_ROW {"batch":1,"arm":"control:claude-haiku-5-5","scenario":"canary-06a-gates","pass":true,"denials":0,"errors":0,"api_usd":0.0012,"wall_s":9.0}',
+      'RIOJA_ROW {"batch":1,"arm":"candidate:claude-sonnet-5-5","scenario":"canary-06a-gates","pass":true,"denials":0,"errors":0,"api_usd":0.0233,"wall_s":6.8}',
+    ].join("\n");
+    const parsedCanary = parseSweepLog(canaryLog, "spain");
+    assert.deepEqual(parsedCanary.header.models, ["claude-sonnet-5-5", "claude-haiku-5-5"]);
+
+    const tmp = mkdtempSync(join(tmpdir(), "rioja-multimodel-"));
+    try {
+      const repoRoot = join(tmp, "repo");
+      const fetchedDir = join(tmp, "fetched");
+      const attDir = join(fetchedDir, "attempt-1");
+      mkdirSync(join(repoRoot, "docs"), { recursive: true });
+      mkdirSync(join(repoRoot, "scripts", "sweeps", "runs"), { recursive: true });
+      mkdirSync(join(attDir, "spain"), { recursive: true });
+      writeFileSync(join(attDir, "spain", "stdout.log"), multiLog);
+      writeFileSync(join(repoRoot, "docs", "queue.jsonl"), "");
+      writeFileSync(
+        join(repoRoot, "scripts", "sweeps", "runs", "q-099.job.json"),
+        JSON.stringify({
+          queue_id: "q-099",
+          harness: "experiment",
+          workers: ["spain"],
+          per_worker: "sequential",
+          argv: ["./run", "field/chem-erp/compare-providers.ts", "--runs", "1"],
+          estimate_usd: 0.1,
+          max_usd: 1,
+          timeout_min: 30,
+        }),
+      );
+      const run: RunRecord = {
+        job: "q-099",
+        queue_id: "q-099",
+        sha: "b".repeat(40),
+        harness: "experiment",
+        attempt: 1,
+        workers: {
+          spain: {
+            main: { exit: 0, wall_s: 21.5, log: "jobs/q-099/attempt-1/spain/stdout.log", log_sha256: sha256Bytes(multiLog), spent_usd: 0.0076 },
+          },
+        },
+        spent_usd: 0.0076,
+        traces: [],
+      };
+      const runJsonText = `${JSON.stringify(run, null, 2)}\n`;
+      writeFileSync(join(attDir, "run.json"), runJsonText);
+      const status: JobStatus = {
+        job: "q-099",
+        queue_id: "q-099",
+        path: "scripts/sweeps/runs/q-099.job.json",
+        sha: run.sha,
+        attempt: 1,
+        state: "done",
+        started_at: "2026-12-15T10:00:00Z",
+        ended_at: "2026-12-15T10:00:22Z",
+        spent_usd: 0.0076,
+        run_sha256: sha256Bytes(runJsonText),
+      };
+      writeFileSync(join(fetchedDir, "status.json"), `${JSON.stringify(status, null, 2)}\n`);
+
+      const out = generateReport({ fetchedDir, repoRoot, job: "q-099", date: "2026-12-15" });
+      assert.equal(validateReceipt(out.receipt, "q-099.receipt.json").problems.length, 0);
+      assert.deepEqual(out.receipt.model, ["claude-haiku-5-5", "gpt-5.4-nano", "gpt-5.4-mini"]);
+      assert.match(out.markdown, /- \*\*Models:\*\* `claude-haiku-5-5`, `gpt-5\.4-nano`, `gpt-5\.4-mini`/);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });

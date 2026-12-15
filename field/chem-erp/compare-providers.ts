@@ -161,7 +161,8 @@ async function main(): Promise<void> {
   const scenarios = filterIds ? devScenarios.filter((s) => filterIds.has(s.id)) : devScenarios;
   const logPath = values.log ? resolve(values.log) : null;
   const today = new Date().toISOString().slice(0, 10);
-  const header = `# chem-erp compare-providers · date=${today} · arms=${arms.join(",")} · scenarios=${scenarios.length} · runs=${runs}`;
+  const models = [...new Set(arms.map((a) => (a === "haiku-5-5" ? "claude-haiku-5-5" : a)))];
+  const header = `# chem-erp compare-providers · date=${today} · models=${models.join(",")} · arms=${arms.join(",")} · scenarios=${scenarios.length} · runs=${runs}`;
 
   if (logPath) {
     mkdirSync(dirname(logPath), { recursive: true });
