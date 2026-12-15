@@ -281,11 +281,29 @@ seen in 3 of 3 on `gemma4:e2b`).
   (`thinking: { type: "between_tools" }` required instead of `"disabled"` on
   Sonnet 5.5; fixed in `#222`), leaving `07i-ablate` and `09c-fork-cache` for a
   follow-up run.
+- [`q-046` · cross-provider Canary Suite screen (`spain`)](../../scripts/sweeps/runs/q-046.cross-provider-canaries.md) `[strength: cost + behavior: screened · n=5/canary (15 runs/model, 45 runs) · 1 sweep on spain · claude-haiku-5-5, gpt-5.4-nano, gpt-5.4-mini]`:
+  `gpt-5.4-mini` matched Haiku 5.5 identically (`15/15` = `100.0%`,
+  `$0.0009`/run, `2.50s` vs. `2.77s`; `0.0 pp`, `p = 1.0000`), while
+  `gpt-5.4-nano` passed `12/15` (`80.0%`, `$0.0005`/run, `2.68s`; `-20.0 pp`,
+  `p = 0.2270`), passing `5/5` on 40-tool distractors and stripped descriptions
+  but dropping `2/5` on `cp-01-gates-after-deny`.
+- [`q-047` · `chem-erp` 42-tool surface cross-provider screen (`spain`)](../../field/chem-erp/runs/q-047.chem-erp-tool-surface.md) `[strength: cost + behavior: screened · n=5/scenario (35 runs/arm, 210 runs) · 1 sweep on spain · claude-haiku-5-5, gpt-5.4-mini]`:
+  across `upfront-42`, `lazy-dispatch`, and `namespace-routed`, Haiku 5.5 led
+  `gpt-5.4-mini` on every surface (`35/35` vs. `28/35`, `32/35` vs. `28/35`,
+  `30/35` vs. `25/35`) at `2.2–2.7×` lower list-rate API cost (`$0.0016–$0.0026`
+  vs. `$0.0043–$0.0057`/run), while `gpt-5.4-mini` remained `16–25%` faster in
+  wall time (`7.76–9.15s` vs. `9.27–12.28s`).
+- [`q-048` · `claude-sonnet-5-5` `canary-07i-ablate` salvaged screen (`spain`)](../../scripts/sweeps/runs/q-048.07i-09c.md) `[strength: cost + behavior: screened · 1,429 regraded traces (180/arm Haiku 5.5, 58–59/arm Sonnet 5.5) · 1 sweep on spain · claude-sonnet-5-5, claude-haiku-5-5]`:
+  salvaging all `1,429` archived traces before the `$10` proxy cap confirmed all
+  5 compatible `07i-ablate` arms hold on `claude-sonnet-5-5` (`94.8%–100.0%` vs.
+  `98.3%` `narrow` control) at `~19×` Haiku's per-run API cost (`$0.0225–$0.0272`
+  vs. `$0.0013–$0.0014`/run). Together with `q-045`, all 3 behavior canaries
+  (`06a`, `07h`, `07i`) now hold on `claude-sonnet-5-5`.
 
 **Revisit when:** a larger or newer local model family (e.g., 24B–32B or a new
-architecture) is tested on GPU, `q-043`/`q-044` OpenAI screens are promoted to
-`n = 10` confirmations (or tested on `gpt-5.4` / Gemini native SDK), or
-`claude-sonnet-5-5` completes `07i-ablate` and `09c-fork-cache`.
+architecture) is tested on GPU, `q-043`/`q-044`/`q-046`/`q-047` OpenAI screens
+are promoted to `n = 10` confirmations (or tested on `gpt-5.4` / Gemini native
+SDK), or `claude-sonnet-5-5` runs standalone `09c-fork-cache`.
 
 *Updated after 09:* mixing models behind the `Model` seam worked cleanly in
 [09d](../../lessons/09-composition/README.md#d--mixing-models-claude-lead--local-ollama-worker-n--2arm):
