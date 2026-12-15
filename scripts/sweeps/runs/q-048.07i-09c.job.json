@@ -1,0 +1,27 @@
+{
+  "queue_id": "q-048",
+  "harness": "experiment",
+  "workers": [
+    "spain"
+  ],
+  "per_worker": "sequential",
+  "argv": [
+    "./run",
+    "scripts/sweeps/run-canaries.ts",
+    "--candidate",
+    "claude-sonnet-5-5",
+    "--control",
+    "claude-haiku-5-5",
+    "--runs",
+    "5",
+    "--canaries",
+    "canary-07i-ablate,canary-09c-fork-cache",
+    "--max-usd",
+    "10",
+    "--log",
+    "{out}/{worker}.log"
+  ],
+  "estimate_usd": 0.5,
+  "max_usd": 10,
+  "timeout_min": 90
+}
