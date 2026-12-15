@@ -1027,5 +1027,33 @@
         "docs/lab.md"
       ]
     }
+  },
+  {
+    "id": "cloud-durability-screen",
+    "title": "spain cloud-sweep: 10b+10d durability (pause/resume & mid-flight steering, n=5)",
+    "summary": "Graduates DC-12 / durability.md (10b + 10d, previously n=2) to an n=5 screen comparing baseline-unprotected vs. memo-and-queue-safe vs. tool-boundary-and-steer.",
+    "params": {
+      "template": "cloud-sweep",
+      "script": "scripts/sweeps/compare-durability.ts",
+      "runs": 5,
+      "max_usd": 1.0,
+      "timeout_min": 60,
+      "slug": "durability-10b-10d",
+      "source": {
+        "kind": "lab",
+        "ref": "docs/guides/durability.md (DC-12 preliminary 10b+10d graduation)"
+      },
+      "claim": "Tool-boundary pause/resume and steer/queue-safe mid-flight redirects avoid duplicate pre-interrupt side effects and stranded follow-ups while holding 100% task completion across n=5 runs.",
+      "expect": "At n=5 (10 runs/arm): tool-boundary-and-steer and memo-and-queue-safe both pass >= 90% with 0 duplicate audits and 0 stranded follow-ups, beating baseline-unprotected by >= 80 pp (p < 0.01).",
+      "falsified_if": "tool-boundary-and-steer or memo-and-queue-safe drops below 80% pass rate or exhibits stranded follow-ups / duplicate credits.",
+      "control": "baseline-unprotected interleaved with memo-and-queue-safe and tool-boundary-and-steer in the same sweep",
+      "detail": "n=5 screen to graduate DC-12 / docs/guides/durability.md (10b + 10d) from preliminary (n=2) to screened — the final preliminary Builder Card.",
+      "data": "scripts/sweeps/compare-durability.ts",
+      "lands_in": [
+        "docs/guides/durability.md",
+        "scripts/builder/cards.ts",
+        "docs/lab.md"
+      ]
+    }
   }
 ]
