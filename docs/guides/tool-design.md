@@ -243,6 +243,30 @@ trap, the limit, and what to use instead, and leave the rest out.
   `07h` 40-tool upfront tolerance held identically on Sonnet 5.5 (`105/110`,
   `95.5%`, `$0.0231`/run, `3.03s`) vs. Haiku 5.5 (`105/110`, `95.5%`,
   `$0.0013`/run, `2.35s`; `0.0 pp`, `p = 1.0000`, `17.8×` API cost).
+- [`q-046` · cross-provider Canary Suite screen (`spain`)](../../scripts/sweeps/runs/q-046.cross-provider-canaries.md) `[strength: cost + behavior: screened · n=5/canary (15 runs/model, 45 runs) · 1 sweep on spain · claude-haiku-5-5, gpt-5.4-nano, gpt-5.4-mini]`:
+  both `cp-02-tool-count-40` (`5/5` each) and `cp-03-ablate-descriptions`
+  (`5/5` each) held identically across Haiku 5.5, `gpt-5.4-nano`, and
+  `gpt-5.4-mini` (`$0.0347` total).
+- [`q-047` · `chem-erp` 42-tool surface architecture screen (`spain`)](../../field/chem-erp/runs/q-047.chem-erp-tool-surface.md) `[strength: cost + behavior: screened · n=5/scenario (35 runs/arm, 210 runs) · 1 sweep on spain · claude-haiku-5-5, gpt-5.4-mini]`:
+  on 42 enterprise ERP tools across 6 namespaces (`envs/chem-erp/`, `$0.7324`
+  total), static-prefix `upfront-42` beat both 2-tool `lazy-dispatch` and
+  lexical `namespace-routed` on accuracy, cost, and turns on **both** providers:
+  `haiku-upfront-42` (`35/35`, `100.0%`, `$0.0016`/run, `9.27s`, `4.6` turns)
+  beat `haiku-lazy-dispatch` (`32/35`, `91.4%`, `$0.0026`/run = `1.63×` cost,
+  `12.28s`, `6.0` turns) and `haiku-namespace-routed` (`30/35`, `85.7%`,
+  `$0.0020`/run, `9.46s`, `0/5` on `ce-01`); `gpt54-mini-upfront-42` (`28/35`,
+  `80.0%`, `$0.0043`/run, `7.79s`, `4.3` turns) tied `gpt54-mini-lazy-dispatch`
+  (`28/35`, `$0.0057`/run = `1.33×` cost, `9.15s`, `5.7` turns) and beat
+  `gpt54-mini-namespace-routed` (`25/35`, `71.4%`, `$0.0048`/run, `0/5` on
+  `ce-01`, `-28.6 pp` vs. `haiku-upfront-42`, `p = 0.0010`). At ~42 tools with
+  prompt caching, extra discovery turns in `lazy-dispatch` and router misses in
+  `namespace-routed` cost more than sending the cached schema list up front.
+- [`q-048` · `claude-sonnet-5-5` `canary-07i-ablate` salvaged screen (`spain`)](../../scripts/sweeps/runs/q-048.07i-09c.md) `[strength: cost + behavior: screened · 1,429 regraded traces (180/arm Haiku 5.5, 58–59/arm Sonnet 5.5) · 1 sweep on spain · claude-sonnet-5-5, claude-haiku-5-5]`:
+  all 5 compatible `07i-ablate` arms held cleanly on `claude-sonnet-5-5`
+  (`narrow` `58/59` = `98.3%`, `narrow-bare` `55/58` = `94.8%`,
+  `narrow-bare-errors` `57/58` = `98.3%`, `narrow-no-count`/`narrow-no-system`/
+  `narrow-unstrict` `58/58` = `100.0%`; `~$0.0245`/run = `~19×` Haiku 5.5's
+  `$0.0013`/run).
 
 **Revisit when:** running a tool twice safely (lesson 06d), and in the
 spygame, where a fake shell may be the right tool. *Updated after 06a:* tools

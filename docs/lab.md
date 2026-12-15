@@ -807,12 +807,30 @@ Swap the model behind the `Model` seam and watch what breaks. Guide:
   both held on Sonnet 5.5; `canary-07i-ablate` surfaced HTTP 400 API drift
   (`thinking: { type: "between_tools" }` required instead of `"disabled"` on
   Sonnet 5.5; fixed in `#222`).
+- `q-046` / Cross-provider Canary Suite screen
+  ([results](../scripts/sweeps/runs/q-046.cross-provider-canaries.md)), `n = 5`
+  (`45` runs on `spain`, `$0.0347`, closed `no-change`): `haiku-5-5` `15/15`
+  (`100%`, `$0.0009`/run, `2.77s`), `gpt-5.4-mini` `15/15` (`100%`,
+  `$0.0009`/run, `2.50s`, `0.0 pp, p = 1.0000`), `gpt-5.4-nano` `12/15` (`80%`,
+  `$0.0005`/run, `2.68s`; all 3 misses on `cp-01-gates-after-deny`).
+- `q-047` / `chem-erp` 42-tool surface architecture screen
+  ([results](../field/chem-erp/runs/q-047.chem-erp-tool-surface.md)), `n = 5`
+  (`210` runs on `spain`, harness `87ca703cc91d`, `$0.7324`, closed `no-change`):
+  `upfront-42` beat `lazy-dispatch` and `namespace-routed` on both accuracy and
+  cost on both Haiku 5.5 (`35/35` `$0.0016` vs. `32/35` `$0.0026` & `30/35`
+  `$0.0020`) and `gpt-5.4-mini` (`28/35` `$0.0043` vs. `28/35` `$0.0057` &
+  `25/35` `$0.0048`).
+- `q-048` / `claude-sonnet-5-5` `canary-07i-ablate` salvaged screen
+  ([results](../scripts/sweeps/runs/q-048.07i-09c.md)), `1,429` regraded traces
+  on `spain` (`$10.0344`, closed `inconclusive`): all 5 compatible `07i` arms
+  held on `claude-sonnet-5-5` (`94.8%–100.0%` across `58–59` runs/arm vs.
+  `98.3%` control, `~19×` Haiku cost); `09c-fork-cache` not reached.
 
 **Open:**
-- **Comparisons on another Claude model (remaining canaries).** `q-045`
-  screened `06a-gates` and `07h-tool-count` on `claude-sonnet-5-5` (both held,
-  `0.0 pp, p = 1.0000`). Still open: `canary-07i-ablate` and
-  `canary-09c-fork-cache` on `claude-sonnet-5-5` (and `opus-5-5`).
+- **Comparisons on another Claude model (remaining canary).** `q-045` + `q-048`
+  confirmed all 3 behavior canaries (`06a-gates`, `07h-tool-count`,
+  `07i-ablate`) hold on `claude-sonnet-5-5`. Only standalone
+  `canary-09c-fork-cache` (cost-ratio check) remains on `claude-sonnet-5-5`.
 - *(from sources)* **Harness or model, which matters more?** `08c` and
   `08d` covered part of this. Still open:
   - VS Code Copilot's per-model harness divergence (Claude

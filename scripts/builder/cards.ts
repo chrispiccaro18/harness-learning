@@ -261,6 +261,8 @@ export const DECISION_CARDS: readonly DecisionCard[] = [
           "q-014 (-28.8% calls on empty search K=0)",
           "q-043 (42 tools on chem-erp: haiku-5-5 35/35, gpt-5.4-nano/mini 30/35)",
           "q-045 (07h canary holds on claude-sonnet-5-5: 105/110 vs 105/110)",
+          "q-046 (40-tool canary holds 5/5 on haiku-5-5, gpt-5.4-nano, gpt-5.4-mini)",
+          "q-047 (chem-erp 42-tool surface: upfront-42 35/35 $0.0016 beat lazy-dispatch 32/35 $0.0026 & namespace-routed 30/35 $0.0020 on Haiku, and beat both on gpt-5.4-mini cost/accuracy)",
         ],
         tested_envelope: {
           models: ["claude-haiku-5-5", "claude-sonnet-5-5", "gpt-5.4-nano", "gpt-5.4-mini"],
@@ -632,9 +634,18 @@ export const DECISION_CARDS: readonly DecisionCard[] = [
           "07i (2,912 runs Haiku ablation)",
           "08d (gemma4:e2b ablation: descriptions 4/8 -> 0/8)",
           "09e (between-sessions eval gate)",
+          "q-046 (07i stripped descriptions holds 5/5 on gpt-5.4-nano & gpt-5.4-mini)",
+          "q-048 (07i 5 compatible arms hold 94.8-100% on claude-sonnet-5-5 across 58-59 runs/arm)",
         ],
         tested_envelope: {
-          models: ["claude-haiku-5-5", "gemma4:e2b-lab16k", "qwen3:8b-lab16k"],
+          models: [
+            "claude-haiku-5-5",
+            "claude-sonnet-5-5",
+            "gpt-5.4-nano",
+            "gpt-5.4-mini",
+            "gemma4:e2b-lab16k",
+            "qwen3:8b-lab16k",
+          ],
           modalities: ["text", "vision"],
         },
         tradeoffs: "Separates real gains from session drift and flags dead weight per model; requires an in-sweep control arm and >= 5-10 runs per cell.",

@@ -20,12 +20,44 @@ change was good. That's the reader's call.
 
 ## 2026-12-15
 
-Closed out the `q-043`–`q-045` cross-provider & Sonnet 5.5 canary `spain` batch
-(`#221`, `#225`, `$5.7132` total API spend across `475` completed live runs)
-and ran the `synthesize-findings` handoff across guides, Builder Decision Cards,
-`docs/sources.jsonl`, and `field/chem-erp/DECISIONS.md`.
+Closed out **two** `spain` sweep batches (`q-043`–`q-045` and `q-046`–`q-048`)
+and shipped 4 new `ready` Tasting Room presets (`DC-10` `code-mode` `11a`/`11c`,
+`DC-08` `long-sessions` `05d`, and the `sc-094` GEPA counterweight `#231`,
+`#232`), multi-model receipt parsing (`#227`), and the Interactive Tradeoff
+Explorer on `gh-pages` (`#233`).
 
-- **Queue:** `0/3` open (`45` total, next `q-046` — queue cleared!).
+- **Queue (`q-046`–`q-048` batch):** `0/3` open (`48` total, next `q-049` —
+  queue cleared!).
+  - `q-046` (cross-provider Canary Suite screen, `#234`, `45` runs across
+    `claude-haiku-5-5`, `gpt-5.4-nano`, and `gpt-5.4-mini` on `spain`,
+    `$0.0347` against `$1.00` budget, `run.json` SHA-256
+    `e995eccae7006a4da5450d2052e7bf460650bdf02a3c8db43e0ba83a3c1d5185`,
+    [results](../scripts/sweeps/runs/q-046.cross-provider-canaries.md)):
+    **closed (`no-change`)** — `gpt-5.4-mini` matched Haiku 5.5 (`15/15`,
+    `100.0%`, `$0.0009`/run, `2.50s` vs. `2.77s`; `0.0 pp, p = 1.0000`), while
+    `gpt-5.4-nano` scored `12/15` (`80.0%`, `$0.0005`/run, `2.68s`; all 3
+    misses on `cp-01-gates-after-deny`).
+  - `q-047` (`chem-erp` 42-tool surface architecture screen, `#234`, `210`
+    runs across `claude-haiku-5-5` and `gpt-5.4-mini` on `spain`, harness
+    `87ca703cc91d`, `$0.7324` against `$3.00` budget, `run.json` SHA-256
+    `ba4720588581870c5e1150f8c0a7918007454080a3a2dfd75c5f2d9b9d3968f8`,
+    [results](../field/chem-erp/runs/q-047.chem-erp-tool-surface.md)):
+    **closed (`no-change`, `n = 5` screen)** — static-prefix `upfront-42` beat
+    both `lazy-dispatch` and `namespace-routed` on accuracy, cost, and turns on
+    both providers (`haiku-upfront-42` `35/35`, `$0.0016`, `9.27s` vs.
+    `haiku-lazy-dispatch` `32/35`, `$0.0026`, `12.28s` and
+    `haiku-namespace-routed` `30/35`, `$0.0020`, `0/5` on `ce-01`;
+    `gpt54-mini-upfront-42` `28/35`, `$0.0043` vs. `28/35`, `$0.0057` and
+    `25/35`, `$0.0048`).
+  - `q-048` (`canary-07i-ablate` on `claude-sonnet-5-5` vs. `claude-haiku-5-5`,
+    `1,429` salvaged JSONL traces regraded offline via `traced.ts`, `$10.0344`
+    proxy cap hit mid-Run 2,
+    [salvaged report](../scripts/sweeps/runs/q-048.07i-09c.md)): **closed
+    (`inconclusive`)** — all 5 compatible `07i-ablate` arms held cleanly on
+    Sonnet 5.5 (`94.8%–100.0%` across `58–59` runs/arm vs. `98.3%` control,
+    `~19×` Haiku cost; `09c-fork-cache` not reached). Together with `q-045`,
+    all 3 behavior canaries (`06a`, `07h`, `07i`) now hold on Sonnet 5.5.
+- **Queue (`q-043`–`q-045` batch):** `45` total before `q-046`–`q-048`:
   - `q-042` (`canary-sonnet-5-5`, `$3` cap): **dropped** after hitting the `$3`
     proxy cap mid-step (`$3.0063`); re-opened as `q-045` (`$10` cap, `#218`).
   - `q-043` (`chem-erp` cross-provider screen, `#225`, `105` runs across
@@ -87,15 +119,12 @@ and ran the `synthesize-findings` handoff across guides, Builder Decision Cards,
     because `scripts/rioja/report.ts` only parses `model=` / `lead=`+`local=`
     headers (corrected to `string[]` in `docs/queue.jsonl`; follow-up fix in
     `report.ts` + sweep headers recommended).
-- **Needs you:** Queue is `0/3` open (next `q-046`). Ready to launch the next
-  3-sweep batch from Tasting Room `:8443`:
-  1. `cloud-cross-provider-canaries-screen` (`haiku-5-5` vs. `gpt-5.4-nano` vs.
-     `gpt-5.4-mini`, `n = 5`, `$1` cap)
-  2. `cloud-chem-erp-tool-surface-screen` (`upfront-42` vs. `lazy-dispatch` vs.
-     `namespace-routed`, `n = 5`, `$3` cap)
-  3. Custom `canary-sweep` with **only `canary-07i-ablate` +
-     `canary-09c-fork-cache`** selected on `claude-sonnet-5-5` vs.
-     `claude-haiku-5-5` (`$5` cap).
+- **Needs you:** Queue is `0/3` open (next `q-049`). Ready to batch-launch the
+  next 3 `ready` presets from Tasting Room `:8443` (`#231`, `#232`):
+  1. `cloud-code-mode-scale-screen` (`11a` 120-tool delivery, `n = 5`, `$1` cap)
+  2. `cloud-code-mode-secrets-screen` (`11c` callback+policy-gate, `n = 5`, `$1` cap)
+  3. `cloud-long-sessions-compaction-screen` (`05d` text compaction, `n = 5`, `$2` cap)
+  *(Plus `cloud-gepa-vs-manual-screen` ready for the batch after!)*
 
 ---
 
