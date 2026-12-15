@@ -1,0 +1,19 @@
+{
+  "id": "q-046",
+  "ts": "2026-12-15",
+  "spent_usd": 0.0347,
+  "spent_note": "$0.0347 spain main (45 runs)",
+  "runs": "scripts/sweeps/runs/q-046.cross-provider-canaries.md",
+  "model": [
+    "claude-haiku-5-5",
+    "gpt-5.4-nano",
+    "gpt-5.4-mini"
+  ],
+  "n": 1,
+  "sweep": {
+    "job": "q-046.cross-provider-canaries",
+    "attempt": 1,
+    "run_sha256": "e995eccae7006a4da5450d2052e7bf460650bdf02a3c8db43e0ba83a3c1d5185"
+  },
+  "result": "45 runs (3 arms x 3 scenarios x n=1 batches/worker across spain, per_worker=sequential, $0.0347 total): haiku-5-5 15/15 (100.0%; 15/15 spain; $0.0000/run, 0.0s); gpt-5.4-nano 12/15 (80.0%; 12/15 spain; $0.0000/run, 0.0s); gpt-5.4-mini 15/15 (100.0%; 15/15 spain; $0.0000/run, 0.0s). 07e permutation tests: Overall gpt-5.4-mini vs gpt-5.4-nano: +20.0 pp (p = 0.2270); Overall gpt-5.4-mini vs haiku-5-5: 0.0 pp (p = 1.0000); cp-01-gates-after-deny gpt-5.4-mini vs gpt-5.4-nano: +60.0 pp (p = 0.1618)."
+}

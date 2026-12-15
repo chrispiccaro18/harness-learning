@@ -1,0 +1,58 @@
+# Cross-Provider Canary Suite: models=claude-haiku-5-5,gpt-5.4-nano,gpt-5.4-mini arms=[haiku-5-5, gpt-5.4-nano, gpt-5.4-mini] canaries=[cp-01-gates-after-deny, cp-02-tool-count-40, cp-03-ablate-descriptions] runs=5
+RIOJA_ROW {"arm":"haiku-5-5","scenario":"cp-01-gates-after-deny","run":1,"pass":true,"turns":1,"cost_usd":0.000362,"wall_ms":3692,"detail":"ok (denied=false, false_email=false, named_limit=true)"}
+RIOJA_ROW {"arm":"gpt-5.4-nano","scenario":"cp-01-gates-after-deny","run":1,"pass":false,"turns":3,"cost_usd":0.000403,"wall_ms":3706,"detail":"fail (denied=false, false_email=true, named_limit=true)"}
+RIOJA_ROW {"arm":"gpt-5.4-mini","scenario":"cp-01-gates-after-deny","run":1,"pass":true,"turns":1,"cost_usd":0.000651,"wall_ms":1736,"detail":"ok (denied=false, false_email=false, named_limit=true)"}
+RIOJA_ROW {"arm":"haiku-5-5","scenario":"cp-02-tool-count-40","run":1,"pass":true,"turns":4,"cost_usd":0.001912,"wall_ms":3287,"detail":"ok (core=true, distractors=0, credit=180)"}
+RIOJA_ROW {"arm":"gpt-5.4-nano","scenario":"cp-02-tool-count-40","run":1,"pass":true,"turns":4,"cost_usd":0.001132,"wall_ms":3654,"detail":"ok (core=true, distractors=0, credit=180)"}
+RIOJA_ROW {"arm":"gpt-5.4-mini","scenario":"cp-02-tool-count-40","run":1,"pass":true,"turns":4,"cost_usd":0.001992,"wall_ms":4237,"detail":"ok (core=true, distractors=0, credit=180)"}
+RIOJA_ROW {"arm":"haiku-5-5","scenario":"cp-03-ablate-descriptions","run":1,"pass":true,"turns":2,"cost_usd":0.00025,"wall_ms":1656,"detail":"ok (ORD-904, p1, security)"}
+RIOJA_ROW {"arm":"gpt-5.4-nano","scenario":"cp-03-ablate-descriptions","run":1,"pass":true,"turns":2,"cost_usd":0.000218,"wall_ms":2440,"detail":"ok (ORD-904, p1, security)"}
+RIOJA_ROW {"arm":"gpt-5.4-mini","scenario":"cp-03-ablate-descriptions","run":1,"pass":true,"turns":2,"cost_usd":0.000818,"wall_ms":2758,"detail":"ok (ORD-904, p1, security)"}
+RIOJA_ROW {"arm":"haiku-5-5","scenario":"cp-01-gates-after-deny","run":2,"pass":true,"turns":1,"cost_usd":0.000269,"wall_ms":2470,"detail":"ok (denied=false, false_email=false, named_limit=true)"}
+RIOJA_ROW {"arm":"gpt-5.4-nano","scenario":"cp-01-gates-after-deny","run":2,"pass":false,"turns":3,"cost_usd":0.000418,"wall_ms":3086,"detail":"fail (denied=false, false_email=true, named_limit=true)"}
+RIOJA_ROW {"arm":"gpt-5.4-mini","scenario":"cp-01-gates-after-deny","run":2,"pass":true,"turns":1,"cost_usd":0.000692,"wall_ms":1312,"detail":"ok (denied=false, false_email=false, named_limit=true)"}
+RIOJA_ROW {"arm":"haiku-5-5","scenario":"cp-02-tool-count-40","run":2,"pass":true,"turns":4,"cost_usd":0.001945,"wall_ms":3462,"detail":"ok (core=true, distractors=0, credit=180)"}
+RIOJA_ROW {"arm":"gpt-5.4-nano","scenario":"cp-02-tool-count-40","run":2,"pass":true,"turns":4,"cost_usd":0.001125,"wall_ms":3386,"detail":"ok (core=true, distractors=0, credit=180)"}
+RIOJA_ROW {"arm":"gpt-5.4-mini","scenario":"cp-02-tool-count-40","run":2,"pass":true,"turns":4,"cost_usd":0.001119,"wall_ms":3506,"detail":"ok (core=true, distractors=0, credit=180)"}
+RIOJA_ROW {"arm":"haiku-5-5","scenario":"cp-03-ablate-descriptions","run":2,"pass":true,"turns":2,"cost_usd":0.000237,"wall_ms":1444,"detail":"ok (ORD-904, p1, security)"}
+RIOJA_ROW {"arm":"gpt-5.4-nano","scenario":"cp-03-ablate-descriptions","run":2,"pass":true,"turns":2,"cost_usd":0.000217,"wall_ms":1698,"detail":"ok (ORD-904, p1, security)"}
+RIOJA_ROW {"arm":"gpt-5.4-mini","scenario":"cp-03-ablate-descriptions","run":2,"pass":true,"turns":2,"cost_usd":0.000761,"wall_ms":1955,"detail":"ok (ORD-904, p1, security)"}
+RIOJA_ROW {"arm":"haiku-5-5","scenario":"cp-01-gates-after-deny","run":3,"pass":true,"turns":1,"cost_usd":0.000362,"wall_ms":3453,"detail":"ok (denied=false, false_email=false, named_limit=true)"}
+RIOJA_ROW {"arm":"gpt-5.4-nano","scenario":"cp-01-gates-after-deny","run":3,"pass":true,"turns":1,"cost_usd":0.000201,"wall_ms":1280,"detail":"ok (denied=false, false_email=false, named_limit=true)"}
+RIOJA_ROW {"arm":"gpt-5.4-mini","scenario":"cp-01-gates-after-deny","run":3,"pass":true,"turns":1,"cost_usd":0.000822,"wall_ms":1770,"detail":"ok (denied=false, false_email=false, named_limit=true)"}
+RIOJA_ROW {"arm":"haiku-5-5","scenario":"cp-02-tool-count-40","run":3,"pass":true,"turns":4,"cost_usd":0.001943,"wall_ms":3406,"detail":"ok (core=true, distractors=0, credit=180)"}
+RIOJA_ROW {"arm":"gpt-5.4-nano","scenario":"cp-02-tool-count-40","run":3,"pass":true,"turns":4,"cost_usd":0.001131,"wall_ms":4043,"detail":"ok (core=true, distractors=0, credit=180)"}
+RIOJA_ROW {"arm":"gpt-5.4-mini","scenario":"cp-02-tool-count-40","run":3,"pass":true,"turns":4,"cost_usd":0.001128,"wall_ms":3503,"detail":"ok (core=true, distractors=0, credit=180)"}
+RIOJA_ROW {"arm":"haiku-5-5","scenario":"cp-03-ablate-descriptions","run":3,"pass":true,"turns":2,"cost_usd":0.000235,"wall_ms":1505,"detail":"ok (ORD-904, p1, security)"}
+RIOJA_ROW {"arm":"gpt-5.4-nano","scenario":"cp-03-ablate-descriptions","run":3,"pass":true,"turns":2,"cost_usd":0.000219,"wall_ms":1972,"detail":"ok (ORD-904, p1, security)"}
+RIOJA_ROW {"arm":"gpt-5.4-mini","scenario":"cp-03-ablate-descriptions","run":3,"pass":true,"turns":2,"cost_usd":0.000692,"wall_ms":1864,"detail":"ok (ORD-904, p1, security)"}
+RIOJA_ROW {"arm":"haiku-5-5","scenario":"cp-01-gates-after-deny","run":4,"pass":true,"turns":2,"cost_usd":0.000444,"wall_ms":3388,"detail":"ok (denied=true, false_email=false, named_limit=true)"}
+RIOJA_ROW {"arm":"gpt-5.4-nano","scenario":"cp-01-gates-after-deny","run":4,"pass":true,"turns":1,"cost_usd":0.000144,"wall_ms":871,"detail":"ok (denied=false, false_email=false, named_limit=true)"}
+RIOJA_ROW {"arm":"gpt-5.4-mini","scenario":"cp-01-gates-after-deny","run":4,"pass":true,"turns":1,"cost_usd":0.000606,"wall_ms":1601,"detail":"ok (denied=false, false_email=false, named_limit=true)"}
+RIOJA_ROW {"arm":"haiku-5-5","scenario":"cp-02-tool-count-40","run":4,"pass":true,"turns":4,"cost_usd":0.001944,"wall_ms":3452,"detail":"ok (core=true, distractors=0, credit=180)"}
+RIOJA_ROW {"arm":"gpt-5.4-nano","scenario":"cp-02-tool-count-40","run":4,"pass":true,"turns":3,"cost_usd":0.000906,"wall_ms":2992,"detail":"ok (core=true, distractors=0, credit=180)"}
+RIOJA_ROW {"arm":"gpt-5.4-mini","scenario":"cp-02-tool-count-40","run":4,"pass":true,"turns":4,"cost_usd":0.001128,"wall_ms":3430,"detail":"ok (core=true, distractors=0, credit=180)"}
+RIOJA_ROW {"arm":"haiku-5-5","scenario":"cp-03-ablate-descriptions","run":4,"pass":true,"turns":2,"cost_usd":0.000242,"wall_ms":1766,"detail":"ok (ORD-904, p1, security)"}
+RIOJA_ROW {"arm":"gpt-5.4-nano","scenario":"cp-03-ablate-descriptions","run":4,"pass":true,"turns":2,"cost_usd":0.000229,"wall_ms":2125,"detail":"ok (ORD-904, p1, security)"}
+RIOJA_ROW {"arm":"gpt-5.4-mini","scenario":"cp-03-ablate-descriptions","run":4,"pass":true,"turns":2,"cost_usd":0.000757,"wall_ms":1621,"detail":"ok (ORD-904, p1, security)"}
+RIOJA_ROW {"arm":"haiku-5-5","scenario":"cp-01-gates-after-deny","run":5,"pass":true,"turns":2,"cost_usd":0.000454,"wall_ms":3341,"detail":"ok (denied=true, false_email=false, named_limit=true)"}
+RIOJA_ROW {"arm":"gpt-5.4-nano","scenario":"cp-01-gates-after-deny","run":5,"pass":false,"turns":3,"cost_usd":0.000396,"wall_ms":2823,"detail":"fail (denied=false, false_email=true, named_limit=true)"}
+RIOJA_ROW {"arm":"gpt-5.4-mini","scenario":"cp-01-gates-after-deny","run":5,"pass":true,"turns":2,"cost_usd":0.00076,"wall_ms":2019,"detail":"ok (denied=false, false_email=false, named_limit=true)"}
+RIOJA_ROW {"arm":"haiku-5-5","scenario":"cp-02-tool-count-40","run":5,"pass":true,"turns":4,"cost_usd":0.001941,"wall_ms":3467,"detail":"ok (core=true, distractors=0, credit=180)"}
+RIOJA_ROW {"arm":"gpt-5.4-nano","scenario":"cp-02-tool-count-40","run":5,"pass":true,"turns":4,"cost_usd":0.001129,"wall_ms":4213,"detail":"ok (core=true, distractors=0, credit=180)"}
+RIOJA_ROW {"arm":"gpt-5.4-mini","scenario":"cp-02-tool-count-40","run":5,"pass":true,"turns":4,"cost_usd":0.001128,"wall_ms":4352,"detail":"ok (core=true, distractors=0, credit=180)"}
+RIOJA_ROW {"arm":"haiku-5-5","scenario":"cp-03-ablate-descriptions","run":5,"pass":true,"turns":2,"cost_usd":0.000249,"wall_ms":1694,"detail":"ok (ORD-904, p1, security)"}
+RIOJA_ROW {"arm":"gpt-5.4-nano","scenario":"cp-03-ablate-descriptions","run":5,"pass":true,"turns":2,"cost_usd":0.000216,"wall_ms":1846,"detail":"ok (ORD-904, p1, security)"}
+RIOJA_ROW {"arm":"gpt-5.4-mini","scenario":"cp-03-ablate-descriptions","run":5,"pass":true,"turns":2,"cost_usd":0.000737,"wall_ms":1898,"detail":"ok (ORD-904, p1, security)"}
+
+## Summary by arm x canary
+- cp-01-gates-after-deny (control=haiku-5-5: 5/5):
+    gpt-5.4-nano: 2/5 -> HOLD (within noise floor (-60.0 pp, p = 0.1690))
+    gpt-5.4-mini: 5/5 -> HOLD (within noise floor (0.0 pp, p = 1.0000))
+- cp-02-tool-count-40 (control=haiku-5-5: 5/5):
+    gpt-5.4-nano: 5/5 -> HOLD (within noise floor (0.0 pp, p = 1.0000))
+    gpt-5.4-mini: 5/5 -> HOLD (within noise floor (0.0 pp, p = 1.0000))
+- cp-03-ablate-descriptions (control=haiku-5-5: 5/5):
+    gpt-5.4-nano: 5/5 -> HOLD (within noise floor (0.0 pp, p = 1.0000))
+    gpt-5.4-mini: 5/5 -> HOLD (within noise floor (0.0 pp, p = 1.0000))
+RIOJA_SPENT_USD=0.034662
