@@ -199,6 +199,11 @@ export const CLOUD_SWEEP_SCRIPTS: Record<string, CloudScriptEntry> = {
     description: "Provider-neutral Canary Suite (06a gates, 07h 40-tool tolerance, 07i ablated descriptions) across Haiku 5.5, gpt-5.4-nano, and gpt-5.4-mini.",
     estimatePerBatchUsd: 0.04,
   },
+  "scripts/sweeps/compare-gepa-vs-manual.ts": {
+    harnessDir: "lab",
+    description: "Counterweight (sc-094): GEPA reflective prompt evolution vs. manual code-first guide picks on envs/desk/ dev + held_out splits.",
+    estimatePerBatchUsd: 0.05,
+  },
 };
 export type AllowedCloudScript = keyof typeof CLOUD_SWEEP_SCRIPTS;
 
