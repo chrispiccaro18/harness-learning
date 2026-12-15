@@ -385,7 +385,7 @@ const CTL_HTML = `<!doctype html>
           <div class="canary-only" style="display:none"><label>Candidate Model</label><select id="candidate_model"></select></div>
           <div class="canary-only" style="display:none"><label>Control Model</label><select id="control_model"></select></div>
           <div><label>Runs / Worker</label><select id="runs"><option value="5">5 (screen)</option><option value="10">10 (guide-change)</option></select></div>
-          <div><label>Max USD</label><input id="max_usd" type="number" step="0.1" min="0.5" max="5" value="2" /></div>
+          <div><label>Max USD</label><input id="max_usd" type="number" step="0.1" min="0.5" max="${MAX_TEMPLATE_USD}" value="2" /></div>
           <div><label>Timeout (min)</label><input id="timeout_min" type="number" min="15" max="180" value="90" /></div>
           <div><label>Slug (optional)</label><input id="slug" placeholder="e.g. r2" /></div>
         </div>
