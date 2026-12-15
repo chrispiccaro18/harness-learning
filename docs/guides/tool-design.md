@@ -233,6 +233,16 @@ trap, the limit, and what to use instead, and leave the rest out.
   `q2-timeouts-all` (literal substring search missed `"timed out"`/`"times out"`
   synonyms), whereas `bash-tidy` solved `q2` (`5/5`) via regex but lost
   accuracy once files became inconsistent (`bash-messy`, `0/5` on `q4`).
+- [`q-043` · `chem-erp` 42-tool cross-provider screen (`spain`)](../../field/chem-erp/runs/q-043.chem-erp-providers-screen.md) `[strength: cost + behavior: screened · n=5/scenario (35/arm, 105 runs) · 1 sweep on spain · claude-haiku-5-5, gpt-5.4-nano, gpt-5.4-mini]`:
+  passing all `42` domain tools up front across 6 namespaces on `envs/chem-erp/`
+  held `35/35` (`100.0%`, `$0.0015`/run, `9.0s`) on Haiku 5.5 and `30/35`
+  (`85.7%`) on both `gpt-5.4-nano` (`$0.0018`/run, `8.7s`) and `gpt-5.4-mini`
+  (`$0.0043`/run, `6.2s`; `-14.3 pp`, `p = 0.0517`), with all `10/10` OpenAI
+  failures isolated to one multi-step allocation/demurrage scenario (`ce-04`).
+- [`q-045` · `claude-sonnet-5-5` `canary-07h-tool-count` screen (`spain`)](../../scripts/sweeps/runs/q-045.canary-sonnet-5-5.md) `[strength: cost + behavior: screened · n=5 (110 runs/model) · 1 sweep on spain · claude-sonnet-5-5, claude-haiku-5-5]`:
+  `07h` 40-tool upfront tolerance held identically on Sonnet 5.5 (`105/110`,
+  `95.5%`, `$0.0231`/run, `3.03s`) vs. Haiku 5.5 (`105/110`, `95.5%`,
+  `$0.0013`/run, `2.35s`; `0.0 pp`, `p = 1.0000`, `17.8×` API cost).
 
 **Revisit when:** running a tool twice safely (lesson 06d), and in the
 spygame, where a fake shell may be the right tool. *Updated after 06a:* tools

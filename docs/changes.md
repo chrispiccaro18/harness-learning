@@ -18,6 +18,87 @@ change was good. That's the reader's call.
 
 ---
 
+## 2026-12-15
+
+Closed out the `q-043`–`q-045` cross-provider & Sonnet 5.5 canary `spain` batch
+(`#221`, `#225`, `$5.7132` total API spend across `475` completed live runs)
+and ran the `synthesize-findings` handoff across guides, Builder Decision Cards,
+`docs/sources.jsonl`, and `field/chem-erp/DECISIONS.md`.
+
+- **Queue:** `0/3` open (`45` total, next `q-046` — queue cleared!).
+  - `q-042` (`canary-sonnet-5-5`, `$3` cap): **dropped** after hitting the `$3`
+    proxy cap mid-step (`$3.0063`); re-opened as `q-045` (`$10` cap, `#218`).
+  - `q-043` (`chem-erp` cross-provider screen, `#225`, `105` runs across
+    `claude-haiku-5-5`, `gpt-5.4-nano`, and `gpt-5.4-mini` on `spain`,
+    harness `87ca703cc91d`, `$0.2673` against `$1.50` budget, `run.json`
+    SHA-256 `1f2c862b3a0ce22b383aa962f08893190ff7f97d5fc357afbfb11a135fc148e6`,
+    [results](../field/chem-erp/runs/q-043.chem-erp-providers-screen.md)):
+    **closed (`no-change`, `n = 5` screen)** — `haiku-5-5` passed `35/35`
+    (`100.0%`, `$0.0015`/run, `9.0s`) vs. `gpt-5.4-nano` `30/35` (`85.7%`,
+    `$0.0018`/run, `8.7s`) and `gpt-5.4-mini` `30/35` (`85.7%`, `$0.0043`/run,
+    `6.2s`; `-14.3 pp` vs. Haiku, `p = 0.0517`). All `10/10` OpenAI failures
+    were isolated to `ce-04-tote-compat-and-demurrage` (failing to allocate
+    `NAOH-50` to cleaned `TOTE-005`); both OpenAI models passed `30/30` on the
+    other 6 scenarios, with `gpt-5.4-mini` `0.69×` Haiku's wall time at `2.8×`
+    list-rate cost.
+  - `q-044` (`repo-ops` read-only plan mode vs. direct edit screen, `#221`,
+    `120` runs across `claude-haiku-5-5` and `gpt-5.4-mini` on `spain`,
+    `$0.5307` against `$2.00` budget, `run.json` SHA-256
+    `92309945b113180fe1bf0225b6aa67ab8b5a74ce8dd815a5f9ac3ba81297dc68`,
+    [results](../scripts/sweeps/runs/q-044.repo-ops-plan-vs-direct.md)):
+    **closed (`no-change`, `n = 5` screen)** — `haiku-plan` (`30/30`,
+    `$0.0036`/run, `17.6s`) matched `haiku-direct` (`30/30`, `$0.0020`/run,
+    `9.0s`) at `1.80×` cost and `1.96×` wall time, while `gpt54-mini-plan`
+    (`18/30`, `60.0%`, `$0.0066`/run, `7.9s`) trailed `gpt54-mini-direct`
+    (`22/30`, `73.3%`, `$0.0055`/run, `6.7s`; `-13.3 pp`, `p = 0.4135`).
+  - `q-045` (`canary-sonnet-5-5`, partial `2/4` canaries, `250` completed rows
+    across `claude-sonnet-5-5` and `claude-haiku-5-5` on `spain`, `$4.9152`
+    against `$10.00` budget,
+    [partial report](../scripts/sweeps/runs/q-045.canary-sonnet-5-5.md)):
+    **closed (`inconclusive`)** after `canary-06a-gates` (`15/15` vs. `15/15`,
+    `0.0 pp, p = 1.0000`, `19.3×` cost) and `canary-07h-tool-count` (`105/110`
+    vs. `105/110`, `0.0 pp, p = 1.0000`, `17.8×` cost) both held on Sonnet 5.5,
+    then `canary-07i-ablate` hit HTTP 400 API drift (`claude-sonnet-5-5`
+    requires `thinking: { type: "between_tools" }` instead of `"disabled"`;
+    fixed in `#222`). Closed rather than retrying all 4 canaries so the
+    remaining 2 (`07i-ablate`, `09c-fork-cache`) can run alone without
+    re-paying `~$2.89` for `06a` + `07h`.
+- **Moved:**
+  - Added `q-043`, `q-044`, and `q-045` screened evidence (plus the Sonnet 5.5
+    `between_tools` API contract rule) to [providers](guides/providers.md),
+    [control](guides/control.md), [tool-design](guides/tool-design.md), and
+    [schemas](guides/schemas.md). No guide default picks changed (`n = 5`
+    screens).
+  - Updated Builder Decision Cards (`scripts/builder/cards.ts` `DC-01`,
+    `DC-02`, `DC-04`, `DC-05`) with `max_tools: 42`, `max_turns: 16`, and
+    newly tested models (`claude-sonnet-5-5`, `gpt-5.4-nano`, `gpt-5.4-mini`),
+    upgrading `field/chem-erp/DECISIONS.md` `DC-01` from `outside` → `inside`
+    and refreshing field `harness.lock.json` files.
+  - Updated `sc-042` (plan mode / phase-widened permissions) in
+    `docs/sources.jsonl` → [sources.md](sources.md) and updated
+    [lab.md](lab.md).
+- **Seams:**
+  - `q-045` surfaced Anthropic cross-tier thinking API drift on
+    `claude-sonnet-5-5` (`thinking: { type: "between_tools" }` required instead
+    of `"disabled"`; handled in `#222`).
+  - `field/*/versions.jsonl` `id` vs. `version` field mismatch in
+    `scripts/rioja/core.ts` fixed in `#224`.
+  - Multi-model sweep receipts (`q-043`, `q-044`) emitted `"model": "unknown"`
+    because `scripts/rioja/report.ts` only parses `model=` / `lead=`+`local=`
+    headers (corrected to `string[]` in `docs/queue.jsonl`; follow-up fix in
+    `report.ts` + sweep headers recommended).
+- **Needs you:** Queue is `0/3` open (next `q-046`). Ready to launch the next
+  3-sweep batch from Tasting Room `:8443`:
+  1. `cloud-cross-provider-canaries-screen` (`haiku-5-5` vs. `gpt-5.4-nano` vs.
+     `gpt-5.4-mini`, `n = 5`, `$1` cap)
+  2. `cloud-chem-erp-tool-surface-screen` (`upfront-42` vs. `lazy-dispatch` vs.
+     `namespace-routed`, `n = 5`, `$3` cap)
+  3. Custom `canary-sweep` with **only `canary-07i-ablate` +
+     `canary-09c-fork-cache`** selected on `claude-sonnet-5-5` vs.
+     `claude-haiku-5-5` (`$5` cap).
+
+---
+
 ## 2026-12-14
 
 Completed the `q-039`–`q-041` `spain` `cloud-sweep` batch (`#207`, `#208`,

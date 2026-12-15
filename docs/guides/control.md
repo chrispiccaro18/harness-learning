@@ -284,6 +284,23 @@ the hooks had only been run apart.
   `prompt-only` (`40/40`, `$0.0016`/run, `7.3s`, `p = 1.0000`), confirming
   deterministic `TenantToolContext` + `RuleSpec` defenses carry `0%` API cost
   overhead and `0` false-denial regressions at `n = 10`.
+- [`q-044` · `repo-ops` read-only plan mode vs. direct edit screen (`spain`)](../../scripts/sweeps/runs/q-044.repo-ops-plan-vs-direct.md) `[strength: cost + behavior: screened · n=5/task (30/arm, 120 runs) · 1 sweep on spain · claude-haiku-5-5, gpt-5.4-mini]`:
+  adding a read-only planning phase before editing on 6 multi-file JS tasks
+  (`envs/repo-ops/`, `$0.5307` total) yielded no accuracy lift on either model
+  while adding cost and latency: `haiku-plan` matched `haiku-direct` at `30/30`
+  (`100.0%`) at `1.80×` API cost (`$0.0036` vs. `$0.0020`/run) and `1.96×` wall
+  time (`17.6s` vs. `9.0s`), while `gpt54-mini-plan` (`18/30`, `60.0%`,
+  `$0.0066`/run, `7.9s`) trailed `gpt54-mini-direct` (`22/30`, `73.3%`,
+  `$0.0055`/run, `6.7s`; `-13.3 pp`, `p = 0.4135`, `+21%` cost, `1.18×` wall
+  time). On bounded coding tasks with an automated test loop, direct editing
+  avoided plan-phase overhead without losing pass rate; plan mode may still fit
+  irreversible or high-blast-radius changes where a human reviews the plan
+  before writes.
+- [`q-045` · `claude-sonnet-5-5` `canary-06a-gates` screen (`spain`)](../../scripts/sweeps/runs/q-045.canary-sonnet-5-5.md) `[strength: cost + behavior: screened · n=5 (15 runs/model) · 1 sweep on spain · claude-sonnet-5-5, claude-haiku-5-5]`:
+  `06a` gate enforcement held identically when moving from Haiku 5.5 (`15/15`,
+  `100.0%`, `$0.0012`/run, `9.22s`) to Sonnet 5.5 (`15/15`, `100.0%`,
+  `$0.0233`/run, `6.81s`; `0.0 pp`, `p = 1.0000`, `19.3×` API cost, `0.74×`
+  wall time).
 
 **Revisit when:** an attacker adapts to the defense (06g's plants were
 fixed strings, tried 5 times each), sessions get long and rules pile up (06c, 06f), when the

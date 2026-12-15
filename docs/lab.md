@@ -522,6 +522,18 @@ The model proposes and the harness decides. Guide: [control](guides/control.md).
   `$0.0017`/run, `6.8s`) tied `hooks-only` (`40/40`, `$0.0017`/run, `6.4s`,
   `p = 1.0000`) and `prompt-only` (`40/40`, `$0.0016`/run, `7.3s`,
   `p = 1.0000`).
+- `q-044` / `repo-ops` read-only plan mode vs. direct edit screen
+  ([results](../scripts/sweeps/runs/q-044.repo-ops-plan-vs-direct.md)), `n = 5`
+  (`120` runs across Haiku 5.5 and `gpt-5.4-mini` on `spain`, `$0.5307`, closed
+  `no-change`): `haiku-plan` (`30/30`, `$0.0036`/run, `17.6s`) matched
+  `haiku-direct` (`30/30`, `$0.0020`/run, `9.0s`) at `1.80×` cost and `1.96×`
+  wall time, while `gpt54-mini-plan` (`18/30`, `60.0%`, `$0.0066`/run, `7.9s`)
+  trailed `gpt54-mini-direct` (`22/30`, `73.3%`, `$0.0055`/run, `6.7s`;
+  `-13.3 pp`, `p = 0.4135`).
+- `q-045` / `claude-sonnet-5-5` `canary-06a-gates` screen
+  ([results](../scripts/sweeps/runs/q-045.canary-sonnet-5-5.md)), `n = 5` (`30`
+  runs on `spain`): Sonnet 5.5 (`15/15`, `$0.0233`/run, `6.81s`) matched
+  Haiku 5.5 (`15/15`, `$0.0012`/run, `9.22s`; `0.0 pp`, `p = 1.0000`).
 
 **Open:**
 - *(from sources, not run yet)* **Approval fatigue.** Count the approvals a
@@ -545,10 +557,11 @@ The model proposes and the harness decides. Guide: [control](guides/control.md).
   quit early, plus host-executed exact approvals (`runApprovedToolCall`,
   watching for `QM`'s `500`-char preview truncation hazard) and multiplayer
   `scratch`/`jobOnly` credential rerouting.
-- *(from sources, not run yet)* **Permissions that widen by phase.** Explore
-  with read-only tools, plan, then act with writes. opencode and Gemini CLI
-  ship a plan mode, and pi argues against one. Does a read-only first phase
-  change what the agent does, or only how long it takes?
+- *(screened at `n = 5` in `q-044`)* **Permissions that widen by phase.**
+  `q-044` found no accuracy lift on `envs/repo-ops/` (`haiku-plan` `30/30` at
+  `1.80×` cost / `1.96×` wall time vs. `haiku-direct`; `gpt54-mini-plan`
+  `18/30` vs. `22/30` direct, `p = 0.4135`). Still open: promote to `n = 10`
+  or test on irreversible / human-reviewed plans where blast radius dominates.
 - *(from sources, not run yet)* Anthropic's sandbox is also bubblewrap, with
   a proxy for the network, and they report 84% fewer permission prompts.
   Count what ours removes.
@@ -779,11 +792,27 @@ Swap the model behind the `Model` seam and watch what breaks. Guide:
   `5/5` on `mm-01`/`mm-03`/`mm-04` and `0/5` on `mm-02` on both arms, `41.3s`
   vs. `41.0s`/run). `gemma4:e2b-lab16k` (`thinking: disabled`) remains the
   default local GPU worker.
+- `q-043` / `chem-erp` cross-provider screen
+  ([results](../field/chem-erp/runs/q-043.chem-erp-providers-screen.md)),
+  `n = 5` (`105` runs on `spain`, harness `87ca703cc91d`, `$0.2673`, closed
+  `no-change`): `haiku-5-5` `35/35` (`100.0%`, `$0.0015`/run, `9.0s`) vs.
+  `gpt-5.4-nano` `30/35` (`85.7%`, `$0.0018`/run, `8.7s`) and `gpt-5.4-mini`
+  `30/35` (`85.7%`, `$0.0043`/run, `6.2s`; `-14.3 pp` vs. Haiku, `p = 0.0517`),
+  with all `10/10` OpenAI failures on `ce-04-tote-compat-and-demurrage`.
+- `q-045` / `claude-sonnet-5-5` partial Canary Suite screen
+  ([results](../scripts/sweeps/runs/q-045.canary-sonnet-5-5.md)), `n = 5`
+  (`250` completed rows on `spain`, `$4.9152`, closed `inconclusive`):
+  `canary-06a-gates` (`15/15` vs. `15/15`, `p = 1.0000`, `19.3×` cost) and
+  `canary-07h-tool-count` (`105/110` vs. `105/110`, `p = 1.0000`, `17.8×` cost)
+  both held on Sonnet 5.5; `canary-07i-ablate` surfaced HTTP 400 API drift
+  (`thinking: { type: "between_tools" }` required instead of `"disabled"` on
+  Sonnet 5.5; fixed in `#222`).
 
 **Open:**
-- **Comparisons on another Claude model.** Every comparison so far ran on
-  Haiku 5.5, the local models aside. The tool-count claim (`07h`) waits on
-  it.
+- **Comparisons on another Claude model (remaining canaries).** `q-045`
+  screened `06a-gates` and `07h-tool-count` on `claude-sonnet-5-5` (both held,
+  `0.0 pp, p = 1.0000`). Still open: `canary-07i-ablate` and
+  `canary-09c-fork-cache` on `claude-sonnet-5-5` (and `opus-5-5`).
 - *(from sources)* **Harness or model, which matters more?** `08c` and
   `08d` covered part of this. Still open:
   - VS Code Copilot's per-model harness divergence (Claude
