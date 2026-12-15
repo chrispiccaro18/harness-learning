@@ -423,7 +423,16 @@ const CTL_HTML = `<!doctype html>
   <!-- TAB 2: JOBS & LOGS -->
   <div class="tab-panel" id="panel-jobs">
     <section class="card">
-      <h2>Active &amp; Recent rioja Jobs</h2>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <h2 style="margin:0">Active &amp; Recent rioja Jobs</h2>
+        <div style="display:flex;gap:8px;align-items:center">
+          <label for="jobs-sort" style="margin:0;font-size:0.78rem;color:var(--muted)">Sort</label>
+          <select id="jobs-sort" onchange="renderJobs()" style="width:auto;padding:4px 8px;font-size:0.82rem;min-height:30px">
+            <option value="qnnn" selected>q-NNN (newest)</option>
+            <option value="recent">Recent activity (timestamp)</option>
+          </select>
+        </div>
+      </div>
       <div class="table-wrap" id="jobs">loading…</div>
     </section>
     <section class="card" id="log-card" style="display:none">
@@ -789,22 +798,29 @@ function statePill(state) {
   return '<span class="pill ' + cls + '">' + esc(state) + '</span>';
 }
 
-async function refreshJobs() {
-  const st = await (await fetch("/api/status")).json();
-  const lockEl = document.getElementById("lock-pill");
-  if (st.lock && st.lock.job) {
-    lockEl.className = "pill warn";
-    lockEl.textContent = "running: " + st.lock.job;
-  } else {
-    lockEl.className = "pill ok";
-    lockEl.textContent = "lock: free";
-  }
-  const activeCount = (st.jobs || []).filter((j) => j.state === "running" || j.state === "preflight" || j.state === "queued").length;
-  document.getElementById("badge-jobs").textContent = activeCount > 0 ? activeCount + " live" : String((st.jobs || []).length);
+let cachedJobs = [];
+
+function queueNumOf(j) {
+  const m = /^q-(\d+)/i.exec(j.queue_id || j.job || "");
+  return m ? Number.parseInt(m[1], 10) : -1;
+}
+
+function jobTimestamp(j) {
+  return j.started_at || j.ended_at || "";
+}
+
+window.renderJobs = () => {
   const el = document.getElementById("jobs");
-  if (!st.jobs.length) { el.innerHTML = '<p style="color:var(--muted);margin:0">No jobs in store.</p>'; return; }
+  if (!cachedJobs.length) { el.innerHTML = '<p style="color:var(--muted);margin:0">No jobs in store.</p>'; return; }
+  const mode = (document.getElementById("jobs-sort") || {}).value || "qnnn";
+  const sorted = [...cachedJobs].sort((a, b) => {
+    if (mode === "recent") {
+      return jobTimestamp(b).localeCompare(jobTimestamp(a)) || (queueNumOf(b) - queueNumOf(a)) || b.job.localeCompare(a.job);
+    }
+    return (queueNumOf(b) - queueNumOf(a)) || jobTimestamp(b).localeCompare(jobTimestamp(a)) || b.job.localeCompare(a.job);
+  });
   el.innerHTML = '<table><thead><tr><th>Job</th><th>State</th><th>Spend</th><th>Workers / Findings</th><th>Actions</th></tr></thead><tbody>' +
-    st.jobs.map((j) => {
+    sorted.map((j) => {
       const workers = (j.workers || []).map((w) => w.worker);
       const tailBtn = workers.length
         ? '<button type="button" class="sm" onclick="openTail(\\'' + esc(j.job) + '\\', ' + esc(JSON.stringify(workers)) + ', \\'' + esc(j.state) + '\\')">Logs</button> '
@@ -822,6 +838,22 @@ async function refreshJobs() {
         (j.state === "queued" || j.state === "preflight" || j.state === "running" ? '<button type="button" class="sm danger" onclick="act(\\'cancel\\',\\'' + esc(j.job) + '\\')">Cancel</button>' : '') +
         '</td></tr>';
     }).join("") + '</tbody></table>';
+};
+
+async function refreshJobs() {
+  const st = await (await fetch("/api/status")).json();
+  const lockEl = document.getElementById("lock-pill");
+  if (st.lock && st.lock.job) {
+    lockEl.className = "pill warn";
+    lockEl.textContent = "running: " + st.lock.job;
+  } else {
+    lockEl.className = "pill ok";
+    lockEl.textContent = "lock: free";
+  }
+  cachedJobs = st.jobs || [];
+  const activeCount = cachedJobs.filter((j) => j.state === "running" || j.state === "preflight" || j.state === "queued").length;
+  document.getElementById("badge-jobs").textContent = activeCount > 0 ? activeCount + " live" : String(cachedJobs.length);
+  renderJobs();
 }
 window.openTail = (job, workers, state) => {
   activeTail = { job, workers, worker: workers[0], state };
@@ -988,8 +1020,17 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
       return;
     }
     if (method === "GET" && url === "/api/status") {
+      const qNum = (s: { queue_id?: string; job: string }) => {
+        const m = /^q-(\d+)/i.exec(s.queue_id ?? s.job);
+        return m ? Number.parseInt(m[1]!, 10) : -1;
+      };
       const jobs = listStatuses(deps.home)
-        .sort((a, b) => (b.started_at ?? "").localeCompare(a.started_at ?? "") || b.job.localeCompare(a.job))
+        .sort(
+          (a, b) =>
+            qNum(b) - qNum(a) ||
+            (b.started_at ?? b.ended_at ?? "").localeCompare(a.started_at ?? a.ended_at ?? "") ||
+            b.job.localeCompare(a.job),
+        )
         .map((j) => {
           const reportPath = findReportPath(j, repoFileExists);
           return {
