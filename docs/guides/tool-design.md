@@ -267,6 +267,13 @@ trap, the limit, and what to use instead, and leave the rest out.
   `narrow-bare-errors` `57/58` = `98.3%`, `narrow-no-count`/`narrow-no-system`/
   `narrow-unstrict` `58/58` = `100.0%`; `~$0.0245`/run = `~19×` Haiku 5.5's
   `$0.0013`/run).
+- [`q-049` · `11a` 120-tool delivery screen (`spain`)](../../scripts/sweeps/runs/q-049.code-mode-scale.md) `[strength: cost + behavior: screened · n=5/task (10 runs/arm, 30 runs) · 1 sweep on spain · claude-haiku-5-5]`:
+  at `120` tools on multi-table joins, `code-mode` (`10/10`, `$0.0031`/run,
+  `8.0s`) matched `upfront-120` (`10/10`, `$0.0052`/run, `10.4s`; `-41%` cost,
+  `0.77×` wall time) and `inline-disclose-120` (`10/10`, `$0.0041`/run,
+  `11.4s`; `-25%` cost, `0.71×` wall time). Together with `q-047` (42 tools),
+  the crossover sits between 42 tools (where cached `upfront-42` wins) and 120
+  tools (where `code-mode` cuts cost `-41%`).
 
 **Revisit when:** running a tool twice safely (lesson 06d), and in the
 spygame, where a fake shell may be the right tool. *Updated after 06a:* tools
