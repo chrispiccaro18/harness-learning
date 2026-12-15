@@ -181,7 +181,14 @@ async function main(): Promise<void> {
   const devTasks = REPO_TASKS.filter((t) => t.split === "dev");
   const logPath = values.log ? resolve(values.log) : null;
   const today = new Date().toISOString().slice(0, 10);
-  const header = `# repo-ops compare · date=${today} · arms=${arms.join(",")} · tasks=${devTasks.length} · runs=${runs}`;
+  const models = [
+    ...new Set(
+      arms.map((a) =>
+        a.startsWith("haiku-") ? "claude-haiku-5-5" : a.startsWith("gpt54-nano") ? "gpt-5.4-nano" : "gpt-5.4-mini",
+      ),
+    ),
+  ];
+  const header = `# repo-ops compare · date=${today} · models=${models.join(",")} · arms=${arms.join(",")} · tasks=${devTasks.length} · runs=${runs}`;
 
   if (logPath) {
     mkdirSync(dirname(logPath), { recursive: true });

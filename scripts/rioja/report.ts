@@ -39,6 +39,7 @@ export type LogHeader = {
   harnessOrigin?: string;
   leadModel?: string;
   localModel?: string;
+  models?: string[];
   thinking?: string;
   batches?: number;
   totalUsd?: number;
@@ -233,6 +234,17 @@ export function parseSweepLog(rawText: string, worker: string): { header: LogHea
       continue;
     }
     if (trimmed.startsWith("#")) {
+      const mModels = /\bmodels=([^\s·]+)/.exec(trimmed);
+      if (mModels && !header.models) {
+        const list = [...new Set(mModels[1]!.split(",").map((s) => s.trim()).filter(Boolean))];
+        if (list.length > 0) header.models = list;
+      }
+      const mCandidate = /\bcandidate=([^\s·]+)/.exec(trimmed);
+      const mControl = /\bcontrol=([^\s·]+)/.exec(trimmed);
+      if ((mCandidate || mControl) && !header.models) {
+        const list = [...new Set([mCandidate?.[1], mControl?.[1]].filter((m): m is string => Boolean(m)))];
+        if (list.length > 0) header.models = list;
+      }
       const mModel = /\bmodel=([^\s·]+)/.exec(trimmed);
       if (mModel && !header.leadModel) header.leadModel = mModel[1]!;
       const mHarness = /\bharness=([^\s·]+)/.exec(trimmed);
@@ -807,6 +819,8 @@ export function renderReportMarkdown(input: {
     lines.push(
       `- **Models:** ${[header.leadModel ? `\`${header.leadModel}\` (lead)` : "", header.localModel ? `\`${header.localModel}\` (local worker, thinking=${header.thinking ?? "unknown"})` : ""].filter(Boolean).join(" + ")}`,
     );
+  } else if (header.models && header.models.length > 0) {
+    lines.push(`- **Models:** ${header.models.map((m) => `\`${m}\``).join(", ")}`);
   }
   lines.push(`- **Workers:**`);
   for (const w of summary.workers) {
@@ -963,7 +977,10 @@ export function buildReceipt(input: {
     }
   }
 
-  const models = [header.leadModel, header.localModel].filter((m): m is string => Boolean(m));
+  const models =
+    header.models && header.models.length > 0
+      ? [...new Set(header.models)]
+      : [header.leadModel, header.localModel].filter((m): m is string => Boolean(m));
   const modelField: string | string[] = models.length === 1 ? models[0]! : models.length > 1 ? models : "unknown";
 
   const armSummaries = summary.armStats.map((a) => {

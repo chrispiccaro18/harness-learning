@@ -465,7 +465,12 @@ async function main() {
     if (logFile) appendFileSync(logFile, `${line}\n`);
   };
 
-  emit(`# Cross-Provider Canary Suite: arms=[${arms.join(", ")}] canaries=[${canaries.join(", ")}] runs=${runs}`);
+  const models = [
+    ...new Set(
+      arms.map((a) => (a === "haiku-5-5" ? "claude-haiku-5-5" : a === "sonnet-5-5" ? "claude-sonnet-5-5" : a)),
+    ),
+  ];
+  emit(`# Cross-Provider Canary Suite: models=${models.join(",")} arms=[${arms.join(", ")}] canaries=[${canaries.join(", ")}] runs=${runs}`);
   const results: ProviderCanaryResult[] = [];
   let totalUsd = 0;
 

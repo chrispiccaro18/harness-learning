@@ -335,7 +335,10 @@ async function main() {
     if (logFile) appendFileSync(logFile, `${line}\n`);
   };
 
-  emit(`# Chem-ERP tool-surface sweep: arms=[${arms.join(", ")}] scenarios=${scenarios.length} runs=${runs}`);
+  const models = [
+    ...new Set(arms.map((a) => (parseArm(a).provider === "haiku" ? "claude-haiku-5-5" : "gpt-5.4-mini"))),
+  ];
+  emit(`# Chem-ERP tool-surface sweep: models=${models.join(",")} arms=[${arms.join(", ")}] scenarios=${scenarios.length} runs=${runs}`);
   const results: ToolSurfaceRunResult[] = [];
   let totalUsd = 0;
 
