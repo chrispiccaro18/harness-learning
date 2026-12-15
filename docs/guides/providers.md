@@ -80,6 +80,11 @@ seen in 3 of 3 on `gemma4:e2b`).
   harmless on Haiku 5.5 (`07i`) and dropped `gemma4:e2b` from 4/8 to 0/8
   (`08d`). "Dead weight" is a property of a *(harness, model)* pair, not the
   harness alone.
+- **Check thinking-mode wire contracts across Claude tiers.** On `claude-sonnet-5-5`
+  (`q-045`), `thinking: { type: "disabled" }` returns HTTP 400 (`invalid_request_error`);
+  turning off pre-response thinking requires `thinking: { type: "between_tools" }`.
+  Treat thinking configuration as model-specific rather than assuming Haiku's
+  `disabled` flag carries across frontier tiers.
 
 ## Evidence
 
@@ -250,11 +255,37 @@ seen in 3 of 3 on `gemma4:e2b`).
   `llama3.1:8b`, `mistral-nemo:12b`), `gemma4:e2b-lab16k` with
   `thinking: disabled` remains the strongest accuracy/latency tradeoff on
   customer-ops' pre-fetched specialist tasks.
+- [`q-043` · `chem-erp` cross-provider screen (`spain`)](../../field/chem-erp/runs/q-043.chem-erp-providers-screen.md) `[strength: cost + behavior: screened · n=5/scenario (35/arm, 105 runs) · 1 sweep on spain · claude-haiku-5-5, gpt-5.4-nano, gpt-5.4-mini]`:
+  on the 42-tool SQLite chemical ERP/CRM domain (`envs/chem-erp/`, harness
+  `87ca703cc91d`, `$0.2673` total), `haiku-5-5` passed `35/35` (`100.0%`,
+  `$0.0015`/run, `9.0s`) vs. `gpt-5.4-nano` `30/35` (`85.7%`, `$0.0018`/run,
+  `8.7s`) and `gpt-5.4-mini` `30/35` (`85.7%`, `$0.0043`/run, `6.2s`; `-14.3 pp`
+  vs. Haiku, `p = 0.0517`). All `10/10` OpenAI misses were concentrated on one
+  scenario (`ce-04-tote-compat-and-demurrage`, failing to allocate `NAOH-50` to
+  cleaned `TOTE-005`), while both OpenAI models passed `30/30` on the other 6
+  scenarios and `gpt-5.4-mini` ran `0.69×` Haiku's wall time at `2.8×` list-rate
+  API cost.
+- [`q-044` · `repo-ops` cross-provider plan-vs-direct screen (`spain`)](../../scripts/sweeps/runs/q-044.repo-ops-plan-vs-direct.md) `[strength: cost + behavior: screened · n=5/task (30/arm, 120 runs) · 1 sweep on spain · claude-haiku-5-5, gpt-5.4-mini]`:
+  on multi-file JS coding tasks (`envs/repo-ops/`, `$0.5307` total), Haiku 5.5
+  passed `30/30` direct (`$0.0020`/run, `9.0s`) and `30/30` plan (`$0.0036`/run,
+  `17.6s`), while `gpt-5.4-mini` passed `22/30` direct (`73.3%`, `$0.0055`/run,
+  `6.7s`) and `18/30` plan (`60.0%`, `$0.0066`/run, `7.9s`; `-40.0 pp` vs.
+  Haiku, `p < 0.0001`), trading lower pass rate and higher list-rate cost for
+  `0.74×` direct wall time.
+- [`q-045` · `claude-sonnet-5-5` partial Canary Suite screen (`spain`)](../../scripts/sweeps/runs/q-045.canary-sonnet-5-5.md) `[strength: mechanism + cost + behavior: screened · n=5 (250 completed rows across 06a + 07h) · 1 sweep on spain · claude-sonnet-5-5, claude-haiku-5-5]`:
+  `canary-06a-gates` (`15/15` vs. `15/15`, `0.0 pp`, `p = 1.0000`, `$0.0233` vs.
+  `$0.0012`/run = `19.3×` cost, `6.81s` vs. `9.22s`) and `canary-07h-tool-count`
+  (`105/110` vs. `105/110`, `95.5%`, `0.0 pp`, `p = 1.0000`, `$0.0231` vs.
+  `$0.0013`/run = `17.8×` cost, `3.03s` vs. `2.35s`) both held on
+  `claude-sonnet-5-5`. `canary-07i-ablate` halted with HTTP 400 API drift
+  (`thinking: { type: "between_tools" }` required instead of `"disabled"` on
+  Sonnet 5.5; fixed in `#222`), leaving `07i-ablate` and `09c-fork-cache` for a
+  follow-up run.
 
 **Revisit when:** a larger or newer local model family (e.g., 24B–32B or a new
-architecture) is tested on GPU, a second cloud provider (OpenAI/Gemini native
-SDK) tests what should move into neutral `kit/`, or a task has no deterministic
-ledger/record oracle for end-of-run `check()` verification.
+architecture) is tested on GPU, `q-043`/`q-044` OpenAI screens are promoted to
+`n = 10` confirmations (or tested on `gpt-5.4` / Gemini native SDK), or
+`claude-sonnet-5-5` completes `07i-ablate` and `09c-fork-cache`.
 
 *Updated after 09:* mixing models behind the `Model` seam worked cleanly in
 [09d](../../lessons/09-composition/README.md#d--mixing-models-claude-lead--local-ollama-worker-n--2arm):

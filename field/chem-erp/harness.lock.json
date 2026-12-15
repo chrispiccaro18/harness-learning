@@ -3,7 +3,7 @@
   "name": "chem-erp",
   "created_at": "2026-12-14",
   "template": "templates/gated-agent",
-  "template_commit": "3d95387",
+  "template_commit": "842cb6d",
   "template_dirty": false,
   "situation": {
     "name": "chem-erp",
@@ -60,7 +60,7 @@
       "category": "composition",
       "picked": "single-gated",
       "strength": "confirmed",
-      "fit": "outside",
+      "fit": "inside",
       "guide": "docs/guides/composition.md"
     },
     {

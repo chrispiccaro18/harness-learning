@@ -105,6 +105,10 @@ with more context, or with a bigger model.
   penalty on Haiku 5.5, while `"other"` alone still leaves borderline out-of-domain
   items mapped into closed areas in `40–60%` of runs. *Revisit when* run on local
   Ollama (`gemma4:e2b-lab16k`, where `08c` saw invalid enum leaks).
+- [`q-045` · `claude-sonnet-5-5` `canary-07h-tool-count` screen (`spain`)](../../scripts/sweeps/runs/q-045.canary-sonnet-5-5.md) `[strength: cost + behavior: screened · n=5 (110 runs/model) · 1 sweep on spain · claude-sonnet-5-5, claude-haiku-5-5]`:
+  `07h` 40-tool schema tolerance held identically on Sonnet 5.5 (`105/110`,
+  `95.5%`, `$0.0231`/run) vs. Haiku 5.5 (`105/110`, `95.5%`, `$0.0013`/run;
+  `0.0 pp`, `p = 1.0000`).
 
 **Revisit when:** weaker models (lesson 08), where `strict` should matter
 more, and the gated agent (lesson 06), where an answer can be an action.
