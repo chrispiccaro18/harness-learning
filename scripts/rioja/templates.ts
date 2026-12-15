@@ -199,6 +199,21 @@ export const CLOUD_SWEEP_SCRIPTS: Record<string, CloudScriptEntry> = {
     description: "Provider-neutral Canary Suite (06a gates, 07h 40-tool tolerance, 07i ablated descriptions) across Haiku 5.5, gpt-5.4-nano, and gpt-5.4-mini.",
     estimatePerBatchUsd: 0.04,
   },
+  "scripts/sweeps/compare-code-mode-scale.ts": {
+    harnessDir: "lab",
+    description: "Lesson 11a / DC-10: 120-tool delivery at scale (upfront-120 vs. inline-disclose-120 vs. code-mode on 2 multi-table join tasks).",
+    estimatePerBatchUsd: 0.03,
+  },
+  "scripts/sweeps/compare-code-mode-secrets.ts": {
+    harnessDir: "lab",
+    description: "Lesson 11c / DC-10: Credential-free sandbox & confused-deputy gate (env-secret vs. placeholder-proxy vs. zero-secret-callback vs. callback+policy-gate).",
+    estimatePerBatchUsd: 0.03,
+  },
+  "scripts/sweeps/compare-long-sessions.ts": {
+    harnessDir: "lab",
+    description: "Lesson 05d / DC-08: Long-session text compaction on 6,000-ticket desk (keep vs. clear vs. compact vs. summary at 50K trigger).",
+    estimatePerBatchUsd: 0.14,
+  },
   "scripts/sweeps/compare-gepa-vs-manual.ts": {
     harnessDir: "lab",
     description: "Counterweight (sc-094): GEPA reflective prompt evolution vs. manual code-first guide picks on envs/desk/ dev + held_out splits.",
