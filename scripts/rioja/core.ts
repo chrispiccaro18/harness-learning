@@ -159,8 +159,11 @@ function loadAt(deps: RiojaDeps, sha: string, path: string): { job?: RiojaJob; p
     versionsText
       .split(/\r?\n/)
       .filter((l) => l.trim() !== "")
-      .map((l) => (JSON.parse(l) as { id?: string }).id)
-      .filter((id): id is string => typeof id === "string"),
+      .map((l) => {
+        const obj = JSON.parse(l) as { id?: string; version?: string };
+        return obj.id ?? obj.version;
+      })
+      .filter((id): id is string => typeof id === "string" && id !== ""),
   );
   let raw: unknown;
   try {
