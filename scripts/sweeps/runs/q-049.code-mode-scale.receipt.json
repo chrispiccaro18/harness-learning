@@ -1,0 +1,15 @@
+{
+  "id": "q-049",
+  "ts": "2026-12-15",
+  "spent_usd": 0.1236,
+  "spent_note": "$0.1236 spain main (30 runs)",
+  "runs": "scripts/sweeps/runs/q-049.code-mode-scale.md",
+  "model": "claude-haiku-5-5",
+  "n": 5,
+  "sweep": {
+    "job": "q-049.code-mode-scale",
+    "attempt": 1,
+    "run_sha256": "761750a3d72e4f12a87a77507f11948d0b71b85ed0128fc5156c63537278e044"
+  },
+  "result": "30 runs (3 arms x 2 scenarios x n=5 batches/worker across spain, per_worker=sequential, $0.1236 total): upfront-120 10/10 (100.0%; 10/10 spain; $0.0052/run, 10.4s); inline-disclose-120 10/10 (100.0%; 10/10 spain; $0.0041/run, 11.4s); code-mode 10/10 (100.0%; 10/10 spain; $0.0031/run, 8.0s). 07e permutation tests: Overall code-mode vs inline-disclose-120: 0.0 pp (p = 1.0000); Overall code-mode vs upfront-120: 0.0 pp (p = 1.0000)."
+}
