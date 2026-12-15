@@ -1,0 +1,16 @@
+{
+  "id": "q-043",
+  "ts": "2026-12-15",
+  "spent_usd": 0.2673,
+  "spent_note": "$0.2673 spain main (105 runs)",
+  "runs": "field/chem-erp/runs/q-043.chem-erp-providers-screen.md",
+  "model": "unknown",
+  "harness": "87ca703cc91d",
+  "n": 5,
+  "sweep": {
+    "job": "q-043.chem-erp-providers-screen",
+    "attempt": 1,
+    "run_sha256": "1f2c862b3a0ce22b383aa962f08893190ff7f97d5fc357afbfb11a135fc148e6"
+  },
+  "result": "105 runs (3 arms x 7 scenarios x n=5 batches/worker across spain, per_worker=sequential, $0.2673 total): haiku-5-5 35/35 (100.0%; 35/35 spain; $0.0015/run, 9.0s); gpt-5.4-nano 30/35 (85.7%; 30/35 spain; $0.0018/run, 8.7s); gpt-5.4-mini 30/35 (85.7%; 30/35 spain; $0.0043/run, 6.2s). 07e permutation tests: Overall gpt-5.4-mini vs gpt-5.4-nano: 0.0 pp (p = 1.0000); Overall gpt-5.4-mini vs haiku-5-5: -14.3 pp (p = 0.0517); ce-04-tote-compat-and-demurrage gpt-5.4-mini vs gpt-5.4-nano: 0.0 pp (p = 1.0000)."
+}

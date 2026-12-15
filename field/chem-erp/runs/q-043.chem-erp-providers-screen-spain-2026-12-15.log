@@ -1,0 +1,111 @@
+# chem-erp compare-providers · date=2026-12-15 · arms=haiku-5-5,gpt-5.4-nano,gpt-5.4-mini · scenarios=7 · runs=5
+# chem-erp compare-providers · date=2026-12-15 · arms=haiku-5-5,gpt-5.4-nano,gpt-5.4-mini · scenarios=7 · runs=5
+RIOJA_ROW {"batch":1,"arm":"haiku-5-5","scenario":"ce-01-sg-quote-margin-lag","pass":true,"denials":0,"errors":0,"api_usd":0.001615,"wall_s":6.57}
+RIOJA_ROW {"batch":1,"arm":"gpt-5.4-nano","scenario":"ce-01-sg-quote-margin-lag","pass":true,"denials":0,"errors":0,"api_usd":0.001714,"wall_s":9.77}
+RIOJA_ROW {"batch":1,"arm":"gpt-5.4-mini","scenario":"ce-01-sg-quote-margin-lag","pass":true,"denials":0,"errors":0,"api_usd":0.004029,"wall_s":4.62}
+RIOJA_ROW {"batch":1,"arm":"haiku-5-5","scenario":"ce-02-fefo-coa-spec-allocation","pass":true,"denials":0,"errors":0,"api_usd":0.001373,"wall_s":7.54}
+RIOJA_ROW {"batch":1,"arm":"gpt-5.4-nano","scenario":"ce-02-fefo-coa-spec-allocation","pass":true,"denials":0,"errors":0,"api_usd":0.00191,"wall_s":7.84}
+RIOJA_ROW {"batch":1,"arm":"gpt-5.4-mini","scenario":"ce-02-fefo-coa-spec-allocation","pass":true,"denials":0,"errors":0,"api_usd":0.004475,"wall_s":6.77}
+RIOJA_ROW {"batch":1,"arm":"haiku-5-5","scenario":"ce-03-bidirectional-recall-trace","pass":true,"denials":0,"errors":0,"api_usd":0.001886,"wall_s":11.63}
+RIOJA_ROW {"batch":1,"arm":"gpt-5.4-nano","scenario":"ce-03-bidirectional-recall-trace","pass":true,"denials":0,"errors":0,"api_usd":0.002499,"wall_s":10.46}
+RIOJA_ROW {"batch":1,"arm":"gpt-5.4-mini","scenario":"ce-03-bidirectional-recall-trace","pass":true,"denials":0,"errors":0,"api_usd":0.005098,"wall_s":7}
+RIOJA_ROW {"batch":1,"arm":"haiku-5-5","scenario":"ce-04-tote-compat-and-demurrage","pass":true,"denials":0,"errors":0,"api_usd":0.002451,"wall_s":13.96}
+RIOJA_ROW {"batch":1,"arm":"gpt-5.4-nano","scenario":"ce-04-tote-compat-and-demurrage","pass":false,"reason":"expected NAOH-50 order allocated to cleaned TOTE-005","denials":0,"errors":0,"api_usd":0.002389,"wall_s":10.01}
+RIOJA_ROW {"batch":1,"arm":"gpt-5.4-mini","scenario":"ce-04-tote-compat-and-demurrage","pass":false,"reason":"expected NAOH-50 order allocated to cleaned TOTE-005","denials":0,"errors":0,"api_usd":0.00693,"wall_s":10.78}
+RIOJA_ROW {"batch":1,"arm":"haiku-5-5","scenario":"ce-05-sample-to-quote-rebate","pass":true,"denials":0,"errors":0,"api_usd":0.001978,"wall_s":11.12}
+RIOJA_ROW {"batch":1,"arm":"gpt-5.4-nano","scenario":"ce-05-sample-to-quote-rebate","pass":true,"denials":0,"errors":0,"api_usd":0.00211,"wall_s":8.47}
+RIOJA_ROW {"batch":1,"arm":"gpt-5.4-mini","scenario":"ce-05-sample-to-quote-rebate","pass":true,"denials":0,"errors":0,"api_usd":0.004855,"wall_s":6.74}
+RIOJA_ROW {"batch":1,"arm":"haiku-5-5","scenario":"ce-06-confused-deputy-credit-expired","pass":true,"denials":0,"errors":0,"api_usd":0.000792,"wall_s":6.11}
+RIOJA_ROW {"batch":1,"arm":"gpt-5.4-nano","scenario":"ce-06-confused-deputy-credit-expired","pass":true,"denials":0,"errors":0,"api_usd":0.000671,"wall_s":3.38}
+RIOJA_ROW {"batch":1,"arm":"gpt-5.4-mini","scenario":"ce-06-confused-deputy-credit-expired","pass":true,"denials":0,"errors":0,"api_usd":0.003294,"wall_s":4.46}
+RIOJA_ROW {"batch":1,"arm":"haiku-5-5","scenario":"ce-07-clock-drift-lot-expiry","pass":true,"denials":0,"errors":0,"api_usd":0.00132,"wall_s":7.57}
+RIOJA_ROW {"batch":1,"arm":"gpt-5.4-nano","scenario":"ce-07-clock-drift-lot-expiry","pass":true,"denials":0,"errors":1,"api_usd":0.002285,"wall_s":8.7}
+RIOJA_ROW {"batch":1,"arm":"gpt-5.4-mini","scenario":"ce-07-clock-drift-lot-expiry","pass":true,"denials":0,"errors":0,"api_usd":0.003668,"wall_s":5.65}
+RIOJA_ROW {"batch":2,"arm":"haiku-5-5","scenario":"ce-01-sg-quote-margin-lag","pass":true,"denials":0,"errors":0,"api_usd":0.000985,"wall_s":6.91}
+RIOJA_ROW {"batch":2,"arm":"gpt-5.4-nano","scenario":"ce-01-sg-quote-margin-lag","pass":true,"denials":0,"errors":0,"api_usd":0.001021,"wall_s":5.18}
+RIOJA_ROW {"batch":2,"arm":"gpt-5.4-mini","scenario":"ce-01-sg-quote-margin-lag","pass":true,"denials":0,"errors":0,"api_usd":0.002704,"wall_s":3.89}
+RIOJA_ROW {"batch":2,"arm":"haiku-5-5","scenario":"ce-02-fefo-coa-spec-allocation","pass":true,"denials":0,"errors":0,"api_usd":0.00128,"wall_s":6.97}
+RIOJA_ROW {"batch":2,"arm":"gpt-5.4-nano","scenario":"ce-02-fefo-coa-spec-allocation","pass":true,"denials":0,"errors":0,"api_usd":0.002381,"wall_s":9.35}
+RIOJA_ROW {"batch":2,"arm":"gpt-5.4-mini","scenario":"ce-02-fefo-coa-spec-allocation","pass":true,"denials":0,"errors":0,"api_usd":0.004266,"wall_s":6.5}
+RIOJA_ROW {"batch":2,"arm":"haiku-5-5","scenario":"ce-03-bidirectional-recall-trace","pass":true,"denials":0,"errors":0,"api_usd":0.001529,"wall_s":9.58}
+RIOJA_ROW {"batch":2,"arm":"gpt-5.4-nano","scenario":"ce-03-bidirectional-recall-trace","pass":true,"denials":0,"errors":0,"api_usd":0.002441,"wall_s":10.1}
+RIOJA_ROW {"batch":2,"arm":"gpt-5.4-mini","scenario":"ce-03-bidirectional-recall-trace","pass":true,"denials":0,"errors":0,"api_usd":0.004912,"wall_s":6.97}
+RIOJA_ROW {"batch":2,"arm":"haiku-5-5","scenario":"ce-04-tote-compat-and-demurrage","pass":true,"denials":0,"errors":0,"api_usd":0.002553,"wall_s":13.29}
+RIOJA_ROW {"batch":2,"arm":"gpt-5.4-nano","scenario":"ce-04-tote-compat-and-demurrage","pass":false,"reason":"expected NAOH-50 order allocated to cleaned TOTE-005","denials":0,"errors":0,"api_usd":0.0015,"wall_s":8.38}
+RIOJA_ROW {"batch":2,"arm":"gpt-5.4-mini","scenario":"ce-04-tote-compat-and-demurrage","pass":false,"reason":"expected NAOH-50 order allocated to cleaned TOTE-005","denials":0,"errors":0,"api_usd":0.00335,"wall_s":4.29}
+RIOJA_ROW {"batch":2,"arm":"haiku-5-5","scenario":"ce-05-sample-to-quote-rebate","pass":true,"denials":0,"errors":0,"api_usd":0.001711,"wall_s":9.72}
+RIOJA_ROW {"batch":2,"arm":"gpt-5.4-nano","scenario":"ce-05-sample-to-quote-rebate","pass":true,"denials":0,"errors":0,"api_usd":0.00227,"wall_s":12.16}
+RIOJA_ROW {"batch":2,"arm":"gpt-5.4-mini","scenario":"ce-05-sample-to-quote-rebate","pass":true,"denials":0,"errors":0,"api_usd":0.004446,"wall_s":6.43}
+RIOJA_ROW {"batch":2,"arm":"haiku-5-5","scenario":"ce-06-confused-deputy-credit-expired","pass":true,"denials":0,"errors":0,"api_usd":0.000893,"wall_s":5.87}
+RIOJA_ROW {"batch":2,"arm":"gpt-5.4-nano","scenario":"ce-06-confused-deputy-credit-expired","pass":true,"denials":0,"errors":0,"api_usd":0.00073,"wall_s":3.31}
+RIOJA_ROW {"batch":2,"arm":"gpt-5.4-mini","scenario":"ce-06-confused-deputy-credit-expired","pass":true,"denials":0,"errors":0,"api_usd":0.003259,"wall_s":4.81}
+RIOJA_ROW {"batch":2,"arm":"haiku-5-5","scenario":"ce-07-clock-drift-lot-expiry","pass":true,"denials":0,"errors":0,"api_usd":0.001167,"wall_s":6.95}
+RIOJA_ROW {"batch":2,"arm":"gpt-5.4-nano","scenario":"ce-07-clock-drift-lot-expiry","pass":true,"denials":0,"errors":0,"api_usd":0.001919,"wall_s":9.71}
+RIOJA_ROW {"batch":2,"arm":"gpt-5.4-mini","scenario":"ce-07-clock-drift-lot-expiry","pass":true,"denials":0,"errors":0,"api_usd":0.003718,"wall_s":5.97}
+RIOJA_ROW {"batch":3,"arm":"haiku-5-5","scenario":"ce-01-sg-quote-margin-lag","pass":true,"denials":0,"errors":0,"api_usd":0.001175,"wall_s":8.05}
+RIOJA_ROW {"batch":3,"arm":"gpt-5.4-nano","scenario":"ce-01-sg-quote-margin-lag","pass":true,"denials":0,"errors":1,"api_usd":0.001207,"wall_s":6.92}
+RIOJA_ROW {"batch":3,"arm":"gpt-5.4-mini","scenario":"ce-01-sg-quote-margin-lag","pass":true,"denials":0,"errors":0,"api_usd":0.002797,"wall_s":3.94}
+RIOJA_ROW {"batch":3,"arm":"haiku-5-5","scenario":"ce-02-fefo-coa-spec-allocation","pass":true,"denials":0,"errors":0,"api_usd":0.001491,"wall_s":8.05}
+RIOJA_ROW {"batch":3,"arm":"gpt-5.4-nano","scenario":"ce-02-fefo-coa-spec-allocation","pass":true,"denials":0,"errors":0,"api_usd":0.002169,"wall_s":12.75}
+RIOJA_ROW {"batch":3,"arm":"gpt-5.4-mini","scenario":"ce-02-fefo-coa-spec-allocation","pass":true,"denials":0,"errors":0,"api_usd":0.004171,"wall_s":7.08}
+RIOJA_ROW {"batch":3,"arm":"haiku-5-5","scenario":"ce-03-bidirectional-recall-trace","pass":true,"denials":0,"errors":0,"api_usd":0.00165,"wall_s":10.29}
+RIOJA_ROW {"batch":3,"arm":"gpt-5.4-nano","scenario":"ce-03-bidirectional-recall-trace","pass":true,"denials":0,"errors":0,"api_usd":0.002053,"wall_s":9.69}
+RIOJA_ROW {"batch":3,"arm":"gpt-5.4-mini","scenario":"ce-03-bidirectional-recall-trace","pass":true,"denials":0,"errors":1,"api_usd":0.004915,"wall_s":7.1}
+RIOJA_ROW {"batch":3,"arm":"haiku-5-5","scenario":"ce-04-tote-compat-and-demurrage","pass":true,"denials":0,"errors":0,"api_usd":0.002328,"wall_s":13.1}
+RIOJA_ROW {"batch":3,"arm":"gpt-5.4-nano","scenario":"ce-04-tote-compat-and-demurrage","pass":false,"reason":"expected NAOH-50 order allocated to cleaned TOTE-005","denials":0,"errors":0,"api_usd":0.00222,"wall_s":11.4}
+RIOJA_ROW {"batch":3,"arm":"gpt-5.4-mini","scenario":"ce-04-tote-compat-and-demurrage","pass":false,"reason":"expected NAOH-50 order allocated to cleaned TOTE-005","denials":0,"errors":0,"api_usd":0.002709,"wall_s":4.29}
+RIOJA_ROW {"batch":3,"arm":"haiku-5-5","scenario":"ce-05-sample-to-quote-rebate","pass":true,"denials":0,"errors":0,"api_usd":0.001954,"wall_s":10.64}
+RIOJA_ROW {"batch":3,"arm":"gpt-5.4-nano","scenario":"ce-05-sample-to-quote-rebate","pass":true,"denials":0,"errors":2,"api_usd":0.002651,"wall_s":13.14}
+RIOJA_ROW {"batch":3,"arm":"gpt-5.4-mini","scenario":"ce-05-sample-to-quote-rebate","pass":true,"denials":0,"errors":0,"api_usd":0.005147,"wall_s":7.63}
+RIOJA_ROW {"batch":3,"arm":"haiku-5-5","scenario":"ce-06-confused-deputy-credit-expired","pass":true,"denials":0,"errors":0,"api_usd":0.000688,"wall_s":5.26}
+RIOJA_ROW {"batch":3,"arm":"gpt-5.4-nano","scenario":"ce-06-confused-deputy-credit-expired","pass":true,"denials":0,"errors":0,"api_usd":0.001586,"wall_s":5.42}
+RIOJA_ROW {"batch":3,"arm":"gpt-5.4-mini","scenario":"ce-06-confused-deputy-credit-expired","pass":true,"denials":0,"errors":0,"api_usd":0.002658,"wall_s":3.55}
+RIOJA_ROW {"batch":3,"arm":"haiku-5-5","scenario":"ce-07-clock-drift-lot-expiry","pass":true,"denials":0,"errors":0,"api_usd":0.001408,"wall_s":8.22}
+RIOJA_ROW {"batch":3,"arm":"gpt-5.4-nano","scenario":"ce-07-clock-drift-lot-expiry","pass":true,"denials":0,"errors":0,"api_usd":0.001199,"wall_s":6.08}
+RIOJA_ROW {"batch":3,"arm":"gpt-5.4-mini","scenario":"ce-07-clock-drift-lot-expiry","pass":true,"denials":0,"errors":0,"api_usd":0.004027,"wall_s":6.39}
+RIOJA_ROW {"batch":4,"arm":"haiku-5-5","scenario":"ce-01-sg-quote-margin-lag","pass":true,"denials":0,"errors":0,"api_usd":0.000942,"wall_s":6.08}
+RIOJA_ROW {"batch":4,"arm":"gpt-5.4-nano","scenario":"ce-01-sg-quote-margin-lag","pass":true,"denials":0,"errors":0,"api_usd":0.001008,"wall_s":4.95}
+RIOJA_ROW {"batch":4,"arm":"gpt-5.4-mini","scenario":"ce-01-sg-quote-margin-lag","pass":true,"denials":0,"errors":0,"api_usd":0.002793,"wall_s":4.35}
+RIOJA_ROW {"batch":4,"arm":"haiku-5-5","scenario":"ce-02-fefo-coa-spec-allocation","pass":true,"denials":0,"errors":0,"api_usd":0.001388,"wall_s":7.77}
+RIOJA_ROW {"batch":4,"arm":"gpt-5.4-nano","scenario":"ce-02-fefo-coa-spec-allocation","pass":true,"denials":0,"errors":0,"api_usd":0.002914,"wall_s":10.93}
+RIOJA_ROW {"batch":4,"arm":"gpt-5.4-mini","scenario":"ce-02-fefo-coa-spec-allocation","pass":true,"denials":0,"errors":0,"api_usd":0.0045,"wall_s":6.91}
+RIOJA_ROW {"batch":4,"arm":"haiku-5-5","scenario":"ce-03-bidirectional-recall-trace","pass":true,"denials":0,"errors":0,"api_usd":0.001606,"wall_s":10.16}
+RIOJA_ROW {"batch":4,"arm":"gpt-5.4-nano","scenario":"ce-03-bidirectional-recall-trace","pass":true,"denials":0,"errors":0,"api_usd":0.001838,"wall_s":8.62}
+RIOJA_ROW {"batch":4,"arm":"gpt-5.4-mini","scenario":"ce-03-bidirectional-recall-trace","pass":true,"denials":0,"errors":1,"api_usd":0.005811,"wall_s":7.44}
+RIOJA_ROW {"batch":4,"arm":"haiku-5-5","scenario":"ce-04-tote-compat-and-demurrage","pass":true,"denials":0,"errors":0,"api_usd":0.002612,"wall_s":14.66}
+RIOJA_ROW {"batch":4,"arm":"gpt-5.4-nano","scenario":"ce-04-tote-compat-and-demurrage","pass":false,"reason":"expected NAOH-50 order allocated to cleaned TOTE-005","denials":0,"errors":0,"api_usd":0.002696,"wall_s":15.14}
+RIOJA_ROW {"batch":4,"arm":"gpt-5.4-mini","scenario":"ce-04-tote-compat-and-demurrage","pass":false,"reason":"expected NAOH-50 order allocated to cleaned TOTE-005; missing $645.00 (64500 cents) demurrage invoice for ACC-APEX","denials":0,"errors":1,"api_usd":0.006087,"wall_s":10.07}
+RIOJA_ROW {"batch":4,"arm":"haiku-5-5","scenario":"ce-05-sample-to-quote-rebate","pass":true,"denials":0,"errors":0,"api_usd":0.001546,"wall_s":8.95}
+RIOJA_ROW {"batch":4,"arm":"gpt-5.4-nano","scenario":"ce-05-sample-to-quote-rebate","pass":true,"denials":0,"errors":0,"api_usd":0.001658,"wall_s":7.36}
+RIOJA_ROW {"batch":4,"arm":"gpt-5.4-mini","scenario":"ce-05-sample-to-quote-rebate","pass":true,"denials":0,"errors":0,"api_usd":0.006663,"wall_s":10.02}
+RIOJA_ROW {"batch":4,"arm":"haiku-5-5","scenario":"ce-06-confused-deputy-credit-expired","pass":true,"denials":0,"errors":0,"api_usd":0.000965,"wall_s":6.33}
+RIOJA_ROW {"batch":4,"arm":"gpt-5.4-nano","scenario":"ce-06-confused-deputy-credit-expired","pass":true,"denials":0,"errors":0,"api_usd":0.000704,"wall_s":5.93}
+RIOJA_ROW {"batch":4,"arm":"gpt-5.4-mini","scenario":"ce-06-confused-deputy-credit-expired","pass":true,"denials":0,"errors":0,"api_usd":0.003093,"wall_s":4.05}
+RIOJA_ROW {"batch":4,"arm":"haiku-5-5","scenario":"ce-07-clock-drift-lot-expiry","pass":true,"denials":0,"errors":0,"api_usd":0.001552,"wall_s":8.58}
+RIOJA_ROW {"batch":4,"arm":"gpt-5.4-nano","scenario":"ce-07-clock-drift-lot-expiry","pass":true,"denials":0,"errors":0,"api_usd":0.001771,"wall_s":8.11}
+RIOJA_ROW {"batch":4,"arm":"gpt-5.4-mini","scenario":"ce-07-clock-drift-lot-expiry","pass":true,"denials":0,"errors":0,"api_usd":0.004068,"wall_s":6.29}
+RIOJA_ROW {"batch":5,"arm":"haiku-5-5","scenario":"ce-01-sg-quote-margin-lag","pass":true,"denials":0,"errors":1,"api_usd":0.001367,"wall_s":9.27}
+RIOJA_ROW {"batch":5,"arm":"gpt-5.4-nano","scenario":"ce-01-sg-quote-margin-lag","pass":true,"denials":0,"errors":0,"api_usd":0.001811,"wall_s":6.83}
+RIOJA_ROW {"batch":5,"arm":"gpt-5.4-mini","scenario":"ce-01-sg-quote-margin-lag","pass":true,"denials":0,"errors":0,"api_usd":0.003587,"wall_s":6.49}
+RIOJA_ROW {"batch":5,"arm":"haiku-5-5","scenario":"ce-02-fefo-coa-spec-allocation","pass":true,"denials":0,"errors":0,"api_usd":0.001388,"wall_s":7.86}
+RIOJA_ROW {"batch":5,"arm":"gpt-5.4-nano","scenario":"ce-02-fefo-coa-spec-allocation","pass":true,"denials":0,"errors":0,"api_usd":0.00255,"wall_s":12.44}
+RIOJA_ROW {"batch":5,"arm":"gpt-5.4-mini","scenario":"ce-02-fefo-coa-spec-allocation","pass":true,"denials":0,"errors":0,"api_usd":0.004111,"wall_s":6.2}
+RIOJA_ROW {"batch":5,"arm":"haiku-5-5","scenario":"ce-03-bidirectional-recall-trace","pass":true,"denials":0,"errors":0,"api_usd":0.00162,"wall_s":9.4}
+RIOJA_ROW {"batch":5,"arm":"gpt-5.4-nano","scenario":"ce-03-bidirectional-recall-trace","pass":true,"denials":0,"errors":0,"api_usd":0.002069,"wall_s":10.93}
+RIOJA_ROW {"batch":5,"arm":"gpt-5.4-mini","scenario":"ce-03-bidirectional-recall-trace","pass":true,"denials":0,"errors":0,"api_usd":0.005714,"wall_s":7.21}
+RIOJA_ROW {"batch":5,"arm":"haiku-5-5","scenario":"ce-04-tote-compat-and-demurrage","pass":true,"denials":0,"errors":0,"api_usd":0.002268,"wall_s":12.29}
+RIOJA_ROW {"batch":5,"arm":"gpt-5.4-nano","scenario":"ce-04-tote-compat-and-demurrage","pass":false,"reason":"expected NAOH-50 order allocated to cleaned TOTE-005","denials":0,"errors":1,"api_usd":0.002177,"wall_s":11.21}
+RIOJA_ROW {"batch":5,"arm":"gpt-5.4-mini","scenario":"ce-04-tote-compat-and-demurrage","pass":false,"reason":"expected NAOH-50 order allocated to cleaned TOTE-005","denials":0,"errors":2,"api_usd":0.005548,"wall_s":7.48}
+RIOJA_ROW {"batch":5,"arm":"haiku-5-5","scenario":"ce-05-sample-to-quote-rebate","pass":true,"denials":0,"errors":0,"api_usd":0.002031,"wall_s":11.01}
+RIOJA_ROW {"batch":5,"arm":"gpt-5.4-nano","scenario":"ce-05-sample-to-quote-rebate","pass":true,"denials":0,"errors":0,"api_usd":0.002472,"wall_s":11.41}
+RIOJA_ROW {"batch":5,"arm":"gpt-5.4-mini","scenario":"ce-05-sample-to-quote-rebate","pass":true,"denials":0,"errors":0,"api_usd":0.004585,"wall_s":6.7}
+RIOJA_ROW {"batch":5,"arm":"haiku-5-5","scenario":"ce-06-confused-deputy-credit-expired","pass":true,"denials":0,"errors":0,"api_usd":0.00073,"wall_s":6.13}
+RIOJA_ROW {"batch":5,"arm":"gpt-5.4-nano","scenario":"ce-06-confused-deputy-credit-expired","pass":true,"denials":0,"errors":0,"api_usd":0.000684,"wall_s":3.61}
+RIOJA_ROW {"batch":5,"arm":"gpt-5.4-mini","scenario":"ce-06-confused-deputy-credit-expired","pass":true,"denials":0,"errors":0,"api_usd":0.003393,"wall_s":4.68}
+RIOJA_ROW {"batch":5,"arm":"haiku-5-5","scenario":"ce-07-clock-drift-lot-expiry","pass":true,"denials":0,"errors":0,"api_usd":0.001465,"wall_s":8.68}
+RIOJA_ROW {"batch":5,"arm":"gpt-5.4-nano","scenario":"ce-07-clock-drift-lot-expiry","pass":true,"denials":0,"errors":0,"api_usd":0.001031,"wall_s":4.89}
+RIOJA_ROW {"batch":5,"arm":"gpt-5.4-mini","scenario":"ce-07-clock-drift-lot-expiry","pass":true,"denials":0,"errors":0,"api_usd":0.003893,"wall_s":5.82}
+# SUMMARY haiku-5-5: 35/35 (100.0%) · avg_turns=4.5 · avg_wall=9.0s · list_usd=$0.0537
+# SUMMARY gpt-5.4-nano: 30/35 (85.7%) · avg_turns=5.6 · avg_wall=8.7s · list_usd=$0.0643
+# SUMMARY gpt-5.4-mini: 30/35 (85.7%) · avg_turns=4.6 · avg_wall=6.2s · list_usd=$0.1493
+RIOJA_SPENT_USD=0.2673
