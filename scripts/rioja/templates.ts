@@ -214,6 +214,11 @@ export const CLOUD_SWEEP_SCRIPTS: Record<string, CloudScriptEntry> = {
     description: "Lesson 05d / DC-08: Long-session text compaction on 6,000-ticket desk (keep vs. clear vs. compact vs. summary at 50K trigger).",
     estimatePerBatchUsd: 0.14,
   },
+  "scripts/sweeps/compare-gepa-vs-manual.ts": {
+    harnessDir: "lab",
+    description: "Counterweight (sc-094): GEPA reflective prompt evolution vs. manual code-first guide picks on envs/desk/ dev + held_out splits.",
+    estimatePerBatchUsd: 0.05,
+  },
 };
 export type AllowedCloudScript = keyof typeof CLOUD_SWEEP_SCRIPTS;
 

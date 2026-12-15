@@ -998,5 +998,34 @@
         "docs/lab.md"
       ]
     }
+  },
+  {
+    "id": "cloud-gepa-vs-manual-screen",
+    "title": "spain cloud-sweep: GEPA reflective prompt evolution vs. manual code-first guides (dev + held_out, n=5)",
+    "summary": "Tests docs/sources.md sc-094 counterweight: pits a budget-bounded GEPA reflective optimizer on baseline tools against manual code-first guide tools (07 fuzzy search, title count, q-004 cannot_answer).",
+    "params": {
+      "template": "cloud-sweep",
+      "script": "scripts/sweeps/compare-gepa-vs-manual.ts",
+      "runs": 5,
+      "max_usd": 1.5,
+      "timeout_min": 60,
+      "slug": "gepa-vs-manual",
+      "source": {
+        "kind": "lab",
+        "ref": "docs/sources.md#sc-094 (GEPA reflective prompt evolution counterweight)"
+      },
+      "claim": "Reflective prompt evolution (GEPA) lifts baseline accuracy on dev traps, while manual code-first guide tools (fuzzy search, title grouping, cannot_answer stopWhen) generalize more cleanly to held_out paraphrases at lower runtime cost.",
+      "expect": "At n=5 (30 runs/arm): gepa-evolved beats baseline-prompt on dev cases (>= +20 pp), while manual-guide-code matches or beats gepa-evolved on held_out transfer cases at lower cost/turns.",
+      "falsified_if": "gepa-evolved matches or beats manual-guide-code within 5 pp on both dev and held_out at comparable cost, showing automated prompt search can substitute for tool-code fixes here.",
+      "control": "baseline-prompt interleaved with gepa-evolved and manual-guide-code in the same sweep",
+      "detail": "First counterweight screen pitting GEPA reflective trace critique (~15-20 dev rollouts) against manual code-first guide picks on envs/desk/ dev + held_out splits.",
+      "data": "scripts/sweeps/compare-gepa-vs-manual.ts",
+      "lands_in": [
+        "docs/guides/evals.md",
+        "docs/guides/tool-design.md",
+        "docs/sources.jsonl",
+        "docs/lab.md"
+      ]
+    }
   }
 ]
