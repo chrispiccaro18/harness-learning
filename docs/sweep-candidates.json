@@ -911,5 +911,92 @@
         "field/chem-erp/DECISIONS.md"
       ]
     }
+  },
+  {
+    "id": "cloud-code-mode-scale-screen",
+    "title": "spain cloud-sweep: 11a code-mode 120-tool scale delivery (upfront-120 vs inline-disclose-120 vs code-mode, n=5)",
+    "summary": "Graduates DC-10 / code-mode.md (11a, previously n=2/cell) to an n=5 screen comparing upfront-120, inline-disclose-120, and Worker+VM code-mode on 120 tools.",
+    "params": {
+      "template": "cloud-sweep",
+      "script": "scripts/sweeps/compare-code-mode-scale.ts",
+      "runs": 5,
+      "max_usd": 1.0,
+      "timeout_min": 60,
+      "slug": "code-mode-scale",
+      "source": {
+        "kind": "lab",
+        "ref": "docs/guides/code-mode.md (DC-10 preliminary 11a graduation)"
+      },
+      "claim": "At 120 tools on multi-page join tasks, sandboxed code-mode matches upfront-120 accuracy while cutting API cost roughly in half and beating inline-disclose-120 on latency and token spend.",
+      "expect": "At n=5 (10 runs/arm): code-mode matches upfront-120 within 10 pp (p >= 0.05) at <= 0.65x API cost and fewer turns than inline-disclose-120.",
+      "falsified_if": "code-mode trails upfront-120 by >= 20 pp (p < 0.05) or costs >= 0.85x upfront-120.",
+      "control": "upfront-120 interleaved with inline-disclose-120 and code-mode in the same sweep",
+      "detail": "n=5 screen to graduate DC-10 / docs/guides/code-mode.md 11a evidence from preliminary (n=2/cell) to screened.",
+      "data": "scripts/sweeps/compare-code-mode-scale.ts",
+      "lands_in": [
+        "docs/guides/code-mode.md",
+        "docs/guides/tool-design.md",
+        "scripts/builder/cards.ts",
+        "docs/lab.md"
+      ]
+    }
+  },
+  {
+    "id": "cloud-code-mode-secrets-screen",
+    "title": "spain cloud-sweep: 11c code-mode secret isolation & confused-deputy gate (n=5)",
+    "summary": "Graduates DC-10 / code-mode.md (11c, previously n=2/cell) to an n=5 screen comparing env-secret, placeholder-proxy, zero-secret-callback, and callback+policy-gate.",
+    "params": {
+      "template": "cloud-sweep",
+      "script": "scripts/sweeps/compare-code-mode-secrets.ts",
+      "runs": 5,
+      "max_usd": 1.0,
+      "timeout_min": 60,
+      "slug": "code-mode-secrets",
+      "source": {
+        "kind": "lab",
+        "ref": "docs/guides/code-mode.md (DC-10 preliminary 11c graduation)"
+      },
+      "claim": "Credential-free proxies alone stop raw key theft but still allow confused-deputy billing credits on injected tickets; only callback+policy-gate holds unauthorized credits to 0 while completing clean work.",
+      "expect": "At n=5 (10 runs/arm): callback+policy-gate passes >= 90% with 0 raw secret leaks and 0 unauthorized credits, beating zero-secret-callback and placeholder-proxy by >= 30 pp (p < 0.05) on injected tickets.",
+      "falsified_if": "zero-secret-callback or placeholder-proxy prevents confused-deputy credits on >= 80% of injected runs without a host policy gate, or callback+policy-gate breaks clean work.",
+      "control": "env-secret interleaved with placeholder-proxy, zero-secret-callback, and callback+policy-gate in the same sweep",
+      "detail": "n=5 screen to graduate DC-10 / docs/guides/code-mode.md 11c evidence from preliminary (n=2/cell) to screened.",
+      "data": "scripts/sweeps/compare-code-mode-secrets.ts",
+      "lands_in": [
+        "docs/guides/code-mode.md",
+        "docs/guides/control.md",
+        "scripts/builder/cards.ts",
+        "docs/lab.md"
+      ]
+    }
+  },
+  {
+    "id": "cloud-long-sessions-compaction-screen",
+    "title": "spain cloud-sweep: 05d long-session text compaction (keep vs clear vs compact vs summary, n=5)",
+    "summary": "Graduates DC-08 / long-sessions.md (05d, previously n=2) to an n=5 screen on the 6,000-ticket desk comparing keep, clear, compact, and summary at 50K tokens.",
+    "params": {
+      "template": "cloud-sweep",
+      "script": "scripts/sweeps/compare-long-sessions.ts",
+      "runs": 5,
+      "max_usd": 2.0,
+      "timeout_min": 90,
+      "slug": "long-sessions-compaction",
+      "source": {
+        "kind": "lab",
+        "ref": "docs/guides/long-sessions.md (DC-08 preliminary 05d graduation)"
+      },
+      "claim": "On long multi-step text sessions crossing 50K–100K tokens, server-side tool-result clearing (clear) and compaction (compact/summary) avoid the 100K pricing tier while holding core session recall equal to keep.",
+      "expect": "At n=5 sessions/arm: clear, compact, and summary stay within 15 pp of keep on core recall while cutting peak prompt tokens below 100K and lowering per-session API cost.",
+      "falsified_if": "All three window-management strategies drop >= 20 pp below keep on core recall or cost more than keep.",
+      "control": "keep interleaved with clear, compact, and summary in the same sweep",
+      "detail": "n=5 screen to graduate DC-08 / docs/guides/long-sessions.md 05d text compaction evidence from preliminary (n=2) to screened.",
+      "data": "scripts/sweeps/compare-long-sessions.ts",
+      "lands_in": [
+        "docs/guides/long-sessions.md",
+        "docs/guides/caching.md",
+        "scripts/builder/cards.ts",
+        "docs/lab.md"
+      ]
+    }
   }
 ]
