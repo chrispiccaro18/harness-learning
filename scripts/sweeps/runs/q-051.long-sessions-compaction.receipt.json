@@ -1,0 +1,15 @@
+{
+  "id": "q-051",
+  "ts": "2026-12-15",
+  "spent_usd": 0.9156,
+  "spent_note": "$0.9156 spain main (20 runs)",
+  "runs": "scripts/sweeps/runs/q-051.long-sessions-compaction.md",
+  "model": "claude-haiku-5-5",
+  "n": 5,
+  "sweep": {
+    "job": "q-051.long-sessions-compaction",
+    "attempt": 1,
+    "run_sha256": "e4d7b85f2d631c2bb8adc4ae4d2f25a14c0bbd1b1a62dd4daee420a3788e25be"
+  },
+  "result": "20 runs (4 arms x 1 scenarios x n=5 batches/worker across spain, per_worker=sequential, $0.9156 total): keep 5/5 (100.0%; 5/5 spain; $0.1003/run, 17.0s); clear 5/5 (100.0%; 5/5 spain; $0.0335/run, 21.9s); compact 4/5 (80.0%; 4/5 spain; $0.0251/run, 34.5s); summary 5/5 (100.0%; 5/5 spain; $0.0242/run, 33.1s). 07e permutation tests: Overall summary vs compact: +20.0 pp (p = 1.0000); Overall summary vs clear: 0.0 pp (p = 1.0000); Overall summary vs keep: 0.0 pp (p = 1.0000); desk-6000-core-recall summary vs compact: +20.0 pp (p = 1.0000)."
+}
