@@ -157,6 +157,13 @@ drift.
 - [08d · Local model ablation](../../lessons/08-providers/README.md#d--ablating-the-harness-on-a-local-model-gemma4e2b-4-cases--2-runs--5-arms--40-runs) `[strength: cost + behavior: preliminary · n=2/case across 4 cases (40 runs) · 1 session · gemma4:e2b]`:
   five of `07i`'s ablation arms rerun locally (seen in 4 of 8 vs. 0 of 8 without
   tool descriptions).
+- [`q-057` · `sc-017` + `sc-019` disprove-vs-confirm verifier framing screen (`spain`)](../../scripts/sweeps/runs/q-057.reviewer-framing.md) `[strength: cost + behavior: screened · n=5/task (25 runs/arm, 75 runs) · 1 sweep on spain · gpt-5.4-mini]`:
+  on 5 `envs/repo-ops/` coding tasks (`$0.7143`), `disprove-reviewer` caught
+  `6/8` (`75.0%`) buggy initial drafts vs. `confirm-reviewer`'s `1/11` (`9.1%`),
+  raising net pass rate to `19/25` (`76.0%`) vs. `15/25` (`60.0%`, `p = 0.3615`)
+  and `writer-only` `16/25` (`64.0%`, `p = 0.5317`) with `0/17` regressions, at
+  the tradeoff of `13/17` (`76.5%`) false alarms and `2.47×` cost (`$0.0143` vs.
+  `$0.0058`/run).
 
 **Revisit when:** a judge from another model grades what code can't (08),
 and the same sets run on a local model (08). All of the numbers above are

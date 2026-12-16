@@ -718,6 +718,14 @@ Whether a change helped. Guide: [evals](guides/evals.md).
   on the model.
 - `09e`: trace mining proposed a tool, and a between-sessions eval gate
   rejected it (4/4 on both arms) instead of shipping an unverified change.
+- `q-057` / `sc-017` + `sc-019` separate reviewer & disprove-vs-confirm framing
+  screen ([results](../scripts/sweeps/runs/q-057.reviewer-framing.md)), `n = 5`
+  (`75` `gpt-5.4-mini` runs on `envs/repo-ops/` on `spain`, `$0.7143`, closed
+  `no-change`): `disprove-reviewer` (`19/25`, `76.0%`, `$0.0143`/run, `17.7s`)
+  caught `6/8` (`75.0%`) buggy drafts and fixed `2/8` with `0/17` regressions
+  at `13/17` (`76.5%`) false alarms, vs. `confirm-reviewer` (`15/25`, `60.0%`,
+  `1/11` caught, `0/14` false alarms, `$0.0084`/run, `10.8s`) and `writer-only`
+  (`16/25`, `64.0%`, `$0.0058`/run, `7.0s`; `+12.0 pp p = 0.5317`).
 
 **Open:**
 - **Held-out cases and a different judge.** The held-out cases nobody has
