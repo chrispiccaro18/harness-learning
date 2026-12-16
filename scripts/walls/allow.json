@@ -1,10 +1,6 @@
 {
   "_note": "The violations that existed when each wall went up (docs/walls.md). Lists only shrink: walls-gate refuses any new entry or higher number under an existing wall, whatever the labels. W1 and W4 are ratchets, whose numbers may go down. Every wall keeps its key, [] when empty. A new wall may list what it finds on day one, with the repo owner's walls-change label.",
-  "W1": {
-    "lessons/11-code-mode/a-scale-delivery.ts": 592,
-    "lessons/11-code-mode/b-vm-isolation.ts": 514,
-    "lessons/11-code-mode/c-secret-isolation.ts": 444
-  },
+  "W1": {},
   "W3": [],
   "W4": {},
   "W5": [],
