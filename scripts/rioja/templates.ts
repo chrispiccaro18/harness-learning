@@ -224,6 +224,11 @@ export const CLOUD_SWEEP_SCRIPTS: Record<string, CloudScriptEntry> = {
     description: "Lesson 10b + 10d / DC-12: Durable pause/resume (tool-boundary vs. interrupt-memo vs. unmemoized) and mid-flight steering (steer vs. queue-safe vs. no-steer).",
     estimatePerBatchUsd: 0.015,
   },
+  "scripts/sweeps/compare-reviewer-framing.ts": {
+    harnessDir: "lab",
+    description: "Source claims sc-017 + sc-019: Separate fresh-context read-only reviewer (writer-only vs. confirm-reviewer vs. disprove-reviewer) on envs/repo-ops/ coding tasks.",
+    estimatePerBatchUsd: 0.16,
+  },
 };
 export type AllowedCloudScript = keyof typeof CLOUD_SWEEP_SCRIPTS;
 
