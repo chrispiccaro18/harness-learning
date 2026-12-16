@@ -244,6 +244,16 @@ export const CLOUD_SWEEP_SCRIPTS: Record<string, CloudScriptEntry> = {
     description: "Source claim sc-029: Keyed-state patch compaction vs. prose summary vs. keep-full on mutating multi-turn ops sessions.",
     estimatePerBatchUsd: 0.05,
   },
+  "scripts/sweeps/compare-arg-repair.ts": {
+    harnessDir: "lab",
+    description: "Source claim sc-023: Silent single-reading argument repair vs. repair-with-hint vs. strict-error on multi-call desk tasks.",
+    estimatePerBatchUsd: 0.02,
+  },
+  "scripts/sweeps/compare-staged-compaction.ts": {
+    harnessDir: "lab",
+    description: "Source claims sc-028 + sc-030: Staged-by-age compaction & background pre-summary cache preservation vs. eager full summary.",
+    estimatePerBatchUsd: 0.08,
+  },
 };
 export type AllowedCloudScript = keyof typeof CLOUD_SWEEP_SCRIPTS;
 
