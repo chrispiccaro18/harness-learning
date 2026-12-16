@@ -229,6 +229,21 @@ export const CLOUD_SWEEP_SCRIPTS: Record<string, CloudScriptEntry> = {
     description: "Source claims sc-017 + sc-019: Separate fresh-context read-only reviewer (writer-only vs. confirm-reviewer vs. disprove-reviewer) on envs/repo-ops/ coding tasks.",
     estimatePerBatchUsd: 0.16,
   },
+  "scripts/sweeps/compare-quorum-review.ts": {
+    harnessDir: "lab",
+    description: "Source claim sc-018: Multi-model read-only quorum reviewer (gpt-5.4-mini + claude-haiku-5-5: single-disprove vs. cross-model-haiku vs. quorum-unanimous vs. quorum-any).",
+    estimatePerBatchUsd: 0.22,
+  },
+  "scripts/sweeps/compare-oneshot-submit.ts": {
+    harnessDir: "lab",
+    description: "Source claim sc-011: One-shot evidence-gathering rejection on submit_sql (no-gate vs. hard-block vs. oneshot-reject) across join-fanout, 0-row filter, and legitimate edge-case SQL tasks.",
+    estimatePerBatchUsd: 0.04,
+  },
+  "scripts/sweeps/compare-state-compaction.ts": {
+    harnessDir: "lab",
+    description: "Source claim sc-029: Keyed-state patch compaction vs. prose summary vs. keep-full on mutating multi-turn ops sessions.",
+    estimatePerBatchUsd: 0.05,
+  },
 };
 export type AllowedCloudScript = keyof typeof CLOUD_SWEEP_SCRIPTS;
 
