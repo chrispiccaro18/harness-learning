@@ -1,0 +1,21 @@
+{
+  "queue_id": "q-057",
+  "harness": "experiment",
+  "workers": [
+    "spain"
+  ],
+  "per_worker": "sequential",
+  "argv": [
+    "./run",
+    "scripts/sweeps/compare-reviewer-framing.ts",
+    "--runs",
+    "5",
+    "--model",
+    "gpt-5.4-mini",
+    "--log",
+    "{out}/{worker}.log"
+  ],
+  "estimate_usd": 0.8,
+  "max_usd": 2.5,
+  "timeout_min": 60
+}

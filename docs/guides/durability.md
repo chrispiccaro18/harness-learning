@@ -109,6 +109,13 @@ a **Queue** button (hold until `end_turn` with atomic drain-before-exit).
   audits on `10b-pause-resume`, `5/5` failed redirects on `10d-steering`;
   `+100.0 pp, p < 0.0001`). `tool-boundary-and-steer` matched `memo-and-queue-safe`
   at `-32%` API cost and `0.69×` wall time (`$0.0279` total).
+- [`q-056` durability `10b` + `10d` confirmation (`spain`)](../../scripts/sweeps/runs/q-056.durability-confirm.md) `[strength: behavior: confirmed + cost · n=10/scenario (60 runs, 20/arm pooled) · 1 fresh sweep on spain · claude-haiku-5-5]`:
+  confirmed `q-053` at `n = 10` (`$0.0559` total): `tool-boundary-and-steer`
+  passed **`20/20` (`100.0%`, `$0.0008`/run, `3.6s`)** and `memo-and-queue-safe`
+  passed **`20/20` (`100.0%`, `$0.0012`/run, `5.0s`)** vs. `baseline-unprotected`
+  at **`0/20` (`0.0%`)** (`+100.0 pp, p < 0.0001`), with
+  `tool-boundary-and-steer` saving `33%` API cost and `28%` wall time vs.
+  `memo-and-queue-safe`.
 
 **Revisit when:** sessions pass 1,000+ turns or carry multi-megabyte tool
 outputs (where SQLite WAL vs. JSONL byte-offset compaction diverges), multiple

@@ -82,7 +82,7 @@ describe("Stage 2 Decision Cards & Builder v0", () => {
     assert.ok(rep.gaps.some((g) => g.kind === "model-check" && g.summary.includes("claude-opus-5-5")));
   });
 
-  it("picks code-mode-or-deferred (screened -> inside after q-049) when tool_count > 40", () => {
+  it("picks code-mode-or-deferred (confirmed -> inside after q-054) when tool_count > 40", () => {
     const situation: HarnessSituation = {
       model: "claude-haiku-5-5",
       modality: "text",
@@ -96,7 +96,7 @@ describe("Stage 2 Decision Cards & Builder v0", () => {
     const rep = buildRecommendations(situation);
     const td = rep.picks.find((p) => p.category === "tool-design")!;
     assert.equal(td.picked.id, "code-mode-or-deferred");
-    assert.equal(td.picked.strength, "screened");
+    assert.equal(td.picked.strength, "confirmed");
     assert.equal(td.fit, "inside");
   });
 

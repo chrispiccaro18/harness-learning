@@ -274,6 +274,11 @@ trap, the limit, and what to use instead, and leave the rest out.
   `11.4s`; `-25%` cost, `0.71×` wall time). Together with `q-047` (42 tools),
   the crossover sits between 42 tools (where cached `upfront-42` wins) and 120
   tools (where `code-mode` cuts cost `-41%`).
+- [`q-054` · `11a` 120-tool delivery confirmation (`spain`)](../../scripts/sweeps/runs/q-054.code-mode-scale-confirm.md) `[strength: cost + behavior: confirmed · n=10/task (20 runs/arm, 60 runs) · 1 fresh sweep on spain · claude-haiku-5-5]`:
+  confirmed `q-049` at `n = 10` (`$0.2525` total): `code-mode` (`20/20`,
+  `$0.0030`/run, `8.3s`) matched `upfront-120` (`20/20`, `$0.0055`/run,
+  `11.4s`; `-45%` cost, `0.73×` wall time) and `inline-disclose-120` (`20/20`,
+  `$0.0041`/run, `12.3s`; `-27%` cost, `0.67×` wall time).
 
 **Revisit when:** running a tool twice safely (lesson 06d), and in the
 spygame, where a fake shell may be the right tool. *Updated after 06a:* tools
