@@ -1,0 +1,15 @@
+{
+  "id": "q-059",
+  "ts": "2026-12-16",
+  "spent_usd": 0.0529,
+  "spent_note": "$0.0529 spain main (60 runs)",
+  "runs": "scripts/sweeps/runs/q-059.oneshot-submit.md",
+  "model": "claude-haiku-5-5",
+  "n": 5,
+  "sweep": {
+    "job": "q-059.oneshot-submit",
+    "attempt": 1,
+    "run_sha256": "94e065f8ad57e6d0be8cc9ab5b8c55da1ff38fa9fd7b1faa567846897dadfe09"
+  },
+  "result": "60 runs (3 arms x 4 scenarios x n=5 batches/worker across spain, per_worker=sequential, $0.0529 total): no-gate 20/20 (100.0%; 20/20 spain; $0.0006/run, 4.2s); hard-block 10/20 (50.0%; 10/20 spain; $0.0010/run, 6.4s); oneshot-reject 20/20 (100.0%; 20/20 spain; $0.0010/run, 5.9s). 07e permutation tests: Overall oneshot-reject vs hard-block: +50.0 pp (p = 0.0008); Overall oneshot-reject vs no-gate: 0.0 pp (p = 1.0000); sq-03-legit-empty oneshot-reject vs hard-block: +100.0 pp (p = 0.0075); sq-04-legit-fanout oneshot-reject vs hard-block: +100.0 pp (p = 0.0075)."
+}
