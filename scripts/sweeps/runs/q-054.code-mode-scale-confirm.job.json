@@ -1,0 +1,19 @@
+{
+  "queue_id": "q-054",
+  "harness": "experiment",
+  "workers": [
+    "spain"
+  ],
+  "per_worker": "sequential",
+  "argv": [
+    "./run",
+    "scripts/sweeps/compare-code-mode-scale.ts",
+    "--runs",
+    "10",
+    "--log",
+    "{out}/{worker}.log"
+  ],
+  "estimate_usd": 0.3,
+  "max_usd": 1.5,
+  "timeout_min": 60
+}
