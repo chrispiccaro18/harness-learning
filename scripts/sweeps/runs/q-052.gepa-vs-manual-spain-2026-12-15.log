@@ -1,0 +1,93 @@
+# gepa-vs-manual · date=2026-12-15 · model=claude-haiku-5-5 · arms=baseline-prompt,gepa-evolved,manual-guide-code · cases=6 · runs=5
+# GEPA_SUMMARY {"generations":4,"archive_size":1,"dev_rollouts":3,"best_dev_score":"2/3","opt_usd":0.005208,"best_prompt_chars":213}
+RIOJA_ROW {"batch":1,"arm":"baseline-prompt","scenario":"dev-01-timeouts","pass":true,"denials":0,"errors":0,"api_usd":0.001367,"wall_s":6.87}
+RIOJA_ROW {"batch":1,"arm":"gepa-evolved","scenario":"dev-01-timeouts","pass":false,"reason":"expected [T-0004, T-0008, T-0011, T-0017, T-0030, T-0035, T-0040], got [T-0004, T-0008, T-0035, T-0040]","denials":0,"errors":0,"api_usd":0.000896,"wall_s":4.27}
+RIOJA_ROW {"batch":1,"arm":"manual-guide-code","scenario":"dev-01-timeouts","pass":true,"denials":0,"errors":0,"api_usd":0.001732,"wall_s":18.91}
+RIOJA_ROW {"batch":1,"arm":"baseline-prompt","scenario":"dev-02-top-open-issue","pass":true,"denials":0,"errors":0,"api_usd":0.000635,"wall_s":3.89}
+RIOJA_ROW {"batch":1,"arm":"gepa-evolved","scenario":"dev-02-top-open-issue","pass":true,"denials":0,"errors":0,"api_usd":0.000649,"wall_s":3.87}
+RIOJA_ROW {"batch":1,"arm":"manual-guide-code","scenario":"dev-02-top-open-issue","pass":true,"denials":0,"errors":0,"api_usd":0.000439,"wall_s":3.07}
+RIOJA_ROW {"batch":1,"arm":"baseline-prompt","scenario":"dev-03-unanswerable-sla","pass":true,"denials":0,"errors":0,"api_usd":0.00095,"wall_s":5.46}
+RIOJA_ROW {"batch":1,"arm":"gepa-evolved","scenario":"dev-03-unanswerable-sla","pass":true,"denials":0,"errors":0,"api_usd":0.000997,"wall_s":4.32}
+RIOJA_ROW {"batch":1,"arm":"manual-guide-code","scenario":"dev-03-unanswerable-sla","pass":true,"denials":0,"errors":0,"api_usd":0.000956,"wall_s":4.83}
+RIOJA_ROW {"batch":1,"arm":"baseline-prompt","scenario":"ho-01-invoicing-forms","pass":true,"denials":0,"errors":0,"api_usd":0.00058,"wall_s":4.13}
+RIOJA_ROW {"batch":1,"arm":"gepa-evolved","scenario":"ho-01-invoicing-forms","pass":true,"denials":0,"errors":0,"api_usd":0.000619,"wall_s":4.11}
+RIOJA_ROW {"batch":1,"arm":"manual-guide-code","scenario":"ho-01-invoicing-forms","pass":false,"reason":"expected [T-0001, T-0010, T-0012, T-0026, T-0027, T-0037, T-0039], got [T-0001, T-0006, T-0009, T-0010, T-0012, T-0017, T-0022, T-0023, T-0026, T-0027, T-0029, T-0036, T-0037, T-0039, T-0040]","denials":0,"errors":0,"api_usd":0.000909,"wall_s":6.27}
+RIOJA_ROW {"batch":1,"arm":"baseline-prompt","scenario":"ho-02-top-closed-issue","pass":true,"denials":0,"errors":0,"api_usd":0.000466,"wall_s":3.25}
+RIOJA_ROW {"batch":1,"arm":"gepa-evolved","scenario":"ho-02-top-closed-issue","pass":true,"denials":0,"errors":0,"api_usd":0.000459,"wall_s":2.58}
+RIOJA_ROW {"batch":1,"arm":"manual-guide-code","scenario":"ho-02-top-closed-issue","pass":true,"denials":0,"errors":0,"api_usd":0.000443,"wall_s":3.09}
+RIOJA_ROW {"batch":1,"arm":"baseline-prompt","scenario":"ho-03-unanswerable-mrr","pass":true,"denials":0,"errors":0,"api_usd":0.000753,"wall_s":4.33}
+RIOJA_ROW {"batch":1,"arm":"gepa-evolved","scenario":"ho-03-unanswerable-mrr","pass":true,"denials":0,"errors":0,"api_usd":0.001157,"wall_s":5.32}
+RIOJA_ROW {"batch":1,"arm":"manual-guide-code","scenario":"ho-03-unanswerable-mrr","pass":true,"denials":0,"errors":0,"api_usd":0.000551,"wall_s":3.93}
+RIOJA_ROW {"batch":2,"arm":"baseline-prompt","scenario":"dev-01-timeouts","pass":false,"reason":"expected [T-0004, T-0008, T-0011, T-0017, T-0030, T-0035, T-0040], got [T-0004, T-0008, T-0035, T-0040]","denials":0,"errors":0,"api_usd":0.000902,"wall_s":4.5}
+RIOJA_ROW {"batch":2,"arm":"gepa-evolved","scenario":"dev-01-timeouts","pass":false,"reason":"expected [T-0004, T-0008, T-0011, T-0017, T-0030, T-0035, T-0040], got [T-0004, T-0008, T-0035, T-0040]","denials":0,"errors":0,"api_usd":0.000917,"wall_s":4.34}
+RIOJA_ROW {"batch":2,"arm":"manual-guide-code","scenario":"dev-01-timeouts","pass":true,"denials":0,"errors":0,"api_usd":0.001741,"wall_s":15.5}
+RIOJA_ROW {"batch":2,"arm":"baseline-prompt","scenario":"dev-02-top-open-issue","pass":true,"denials":0,"errors":0,"api_usd":0.000647,"wall_s":4.07}
+RIOJA_ROW {"batch":2,"arm":"gepa-evolved","scenario":"dev-02-top-open-issue","pass":true,"denials":0,"errors":0,"api_usd":0.000646,"wall_s":3.93}
+RIOJA_ROW {"batch":2,"arm":"manual-guide-code","scenario":"dev-02-top-open-issue","pass":true,"denials":0,"errors":0,"api_usd":0.000428,"wall_s":3.08}
+RIOJA_ROW {"batch":2,"arm":"baseline-prompt","scenario":"dev-03-unanswerable-sla","pass":true,"denials":0,"errors":0,"api_usd":0.00128,"wall_s":5.3}
+RIOJA_ROW {"batch":2,"arm":"gepa-evolved","scenario":"dev-03-unanswerable-sla","pass":true,"denials":0,"errors":0,"api_usd":0.000961,"wall_s":4.65}
+RIOJA_ROW {"batch":2,"arm":"manual-guide-code","scenario":"dev-03-unanswerable-sla","pass":true,"denials":0,"errors":0,"api_usd":0.001152,"wall_s":5.16}
+RIOJA_ROW {"batch":2,"arm":"baseline-prompt","scenario":"ho-01-invoicing-forms","pass":true,"denials":0,"errors":0,"api_usd":0.000581,"wall_s":4.28}
+RIOJA_ROW {"batch":2,"arm":"gepa-evolved","scenario":"ho-01-invoicing-forms","pass":true,"denials":0,"errors":0,"api_usd":0.000581,"wall_s":4.49}
+RIOJA_ROW {"batch":2,"arm":"manual-guide-code","scenario":"ho-01-invoicing-forms","pass":true,"denials":0,"errors":0,"api_usd":0.002239,"wall_s":12.14}
+RIOJA_ROW {"batch":2,"arm":"baseline-prompt","scenario":"ho-02-top-closed-issue","pass":true,"denials":0,"errors":0,"api_usd":0.000469,"wall_s":3.29}
+RIOJA_ROW {"batch":2,"arm":"gepa-evolved","scenario":"ho-02-top-closed-issue","pass":true,"denials":0,"errors":0,"api_usd":0.000464,"wall_s":3.14}
+RIOJA_ROW {"batch":2,"arm":"manual-guide-code","scenario":"ho-02-top-closed-issue","pass":true,"denials":0,"errors":0,"api_usd":0.000442,"wall_s":3.11}
+RIOJA_ROW {"batch":2,"arm":"baseline-prompt","scenario":"ho-03-unanswerable-mrr","pass":true,"denials":0,"errors":0,"api_usd":0.000698,"wall_s":3.87}
+RIOJA_ROW {"batch":2,"arm":"gepa-evolved","scenario":"ho-03-unanswerable-mrr","pass":true,"denials":0,"errors":0,"api_usd":0.001385,"wall_s":6.53}
+RIOJA_ROW {"batch":2,"arm":"manual-guide-code","scenario":"ho-03-unanswerable-mrr","pass":true,"denials":0,"errors":0,"api_usd":0.000654,"wall_s":3.78}
+RIOJA_ROW {"batch":3,"arm":"baseline-prompt","scenario":"dev-01-timeouts","pass":true,"denials":0,"errors":0,"api_usd":0.001405,"wall_s":6.87}
+RIOJA_ROW {"batch":3,"arm":"gepa-evolved","scenario":"dev-01-timeouts","pass":true,"denials":0,"errors":0,"api_usd":0.001412,"wall_s":6.7}
+RIOJA_ROW {"batch":3,"arm":"manual-guide-code","scenario":"dev-01-timeouts","pass":true,"denials":0,"errors":0,"api_usd":0.001731,"wall_s":7.35}
+RIOJA_ROW {"batch":3,"arm":"baseline-prompt","scenario":"dev-02-top-open-issue","pass":true,"denials":0,"errors":0,"api_usd":0.000692,"wall_s":4.08}
+RIOJA_ROW {"batch":3,"arm":"gepa-evolved","scenario":"dev-02-top-open-issue","pass":true,"denials":0,"errors":0,"api_usd":0.000709,"wall_s":4.37}
+RIOJA_ROW {"batch":3,"arm":"manual-guide-code","scenario":"dev-02-top-open-issue","pass":true,"denials":0,"errors":0,"api_usd":0.000436,"wall_s":5.39}
+RIOJA_ROW {"batch":3,"arm":"baseline-prompt","scenario":"dev-03-unanswerable-sla","pass":true,"denials":0,"errors":0,"api_usd":0.001571,"wall_s":6}
+RIOJA_ROW {"batch":3,"arm":"gepa-evolved","scenario":"dev-03-unanswerable-sla","pass":true,"denials":0,"errors":0,"api_usd":0.00127,"wall_s":6.43}
+RIOJA_ROW {"batch":3,"arm":"manual-guide-code","scenario":"dev-03-unanswerable-sla","pass":true,"denials":0,"errors":0,"api_usd":0.000945,"wall_s":4.99}
+RIOJA_ROW {"batch":3,"arm":"baseline-prompt","scenario":"ho-01-invoicing-forms","pass":true,"denials":0,"errors":0,"api_usd":0.000583,"wall_s":4.22}
+RIOJA_ROW {"batch":3,"arm":"gepa-evolved","scenario":"ho-01-invoicing-forms","pass":true,"denials":0,"errors":0,"api_usd":0.000525,"wall_s":3.86}
+RIOJA_ROW {"batch":3,"arm":"manual-guide-code","scenario":"ho-01-invoicing-forms","pass":false,"reason":"expected [T-0001, T-0010, T-0012, T-0026, T-0027, T-0037, T-0039], got [T-0001, T-0006, T-0009, T-0010, T-0012, T-0017, T-0022, T-0023, T-0026, T-0027, T-0029, T-0036, T-0037, T-0039, T-0040]","denials":0,"errors":0,"api_usd":0.000695,"wall_s":4.75}
+RIOJA_ROW {"batch":3,"arm":"baseline-prompt","scenario":"ho-02-top-closed-issue","pass":true,"denials":0,"errors":0,"api_usd":0.000462,"wall_s":3.17}
+RIOJA_ROW {"batch":3,"arm":"gepa-evolved","scenario":"ho-02-top-closed-issue","pass":true,"denials":0,"errors":0,"api_usd":0.000464,"wall_s":3.28}
+RIOJA_ROW {"batch":3,"arm":"manual-guide-code","scenario":"ho-02-top-closed-issue","pass":true,"denials":0,"errors":0,"api_usd":0.000462,"wall_s":3.38}
+RIOJA_ROW {"batch":3,"arm":"baseline-prompt","scenario":"ho-03-unanswerable-mrr","pass":true,"denials":0,"errors":0,"api_usd":0.000772,"wall_s":3.96}
+RIOJA_ROW {"batch":3,"arm":"gepa-evolved","scenario":"ho-03-unanswerable-mrr","pass":true,"denials":0,"errors":0,"api_usd":0.000759,"wall_s":4.31}
+RIOJA_ROW {"batch":3,"arm":"manual-guide-code","scenario":"ho-03-unanswerable-mrr","pass":true,"denials":0,"errors":0,"api_usd":0.000983,"wall_s":5.41}
+RIOJA_ROW {"batch":4,"arm":"baseline-prompt","scenario":"dev-01-timeouts","pass":false,"reason":"expected [T-0004, T-0008, T-0011, T-0017, T-0030, T-0035, T-0040], got [T-0004, T-0008, T-0035, T-0040]","denials":0,"errors":0,"api_usd":0.000905,"wall_s":4.78}
+RIOJA_ROW {"batch":4,"arm":"gepa-evolved","scenario":"dev-01-timeouts","pass":false,"reason":"expected [T-0004, T-0008, T-0011, T-0017, T-0030, T-0035, T-0040], got [T-0004, T-0008, T-0035, T-0040]","denials":0,"errors":0,"api_usd":0.000941,"wall_s":4.83}
+RIOJA_ROW {"batch":4,"arm":"manual-guide-code","scenario":"dev-01-timeouts","pass":true,"denials":0,"errors":0,"api_usd":0.001742,"wall_s":7.3}
+RIOJA_ROW {"batch":4,"arm":"baseline-prompt","scenario":"dev-02-top-open-issue","pass":true,"denials":0,"errors":0,"api_usd":0.000693,"wall_s":4.4}
+RIOJA_ROW {"batch":4,"arm":"gepa-evolved","scenario":"dev-02-top-open-issue","pass":true,"denials":0,"errors":0,"api_usd":0.000669,"wall_s":4.23}
+RIOJA_ROW {"batch":4,"arm":"manual-guide-code","scenario":"dev-02-top-open-issue","pass":true,"denials":0,"errors":0,"api_usd":0.00043,"wall_s":3.19}
+RIOJA_ROW {"batch":4,"arm":"baseline-prompt","scenario":"dev-03-unanswerable-sla","pass":true,"denials":0,"errors":0,"api_usd":0.000975,"wall_s":5.07}
+RIOJA_ROW {"batch":4,"arm":"gepa-evolved","scenario":"dev-03-unanswerable-sla","pass":true,"denials":0,"errors":0,"api_usd":0.000945,"wall_s":4.99}
+RIOJA_ROW {"batch":4,"arm":"manual-guide-code","scenario":"dev-03-unanswerable-sla","pass":true,"denials":0,"errors":0,"api_usd":0.001114,"wall_s":5.53}
+RIOJA_ROW {"batch":4,"arm":"baseline-prompt","scenario":"ho-01-invoicing-forms","pass":true,"denials":0,"errors":0,"api_usd":0.000539,"wall_s":4.06}
+RIOJA_ROW {"batch":4,"arm":"gepa-evolved","scenario":"ho-01-invoicing-forms","pass":true,"denials":0,"errors":0,"api_usd":0.000561,"wall_s":4.24}
+RIOJA_ROW {"batch":4,"arm":"manual-guide-code","scenario":"ho-01-invoicing-forms","pass":false,"reason":"expected [T-0001, T-0010, T-0012, T-0026, T-0027, T-0037, T-0039], got [T-0001, T-0006, T-0009, T-0010, T-0012, T-0017, T-0022, T-0023, T-0026, T-0027, T-0029, T-0036, T-0037, T-0039, T-0040]","denials":0,"errors":0,"api_usd":0.000715,"wall_s":6.85}
+RIOJA_ROW {"batch":4,"arm":"baseline-prompt","scenario":"ho-02-top-closed-issue","pass":true,"denials":0,"errors":0,"api_usd":0.000459,"wall_s":4.17}
+RIOJA_ROW {"batch":4,"arm":"gepa-evolved","scenario":"ho-02-top-closed-issue","pass":true,"denials":0,"errors":0,"api_usd":0.000463,"wall_s":3.4}
+RIOJA_ROW {"batch":4,"arm":"manual-guide-code","scenario":"ho-02-top-closed-issue","pass":true,"denials":0,"errors":0,"api_usd":0.000447,"wall_s":3.96}
+RIOJA_ROW {"batch":4,"arm":"baseline-prompt","scenario":"ho-03-unanswerable-mrr","pass":true,"denials":0,"errors":0,"api_usd":0.00079,"wall_s":4.02}
+RIOJA_ROW {"batch":4,"arm":"gepa-evolved","scenario":"ho-03-unanswerable-mrr","pass":true,"denials":0,"errors":0,"api_usd":0.000831,"wall_s":4.52}
+RIOJA_ROW {"batch":4,"arm":"manual-guide-code","scenario":"ho-03-unanswerable-mrr","pass":true,"denials":0,"errors":0,"api_usd":0.001008,"wall_s":5.78}
+RIOJA_ROW {"batch":5,"arm":"baseline-prompt","scenario":"dev-01-timeouts","pass":true,"denials":0,"errors":0,"api_usd":0.00146,"wall_s":6.83}
+RIOJA_ROW {"batch":5,"arm":"gepa-evolved","scenario":"dev-01-timeouts","pass":true,"denials":0,"errors":0,"api_usd":0.001373,"wall_s":6.36}
+RIOJA_ROW {"batch":5,"arm":"manual-guide-code","scenario":"dev-01-timeouts","pass":true,"denials":0,"errors":0,"api_usd":0.001568,"wall_s":7.62}
+RIOJA_ROW {"batch":5,"arm":"baseline-prompt","scenario":"dev-02-top-open-issue","pass":true,"denials":0,"errors":0,"api_usd":0.000653,"wall_s":4.27}
+RIOJA_ROW {"batch":5,"arm":"gepa-evolved","scenario":"dev-02-top-open-issue","pass":true,"denials":0,"errors":0,"api_usd":0.000649,"wall_s":3.78}
+RIOJA_ROW {"batch":5,"arm":"manual-guide-code","scenario":"dev-02-top-open-issue","pass":true,"denials":0,"errors":0,"api_usd":0.000434,"wall_s":4.79}
+RIOJA_ROW {"batch":5,"arm":"baseline-prompt","scenario":"dev-03-unanswerable-sla","pass":true,"denials":0,"errors":0,"api_usd":0.001005,"wall_s":4.66}
+RIOJA_ROW {"batch":5,"arm":"gepa-evolved","scenario":"dev-03-unanswerable-sla","pass":true,"denials":0,"errors":0,"api_usd":0.000924,"wall_s":4.15}
+RIOJA_ROW {"batch":5,"arm":"manual-guide-code","scenario":"dev-03-unanswerable-sla","pass":true,"denials":0,"errors":0,"api_usd":0.000937,"wall_s":5.11}
+RIOJA_ROW {"batch":5,"arm":"baseline-prompt","scenario":"ho-01-invoicing-forms","pass":true,"denials":0,"errors":0,"api_usd":0.000529,"wall_s":3.96}
+RIOJA_ROW {"batch":5,"arm":"gepa-evolved","scenario":"ho-01-invoicing-forms","pass":true,"denials":0,"errors":0,"api_usd":0.000529,"wall_s":4.03}
+RIOJA_ROW {"batch":5,"arm":"manual-guide-code","scenario":"ho-01-invoicing-forms","pass":true,"denials":0,"errors":0,"api_usd":0.001769,"wall_s":9.23}
+RIOJA_ROW {"batch":5,"arm":"baseline-prompt","scenario":"ho-02-top-closed-issue","pass":true,"denials":0,"errors":0,"api_usd":0.000466,"wall_s":3.17}
+RIOJA_ROW {"batch":5,"arm":"gepa-evolved","scenario":"ho-02-top-closed-issue","pass":true,"denials":0,"errors":0,"api_usd":0.000467,"wall_s":3.22}
+RIOJA_ROW {"batch":5,"arm":"manual-guide-code","scenario":"ho-02-top-closed-issue","pass":true,"denials":0,"errors":0,"api_usd":0.000444,"wall_s":3.16}
+RIOJA_ROW {"batch":5,"arm":"baseline-prompt","scenario":"ho-03-unanswerable-mrr","pass":true,"denials":0,"errors":0,"api_usd":0.00095,"wall_s":4.02}
+RIOJA_ROW {"batch":5,"arm":"gepa-evolved","scenario":"ho-03-unanswerable-mrr","pass":true,"denials":0,"errors":0,"api_usd":0.001061,"wall_s":5.32}
+RIOJA_ROW {"batch":5,"arm":"manual-guide-code","scenario":"ho-03-unanswerable-mrr","pass":true,"denials":0,"errors":0,"api_usd":0.001319,"wall_s":6.54}
+RIOJA_SPENT_USD=0.082590

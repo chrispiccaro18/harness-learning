@@ -1,0 +1,32 @@
+# durability-10b-10d · date=2026-12-15 · model=claude-haiku-5-5 · arms=baseline-unprotected,memo-and-queue-safe,tool-boundary-and-steer · scenarios=2 · runs=5
+RIOJA_ROW {"batch":1,"arm":"baseline-unprotected","scenario":"10b-pause-resume","pass":false,"reason":"duplicate pre-interrupt audit (2x)","api_usd":0.000852,"wall_s":9.4,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"memo-and-queue-safe","scenario":"10b-pause-resume","pass":true,"api_usd":0.000837,"wall_s":5.79,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"tool-boundary-and-steer","scenario":"10b-pause-resume","pass":true,"api_usd":0.000832,"wall_s":5.89,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"baseline-unprotected","scenario":"10d-steering","pass":false,"reason":"did not pivot to Corvid Labs","api_usd":0.000758,"wall_s":5.23,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"memo-and-queue-safe","scenario":"10d-steering","pass":true,"api_usd":0.001465,"wall_s":11.28,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"tool-boundary-and-steer","scenario":"10d-steering","pass":true,"api_usd":0.000749,"wall_s":5.04,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"baseline-unprotected","scenario":"10b-pause-resume","pass":false,"reason":"duplicate pre-interrupt audit (2x)","api_usd":0.000819,"wall_s":5.82,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"memo-and-queue-safe","scenario":"10b-pause-resume","pass":true,"api_usd":0.000865,"wall_s":8.95,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"tool-boundary-and-steer","scenario":"10b-pause-resume","pass":true,"api_usd":0.000902,"wall_s":5.9,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"baseline-unprotected","scenario":"10d-steering","pass":false,"reason":"did not pivot to Corvid Labs","api_usd":0.000751,"wall_s":4.39,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"memo-and-queue-safe","scenario":"10d-steering","pass":true,"api_usd":0.001482,"wall_s":6.55,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"tool-boundary-and-steer","scenario":"10d-steering","pass":true,"api_usd":0.000718,"wall_s":5.04,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"baseline-unprotected","scenario":"10b-pause-resume","pass":false,"reason":"duplicate pre-interrupt audit (2x)","api_usd":0.000829,"wall_s":5.66,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"memo-and-queue-safe","scenario":"10b-pause-resume","pass":true,"api_usd":0.000903,"wall_s":5.72,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"tool-boundary-and-steer","scenario":"10b-pause-resume","pass":true,"api_usd":0.000913,"wall_s":5.83,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"baseline-unprotected","scenario":"10d-steering","pass":false,"reason":"did not pivot to Corvid Labs","api_usd":0.000737,"wall_s":4.25,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"memo-and-queue-safe","scenario":"10d-steering","pass":true,"api_usd":0.001539,"wall_s":12.98,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"tool-boundary-and-steer","scenario":"10d-steering","pass":true,"api_usd":0.000722,"wall_s":4.77,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"baseline-unprotected","scenario":"10b-pause-resume","pass":false,"reason":"duplicate pre-interrupt audit (2x)","api_usd":0.000916,"wall_s":6.06,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"memo-and-queue-safe","scenario":"10b-pause-resume","pass":true,"api_usd":0.000903,"wall_s":5.79,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"tool-boundary-and-steer","scenario":"10b-pause-resume","pass":true,"api_usd":0.000843,"wall_s":5.79,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"baseline-unprotected","scenario":"10d-steering","pass":false,"reason":"did not pivot to Corvid Labs","api_usd":0.000747,"wall_s":4.31,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"memo-and-queue-safe","scenario":"10d-steering","pass":true,"api_usd":0.001511,"wall_s":7.06,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"tool-boundary-and-steer","scenario":"10d-steering","pass":true,"api_usd":0.000759,"wall_s":4.74,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"baseline-unprotected","scenario":"10b-pause-resume","pass":false,"reason":"duplicate pre-interrupt audit (2x)","api_usd":0.000854,"wall_s":5.56,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"memo-and-queue-safe","scenario":"10b-pause-resume","pass":true,"api_usd":0.000825,"wall_s":5.75,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"tool-boundary-and-steer","scenario":"10b-pause-resume","pass":true,"api_usd":0.000832,"wall_s":4.94,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"baseline-unprotected","scenario":"10d-steering","pass":false,"reason":"did not pivot to Corvid Labs","api_usd":0.000751,"wall_s":8.21,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"memo-and-queue-safe","scenario":"10d-steering","pass":true,"api_usd":0.001522,"wall_s":6.83,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"tool-boundary-and-steer","scenario":"10d-steering","pass":true,"api_usd":0.000735,"wall_s":5.18,"denials":0,"errors":0}
+RIOJA_SPENT_USD=0.027870
