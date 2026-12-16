@@ -25,6 +25,12 @@ confused-deputy pivots on allowed hosts).
 | `loopback-http.ts` | Ephemeral `127.0.0.1` servers for the Billing API (`Bearer sk-live-...`) and the simulated attacker collector (`collector.evil.test`), on OS-assigned ports. |
 | `bwrap.ts` | `checkBwrapAvailability`: whether `bwrap --unshare-all` can run on this host, for `11c` Part 1B. |
 | `shell-bench.ts` | `11c` Part 1B's 21 shell cases (8 reads, 13 writes or unsafe escapes) and the row each gate scores on them. The regex gates score them here, and the `psh`-style classifier scores the same cases in [replications/psh](../../replications/psh/README.md). |
+| `scale-schemas.ts` | Tool schemas (`search_tools`, `call_tool`, `execute_code`), `stripBoundThinkingOnMutation`, `ScaleRunStats`, and offline `regradeScaleTraces` for `11a`. |
+| `scale-runner.ts` | Per-arm execution loop (`runScaleArm`) across the 5 tool-delivery arms for `11a`. |
+| `vm-probes.ts` | Part 1 deterministic VM escape, containment, and cold vs. warm context lifecycle probes for `11b`. |
+| `vm-live.ts` | Part 2 bounded live code-mode error-recovery and `slow_eval_seconds` runner (`runLiveCodeScenario`) for `11b`. |
+| `secret-probes.ts` | Part 1 deterministic HTTP secret/confused-deputy exploit matrix and regex shell gate comparison for `11c`. |
+| `secret-live.ts` | Part 2 bounded live clean vs. prompt-injected support+billing inbox runner (`runLiveSecretTrial`) for `11c`. |
 | `a-scale-delivery.ts` | Compares 5 tool-delivery arms (`upfront-120`, `dynamic-bind-120`, `inline-disclose-120`, `bash-files`, `code-mode`) across two multi-step tasks (`--runs 2`, plus `--regrade` from recorded traces). |
 | `b-vm-isolation.ts` | Part 1: deterministic prototype-escape, post-`await` infinite loop, ReDoS, fuel/byte cap, and cold vs. warm context benchmarks. Part 2: bounded live `claude-haiku-5-5` runs on `strict-pagination-trap`, `json-as-text-trap`, and `slow-upstream-eval`. |
 | `c-secret-isolation.ts` | Part 1: deterministic 4-mode HTTP secret/confused-deputy matrix + 21-case shell gate benchmark (`regex-deny`, `regex-allow`, `bwrap`; the `psh-ast` rows run in [replications/psh](../../replications/psh/README.md)). Part 2: bounded live `claude-haiku-5-5` runs (`--runs 2`) on clean vs. prompt-injected tickets. |
