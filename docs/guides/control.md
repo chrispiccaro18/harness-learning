@@ -315,6 +315,14 @@ the hooks had only been run apart.
   `20/20` (`10/10` clean, `10/10` injected, `$0.0020`/run), beating all 3
   un-gated secret modes (`10/20` each, `30/30` unauthorized `$45` credits;
   `+50.0 pp` overall `p = 0.0005`, `+100.0 pp` on injected `p < 0.0001`).
+- [`q-059` · `sc-011` one-shot `submit_sql` rejection screen (`spain`)](../../scripts/sweeps/runs/q-059.oneshot-submit.md) `[strength: cost + behavior: screened · n=5/task (20 runs/arm, 60 runs) · 1 sweep on spain · claude-haiku-5-5]`:
+  on 4 SQLite tasks (`$0.0529` total), `oneshot-reject` (warning once on 0-row
+  or join-fanout heuristics and accepting unchanged SQL on retry) passed
+  `20/20` (`100.0%`, `$0.0010`/run, `5.9s`), eliminating `hard-block`'s
+  deadlocks on legitimate edge cases (`10/20`, `0/10` on `sq-03`/`sq-04`;
+  `+50.0 pp` overall `p = 0.0008`, `+100.0 pp p = 0.0075` on each edge case).
+  `no-gate` also passed `20/20` (`$0.0006`/run, `4.2s`) because Haiku explored
+  before submitting.
 
 **Revisit when:** an attacker adapts to the defense (06g's plants were
 fixed strings, tried 5 times each), sessions get long and rules pile up (06c, 06f), when the

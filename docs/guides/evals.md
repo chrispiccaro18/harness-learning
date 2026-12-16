@@ -164,6 +164,13 @@ drift.
   and `writer-only` `16/25` (`64.0%`, `p = 0.5317`) with `0/17` regressions, at
   the tradeoff of `13/17` (`76.5%`) false alarms and `2.47×` cost (`$0.0143` vs.
   `$0.0058`/run).
+- [`q-058` · `sc-018` cross-model & quorum reviewer screen (`spain`)](../../scripts/sweeps/runs/q-058.quorum-review.md) `[strength: cost + behavior: screened · n=5/task (25 runs/arm, 100 runs) · 1 sweep on spain · gpt-5.4-mini, claude-haiku-5-5]`:
+  across 100 `envs/repo-ops/` runs (`$1.4820`), `quorum-unanimous` cut false
+  alarms from `93.3%` (`14/15`, same-model `single-disprove`) to `28.6%`
+  (`4/14`) at `90.9%` (`10/11`) bug recall and lower total cost (`$0.0145` vs.
+  `$0.0155`/run), while single `cross-model-haiku` (`23/25`, `92.0%`, `$0.0120`)
+  matched `quorum-any` (`23/25`, `$0.0173`) and beat `single-disprove` (`19/25`,
+  `+16.0 pp p = 0.2382`).
 
 **Revisit when:** a judge from another model grades what code can't (08),
 and the same sets run on a local model (08). All of the numbers above are
