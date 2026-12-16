@@ -636,6 +636,14 @@ A run with side effects stops partway, or outlives one request. Guides:
   at `end_turn` (`queue-safe`) stranded none. `steer` redirected at about
   half the cost. `queue-safe` finished the first task before starting the
   second.
+- `q-053` (`10b` + `10d` durability screen, 2026-12-15, Haiku 5.5, 30 runs,
+  `$0.0279`, [results](../scripts/sweeps/runs/q-053.durability-10b-10d.md)):
+  `tool-boundary-and-steer` (`10/10`, `$0.0008`/run, `5.3s`) and
+  `memo-and-queue-safe` (`10/10`, `$0.0012`/run, `7.7s`) both beat
+  `baseline-unprotected` (`0/10` — `5/5` duplicate pre-interrupt audits, `5/5`
+  failed redirects; `+100.0 pp, p < 0.0001`), with `tool-boundary-and-steer`
+  saving `32%` API cost and `31%` wall time vs. `memo-and-queue-safe`.
+  Graduated `DC-12` (`durability`) from `preliminary` → `screened`.
 - `q-001` (see [Control](#control)): when a budget refused a send,
   `terminate: true` stopped the run with one email sent, its ticket still
   open, and no summary (3 of 3). Returning the refusal as an error result
@@ -734,9 +742,17 @@ Whether a change helped. Guide: [evals](guides/evals.md).
     provider-hosted tool egress mediation, and anti-reward-hacking checks on
     online `/refine` loops (where `prime-agent` turned Factorio RCON exploits
     into reusable skills)
-- *(to add to sources)* Automated search over harness designs (ADAS, the
-  Darwin Gödel Machine, GEPA). Run an optimizer against a guide's pick on
-  one decision. See [ecosystem.md](ecosystem.md#other-ways-to-run-the-loop).
+- *(tested `sc-094` screen, `q-052`; broader search still open)* Automated
+  search over harness designs (ADAS, the Darwin Gödel Machine, GEPA). First
+  counterweight screen (`q-052`, 2026-12-15, Haiku 5.5, `n = 5`/scenario, 90
+  runs, `$0.0826`, [results](../scripts/sweeps/runs/q-052.gepa-vs-manual.md))
+  tied overall between `gepa-evolved` (`27/30`, `$0.0008`, `4.5s`) and
+  `manual-guide-code` (`27/30`, `$0.0010`, `6.1s`; `0.0 pp, p = 1.0000`) vs.
+  `baseline-prompt` (`28/30`), trading opposite failure modes: manual fuzzy
+  search solved `dev-01-timeouts` (`5/5` vs. `2/5` GEPA) while over-recalling
+  on held-out `ho-01-invoicing-forms` (`2/5` vs. `5/5` GEPA). Re-test on a
+  harder multi-tool task where `baseline-prompt` scores `< 70%`. See
+  [ecosystem.md](ecosystem.md#other-ways-to-run-the-loop).
 
 ### Providers
 

@@ -102,6 +102,13 @@ a **Queue** button (hold until `end_turn` with atomic drain-before-exit).
   vs. `queue-safe`, `SteerRace.tla`, `noodle` vs. `orca` control planes,
   deterministic probes + 6 live traces). Offline suite in
   `lessons/10-durability/durability.test.ts`.
+- [`q-053` durability `10b` + `10d` screen](../../scripts/sweeps/runs/q-053.durability-10b-10d.md) `[strength: behavior: screened + cost · n=5/scenario (30 runs, 10/arm pooled) · 1 session · claude-haiku-5-5]`:
+  `tool-boundary-and-steer` passed **`10/10` (`100.0%`, `$0.0008`/run, `5.3s`)**
+  and `memo-and-queue-safe` passed **`10/10` (`100.0%`, `$0.0012`/run, `7.7s`)**
+  vs. `baseline-unprotected` at **`0/10` (`0.0%`)** (`5/5` duplicate pre-interrupt
+  audits on `10b-pause-resume`, `5/5` failed redirects on `10d-steering`;
+  `+100.0 pp, p < 0.0001`). `tool-boundary-and-steer` matched `memo-and-queue-safe`
+  at `-32%` API cost and `0.69×` wall time (`$0.0279` total).
 
 **Revisit when:** sessions pass 1,000+ turns or carry multi-megabyte tool
 outputs (where SQLite WAL vs. JSONL byte-offset compaction diverges), multiple

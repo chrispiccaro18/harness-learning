@@ -20,15 +20,38 @@ change was good. That's the reader's call.
 
 ## 2026-12-15
 
-Closed out **three** `spain` sweep batches (`q-043`–`q-045`, `q-046`–`q-048`,
-and `q-049`–`q-051`), graduating **12 of 13 Builder Decision Cards** to
-`screened`/`confirmed`/`mechanism` (only `DC-12` `durability` remains
-`preliminary`, with its preset merged in `#237`). Also shipped multi-model
-receipt parsing (`#227`), the Interactive Tradeoff Explorer on `gh-pages`
-(`#233`), and the `sc-094` GEPA counterweight preset (`#232`).
+Closed out **four** `spain` sweep batches (`q-043`–`q-045`, `q-046`–`q-048`,
+`q-049`–`q-051`, and `q-052`–`q-053`), graduating **all 13 of 13 Builder
+Decision Cards** to `screened`/`confirmed`/`mechanism` (**0 Open Gaps** in
+`field/chem-erp/DECISIONS.md`) and running our first GEPA reflective prompt
+evolution counterweight (`sc-094`). Also shipped multi-model receipt parsing
+(`#227`), the Interactive Tradeoff Explorer on `gh-pages` (`#233`), and
+`lessons/10-durability/` `W1` line-count cleanup (`#241`, `allow.json` `7 → 3`).
 
-- **Queue (`q-049`–`q-051` batch, `#238`, `$1.1234` total):** `0/3` open (`51`
-  total, next `q-052` — queue cleared!).
+- **Queue (`q-052`–`q-053` batch, `#242`, `$0.1105` total):** `0/3` open (`53`
+  total, next `q-054` — queue cleared!).
+  - `q-052` (`sc-094` GEPA reflective prompt evolution vs. manual code-first
+    guides, `90` Haiku 5.5 runs, `$0.0826`,
+    [results](../scripts/sweeps/runs/q-052.gepa-vs-manual.md)): **closed
+    (`no-change`, `n = 5` screen)** — overall pass rate tied between
+    `gepa-evolved` (`27/30`, `90.0%`, `$0.0008`/run, `4.5s`) and
+    `manual-guide-code` (`27/30`, `90.0%`, `$0.0010`/run, `6.1s`; `0.0 pp,
+    p = 1.0000`) vs. `baseline-prompt` (`28/30`, `93.3%`, `$0.0008`, `4.5s`),
+    trading opposite failure modes: manual fuzzy search solved the recall trap
+    on `dev-01-timeouts` (`5/5` vs. `2/5` GEPA, `3/5` baseline; `+60 pp,
+    p = 0.1745`) while over-recalling on held-out `ho-01-invoicing-forms`
+    (`2/5` vs. `5/5` GEPA and baseline; `-60 pp, p = 0.1655`) at `+19%` API
+    cost and `1.37×` wall time.
+  - `q-053` (`10b` + `10d` durability screen, `30` Haiku 5.5 runs, `$0.0279`,
+    [results](../scripts/sweeps/runs/q-053.durability-10b-10d.md)): **closed
+    (`no-change`, `n = 5` screen)** — `tool-boundary-and-steer` (`10/10`,
+    `$0.0008`/run, `5.3s`) and `memo-and-queue-safe` (`10/10`, `$0.0012`/run,
+    `7.7s`) both beat `baseline-unprotected` (`0/10` — `5/5` duplicate
+    pre-interrupt audits, `5/5` failed redirects; `+100.0 pp, p < 0.0001`),
+    with `tool-boundary-and-steer` saving `32%` API cost and `31%` wall time
+    vs. `memo-and-queue-safe`, graduating the final preliminary Builder Card
+    `DC-12` (`durability`) to `screened`.
+- **Queue (`q-049`–`q-051` batch, `#238`, `$1.1234` total):**
   - `q-049` (`11a` 120-tool code-mode scale delivery, `30` Haiku 5.5 runs,
     `$0.1236`, [results](../scripts/sweeps/runs/q-049.code-mode-scale.md)):
     **closed (`no-change`, `n = 5` screen)** — `code-mode` (`10/10`,
@@ -129,9 +152,13 @@ receipt parsing (`#227`), the Interactive Tradeoff Explorer on `gh-pages`
     newly tested models (`claude-sonnet-5-5`, `gpt-5.4-nano`, `gpt-5.4-mini`),
     upgrading `field/chem-erp/DECISIONS.md` `DC-01` from `outside` → `inside`
     and refreshing field `harness.lock.json` files.
-  - Updated `sc-042` (plan mode / phase-widened permissions) in
-    `docs/sources.jsonl` → [sources.md](sources.md) and updated
-    [lab.md](lab.md).
+  - Updated `sc-042` (plan mode / phase-widened permissions) and `sc-094`
+    (GEPA reflective prompt evolution counterweight, `q-052`) in
+    `docs/sources.jsonl` → [sources.md](sources.md), added `q-053` screened
+    evidence to [durability](guides/durability.md), graduated `DC-12`
+    (`durability`) from `preliminary` → `screened` in `scripts/builder/cards.ts`
+    (**13/13** cards graduated, **0 Open Gaps** in `field/chem-erp/DECISIONS.md`),
+    refreshed field `harness.lock.json` files, and updated [lab.md](lab.md).
 - **Seams:**
   - `q-045` surfaced Anthropic cross-tier thinking API drift on
     `claude-sonnet-5-5` (`thinking: { type: "between_tools" }` required instead
@@ -140,12 +167,16 @@ receipt parsing (`#227`), the Interactive Tradeoff Explorer on `gh-pages`
     `scripts/rioja/core.ts` fixed in `#224`.
   - Multi-model sweep receipts (`q-043`, `q-044`) emitted `"model": "unknown"`
     because `scripts/rioja/report.ts` only parses `model=` / `lead=`+`local=`
-    headers (corrected to `string[]` in `docs/queue.jsonl`; follow-up fix in
-    `report.ts` + sweep headers recommended).
-- **Needs you:** Queue is `0/3` open (next `q-052`). Ready to batch-launch the
-  next 2 `ready` presets from Tasting Room `:8443` (`#232`, `#237`):
-  1. `cloud-gepa-vs-manual-screen` (`sc-094` GEPA counterweight, `n = 5`, `$1.50` cap)
-  2. `cloud-durability-screen` (`10b`+`10d` `DC-12` final preliminary card, `n = 5`, `$1` cap)
+    headers (fixed in `#227`).
+- **Needs you:** Queue is `0/3` open (next `q-054`), and all 13/13 Builder
+  Decision Cards are now at `screened`/`confirmed`/`mechanism` (**0 Open
+  Gaps** in `field/chem-erp/DECISIONS.md`). Next high-leverage picks:
+  1. Knock out the final 3 `W1` files in `lessons/11-code-mode/` to bring
+     `scripts/walls/allow.json` to **0** repo-wide.
+  2. Promote any high-value `n = 5` screens (`q-047` 42-tool surface, `q-049`
+     120-tool code-mode, `q-050` secret isolation, `q-051` long-session
+     compaction, `q-053` durability) to `n = 10` confirmations, or design a
+     harder multi-tool `sc-094` GEPA sweep where baseline scores `< 70%`.
 
 ---
 

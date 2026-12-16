@@ -607,19 +607,20 @@ export const DECISION_CARDS: readonly DecisionCard[] = [
         id: "delta-sync-tool-boundary",
         label: "Delta log + periodic snapshots (`durability: sync`) + tool-boundary pauses + `steer`/`queue-safe`",
         summary: "Persist delta logs with sync writes, pause at tool boundaries, fence retries with `lease_epoch` + outbox + SHA-256 drift checks, and drain mid-flight messages safely.",
-        strength: "preliminary",
+        strength: "screened",
         evidence: [
           "10a (15.3x smaller than O(N^2) snapshots, 0 turns lost on sync crash)",
           "10b (seen in 2/2 single-effect tool-boundary pause)",
           "10c (AB002 lease fencing + transactional outbox + SHA-256 drift)",
           "10d (seen in 2/2 steer/queue-safe, 0 stranded messages)",
+          "q-053 (n=5 screen: tool-boundary-and-steer 10/10 $0.0008 5.3s & memo-and-queue-safe 10/10 $0.0012 7.7s vs baseline-unprotected 0/10, +100 pp p<0.0001)",
         ],
         tested_envelope: {
           models: ["claude-haiku-5-5"],
           modalities: ["text", "vision"],
           world_lifetimes: ["in-memory", "external-process"],
         },
-        tradeoffs: "Prevents duplicate side effects, zombie overwrites, and stranded follow-ups across crashes; adds storage/outbox machinery and live runs are n=2/arm.",
+        tradeoffs: "Prevents duplicate side effects, zombie overwrites, and stranded follow-ups across crashes; adds storage/outbox machinery. Tool-boundary + steer saves 32% API cost and 31% wall time vs. memo + queue-safe while matching 10/10 accuracy (q-053).",
       },
     ],
     pick: (s) =>
