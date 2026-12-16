@@ -1,0 +1,18 @@
+{
+  "id": "q-058",
+  "ts": "2026-12-16",
+  "spent_usd": 1.482,
+  "spent_note": "$1.4820 spain main (100 runs)",
+  "runs": "scripts/sweeps/runs/q-058.quorum-review.md",
+  "model": [
+    "gpt-5.4-mini",
+    "claude-haiku-5-5"
+  ],
+  "n": 5,
+  "sweep": {
+    "job": "q-058.quorum-review",
+    "attempt": 1,
+    "run_sha256": "962e9eac89bdf4919b15c53484ea74e4033f790737cf807d93d6be213132fd90"
+  },
+  "result": "100 runs (4 arms x 5 scenarios x n=5 batches/worker across spain, per_worker=sequential, $1.4820 total): single-disprove 19/25 (76.0%; 19/25 spain; $0.0155/run, 19.3s); cross-model-haiku 23/25 (92.0%; 23/25 spain; $0.0120/run, 22.3s); quorum-unanimous 21/25 (84.0%; 21/25 spain; $0.0145/run, 20.5s); quorum-any 23/25 (92.0%; 23/25 spain; $0.0173/run, 24.2s). 07e permutation tests: Overall quorum-any vs quorum-unanimous: +8.0 pp (p = 0.6695); Overall quorum-any vs cross-model-haiku: 0.0 pp (p = 1.0000); Overall quorum-any vs single-disprove: +16.0 pp (p = 0.2382); ro-01-rounding-drift quorum-any vs quorum-unanimous: +20.0 pp (p = 1.0000); ro-06-parallel-conflict-pair quorum-any vs quorum-unanimous: +20.0 pp (p = 1.0000)."
+}
