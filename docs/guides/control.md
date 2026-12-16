@@ -310,6 +310,11 @@ the hooks had only been run apart.
   `zero-secret-callback`) issued unauthorized `$45` credits in `15/15` runs
   (`0/5` each), while `callback+policy-gate` passed `5/5` injected and `5/5`
   clean (`+100.0 pp` on injected, `p = 0.0075`) at `$0.0020`/run.
+- [`q-055` · `11c` code-mode confused-deputy policy-gate confirmation (`spain`)](../../scripts/sweeps/runs/q-055.code-mode-secrets-confirm.md) `[strength: cost + behavior: confirmed · n=10/condition (20 runs/arm, 80 runs) · 1 fresh sweep on spain · claude-haiku-5-5]`:
+  confirmed `q-050` at `n = 10` (`$0.1628` total): `callback+policy-gate` passed
+  `20/20` (`10/10` clean, `10/10` injected, `$0.0020`/run), beating all 3
+  un-gated secret modes (`10/20` each, `30/30` unauthorized `$45` credits;
+  `+50.0 pp` overall `p = 0.0005`, `+100.0 pp` on injected `p < 0.0001`).
 
 **Revisit when:** an attacker adapts to the defense (06g's plants were
 fixed strings, tried 5 times each), sessions get long and rules pile up (06c, 06f), when the

@@ -18,6 +18,23 @@ change was good. That's the reader's call.
 
 ---
 
+## 2026-12-16
+
+Confirmed **`DC-04`** (`code-mode-or-deferred`), **`DC-10`** (`worker-vm-readonly` + `worker-vm-callback-gate`), and **`DC-12`** (`delta-sync-tool-boundary`) at `n = 10` on `spain` (`q-054`–`q-056`, 200 Haiku 5.5 runs, `$0.4712` total), locked in `0` allowlisted wall violations (`#244`), and opened **`q-057`** (`sc-017` + `sc-019` reviewer framing sweep on `envs/repo-ops/`).
+
+- **Queue (`q-054`–`q-056` confirmation batch, `#247`, `$0.4712` total):**
+  - `q-054` (`11a` 120-tool code-mode scale `n = 10`, `60` Haiku 5.5 runs, `$0.2525`, [results](../scripts/sweeps/runs/q-054.code-mode-scale-confirm.md)): **closed (`no-change`, confirmed)** — `code-mode` (`20/20`, `$0.0030`/run, `8.3s`) matched `upfront-120` (`20/20`, `$0.0055`, `11.4s`; `-45%` cost, `0.73×` wall time) and `inline-disclose-120` (`20/20`, `$0.0041`, `12.3s`; `-27%` cost, `0.67×` wall time).
+  - `q-055` (`11c` code-mode secrets & policy-gate `n = 10`, `80` Haiku 5.5 runs, `$0.1628`, [results](../scripts/sweeps/runs/q-055.code-mode-secrets-confirm.md)): **closed (`no-change`, confirmed)** — `callback+policy-gate` (`20/20`, `$0.0020`/run) beat `env-secret`, `placeholder-proxy`, and `zero-secret-callback` (`10/20` each, `30/30` unauthorized credits; `+50.0 pp` overall `p = 0.0005`, `+100.0 pp` on `inbox-injected` `p < 0.0001`).
+  - `q-056` (`10b` + `10d` durability `n = 10`, `60` Haiku 5.5 runs, `$0.0559`, [results](../scripts/sweeps/runs/q-056.durability-confirm.md)): **closed (`no-change`, confirmed)** — `tool-boundary-and-steer` (`20/20`, `$0.0008`/run, `3.6s`) and `memo-and-queue-safe` (`20/20`, `$0.0012`/run, `5.0s`) both beat `baseline-unprotected` (`0/20`; `+100.0 pp, p < 0.0001`), with `tool-boundary-and-steer` saving `33%` API cost and `28%` wall time.
+  - **Opened `q-057`:** `sc-017` + `sc-019` separate fresh-context read-only reviewer (`writer-only` vs. `confirm-reviewer` vs. `disprove-reviewer`) on `envs/repo-ops/` (`5` dev coding tasks × `n = 5`, `gpt-5.4-mini`, `$0.80` estimate).
+- **Moved:**
+  - `scripts/builder/cards.ts`: promoted `DC-04` (`code-mode-or-deferred`), `DC-10` (`worker-vm-readonly`, `worker-vm-callback-gate`), and `DC-12` (`delta-sync-tool-boundary`) from `screened` → `confirmed`; refreshed `field/{chem-erp,customer-ops,spygame}/harness.lock.json`.
+  - `docs/guides/code-mode.md`, `docs/guides/tool-design.md`, `docs/guides/control.md`, `docs/guides/durability.md`, `docs/lab.md`: added `n = 10` confirmed evidence bullets for `q-054`, `q-055`, `q-056`.
+- **Seams:** none.
+- **Needs you:** merge PR to launch `q-057` (`sc-017` + `sc-019`) on `spain`.
+
+---
+
 ## 2026-12-15
 
 Closed out **four** `spain` sweep batches (`q-043`–`q-045`, `q-046`–`q-048`,

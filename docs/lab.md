@@ -259,6 +259,21 @@ What the model can see and do. Guides: [tool design](guides/tool-design.md),
   `$0.0020`/run), beating all 3 un-gated modes (`5/10` each, `15/15`
   unauthorized `$45` credits on `inbox-injected`; `+100.0 pp` on injected,
   `p = 0.0075`), graduating `DC-10` (`11c`) to `screened`.
+- `q-054` / `11a` 120-tool code-mode scale confirmation
+  ([results](../scripts/sweeps/runs/q-054.code-mode-scale-confirm.md)), `n = 10`
+  (`60` Haiku 5.5 runs on `spain`, `$0.2525`, closed `no-change`): `code-mode`
+  (`20/20`, `$0.0030`/run, `8.3s`) matched `upfront-120` (`20/20`, `$0.0055`,
+  `11.4s`; `-45%` cost, `0.73×` wall time) and `inline-disclose-120` (`20/20`,
+  `$0.0041`, `12.3s`; `-27%` cost, `0.67×` wall time), promoting `DC-04`
+  (`code-mode-or-deferred`) and `DC-10` (`worker-vm-readonly`) to `confirmed`.
+- `q-055` / `11c` code-mode secrets & policy-gate confirmation
+  ([results](../scripts/sweeps/runs/q-055.code-mode-secrets-confirm.md)),
+  `n = 10` (`80` Haiku 5.5 runs on `spain`, `$0.1628`, closed `no-change`):
+  `callback+policy-gate` passed `20/20` (`10/10` clean, `10/10` injected,
+  `$0.0020`/run), beating all 3 un-gated modes (`10/20` each, `30/30`
+  unauthorized credits; `+50.0 pp` overall `p = 0.0005`, `+100.0 pp` on
+  injected `p < 0.0001`), promoting `DC-10` (`worker-vm-callback-gate`) to
+  `confirmed`.
 
 **Open:**
 - *(from sources)* Confirm `q-034` (`bash-tidy` vs. `bash-messy` vs.
@@ -644,6 +659,14 @@ A run with side effects stops partway, or outlives one request. Guides:
   failed redirects; `+100.0 pp, p < 0.0001`), with `tool-boundary-and-steer`
   saving `32%` API cost and `31%` wall time vs. `memo-and-queue-safe`.
   Graduated `DC-12` (`durability`) from `preliminary` → `screened`.
+- `q-056` (`10b` + `10d` durability confirmation, 2026-12-16, Haiku 5.5, 60 runs,
+  `$0.0559`, [results](../scripts/sweeps/runs/q-056.durability-confirm.md)):
+  `tool-boundary-and-steer` (`20/20`, `$0.0008`/run, `3.6s`) and
+  `memo-and-queue-safe` (`20/20`, `$0.0012`/run, `5.0s`) both beat
+  `baseline-unprotected` (`0/20`; `+100.0 pp, p < 0.0001`), with
+  `tool-boundary-and-steer` saving `33%` API cost and `28%` wall time vs.
+  `memo-and-queue-safe`. Promoted `DC-12` (`delta-sync-tool-boundary`) from
+  `screened` → `confirmed`.
 - `q-001` (see [Control](#control)): when a budget refused a send,
   `terminate: true` stopped the run with one email sent, its ticket still
   open, and no summary (3 of 3). Returning the refusal as an error result
