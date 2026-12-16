@@ -162,6 +162,16 @@ schema, `cannot_answer`, and a hard `maxDepth` cap in code.
   `confirm-reviewer` `p = 0.3615`) with `0/17` regressions, trading `13/17`
   (`76.5%`) false-alarm revision rounds and `2.47×` API cost (`$0.0143`/run,
   `17.7s`).
+- [`q-058` · `sc-018` multi-model read-only quorum reviewer screen (`spain`)](../../scripts/sweeps/runs/q-058.quorum-review.md) `[strength: cost + behavior: screened · n=5/task (25 runs/arm, 100 runs) · 1 sweep on spain · gpt-5.4-mini, claude-haiku-5-5]`:
+  pairing `gpt-5.4-mini` and `claude-haiku-5-5` as fresh read-only reviewers on
+  `envs/repo-ops/` (`$1.4820` total): `quorum-unanimous` (`21/25`, `84.0%`,
+  `$0.0145`/run, `20.5s`) cut false alarms >3× vs. same-model `single-disprove`
+  (`4/14` = `28.6%` vs. `14/15` = `93.3%`, saving enough revision churn to cost
+  less than `single-disprove`'s `$0.0155`/run) while retaining `10/11` (`90.9%`)
+  bug recall and `0/14` regressions. Single `cross-model-haiku` (`23/25`,
+  `92.0%`, `$0.0120`/run = `-23%` vs. `single-disprove`, `10/17` false alarms)
+  matched `quorum-any` (`23/25`, `$0.0173`/run, `15/17` false alarms; `+16.0 pp`
+  vs. `single-disprove` `19/25`, `p = 0.2382`).
 
 **Revisit when:** tasks exceed a single model's context window (making
 `readers-writer` outperform `single` on accuracy, not just context size),

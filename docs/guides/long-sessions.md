@@ -99,6 +99,13 @@ changes, and compact past it.
   `p = 1.0000`). Tradeoff: `clear` gives `67%` savings with minimal latency
   overhead (`1.29×` `keep`), while `summary` cuts cost `-76%` at `1.94×` wall
   time.
+- [`q-060` · `sc-029` keyed-state patch compaction on mutating sessions (`spain`)](../../scripts/sweeps/runs/q-060.state-compaction.md) `[strength: cost + behavior: screened · n=5/scenario (10 runs/arm, 30 runs) · 1 sweep on spain · claude-haiku-5-5]`:
+  on 2 mutating 6-turn ops sessions with non-monotonic updates and 2 compactions
+  (`$0.0930` total), `keyed-state-patch` passed `10/10` (`100.0%`, `$0.0027`/run,
+  `19,157` input tokens/run, `10.5s`), matching `keep-full` (`10/10`,
+  `$0.0036`/run, `30,445` tokens/run; `-25%` cost, `-37%` tokens) and beating
+  `prose-summary` (`4/10`, `40.0%` — `3/5` `mut-01`, `1/5` `mut-02`,
+  `$0.0030`/run, `19,838` tokens/run; `+60.0 pp p = 0.0110`, `-10%` cost).
 
 **Revisit when:** something important isn't salient (Try 13 in lesson 05),
 the data changes during a session, or a session has to survive a restart

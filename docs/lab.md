@@ -465,6 +465,12 @@ Guides: [long sessions](guides/long-sessions.md), [memory](guides/memory.md).
   `keep` (`5/5`, `$0.1003`/session, `17.0s`), `clear` (`5/5`, `$0.0335` =
   `-67%`, `21.9s`), `compact` (`4/5`, `$0.0251` = `-75%`, `34.5s`), `summary`
   (`5/5`, `$0.0242` = `-76%`, `33.1s`), graduating `DC-08` to `screened`.
+- `q-060` / `sc-029` keyed-state patch compaction screen on mutating sessions
+  ([results](../scripts/sweeps/runs/q-060.state-compaction.md)), `n = 5` (`30`
+  Haiku 5.5 runs on `spain`, `$0.0930`, closed `no-change`):
+  `keyed-state-patch` (`10/10`, `$0.0027`/run, `19,157` tok) matched `keep-full`
+  (`10/10`, `$0.0036`/run, `30,445` tok; `-25%` cost, `-37%` tokens) and beat
+  `prose-summary` (`4/10`, `$0.0030`/run; `+60.0 pp p = 0.0110`, `-10%` cost).
 
 **Open:**
 - *(from sources, follow-up)* Compare:
@@ -569,6 +575,12 @@ The model proposes and the harness decides. Guide: [control](guides/control.md).
   ([results](../scripts/sweeps/runs/q-045.canary-sonnet-5-5.md)), `n = 5` (`30`
   runs on `spain`): Sonnet 5.5 (`15/15`, `$0.0233`/run, `6.81s`) matched
   Haiku 5.5 (`15/15`, `$0.0012`/run, `9.22s`; `0.0 pp`, `p = 1.0000`).
+- `q-059` / `sc-011` one-shot `submit_sql` rejection screen
+  ([results](../scripts/sweeps/runs/q-059.oneshot-submit.md)), `n = 5` (`60`
+  Haiku 5.5 runs on `spain`, `$0.0529`, closed `no-change`): `oneshot-reject`
+  (`20/20`, `$0.0010`/run) eliminated `hard-block`'s deadlocks on legitimate
+  0-row & 1-to-many queries (`10/20`, `0/10` on edge cases; `+50.0 pp
+  p = 0.0008`), while `no-gate` also passed `20/20` (`$0.0006`/run).
 
 **Open:**
 - *(from sources, not run yet)* **Approval fatigue.** Count the approvals a
@@ -726,6 +738,16 @@ Whether a change helped. Guide: [evals](guides/evals.md).
   at `13/17` (`76.5%`) false alarms, vs. `confirm-reviewer` (`15/25`, `60.0%`,
   `1/11` caught, `0/14` false alarms, `$0.0084`/run, `10.8s`) and `writer-only`
   (`16/25`, `64.0%`, `$0.0058`/run, `7.0s`; `+12.0 pp p = 0.5317`).
+- `q-058` / `sc-018` multi-model read-only quorum reviewer screen
+  ([results](../scripts/sweeps/runs/q-058.quorum-review.md)), `n = 5` (`100`
+  runs on `envs/repo-ops/` on `spain`, `gpt-5.4-mini` writer + `gpt-5.4-mini` &
+  `claude-haiku-5-5` reviewers, `$1.4820`, closed `no-change`):
+  `quorum-unanimous` (`21/25`, `$0.0145`/run) cut false alarms >3× vs.
+  same-model `single-disprove` (`4/14` = `28.6%` vs. `14/15` = `93.3%`, costing
+  less than `$0.0155`/run) at `10/11` (`90.9%`) bug recall and `0/14`
+  regressions, while single `cross-model-haiku` (`23/25`, `92.0%`,
+  `$0.0120`/run = `-23%`) matched `quorum-any` (`23/25`, `$0.0173`/run;
+  `+16.0 pp` vs. `single-disprove` `19/25`, `p = 0.2382`).
 
 **Open:**
 - **Held-out cases and a different judge.** The held-out cases nobody has
