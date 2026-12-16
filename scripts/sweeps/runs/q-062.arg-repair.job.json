@@ -1,0 +1,21 @@
+{
+  "queue_id": "q-062",
+  "harness": "experiment",
+  "workers": [
+    "spain"
+  ],
+  "per_worker": "sequential",
+  "argv": [
+    "./run",
+    "scripts/sweeps/compare-arg-repair.ts",
+    "--runs",
+    "5",
+    "--model",
+    "gpt-5.4-nano",
+    "--log",
+    "{out}/{worker}.log"
+  ],
+  "estimate_usd": 0.1,
+  "max_usd": 1,
+  "timeout_min": 60
+}
