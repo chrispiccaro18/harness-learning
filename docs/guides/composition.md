@@ -151,6 +151,17 @@ schema, `cannot_answer`, and a hard `maxDepth` cap in code.
   `$0.0040`/run, `30.3s`; `-3.6 pp`, `p = 0.4828`), cutting mean API cost
   `-45.8%` vs. `orchestrator-v2` (`-70.7%` vs. `v1-spine`) and wall time
   `-33.8%` (`-67.7%` vs. `v1-spine`).
+- [`q-057` · `sc-017` + `sc-019` separate reviewer & disprove-vs-confirm framing screen (`spain`)](../../scripts/sweeps/runs/q-057.reviewer-framing.md) `[strength: cost + behavior: screened · n=5/task (25 runs/arm, 75 runs) · 1 sweep on spain · gpt-5.4-mini]`:
+  on `envs/repo-ops/`'s 5 coding tasks (`$0.7143` total), a fresh-context
+  read-only `confirm-reviewer` (`15/25`, `60.0%`, `$0.0084`/run, `10.8s`)
+  rubber-stamped `10/11` buggy drafts (`1/11` caught, `0/14` false alarms) and
+  added `+45%` cost vs. `writer-only` (`16/25`, `64.0%`, `$0.0058`/run,
+  `7.0s`). Framing the reviewer to disprove (`disprove-reviewer`) jumped
+  bug-catch recall to `6/8` (`75.0%`) and lifted net pass rate to `19/25`
+  (`76.0%`, `+12.0 pp` vs. `writer-only` `p = 0.5317`, `+16.0 pp` vs.
+  `confirm-reviewer` `p = 0.3615`) with `0/17` regressions, trading `13/17`
+  (`76.5%`) false-alarm revision rounds and `2.47×` API cost (`$0.0143`/run,
+  `17.7s`).
 
 **Revisit when:** tasks exceed a single model's context window (making
 `readers-writer` outperform `single` on accuracy, not just context size),
