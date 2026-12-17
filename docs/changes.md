@@ -20,17 +20,21 @@ change was good. That's the reader's call.
 
 ## 2026-12-17
 
-First Private Tasting Room **Staged Batch (3/3)** launch (`#262`, `#263`) ran across **`spain`**, **`france`**, and **`italy`** in `13m 13s` (`240` Haiku 5.5 runs, `$0.4183`), confirming **5 more source claims** (`sc-027`, `sc-028`, `sc-030`, `sc-032`, `sc-033`) at `n = 10`.
+Ran two Private Tasting Room `n = 10` **Staged Batch (3/3)** confirmation sweeps across **`spain`**, **`france`**, and **`italy`** (`q-067`–`q-069` `$0.4183`, plus `q-070`–`q-072` `$0.1708`; `540` total runs, `$0.5891`).
 
-- **Queue (`q-067`–`q-069` confirmation batch, `#263`, `$0.4183` total):** `0/3` open (`69` total, next `q-070`).
+- **Queue (`q-070`–`q-072` confirmation batch, `#267`, `$0.1708` total):** `0/3` open (`72` total, next `q-073`).
+  - `q-070` (`sc-008` inline lint diagnostics `n = 10` on `spain`, `60` Haiku 5.5 runs, `$0.0327`, [results](../scripts/sweeps/runs/q-070.lint-diagnostics-confirm.md)): **closed (`no-change`, ceiling effect)** — all 3 arms (`prose-with-stale`, `clean-repo-prose`, `lint-diagnostic`) passed `20/20` (`100.0%`, `0.0 pp p = 1.0000`) with `0` lint rejections; `lint-diagnostic` saved `11%–16%` API cost (`$0.0005` vs. `$0.0006`/run) without prose rules, while stale-sibling copying did not trigger on this 2-file repo.
+  - `q-071` (`sc-023` single-reading argument repair `n = 10` on `france`, `120` `gpt-5.4-nano` runs, `$0.0382`, [results](../scripts/sweeps/runs/q-071.arg-repair-confirm.md)): **closed (`no-change`, falsifier met)** — confirmed `q-062`: `strict-error`, `silent-repair`, and `repair-with-hint` all went `40/40` (`100.0%`, `$0.0003`/run, `2.4–2.6s`, `0.0 pp p = 1.0000`) with `0` errors and `0` repairs across all 120 runs under clear schema descriptions.
+  - `q-072` (`sc-011` one-shot `submit_sql` rejection `n = 10` on `italy`, `120` Haiku 5.5 runs, `$0.0999`, [results](../scripts/sweeps/runs/q-072.oneshot-submit-confirm.md)): **closed (`no-change`, confirmed deadlock avoidance)** — `oneshot-reject` (`40/40`, `$0.0009`/run, `5.7s`) eliminated `hard-block`'s deadlocks on legitimate edge cases (`20/40`, `0/20` on `sq-03`/`sq-04`; `+50.0 pp p < 0.0001`), while `no-gate` also passed `40/40` (`$0.0006`/run, `4.2s`, `0` warnings; ceiling on bug-trap queries on Haiku 5.5).
+- **Queue (`q-067`–`q-069` confirmation batch, `#263`, `$0.4183` total):**
   - `q-067` (`sc-027` Chroma context rot `n = 10` on `spain`, `60` Haiku 5.5 runs, `$0.1185`, [results](../scripts/sweeps/runs/q-067.context-rot-confirm.md)): **closed (`no-change`, confirmed)** — `short-clean` (`20/20`) and `long-dissimilar` (`31.6K` tok, `20/20`) held `100%`, while `long-similar` (`26.9K` tok) collapsed to `1/20` (`-95.0 pp p < 0.0001`).
   - `q-068` (`sc-032` + `sc-033` tiered memory index vs. grep-only `n = 10` on `france`, `120` Haiku 5.5 runs, `$0.0816`, [results](../scripts/sweeps/runs/q-068.tiered-memory-confirm.md)): **closed (`no-change`, confirmed)** — all 3 arms passed `40/40`; `tiered-index` (`$0.0005`/run = `-55%`, `1.6` calls, `1.9s`) and `grep-only` (`$0.0005`/run, `3.6` calls, `2.8s`) vs. `full-preload` (`$0.0011`, `0.9s`).
   - `q-069` (`sc-028` + `sc-030` staged & background pre-summary `n = 10` on `italy`, `60` Haiku 5.5 runs, `$0.2182`, [results](../scripts/sweeps/runs/q-069.staged-compaction-confirm.md)): **closed (`no-change`, confirmed)** — `background-presummary` (`13/20`, `6.5s` = `-39%` wall) and `staged-by-age` (`11/20`, `8.0s`, `85.5%` cache hit) beat `eager-full-summary` (`0/20`, `10.6s`; `+65.0 pp p < 0.0001`).
 - **Moved:**
-  - `docs/sources.jsonl` → `docs/sources.md`: promoted `sc-027`, `sc-028`, `sc-030`, `sc-032`, `sc-033` from `screened` → `confirmed`.
-  - `docs/guides/long-sessions.md`, `docs/guides/memory.md`, `docs/guides/caching.md`, `docs/lab.md`: added `n = 10` confirmed evidence bullets for `q-067..q-069`.
+  - `docs/sources.jsonl` → `docs/sources.md`: updated `sc-008`, `sc-011`, and `sc-023` to `**partly**` with `n = 10` findings and `*Revisit when*` triggers (ceiling effects on `sc-008`/`sc-011`, cloud `gpt-5.4-nano` falsifier met on `sc-023`); promoted `sc-027`, `sc-028`, `sc-030`, `sc-032`, `sc-033` from `screened` → `confirmed`.
+  - `docs/guides/control.md`, `docs/guides/tool-design.md`, `docs/guides/schemas.md`, `scripts/builder/cards.ts` (`DC-06` `code-validated-schemas` `gpt-5.4-nano`), `docs/guides/long-sessions.md`, `docs/guides/memory.md`, `docs/guides/caching.md`, `docs/lab.md`: added `n = 10` confirmed evidence bullets for `q-067..q-072`.
 - **Seams:** none.
-- **Needs you:** `0/3` queue slots open (next `q-070`).
+- **Needs you:** `0/3` queue slots open (next `q-073`). Decide whether to re-target `sc-008` (multi-file dense conventions) and `sc-011` (weaker model / harder SQL schemas) or archive them as ceiling-bounded on Haiku 5.5.
 
 ---
 
