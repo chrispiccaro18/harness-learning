@@ -1084,6 +1084,17 @@ When one agent isn't enough. Guide: [composition](guides/composition.md).
   (`53/55`, `96.4%`, `$0.0021`/run, `14.8s`; `p = 1.0000`) and stayed within
   noise of `v1-spine` (`55/55`, `100.0%`, `$0.0040`/run, `30.3s`; `p = 0.4828`)
   while cutting cost `-45.8%` vs. `orchestrator-v2` and `-70.7%` vs. `v1-spine`.
+- `q-073` / Customer-ops `shapes` (`sc-012` mis-targeted launch, [results](../field/customer-ops/runs/q-073.shapes.md)),
+  `n = 5` (`165` Haiku 5.5 runs on `spain`, `$0.4017`, closed `inconclusive`):
+  launched under `sc-012` before `#270` guarded unscripted cloud-sweep
+  candidates, so `compare-shapes.ts` ran instead of a semantic-layer vs.
+  raw-tables harness (leaving `sc-012` `untested`). As a `compare-shapes.ts`
+  regression check, `single-gated` (`55/55`, `100.0%`, `$0.0011`/run, `8.5s`,
+  `3.58` turns) tied `orchestrator-v2` (`55/55`, `100.0%`, `$0.0022`/run,
+  `14.8s`; `p = 1.0000`) and `v1-spine` (`54/55`, `98.2%`, `1×` `TH-11` false
+  `cannot_answer` decline, `$0.0040`/run, `30.3s`; `p = 1.0000`), cutting API
+  cost `-49.8%` vs. `orchestrator-v2` (`-73.0%` vs. `v1-spine`) and wall time
+  `-42.7%` (`-72.0%` vs. `v1-spine`).
 
 **Open:**
 - *(from sources)* **More shapes for readers and writers:**
