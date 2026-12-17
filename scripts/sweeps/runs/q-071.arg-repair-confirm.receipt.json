@@ -1,0 +1,15 @@
+{
+  "id": "q-071",
+  "ts": "2026-12-17",
+  "spent_usd": 0.0382,
+  "spent_note": "$0.0382 france main (120 runs)",
+  "runs": "scripts/sweeps/runs/q-071.arg-repair-confirm.md",
+  "model": "gpt-5.4-nano",
+  "n": 10,
+  "sweep": {
+    "job": "q-071.arg-repair-confirm",
+    "attempt": 1,
+    "run_sha256": "9852d46266e91359fa3792ef857c47f84973e41ff47b8c3c89c0f64ace22d5b7"
+  },
+  "result": "120 runs (3 arms x 4 scenarios x n=10 batches/worker across france, per_worker=sequential, $0.0382 total): strict-error 40/40 (100.0%; 40/40 france; $0.0003/run, 2.6s); silent-repair 40/40 (100.0%; 40/40 france; $0.0003/run, 2.4s); repair-with-hint 40/40 (100.0%; 40/40 france; $0.0003/run, 2.5s). 07e permutation tests: Overall repair-with-hint vs silent-repair: 0.0 pp (p = 1.0000); Overall repair-with-hint vs strict-error: 0.0 pp (p = 1.0000)."
+}

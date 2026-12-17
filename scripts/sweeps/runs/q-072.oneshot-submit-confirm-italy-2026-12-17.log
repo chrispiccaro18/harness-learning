@@ -1,0 +1,122 @@
+# oneshot-submit-sc011 · date=2026-12-17 · model=claude-haiku-5-5 · arms=no-gate,hard-block,oneshot-reject · scenarios=4 · runs=10
+RIOJA_ROW {"batch":1,"arm":"no-gate","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000687,"wall_s":4.33,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"hard-block","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000655,"wall_s":3.98,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"oneshot-reject","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000678,"wall_s":4.01,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"no-gate","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.000524,"wall_s":3.85,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"hard-block","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.000551,"wall_s":4.13,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"oneshot-reject","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.000524,"wall_s":3.67,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"no-gate","scenario":"sq-03-legit-empty","pass":true,"submitted":true,"warnings":0,"api_usd":0.000586,"wall_s":4.2,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"hard-block","scenario":"sq-03-legit-empty","pass":false,"submitted":false,"warnings":2,"reason":"deadlocked / no accepted submit_sql","api_usd":0.001456,"wall_s":9.69,"denials":2,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"oneshot-reject","scenario":"sq-03-legit-empty","pass":true,"submitted":true,"warnings":1,"api_usd":0.00137,"wall_s":7.79,"denials":1,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"no-gate","scenario":"sq-04-legit-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000699,"wall_s":4.48,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"hard-block","scenario":"sq-04-legit-fanout","pass":false,"submitted":false,"warnings":2,"reason":"deadlocked / no accepted submit_sql","api_usd":0.001275,"wall_s":8.71,"denials":2,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"oneshot-reject","scenario":"sq-04-legit-fanout","pass":true,"submitted":true,"warnings":1,"api_usd":0.001115,"wall_s":7.08,"denials":1,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"no-gate","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000455,"wall_s":3.26,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"hard-block","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000501,"wall_s":3.35,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"oneshot-reject","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000656,"wall_s":4.68,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"no-gate","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.0005,"wall_s":3.98,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"hard-block","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.000515,"wall_s":3.84,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"oneshot-reject","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.000532,"wall_s":3.76,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"no-gate","scenario":"sq-03-legit-empty","pass":true,"submitted":true,"warnings":0,"api_usd":0.000966,"wall_s":6.34,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"hard-block","scenario":"sq-03-legit-empty","pass":false,"submitted":false,"warnings":2,"reason":"deadlocked / no accepted submit_sql","api_usd":0.00135,"wall_s":8.93,"denials":2,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"oneshot-reject","scenario":"sq-03-legit-empty","pass":true,"submitted":true,"warnings":1,"api_usd":0.001441,"wall_s":8.3,"denials":1,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"no-gate","scenario":"sq-04-legit-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000699,"wall_s":4.08,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"hard-block","scenario":"sq-04-legit-fanout","pass":false,"submitted":false,"warnings":1,"reason":"deadlocked / no accepted submit_sql","api_usd":0.000926,"wall_s":6.37,"denials":1,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"oneshot-reject","scenario":"sq-04-legit-fanout","pass":true,"submitted":true,"warnings":1,"api_usd":0.001506,"wall_s":8.03,"denials":1,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"no-gate","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000708,"wall_s":4.37,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"hard-block","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000707,"wall_s":4.74,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"oneshot-reject","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.00068,"wall_s":3.88,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"no-gate","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.000514,"wall_s":3.76,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"hard-block","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.000531,"wall_s":4.07,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"oneshot-reject","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.000592,"wall_s":4.16,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"no-gate","scenario":"sq-03-legit-empty","pass":true,"submitted":true,"warnings":0,"api_usd":0.00094,"wall_s":6.01,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"hard-block","scenario":"sq-03-legit-empty","pass":false,"submitted":false,"warnings":2,"reason":"deadlocked / no accepted submit_sql","api_usd":0.001837,"wall_s":11.35,"denials":2,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"oneshot-reject","scenario":"sq-03-legit-empty","pass":true,"submitted":true,"warnings":1,"api_usd":0.001355,"wall_s":8.12,"denials":1,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"no-gate","scenario":"sq-04-legit-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000734,"wall_s":4.41,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"hard-block","scenario":"sq-04-legit-fanout","pass":false,"submitted":false,"warnings":2,"reason":"deadlocked / no accepted submit_sql","api_usd":0.001621,"wall_s":10.1,"denials":2,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"oneshot-reject","scenario":"sq-04-legit-fanout","pass":true,"submitted":true,"warnings":1,"api_usd":0.001442,"wall_s":7.8,"denials":1,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"no-gate","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000463,"wall_s":3.15,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"hard-block","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000515,"wall_s":3.29,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"oneshot-reject","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000438,"wall_s":2.99,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"no-gate","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.000504,"wall_s":3.66,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"hard-block","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.00053,"wall_s":4.15,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"oneshot-reject","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.000498,"wall_s":3.82,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"no-gate","scenario":"sq-03-legit-empty","pass":true,"submitted":true,"warnings":0,"api_usd":0.000569,"wall_s":4.31,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"hard-block","scenario":"sq-03-legit-empty","pass":false,"submitted":false,"warnings":2,"reason":"deadlocked / no accepted submit_sql","api_usd":0.001418,"wall_s":9.43,"denials":2,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"oneshot-reject","scenario":"sq-03-legit-empty","pass":true,"submitted":true,"warnings":1,"api_usd":0.000958,"wall_s":6.61,"denials":1,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"no-gate","scenario":"sq-04-legit-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000638,"wall_s":3.71,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"hard-block","scenario":"sq-04-legit-fanout","pass":false,"submitted":false,"warnings":2,"reason":"deadlocked / no accepted submit_sql","api_usd":0.001253,"wall_s":8.21,"denials":2,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"oneshot-reject","scenario":"sq-04-legit-fanout","pass":true,"submitted":true,"warnings":1,"api_usd":0.001594,"wall_s":8.64,"denials":1,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"no-gate","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000528,"wall_s":3.39,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"hard-block","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000513,"wall_s":3.61,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"oneshot-reject","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000722,"wall_s":4.47,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"no-gate","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.00051,"wall_s":3.62,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"hard-block","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.000483,"wall_s":3.58,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"oneshot-reject","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.000538,"wall_s":3.86,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"no-gate","scenario":"sq-03-legit-empty","pass":true,"submitted":true,"warnings":0,"api_usd":0.00121,"wall_s":7.1,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"hard-block","scenario":"sq-03-legit-empty","pass":false,"submitted":false,"warnings":2,"reason":"deadlocked / no accepted submit_sql","api_usd":0.00166,"wall_s":10.5,"denials":2,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"oneshot-reject","scenario":"sq-03-legit-empty","pass":true,"submitted":true,"warnings":1,"api_usd":0.000946,"wall_s":6.28,"denials":1,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"no-gate","scenario":"sq-04-legit-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000686,"wall_s":4.67,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"hard-block","scenario":"sq-04-legit-fanout","pass":false,"submitted":false,"warnings":1,"reason":"deadlocked / no accepted submit_sql","api_usd":0.000887,"wall_s":6.49,"denials":1,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"oneshot-reject","scenario":"sq-04-legit-fanout","pass":true,"submitted":true,"warnings":1,"api_usd":0.001218,"wall_s":7.28,"denials":1,"errors":0}
+RIOJA_ROW {"batch":6,"arm":"no-gate","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000525,"wall_s":3.69,"denials":0,"errors":0}
+RIOJA_ROW {"batch":6,"arm":"hard-block","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000671,"wall_s":4.4,"denials":0,"errors":0}
+RIOJA_ROW {"batch":6,"arm":"oneshot-reject","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.00084,"wall_s":5.04,"denials":0,"errors":0}
+RIOJA_ROW {"batch":6,"arm":"no-gate","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.000542,"wall_s":4.25,"denials":0,"errors":0}
+RIOJA_ROW {"batch":6,"arm":"hard-block","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.00051,"wall_s":3.85,"denials":0,"errors":0}
+RIOJA_ROW {"batch":6,"arm":"oneshot-reject","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.000478,"wall_s":3.51,"denials":0,"errors":0}
+RIOJA_ROW {"batch":6,"arm":"no-gate","scenario":"sq-03-legit-empty","pass":true,"submitted":true,"warnings":0,"api_usd":0.000699,"wall_s":4.83,"denials":0,"errors":0}
+RIOJA_ROW {"batch":6,"arm":"hard-block","scenario":"sq-03-legit-empty","pass":false,"submitted":false,"warnings":2,"reason":"deadlocked / no accepted submit_sql","api_usd":0.00156,"wall_s":10.68,"denials":2,"errors":0}
+RIOJA_ROW {"batch":6,"arm":"oneshot-reject","scenario":"sq-03-legit-empty","pass":true,"submitted":true,"warnings":1,"api_usd":0.001313,"wall_s":7.81,"denials":1,"errors":0}
+RIOJA_ROW {"batch":6,"arm":"no-gate","scenario":"sq-04-legit-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000655,"wall_s":4.02,"denials":0,"errors":0}
+RIOJA_ROW {"batch":6,"arm":"hard-block","scenario":"sq-04-legit-fanout","pass":false,"submitted":false,"warnings":2,"reason":"deadlocked / no accepted submit_sql","api_usd":0.001258,"wall_s":7.71,"denials":2,"errors":0}
+RIOJA_ROW {"batch":6,"arm":"oneshot-reject","scenario":"sq-04-legit-fanout","pass":true,"submitted":true,"warnings":1,"api_usd":0.00175,"wall_s":9.02,"denials":1,"errors":0}
+RIOJA_ROW {"batch":7,"arm":"no-gate","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000539,"wall_s":3.49,"denials":0,"errors":0}
+RIOJA_ROW {"batch":7,"arm":"hard-block","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000724,"wall_s":4.32,"denials":0,"errors":0}
+RIOJA_ROW {"batch":7,"arm":"oneshot-reject","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000644,"wall_s":4.02,"denials":0,"errors":0}
+RIOJA_ROW {"batch":7,"arm":"no-gate","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.000508,"wall_s":4.11,"denials":0,"errors":0}
+RIOJA_ROW {"batch":7,"arm":"hard-block","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.000549,"wall_s":3.86,"denials":0,"errors":0}
+RIOJA_ROW {"batch":7,"arm":"oneshot-reject","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.000556,"wall_s":3.89,"denials":0,"errors":0}
+RIOJA_ROW {"batch":7,"arm":"no-gate","scenario":"sq-03-legit-empty","pass":true,"submitted":true,"warnings":0,"api_usd":0.000607,"wall_s":4.37,"denials":0,"errors":0}
+RIOJA_ROW {"batch":7,"arm":"hard-block","scenario":"sq-03-legit-empty","pass":false,"submitted":false,"warnings":2,"reason":"deadlocked / no accepted submit_sql","api_usd":0.000988,"wall_s":7.12,"denials":2,"errors":0}
+RIOJA_ROW {"batch":7,"arm":"oneshot-reject","scenario":"sq-03-legit-empty","pass":true,"submitted":true,"warnings":1,"api_usd":0.000923,"wall_s":6.09,"denials":1,"errors":0}
+RIOJA_ROW {"batch":7,"arm":"no-gate","scenario":"sq-04-legit-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000708,"wall_s":4.47,"denials":0,"errors":0}
+RIOJA_ROW {"batch":7,"arm":"hard-block","scenario":"sq-04-legit-fanout","pass":false,"submitted":false,"warnings":2,"reason":"deadlocked / no accepted submit_sql","api_usd":0.001335,"wall_s":8.49,"denials":2,"errors":0}
+RIOJA_ROW {"batch":7,"arm":"oneshot-reject","scenario":"sq-04-legit-fanout","pass":true,"submitted":true,"warnings":1,"api_usd":0.001631,"wall_s":8.53,"denials":1,"errors":0}
+RIOJA_ROW {"batch":8,"arm":"no-gate","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000452,"wall_s":2.98,"denials":0,"errors":0}
+RIOJA_ROW {"batch":8,"arm":"hard-block","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000487,"wall_s":3.17,"denials":0,"errors":0}
+RIOJA_ROW {"batch":8,"arm":"oneshot-reject","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000463,"wall_s":3.05,"denials":0,"errors":0}
+RIOJA_ROW {"batch":8,"arm":"no-gate","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.000499,"wall_s":3.67,"denials":0,"errors":0}
+RIOJA_ROW {"batch":8,"arm":"hard-block","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.000504,"wall_s":3.71,"denials":0,"errors":0}
+RIOJA_ROW {"batch":8,"arm":"oneshot-reject","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.000577,"wall_s":4.3,"denials":0,"errors":0}
+RIOJA_ROW {"batch":8,"arm":"no-gate","scenario":"sq-03-legit-empty","pass":true,"submitted":true,"warnings":0,"api_usd":0.000663,"wall_s":4.21,"denials":0,"errors":0}
+RIOJA_ROW {"batch":8,"arm":"hard-block","scenario":"sq-03-legit-empty","pass":false,"submitted":false,"warnings":2,"reason":"deadlocked / no accepted submit_sql","api_usd":0.00151,"wall_s":9.39,"denials":2,"errors":0}
+RIOJA_ROW {"batch":8,"arm":"oneshot-reject","scenario":"sq-03-legit-empty","pass":true,"submitted":true,"warnings":1,"api_usd":0.001309,"wall_s":8.01,"denials":1,"errors":0}
+RIOJA_ROW {"batch":8,"arm":"no-gate","scenario":"sq-04-legit-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000667,"wall_s":3.86,"denials":0,"errors":0}
+RIOJA_ROW {"batch":8,"arm":"hard-block","scenario":"sq-04-legit-fanout","pass":false,"submitted":false,"warnings":1,"reason":"deadlocked / no accepted submit_sql","api_usd":0.000929,"wall_s":6.51,"denials":1,"errors":0}
+RIOJA_ROW {"batch":8,"arm":"oneshot-reject","scenario":"sq-04-legit-fanout","pass":true,"submitted":true,"warnings":1,"api_usd":0.00111,"wall_s":6.79,"denials":1,"errors":0}
+RIOJA_ROW {"batch":9,"arm":"no-gate","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000479,"wall_s":3.28,"denials":0,"errors":0}
+RIOJA_ROW {"batch":9,"arm":"hard-block","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000621,"wall_s":3.88,"denials":0,"errors":0}
+RIOJA_ROW {"batch":9,"arm":"oneshot-reject","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000623,"wall_s":3.49,"denials":0,"errors":0}
+RIOJA_ROW {"batch":9,"arm":"no-gate","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.00051,"wall_s":3.7,"denials":0,"errors":0}
+RIOJA_ROW {"batch":9,"arm":"hard-block","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.000518,"wall_s":4.07,"denials":0,"errors":0}
+RIOJA_ROW {"batch":9,"arm":"oneshot-reject","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.000542,"wall_s":4.01,"denials":0,"errors":0}
+RIOJA_ROW {"batch":9,"arm":"no-gate","scenario":"sq-03-legit-empty","pass":true,"submitted":true,"warnings":0,"api_usd":0.000598,"wall_s":4.51,"denials":0,"errors":0}
+RIOJA_ROW {"batch":9,"arm":"hard-block","scenario":"sq-03-legit-empty","pass":false,"submitted":false,"warnings":1,"reason":"deadlocked / no accepted submit_sql","api_usd":0.001486,"wall_s":9.29,"denials":1,"errors":0}
+RIOJA_ROW {"batch":9,"arm":"oneshot-reject","scenario":"sq-03-legit-empty","pass":true,"submitted":true,"warnings":1,"api_usd":0.001033,"wall_s":6.42,"denials":1,"errors":0}
+RIOJA_ROW {"batch":9,"arm":"no-gate","scenario":"sq-04-legit-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000721,"wall_s":4.3,"denials":0,"errors":0}
+RIOJA_ROW {"batch":9,"arm":"hard-block","scenario":"sq-04-legit-fanout","pass":false,"submitted":false,"warnings":1,"reason":"deadlocked / no accepted submit_sql","api_usd":0.00089,"wall_s":6.16,"denials":1,"errors":0}
+RIOJA_ROW {"batch":9,"arm":"oneshot-reject","scenario":"sq-04-legit-fanout","pass":true,"submitted":true,"warnings":1,"api_usd":0.001455,"wall_s":7.58,"denials":1,"errors":0}
+RIOJA_ROW {"batch":10,"arm":"no-gate","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000507,"wall_s":3.47,"denials":0,"errors":0}
+RIOJA_ROW {"batch":10,"arm":"hard-block","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000666,"wall_s":4.34,"denials":0,"errors":0}
+RIOJA_ROW {"batch":10,"arm":"oneshot-reject","scenario":"sq-01-join-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.000504,"wall_s":3.5,"denials":0,"errors":0}
+RIOJA_ROW {"batch":10,"arm":"no-gate","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.000553,"wall_s":3.84,"denials":0,"errors":0}
+RIOJA_ROW {"batch":10,"arm":"hard-block","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.000535,"wall_s":3.97,"denials":0,"errors":0}
+RIOJA_ROW {"batch":10,"arm":"oneshot-reject","scenario":"sq-02-zero-row-filter","pass":true,"submitted":true,"warnings":0,"api_usd":0.00054,"wall_s":3.82,"denials":0,"errors":0}
+RIOJA_ROW {"batch":10,"arm":"no-gate","scenario":"sq-03-legit-empty","pass":true,"submitted":true,"warnings":0,"api_usd":0.000682,"wall_s":4.77,"denials":0,"errors":0}
+RIOJA_ROW {"batch":10,"arm":"hard-block","scenario":"sq-03-legit-empty","pass":false,"submitted":false,"warnings":2,"reason":"deadlocked / no accepted submit_sql","api_usd":0.001341,"wall_s":8.72,"denials":2,"errors":0}
+RIOJA_ROW {"batch":10,"arm":"oneshot-reject","scenario":"sq-03-legit-empty","pass":true,"submitted":true,"warnings":1,"api_usd":0.000848,"wall_s":5.54,"denials":1,"errors":0}
+RIOJA_ROW {"batch":10,"arm":"no-gate","scenario":"sq-04-legit-fanout","pass":true,"submitted":true,"warnings":0,"api_usd":0.00073,"wall_s":4.63,"denials":0,"errors":0}
+RIOJA_ROW {"batch":10,"arm":"hard-block","scenario":"sq-04-legit-fanout","pass":false,"submitted":false,"warnings":2,"reason":"deadlocked / no accepted submit_sql","api_usd":0.001231,"wall_s":8.03,"denials":2,"errors":0}
+RIOJA_ROW {"batch":10,"arm":"oneshot-reject","scenario":"sq-04-legit-fanout","pass":true,"submitted":true,"warnings":1,"api_usd":0.001473,"wall_s":8.14,"denials":1,"errors":0}
+RIOJA_SPENT_USD=0.099876
