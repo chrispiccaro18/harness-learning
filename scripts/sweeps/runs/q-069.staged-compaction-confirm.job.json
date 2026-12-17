@@ -1,0 +1,19 @@
+{
+  "queue_id": "q-069",
+  "harness": "experiment",
+  "workers": [
+    "italy"
+  ],
+  "per_worker": "sequential",
+  "argv": [
+    "./run",
+    "scripts/sweeps/compare-staged-compaction.ts",
+    "--runs",
+    "10",
+    "--log",
+    "{out}/{worker}.log"
+  ],
+  "estimate_usd": 0.8,
+  "max_usd": 2.5,
+  "timeout_min": 90
+}
