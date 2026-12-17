@@ -329,6 +329,22 @@ the hooks had only been run apart.
   with `0` lint rejections; `lint-diagnostic` matched `10/10` at lower wall
   time (`2.7s` vs. `3.4s`) and cost (`$0.0005` vs. `$0.0006`) without prose
   rules.
+- [`q-070` · `sc-008` inline lint diagnostics `n = 10` confirmation (`spain`)](../../scripts/sweeps/runs/q-070.lint-diagnostics-confirm.md) `[strength: cost + behavior: confirmed · n=10/task (20 runs/arm, 60 runs) · 1 fresh sweep on spain · claude-haiku-5-5]`:
+  confirmed `q-065`'s ceiling effect at `n = 10` (`$0.0327` total): all 3 arms
+  (`prose-with-stale`, `clean-repo-prose`, `lint-diagnostic`) passed `20/20`
+  (`100.0%`, `0.0 pp`, `p = 1.0000`) with `0` lint rejections. Without prose
+  rules, `lint-diagnostic` matched `20/20` at `-11%`–`-16%` API cost
+  (`$0.0005` vs. `$0.0006`/run) and parity wall time (`3.4s`), while the
+  stale-sibling copying failure mode did not fire on this 2-file repo.
+- [`q-072` · `sc-011` one-shot `submit_sql` rejection `n = 10` confirmation (`italy`)](../../scripts/sweeps/runs/q-072.oneshot-submit-confirm.md) `[strength: cost + behavior: confirmed · n=10/task (40 runs/arm, 120 runs) · 1 fresh sweep on italy · claude-haiku-5-5]`:
+  confirmed `q-059` at `n = 10` (`$0.0999` total): `oneshot-reject` (`40/40`,
+  `100.0%`, `$0.0009`/run, `5.7s`) eliminated `hard-block`'s deadlocks on
+  legitimate 0-row and 1-to-many edge cases (`20/40`, `0/20` on `sq-03`/`sq-04`;
+  `+50.0 pp` overall `p < 0.0001`, `+100.0 pp p < 0.0001` on each edge case,
+  `0.91×` wall time vs. `6.3s`). Tradeoff: `no-gate` also passed `40/40`
+  (`$0.0006`/run, `4.2s`, `0` warnings) because Haiku explored before
+  submitting, so `oneshot-reject` added `+50%` API cost and `1.36×` wall time
+  over `no-gate` without a bug-catch lift on Haiku 5.5.
 
 **Revisit when:** an attacker adapts to the defense (06g's plants were
 fixed strings, tried 5 times each), sessions get long and rules pile up (06c, 06f), when the

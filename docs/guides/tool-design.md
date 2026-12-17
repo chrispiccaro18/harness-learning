@@ -286,6 +286,14 @@ trap, the limit, and what to use instead, and leave the rest out.
   showing clear tool-schema descriptions already prevent format slips on
   `gpt-5.4-nano` (leaving silent repair's niche to smaller local models like
   `gemma4:e2b` in `08c`).
+- [`q-071` · `sc-023` single-reading argument repair `n = 10` confirmation (`france`)](../../scripts/sweeps/runs/q-071.arg-repair-confirm.md) `[strength: cost + behavior: confirmed · n=10/task (40 runs/arm, 120 runs) · 1 fresh sweep on france · gpt-5.4-nano]`:
+  confirmed `q-062`'s pre-registered falsifier at `n = 10` (`$0.0382` total):
+  `strict-error`, `silent-repair`, and `repair-with-hint` all went `40/40`
+  (`100.0%`, `$0.0003`/run, `2.4–2.6s`, `0.0 pp`, `p = 1.0000`) with `0` errors
+  and `0` repairs across all 120 runs. On `gpt-5.4-nano` with clear format
+  descriptions in tool schemas, argument repair adds no accuracy, error, or
+  turn gain over `strict-error` (leaving silent/forgiving repair for weaker
+  local models like `gemma4:e2b` in `08c` or poorly described legacy schemas).
 
 **Revisit when:** running a tool twice safely (lesson 06d), and in the
 spygame, where a fake shell may be the right tool. *Updated after 06a:* tools

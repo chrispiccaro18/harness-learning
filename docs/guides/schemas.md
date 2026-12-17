@@ -109,6 +109,13 @@ with more context, or with a bigger model.
   `07h` 40-tool schema tolerance held identically on Sonnet 5.5 (`105/110`,
   `95.5%`, `$0.0231`/run) vs. Haiku 5.5 (`105/110`, `95.5%`, `$0.0013`/run;
   `0.0 pp`, `p = 1.0000`).
+- [`q-071` · `sc-023` code-side argument validation vs. repair on `gpt-5.4-nano` (`france`)](../../scripts/sweeps/runs/q-071.arg-repair-confirm.md) `[strength: cost + behavior: confirmed · n=10/task (40 runs/arm, 120 runs) · 1 fresh sweep on france · gpt-5.4-nano]`:
+  across 4 casual-phrasing desk tasks (`$0.0382` total), `strict-error`
+  code-side validation with clear schema format descriptions went `40/40`
+  (`100.0%`, `$0.0003`/run, `2.6s`) with `0` schema/argument errors — tying
+  `silent-repair` and `repair-with-hint` (`40/40` each, `0` repairs,
+  `p = 1.0000`) and confirming well-described schemas suffice without silent
+  coercion on `gpt-5.4-nano`.
 
 **Revisit when:** weaker models (lesson 08), where `strict` should matter
 more, and the gated agent (lesson 06), where an answer can be an action.

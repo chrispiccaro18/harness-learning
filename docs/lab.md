@@ -279,6 +279,13 @@ What the model can see and do. Guides: [tool design](guides/tool-design.md),
   `gpt-5.4-nano` runs on `spain`, `$0.0191`, closed `no-change`): falsifier met
   — `strict-error`, `silent-repair`, and `repair-with-hint` all went `20/20`
   (`$0.0003`/run) with `0` errors and `0` repairs across all 60 runs.
+- `q-071` / `sc-023` single-reading argument repair confirmation
+  ([results](../scripts/sweeps/runs/q-071.arg-repair-confirm.md)), `n = 10`
+  (`120` `gpt-5.4-nano` runs on `france`, `$0.0382`, closed `no-change`):
+  confirmed `q-062`'s falsifier — `strict-error`, `silent-repair`, and
+  `repair-with-hint` all passed `40/40` (`100.0%`, `$0.0003`/run, `2.4–2.6s`,
+  `p = 1.0000`) with `0` errors and `0` repairs across all 120 runs, extending
+  `DC-06` (`code-validated-schemas`) to `gpt-5.4-nano`.
 
 **Open:**
 - *(from sources)* Confirm `q-034` (`bash-tidy` vs. `bash-messy` vs.
@@ -628,6 +635,23 @@ The model proposes and the harness decides. Guide: [control](guides/control.md).
   (`20/20`, `$0.0010`/run) eliminated `hard-block`'s deadlocks on legitimate
   0-row & 1-to-many queries (`10/20`, `0/10` on edge cases; `+50.0 pp
   p = 0.0008`), while `no-gate` also passed `20/20` (`$0.0006`/run).
+- `q-065` + `q-070` / `sc-008` inline lint diagnostics vs. prose rules & stale
+  sibling screen & confirmation
+  ([screen](../scripts/sweeps/runs/q-065.lint-diagnostics.md) `n = 5`, `30`
+  runs, `$0.0162`; [confirm](../scripts/sweeps/runs/q-070.lint-diagnostics-confirm.md)
+  `n = 10`, `60` Haiku 5.5 runs on `spain`, `$0.0327`, closed `no-change`):
+  ceiling effect on 2-file Haiku 5.5 tasks — all 3 arms (`prose-with-stale`,
+  `clean-repo-prose`, `lint-diagnostic`) passed `20/20` (`100.0%`, `0.0 pp
+  p = 1.0000`) in `q-070` with `0` lint rejections, while `lint-diagnostic`
+  matched `20/20` without prose rules at `-11%`–`-16%` API cost (`$0.0005` vs.
+  `$0.0006`/run, `3.4s`).
+- `q-072` / `sc-011` one-shot `submit_sql` rejection confirmation
+  ([results](../scripts/sweeps/runs/q-072.oneshot-submit-confirm.md)), `n = 10`
+  (`120` Haiku 5.5 runs on `italy`, `$0.0999`, closed `no-change`):
+  `oneshot-reject` (`40/40`, `100.0%`, `$0.0009`/run, `5.7s`) eliminated
+  `hard-block`'s deadlocks on legitimate edge cases (`20/40`, `0/20` on
+  `sq-03`/`sq-04`; `+50.0 pp p < 0.0001`, `+100.0 pp p < 0.0001` per edge case),
+  while `no-gate` also passed `40/40` (`$0.0006`/run, `4.2s`, `0` warnings).
 
 **Open:**
 - *(from sources, not run yet)* **Approval fatigue.** Count the approvals a
