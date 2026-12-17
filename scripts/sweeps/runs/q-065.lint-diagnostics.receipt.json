@@ -1,0 +1,15 @@
+{
+  "id": "q-065",
+  "ts": "2026-12-17",
+  "spent_usd": 0.0162,
+  "spent_note": "$0.0162 spain main (30 runs)",
+  "runs": "scripts/sweeps/runs/q-065.lint-diagnostics.md",
+  "model": "claude-haiku-5-5",
+  "n": 5,
+  "sweep": {
+    "job": "q-065.lint-diagnostics",
+    "attempt": 1,
+    "run_sha256": "c7ee1c0405038307ab321b589c959a559c992b7fc7679e62f1daf9c5d13b6142"
+  },
+  "result": "30 runs (3 arms x 2 scenarios x n=5 batches/worker across spain, per_worker=sequential, $0.0162 total): prose-with-stale 10/10 (100.0%; 10/10 spain; $0.0006/run, 3.4s); clean-repo-prose 10/10 (100.0%; 10/10 spain; $0.0005/run, 3.2s); lint-diagnostic 10/10 (100.0%; 10/10 spain; $0.0005/run, 2.7s). 07e permutation tests: Overall lint-diagnostic vs clean-repo-prose: 0.0 pp (p = 1.0000); Overall lint-diagnostic vs prose-with-stale: 0.0 pp (p = 1.0000)."
+}

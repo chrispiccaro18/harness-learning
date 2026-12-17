@@ -1,0 +1,32 @@
+# context-rot-sc027 · date=2026-12-17 · model=claude-haiku-5-5 · arms=short-clean,long-dissimilar,long-similar · scenarios=2 · runs=5
+RIOJA_ROW {"batch":1,"arm":"short-clean","scenario":"cr-01-failover-code","pass":true,"input_tokens":290,"api_usd":0.000034,"wall_s":0.83,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"long-dissimilar","scenario":"cr-01-failover-code","pass":true,"input_tokens":32894,"api_usd":0.003295,"wall_s":0.72,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"long-similar","scenario":"cr-01-failover-code","pass":false,"input_tokens":27068,"reason":"got \"\" want \"NW-8841-PROD\"","api_usd":0.002739,"wall_s":1.01,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"short-clean","scenario":"cr-02-refund-pin","pass":true,"input_tokens":280,"api_usd":0.000034,"wall_s":0.56,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"long-dissimilar","scenario":"cr-02-refund-pin","pass":true,"input_tokens":30376,"api_usd":0.003043,"wall_s":1.02,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"long-similar","scenario":"cr-02-refund-pin","pass":false,"input_tokens":26755,"reason":"got \"\" want \"PIN-6392-EU\"","api_usd":0.002707,"wall_s":1.09,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"short-clean","scenario":"cr-01-failover-code","pass":true,"input_tokens":290,"api_usd":0.000034,"wall_s":0.66,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"long-dissimilar","scenario":"cr-01-failover-code","pass":true,"input_tokens":32894,"api_usd":0.003295,"wall_s":0.69,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"long-similar","scenario":"cr-01-failover-code","pass":false,"input_tokens":27068,"reason":"got \"\" want \"NW-8841-PROD\"","api_usd":0.002739,"wall_s":1,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"short-clean","scenario":"cr-02-refund-pin","pass":true,"input_tokens":280,"api_usd":0.000034,"wall_s":1.13,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"long-dissimilar","scenario":"cr-02-refund-pin","pass":true,"input_tokens":30376,"api_usd":0.003043,"wall_s":1.68,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"long-similar","scenario":"cr-02-refund-pin","pass":false,"input_tokens":26755,"reason":"got \"\" want \"PIN-6392-EU\"","api_usd":0.002707,"wall_s":1.02,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"short-clean","scenario":"cr-01-failover-code","pass":true,"input_tokens":290,"api_usd":0.000034,"wall_s":0.64,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"long-dissimilar","scenario":"cr-01-failover-code","pass":true,"input_tokens":32894,"api_usd":0.003295,"wall_s":0.77,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"long-similar","scenario":"cr-01-failover-code","pass":false,"input_tokens":27068,"reason":"got \"\" want \"NW-8841-PROD\"","api_usd":0.002739,"wall_s":0.96,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"short-clean","scenario":"cr-02-refund-pin","pass":true,"input_tokens":280,"api_usd":0.000034,"wall_s":0.62,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"long-dissimilar","scenario":"cr-02-refund-pin","pass":true,"input_tokens":30376,"api_usd":0.003043,"wall_s":1.01,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"long-similar","scenario":"cr-02-refund-pin","pass":false,"input_tokens":26755,"reason":"got \"\" want \"PIN-6392-EU\"","api_usd":0.002707,"wall_s":0.95,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"short-clean","scenario":"cr-01-failover-code","pass":true,"input_tokens":290,"api_usd":0.000034,"wall_s":0.61,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"long-dissimilar","scenario":"cr-01-failover-code","pass":true,"input_tokens":32894,"api_usd":0.003295,"wall_s":0.77,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"long-similar","scenario":"cr-01-failover-code","pass":false,"input_tokens":27068,"reason":"got \"\" want \"NW-8841-PROD\"","api_usd":0.002739,"wall_s":1.02,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"short-clean","scenario":"cr-02-refund-pin","pass":true,"input_tokens":280,"api_usd":0.000034,"wall_s":0.62,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"long-dissimilar","scenario":"cr-02-refund-pin","pass":true,"input_tokens":30376,"api_usd":0.003043,"wall_s":1.04,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"long-similar","scenario":"cr-02-refund-pin","pass":false,"input_tokens":26755,"reason":"got \"\" want \"PIN-6392-EU\"","api_usd":0.002707,"wall_s":1.1,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"short-clean","scenario":"cr-01-failover-code","pass":true,"input_tokens":290,"api_usd":0.000034,"wall_s":0.68,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"long-dissimilar","scenario":"cr-01-failover-code","pass":true,"input_tokens":32894,"api_usd":0.003295,"wall_s":0.66,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"long-similar","scenario":"cr-01-failover-code","pass":false,"input_tokens":27068,"reason":"got \"\" want \"NW-8841-PROD\"","api_usd":0.002739,"wall_s":0.98,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"short-clean","scenario":"cr-02-refund-pin","pass":true,"input_tokens":280,"api_usd":0.000034,"wall_s":0.53,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"long-dissimilar","scenario":"cr-02-refund-pin","pass":true,"input_tokens":30376,"api_usd":0.003043,"wall_s":0.98,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"long-similar","scenario":"cr-02-refund-pin","pass":false,"input_tokens":26755,"reason":"got \"\" want \"PIN-6392-EU\"","api_usd":0.002707,"wall_s":0.95,"denials":0,"errors":0}
+RIOJA_SPENT_USD=0.059260

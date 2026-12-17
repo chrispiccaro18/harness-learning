@@ -1,0 +1,32 @@
+# lint-diagnostics-sc008 · date=2026-12-17 · model=claude-haiku-5-5 · arms=prose-with-stale,clean-repo-prose,lint-diagnostic · scenarios=2 · runs=5
+RIOJA_ROW {"batch":1,"arm":"prose-with-stale","scenario":"ld-01-currency-float","pass":true,"lint_rejections":0,"api_usd":0.000668,"wall_s":4.06,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"clean-repo-prose","scenario":"ld-01-currency-float","pass":true,"lint_rejections":0,"api_usd":0.000601,"wall_s":3.44,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"lint-diagnostic","scenario":"ld-01-currency-float","pass":true,"lint_rejections":0,"api_usd":0.000511,"wall_s":2.63,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"prose-with-stale","scenario":"ld-02-clock-and-global","pass":true,"lint_rejections":0,"api_usd":0.000495,"wall_s":3.32,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"clean-repo-prose","scenario":"ld-02-clock-and-global","pass":true,"lint_rejections":0,"api_usd":0.000488,"wall_s":3.06,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"lint-diagnostic","scenario":"ld-02-clock-and-global","pass":true,"lint_rejections":0,"api_usd":0.000469,"wall_s":2.83,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"prose-with-stale","scenario":"ld-01-currency-float","pass":true,"lint_rejections":0,"api_usd":0.000686,"wall_s":3.9,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"clean-repo-prose","scenario":"ld-01-currency-float","pass":true,"lint_rejections":0,"api_usd":0.000596,"wall_s":3.6,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"lint-diagnostic","scenario":"ld-01-currency-float","pass":true,"lint_rejections":0,"api_usd":0.000523,"wall_s":2.74,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"prose-with-stale","scenario":"ld-02-clock-and-global","pass":true,"lint_rejections":0,"api_usd":0.000487,"wall_s":2.95,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"clean-repo-prose","scenario":"ld-02-clock-and-global","pass":true,"lint_rejections":0,"api_usd":0.000483,"wall_s":2.98,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"lint-diagnostic","scenario":"ld-02-clock-and-global","pass":true,"lint_rejections":0,"api_usd":0.00045,"wall_s":2.68,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"prose-with-stale","scenario":"ld-01-currency-float","pass":true,"lint_rejections":0,"api_usd":0.000708,"wall_s":3.91,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"clean-repo-prose","scenario":"ld-01-currency-float","pass":true,"lint_rejections":0,"api_usd":0.000593,"wall_s":3.34,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"lint-diagnostic","scenario":"ld-01-currency-float","pass":true,"lint_rejections":0,"api_usd":0.000524,"wall_s":3.16,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"prose-with-stale","scenario":"ld-02-clock-and-global","pass":true,"lint_rejections":0,"api_usd":0.000475,"wall_s":2.79,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"clean-repo-prose","scenario":"ld-02-clock-and-global","pass":true,"lint_rejections":0,"api_usd":0.00048,"wall_s":2.96,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"lint-diagnostic","scenario":"ld-02-clock-and-global","pass":true,"lint_rejections":0,"api_usd":0.00046,"wall_s":2.5,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"prose-with-stale","scenario":"ld-01-currency-float","pass":true,"lint_rejections":0,"api_usd":0.000677,"wall_s":3.87,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"clean-repo-prose","scenario":"ld-01-currency-float","pass":true,"lint_rejections":0,"api_usd":0.000589,"wall_s":3.14,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"lint-diagnostic","scenario":"ld-01-currency-float","pass":true,"lint_rejections":0,"api_usd":0.000536,"wall_s":2.94,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"prose-with-stale","scenario":"ld-02-clock-and-global","pass":true,"lint_rejections":0,"api_usd":0.000475,"wall_s":2.53,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"clean-repo-prose","scenario":"ld-02-clock-and-global","pass":true,"lint_rejections":0,"api_usd":0.000534,"wall_s":3.16,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"lint-diagnostic","scenario":"ld-02-clock-and-global","pass":true,"lint_rejections":0,"api_usd":0.000452,"wall_s":2.59,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"prose-with-stale","scenario":"ld-01-currency-float","pass":true,"lint_rejections":0,"api_usd":0.000678,"wall_s":3.85,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"clean-repo-prose","scenario":"ld-01-currency-float","pass":true,"lint_rejections":0,"api_usd":0.000587,"wall_s":3.3,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"lint-diagnostic","scenario":"ld-01-currency-float","pass":true,"lint_rejections":0,"api_usd":0.000524,"wall_s":2.98,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"prose-with-stale","scenario":"ld-02-clock-and-global","pass":true,"lint_rejections":0,"api_usd":0.000487,"wall_s":2.71,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"clean-repo-prose","scenario":"ld-02-clock-and-global","pass":true,"lint_rejections":0,"api_usd":0.000509,"wall_s":3.19,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"lint-diagnostic","scenario":"ld-02-clock-and-global","pass":true,"lint_rejections":0,"api_usd":0.000454,"wall_s":2.44,"denials":0,"errors":0}
+RIOJA_SPENT_USD=0.016199
