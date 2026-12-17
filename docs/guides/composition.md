@@ -151,6 +151,18 @@ schema, `cannot_answer`, and a hard `maxDepth` cap in code.
   `$0.0040`/run, `30.3s`; `-3.6 pp`, `p = 0.4828`), cutting mean API cost
   `-45.8%` vs. `orchestrator-v2` (`-70.7%` vs. `v1-spine`) and wall time
   `-33.8%` (`-67.7%` vs. `v1-spine`).
+- [`q-073` · Customer-ops `shapes` regression on `spain`](../../field/customer-ops/runs/q-073.shapes.md) `[strength: cost + behavior: screened · n=5/thread (55/shape, 165 runs) · 1 sweep on spain · claude-haiku-5-5]`:
+  re-running `compare-shapes.ts` on `spain` (`11` dev threads, `346`-term glossary,
+  `f9c1ba0b82e7`, `$0.4017` total; note: launched under `sc-012`'s queue slot
+  before `#270` guarded unscripted cloud candidates, so it replicated `q-024`/`q-038`
+  rather than testing `sc-012`), `single-gated` (`55/55`, `100.0%`,
+  `$0.0011`/run, `8.5s`, `3.58` turns, `88.6%` cache read, `0` denials) tied
+  `orchestrator-v2` (`55/55`, `100.0%`, `$0.0022`/run, `14.8s`, `6.87` turns,
+  `77.2%` cache read; `0.0 pp`, `p = 1.0000`) and stayed within noise of
+  `v1-spine` (`54/55`, `98.2%`, `1×` `TH-11` false `cannot_answer` decline,
+  `$0.0040`/run, `30.3s`, `7.40` turns, `0.0%` cache read; `+1.8 pp`,
+  `p = 1.0000`), cutting mean API cost `-49.8%` vs. `orchestrator-v2` (`-73.0%`
+  vs. `v1-spine`) and wall time `-42.7%` (`-72.0%` vs. `v1-spine`).
 - [`q-057` · `sc-017` + `sc-019` separate reviewer & disprove-vs-confirm framing screen (`spain`)](../../scripts/sweeps/runs/q-057.reviewer-framing.md) `[strength: cost + behavior: screened · n=5/task (25 runs/arm, 75 runs) · 1 sweep on spain · gpt-5.4-mini]`:
   on `envs/repo-ops/`'s 5 coding tasks (`$0.7143` total), a fresh-context
   read-only `confirm-reviewer` (`15/25`, `60.0%`, `$0.0084`/run, `10.8s`)
