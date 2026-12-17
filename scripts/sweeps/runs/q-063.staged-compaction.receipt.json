@@ -1,0 +1,15 @@
+{
+  "id": "q-063",
+  "ts": "2026-12-17",
+  "spent_usd": 0.1151,
+  "spent_note": "$0.1151 spain main (30 runs)",
+  "runs": "scripts/sweeps/runs/q-063.staged-compaction.md",
+  "model": "claude-haiku-5-5",
+  "n": 5,
+  "sweep": {
+    "job": "q-063.staged-compaction",
+    "attempt": 1,
+    "run_sha256": "7279368a68baf7e054337c11b236bb8fc11ec1b758bf9fb1e64d8b452e1ea6eb"
+  },
+  "result": "30 runs (3 arms x 2 scenarios x n=5 batches/worker across spain, per_worker=sequential, $0.1151 total): eager-full-summary 0/10 (0.0%; 0/10 spain; $0.0038/run, 11.5s); staged-by-age 6/10 (60.0%; 6/10 spain; $0.0038/run, 9.1s); background-presummary 6/10 (60.0%; 6/10 spain; $0.0039/run, 7.6s). 07e permutation tests: Overall background-presummary vs staged-by-age: 0.0 pp (p = 1.0000); Overall background-presummary vs eager-full-summary: +60.0 pp (p = 0.0103); st-01-orion-deploy background-presummary vs staged-by-age: 0.0 pp (p = 1.0000); st-02-vega-cutover background-presummary vs staged-by-age: 0.0 pp (p = 1.0000)."
+}

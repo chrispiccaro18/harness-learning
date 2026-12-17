@@ -1,0 +1,15 @@
+{
+  "id": "q-061",
+  "ts": "2026-12-17",
+  "spent_usd": 0.1847,
+  "spent_note": "$0.1847 spain main (60 runs)",
+  "runs": "scripts/sweeps/runs/q-061.state-compaction-confirm.md",
+  "model": "claude-haiku-5-5",
+  "n": 10,
+  "sweep": {
+    "job": "q-061.state-compaction-confirm",
+    "attempt": 1,
+    "run_sha256": "7b8c742532f4e288cf5f267dbf551f0b0e165a046d28fb1af5460164be5dbc4d"
+  },
+  "result": "60 runs (3 arms x 2 scenarios x n=10 batches/worker across spain, per_worker=sequential, $0.1847 total): keep-full 20/20 (100.0%; 20/20 spain; $0.0035/run, 7.9s); prose-summary 10/20 (50.0%; 10/20 spain; $0.0030/run, 13.3s); keyed-state-patch 20/20 (100.0%; 20/20 spain; $0.0027/run, 11.0s). 07e permutation tests: Overall keyed-state-patch vs prose-summary: +50.0 pp (p = 0.0003); Overall keyed-state-patch vs keep-full: 0.0 pp (p = 1.0000); mut-01-account-ops keyed-state-patch vs prose-summary: +30.0 pp (p = 0.2087); mut-02-release-freeze keyed-state-patch vs prose-summary: +70.0 pp (p = 0.0035)."
+}
