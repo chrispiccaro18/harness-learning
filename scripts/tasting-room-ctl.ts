@@ -381,7 +381,8 @@ const CTL_HTML = `<!doctype html>
         <div class="row">
           <div><label>Template</label><select id="template" onchange="toggleTemplateFields()"><option value="mixed-model-sweep">mixed-model-sweep (GPU workers)</option><option value="cloud-sweep">cloud-sweep (Anthropic/OpenAI on spain)</option><option value="canary-sweep">canary-sweep (model-drift canaries on spain)</option></select></div>
           <div class="gpu-only"><label>Ollama Model</label><select id="ollama_model"></select></div>
-          <div class="cloud-only" style="display:none"><label>Cloud Script (spain)</label><select id="cloud_script"></select></div>
+          <div class="cloud-only" style="display:none"><label>Cloud Script</label><select id="cloud_script"></select></div>
+          <div class="cloud-only" style="display:none"><label>Cloud Workers</label><div class="checks" id="cloud_workers"><label><input type="checkbox" name="cloud_worker" value="spain" checked /> spain</label><label><input type="checkbox" name="cloud_worker" value="france" /> france</label><label><input type="checkbox" name="cloud_worker" value="italy" /> italy</label></div></div>
           <div class="canary-only" style="display:none"><label>Candidate Model</label><select id="candidate_model"></select></div>
           <div class="canary-only" style="display:none"><label>Control Model</label><select id="control_model"></select></div>
           <div><label>Runs / Worker</label><select id="runs"><option value="5">5 (screen)</option><option value="10">10 (guide-change)</option></select></div>
@@ -414,8 +415,21 @@ const CTL_HTML = `<!doctype html>
           <div><label>Detail</label><input id="detail" required value="Parameterized mixed-model sweep launched from Tasting Room Control." /></div>
           <div><label>Lands In (comma-separated)</label><input id="lands_in" required value="docs/guides/providers.md" /></div>
         </div>
-        <div style="margin-top:14px"><button class="primary" type="submit">Validate &amp; Open Launch PR</button></div>
+        <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <button class="primary" type="submit">Validate &amp; Open Launch PR</button>
+          <button type="button" class="sm" id="stage-batch-btn" onclick="addFormToBatch()">+ Add to Batch (0/3)</button>
+        </div>
       </form>
+      <div id="staged-batch-box" style="display:none;margin-top:14px;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--bg)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+          <strong id="staged-batch-title">Staged Batch (0/3)</strong>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="primary sm" id="launch-staged-btn" onclick="launchStagedBatch()">Open Batch Launch PR</button>
+            <button type="button" class="sm" onclick="clearStagedBatch()">Clear</button>
+          </div>
+        </div>
+        <div id="staged-batch-list" style="display:flex;flex-direction:column;gap:6px;font-size:0.84rem"></div>
+      </div>
       <pre id="launch-out" style="display:none;margin-top:12px"></pre>
     </details>
   </div>
@@ -491,6 +505,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const VALID_TABS = ["launch", "jobs", "observatory", "health"];
 let loadedCandidates = [];
 let pendingLaunches = [];
+let stagedBatch = [];
 let selectedSource = { kind: "field", ref: "customer-ops" };
 let selectedData = "field/customer-ops/compare-mixed-models.ts";
 let activeTail = null;
@@ -905,8 +920,7 @@ window.act = async (kind, job) => {
   alert(data.ok ? data.message : "Error: " + (data.error || JSON.stringify(data)));
   await refreshJobs();
 };
-document.getElementById("launch-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
+function collectLaunchPayload() {
   const template = document.getElementById("template").value;
   const slug = document.getElementById("slug").value.trim();
   const base = {
@@ -923,28 +937,87 @@ document.getElementById("launch-form").addEventListener("submit", async (e) => {
     detail: document.getElementById("detail").value.trim(),
     lands_in: document.getElementById("lands_in").value.split(",").map((s) => s.trim()).filter(Boolean),
   };
-  const payload = template === "canary-sweep"
-    ? {
-        ...base,
-        candidate_model: document.getElementById("candidate_model").value,
-        control_model: document.getElementById("control_model").value,
-        canaries: [...document.querySelectorAll('input[name="canary"]:checked')].map((i) => i.value),
-        data: "scripts/sweeps/run-canaries.ts",
-      }
-    : template === "cloud-sweep"
-      ? {
-          ...base,
-          script: document.getElementById("cloud_script").value,
-          data: document.getElementById("cloud_script").value,
-        }
-      : {
-          ...base,
-          ollama_model: document.getElementById("ollama_model").value,
-          thinking: document.getElementById("thinking").checked,
-          workers: [...document.querySelectorAll('input[name="worker"]:checked')].map((i) => i.value),
-          arms: [...document.querySelectorAll('input[name="arm"]:checked')].map((i) => i.value),
-          data: selectedData,
-        };
+  if (template === "canary-sweep") {
+    return {
+      ...base,
+      candidate_model: document.getElementById("candidate_model").value,
+      control_model: document.getElementById("control_model").value,
+      canaries: [...document.querySelectorAll('input[name="canary"]:checked')].map((i) => i.value),
+      data: "scripts/sweeps/run-canaries.ts",
+    };
+  }
+  if (template === "cloud-sweep") {
+    const cloudWorkers = [...document.querySelectorAll('input[name="cloud_worker"]:checked')].map((i) => i.value);
+    return {
+      ...base,
+      script: document.getElementById("cloud_script").value,
+      workers: cloudWorkers.length ? cloudWorkers : ["spain"],
+      data: document.getElementById("cloud_script").value,
+    };
+  }
+  return {
+    ...base,
+    ollama_model: document.getElementById("ollama_model").value,
+    thinking: document.getElementById("thinking").checked,
+    workers: [...document.querySelectorAll('input[name="worker"]:checked')].map((i) => i.value),
+    arms: [...document.querySelectorAll('input[name="arm"]:checked')].map((i) => i.value),
+    data: selectedData,
+  };
+}
+
+function renderStagedBatch() {
+  const btn = document.getElementById("stage-batch-btn");
+  const box = document.getElementById("staged-batch-box");
+  const title = document.getElementById("staged-batch-title");
+  const list = document.getElementById("staged-batch-list");
+  btn.textContent = "+ Add to Batch (" + stagedBatch.length + "/3)";
+  btn.disabled = stagedBatch.length >= 3;
+  if (!stagedBatch.length) { box.style.display = "none"; return; }
+  box.style.display = "";
+  title.textContent = "Staged Batch (" + stagedBatch.length + "/3)";
+  list.innerHTML = stagedBatch.map((item, idx) =>
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:6px">' +
+    '<div><strong>#' + (idx + 1) + ' ' + esc(item.template) + '</strong> · <code>' + esc(item.script || item.ollama_model || item.candidate_model || "") + '</code> · n=' + esc(item.runs) + (item.workers ? ' · ' + esc(item.workers.join(",")) : '') + '<div style="color:var(--muted);font-size:0.78rem">' + esc((item.claim || "").slice(0, 110)) + '</div></div>' +
+    '<button type="button" class="sm" onclick="removeStagedItem(' + idx + ')">Remove</button></div>'
+  ).join("");
+}
+
+window.addFormToBatch = () => {
+  const form = document.getElementById("launch-form");
+  if (!form.reportValidity()) return;
+  if (stagedBatch.length >= 3) return;
+  stagedBatch.push(collectLaunchPayload());
+  renderStagedBatch();
+};
+
+window.removeStagedItem = (idx) => {
+  stagedBatch.splice(idx, 1);
+  renderStagedBatch();
+};
+
+window.clearStagedBatch = () => {
+  stagedBatch = [];
+  renderStagedBatch();
+};
+
+window.launchStagedBatch = async () => {
+  if (!stagedBatch.length) return;
+  const out = document.getElementById("launch-out");
+  out.style.display = "";
+  out.textContent = "Validating & opening batch Launch PR for " + stagedBatch.length + " staged sweep(s)…";
+  const res = await fetch("/api/launch-batch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ items: stagedBatch }) });
+  const data = await res.json();
+  out.textContent = JSON.stringify(data, null, 2);
+  if (res.ok) {
+    stagedBatch = [];
+    renderStagedBatch();
+    await refreshCandidates();
+  }
+};
+
+document.getElementById("launch-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const payload = collectLaunchPayload();
   const out = document.getElementById("launch-out");
   out.style.display = "";
   out.textContent = "Submitting…";

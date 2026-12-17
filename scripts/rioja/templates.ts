@@ -278,6 +278,7 @@ export type CloudSweepParams = {
   template: "cloud-sweep";
   script: AllowedCloudScript;
   runs: (typeof ALLOWED_RUN_COUNTS)[number];
+  workers?: readonly ("spain" | "france" | "italy")[];
   max_usd: number;
   estimate_usd?: number;
   budget_usd?: number;
@@ -631,16 +632,25 @@ export function buildLaunchPlan(raw: unknown, ctx: PlanContext): { plan?: Launch
         timeout_min: timeoutMin as number,
       }
     : isCloud && cloudScript
-    ? {
-        queue_id: queueId,
-        harness: harness as string,
-        workers: ["spain"],
-        per_worker: "sequential",
-        argv: ["./run", cloudScript, "--runs", String(runs), "--log", "{out}/{worker}.log"],
-        estimate_usd: estimateUsd,
-        max_usd: maxUsd as number,
-        timeout_min: timeoutMin as number,
-      }
+    ? (() => {
+        const rawWorkers = (raw as Record<string, unknown>).workers;
+        const requestedWorkers = Array.isArray(rawWorkers)
+          ? rawWorkers.filter(
+              (w): w is "spain" | "france" | "italy" => w === "spain" || w === "france" || w === "italy",
+            )
+          : [];
+        const cloudWorkers = requestedWorkers.length > 0 ? [...new Set(requestedWorkers)] : ["spain"];
+        return {
+          queue_id: queueId,
+          harness: harness as string,
+          workers: cloudWorkers,
+          per_worker: cloudWorkers.length > 1 ? ("parallel" as const) : ("sequential" as const),
+          argv: ["./run", cloudScript, "--runs", String(runs), "--log", "{out}/{worker}.log"],
+          estimate_usd: estimateUsd,
+          max_usd: maxUsd as number,
+          timeout_min: timeoutMin as number,
+        };
+      })()
     : (() => {
         const thinkingFlag = thinking ? ["--thinking"] : [];
         const preflightArm = pickPreflightArm(arms);

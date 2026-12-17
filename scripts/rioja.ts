@@ -497,12 +497,19 @@ async function daemon(deps: RiojaDeps, pollSec: number): Promise<void> {
       `nut ${deps.nutTarget ?? "off"}`,
   );
   while (!stopping) {
+    let outcome = "";
     try {
-      deps.log(await tick(deps));
+      outcome = await tick(deps);
+      deps.log(outcome);
     } catch (err) {
       deps.log(`tick failed: ${(err as Error).message}`);
     }
     if (stopping) break;
+    // Immediately check for the next queued job after finishing one, rather
+    // than sleeping pollSec (e.g. 5 min) between jobs in a batch.
+    if (outcome && !outcome.startsWith("idle") && !outcome.startsWith("busy") && !outcome.startsWith("paused")) {
+      continue;
+    }
     await new Promise<void>((resolve) => {
       const done = () => {
         clearTimeout(timer);
