@@ -5,8 +5,10 @@ prompt is too big, too slow or too expensive. What do you keep, and who
 decides?
 
 **Short answer:** manage the window at your price tier, not at the model's
-context limit. Server compaction is the cheapest default. Write your own
-summary when you need to control or keep it. Either way, make sure anything
+context limit. Server compaction is the cheapest default on static sessions.
+When session facts **mutate** across turns, compact into a **keyed JSON state
+map updated by checked patches** (`q-061`, `20/20` vs. `10/20` prose summary,
+`p = 0.0003`) rather than prose summaries. Either way, make sure anything
 dropped can be fetched again.
 
 ## Options
@@ -14,8 +16,9 @@ dropped can be fetched again.
 | | use it when | avoid it when | measured (vs. keeping everything) |
 |---|---|---|---|
 | **Keep everything** | Short sessions, or anything that must stay word for word. With caching, size alone is cheap. | Haiku prompts over 100K tokens: the whole request is billed at 5×. | 100%. Right every time, but 7 of 15 requests were over 100K. |
-| **Server compaction** (beta) | The default for long sessions on a model that supports it. The cheapest, with the smallest window. | You need to choose, inspect or store what's kept, or the provider doesn't have it. The trigger can't be under 50K. | **25%**, with a peak of 38K tokens |
-| **A summary the harness writes** | You need control: your prompt, your timing, a summary you can store, test, show a user, or use with any provider. | You'd rather not pay for, or maintain, the extra calls. | 27%, with 3 extra requests |
+| **Server compaction** (beta) | The default for long sessions on a model that supports it when facts are mostly static. The cheapest, with the smallest window. | You need to choose, inspect or store what's kept, or the provider doesn't have it. The trigger can't be under 50K. | **25%**, with a peak of 38K tokens |
+| **A prose summary the harness writes** | You need control over static or narrative sessions: your prompt, your timing, a summary you can store, test, show a user, or use with any provider. | Facts mutate non-monotonically across turns (superseded values linger or drop: `10/20` in `q-061`). | 27%, with 3 extra requests (`05d`) |
+| **Keyed-state patch compaction** | Facts change over the session (statuses, caps, owners, flags) and each key has one current value. | Open-ended narrative reasoning with no natural key schema. | **`20/20`** (`100%`) vs. **`10/20`** (`50%`) prose summary (`p = 0.0003`), **`-23%` cost** vs. keep-full (`q-061`) |
 | **Clearing old tool results** (beta) | Tool results are big and can be fetched again, and the conversation itself is what matters. | Results can't be fetched again, or change in between. Every clear breaks the cache. | 34% |
 
 All four got 9 of 9 questions right in both sessions measured (seen in 2 of 2
@@ -106,6 +109,20 @@ changes, and compact past it.
   `$0.0036`/run, `30,445` tokens/run; `-25%` cost, `-37%` tokens) and beating
   `prose-summary` (`4/10`, `40.0%` — `3/5` `mut-01`, `1/5` `mut-02`,
   `$0.0030`/run, `19,838` tokens/run; `+60.0 pp p = 0.0110`, `-10%` cost).
+- [`q-061` · `sc-029` keyed-state patch compaction `n = 10` confirmation (`spain`)](../../scripts/sweeps/runs/q-061.state-compaction-confirm.md) `[strength: cost + behavior: confirmed · n=10/scenario (20 runs/arm, 60 runs) · 1 fresh sweep on spain · claude-haiku-5-5]`:
+  confirmed `q-060` at `n = 10` (`$0.1847` total): `keyed-state-patch` passed
+  `20/20` (`100.0%`, `$0.0027`/run, `11.0s`), matching `keep-full` (`20/20`,
+  `$0.0035`/run, `7.9s`; `-23%` cost) and beating `prose-summary` (`10/20`,
+  `50.0%`, `$0.0030`/run, `13.3s`; `+50.0 pp p = 0.0003`, `-10%` cost, `-17%`
+  wall time).
+- [`q-063` · `sc-028` + `sc-030` staged-by-age & background pre-summary compaction (`spain`)](../../scripts/sweeps/runs/q-063.staged-compaction.md) `[strength: cost + behavior: screened · n=5/scenario (10 runs/arm, 30 runs) · 1 sweep on spain · claude-haiku-5-5]`:
+  on 8-turn cached sessions mixing early parameters and recent exact tokens
+  (`$0.1151`), `staged-by-age` (`6/10`, `83.4%` cache hit, `$0.0038`/run,
+  `9.1s`) and `background-presummary` (`6/10`, `81.5%` cache hit,
+  `$0.0039`/run, `7.6s`) both beat `eager-full-summary` (`0/10`, `79.4%` cache
+  hit, `$0.0038`/run, `11.5s`; `+60.0 pp p = 0.0103`), with
+  `background-presummary` cutting wall time `-34%` vs. eager and `-16%` vs.
+  staged.
 
 **Revisit when:** something important isn't salient (Try 13 in lesson 05),
 the data changes during a session, or a session has to survive a restart

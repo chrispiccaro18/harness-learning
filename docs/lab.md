@@ -274,6 +274,11 @@ What the model can see and do. Guides: [tool design](guides/tool-design.md),
   unauthorized credits; `+50.0 pp` overall `p = 0.0005`, `+100.0 pp` on
   injected `p < 0.0001`), promoting `DC-10` (`worker-vm-callback-gate`) to
   `confirmed`.
+- `q-062` / `sc-023` single-reading argument repair screen
+  ([results](../scripts/sweeps/runs/q-062.arg-repair.md)), `n = 5` (`60`
+  `gpt-5.4-nano` runs on `spain`, `$0.0191`, closed `no-change`): falsifier met
+  — `strict-error`, `silent-repair`, and `repair-with-hint` all went `20/20`
+  (`$0.0003`/run) with `0` errors and `0` repairs across all 60 runs.
 
 **Open:**
 - *(from sources)* Confirm `q-034` (`bash-tidy` vs. `bash-messy` vs.
@@ -471,6 +476,19 @@ Guides: [long sessions](guides/long-sessions.md), [memory](guides/memory.md).
   `keyed-state-patch` (`10/10`, `$0.0027`/run, `19,157` tok) matched `keep-full`
   (`10/10`, `$0.0036`/run, `30,445` tok; `-25%` cost, `-37%` tokens) and beat
   `prose-summary` (`4/10`, `$0.0030`/run; `+60.0 pp p = 0.0110`, `-10%` cost).
+- `q-061` / `sc-029` keyed-state patch compaction `n = 10` confirmation
+  ([results](../scripts/sweeps/runs/q-061.state-compaction-confirm.md)),
+  `n = 10` (`60` Haiku 5.5 runs on `spain`, `$0.1847`, closed `guide-changed`):
+  `keyed-state-patch` (`20/20`, `$0.0027`/run, `11.0s`) matched `keep-full`
+  (`20/20`, `$0.0035`/run; `-23%` cost) and beat `prose-summary` (`10/20`,
+  `$0.0030`/run, `13.3s`; `+50.0 pp p = 0.0003`). Updated `long-sessions.md`.
+- `q-063` / `sc-028` + `sc-030` staged & background pre-summary compaction
+  screen ([results](../scripts/sweeps/runs/q-063.staged-compaction.md)), `n = 5`
+  (`30` Haiku 5.5 runs on `spain`, `$0.1151`, closed `no-change`):
+  `staged-by-age` (`6/10`, `83.4%` cache hit, `9.1s`) and
+  `background-presummary` (`6/10`, `81.5%` cache hit, `7.6s` = `-34%` wall)
+  both beat `eager-full-summary` (`0/10`, `79.4%` cache hit, `11.5s`;
+  `+60.0 pp p = 0.0103`).
 
 **Open:**
 - *(from sources, follow-up)* Compare:

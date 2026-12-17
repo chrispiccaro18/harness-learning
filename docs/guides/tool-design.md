@@ -279,6 +279,13 @@ trap, the limit, and what to use instead, and leave the rest out.
   `$0.0030`/run, `8.3s`) matched `upfront-120` (`20/20`, `$0.0055`/run,
   `11.4s`; `-45%` cost, `0.73×` wall time) and `inline-disclose-120` (`20/20`,
   `$0.0041`/run, `12.3s`; `-27%` cost, `0.67×` wall time).
+- [`q-062` · `sc-023` single-reading argument repair screen (`spain`)](../../scripts/sweeps/runs/q-062.arg-repair.md) `[strength: cost + behavior: screened · n=5/task (20 runs/arm, 60 runs) · 1 sweep on spain · gpt-5.4-nano]`:
+  across 4 multi-call casual-phrasing desk tasks (`$0.0191` total),
+  `strict-error`, `silent-repair`, and `repair-with-hint` all passed `20/20`
+  (`100.0%`, `$0.0003`/run, `2.5–2.6s`) with `0` errors and `0` repairs,
+  showing clear tool-schema descriptions already prevent format slips on
+  `gpt-5.4-nano` (leaving silent repair's niche to smaller local models like
+  `gemma4:e2b` in `08c`).
 
 **Revisit when:** running a tool twice safely (lesson 06d), and in the
 spygame, where a fake shell may be the right tool. *Updated after 06a:* tools
