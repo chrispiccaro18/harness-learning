@@ -501,6 +501,23 @@ Guides: [long sessions](guides/long-sessions.md), [memory](guides/memory.md).
   Haiku 5.5 runs on `spain`, `$0.0593`, closed `no-change`): `short-clean`
   (`10/10`) and `long-dissimilar` (`31.6K` tok, `10/10`) held `100%`, while
   `long-similar` (`26.9K` tok) collapsed to `0/10` (`-100.0 pp p < 0.0001`).
+- `q-067` / `sc-027` context-rot `n = 10` confirmation
+  ([results](../scripts/sweeps/runs/q-067.context-rot-confirm.md)), `n = 10`
+  (`60` Haiku 5.5 runs on `spain`, `$0.1185`, closed `no-change`): `short-clean`
+  (`20/20`) and `long-dissimilar` (`20/20`) held `100%`, while `long-similar`
+  collapsed to `1/20` (`-95.0 pp p < 0.0001`).
+- `q-068` / `sc-032` + `sc-033` tiered memory `n = 10` confirmation
+  ([results](../scripts/sweeps/runs/q-068.tiered-memory-confirm.md)), `n = 10`
+  (`120` Haiku 5.5 runs on `france`, `$0.0816`, closed `no-change`): all 3 arms
+  passed `40/40`; `tiered-index` (`$0.0005`/run = `-55%`, `1.6` calls, `1.9s`)
+  and `grep-only` (`$0.0005`/run, `3.6` calls, `2.8s`) vs. `full-preload`
+  (`$0.0011`, `0.9s`).
+- `q-069` / `sc-028` + `sc-030` staged & background pre-summary `n = 10`
+  confirmation ([results](../scripts/sweeps/runs/q-069.staged-compaction-confirm.md)),
+  `n = 10` (`60` Haiku 5.5 runs on `italy`, `$0.2182`, closed `no-change`):
+  `background-presummary` (`13/20`, `6.5s` = `-39%` wall) and `staged-by-age`
+  (`11/20`, `8.0s`, `85.5%` cache hit) beat `eager-full-summary` (`0/20`,
+  `10.6s`; `+65.0 pp p < 0.0001`).
 
 **Open:**
 - *(from sources, follow-up)* Compare:

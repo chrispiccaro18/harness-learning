@@ -99,6 +99,12 @@ prompt practical ([vocabulary](vocabulary.md)). Use both markers, and the
   `eager-full-summary` (`0/10`, `79.4%` cache hit, `$0.0038`/run, `11.5s`;
   `+60.0 pp p = 0.0103`), with `background-presummary` cutting wall time `-34%`
   vs. eager and `-16%` vs. staged by computing the summary off the critical path.
+- [`q-069` · `sc-028` + `sc-030` staged & background pre-summary `n = 10` confirmation (`italy`)](../../scripts/sweeps/runs/q-069.staged-compaction-confirm.md) `[strength: cost + behavior: confirmed · n=10/scenario (20 runs/arm, 60 runs) · 1 fresh sweep on italy · claude-haiku-5-5]`:
+  confirmed `q-063` at `n = 10` (`$0.2182`): `background-presummary` (`13/20`,
+  `82.7%` cache hit, `6.5s`) and `staged-by-age` (`11/20`, `85.5%` cache hit,
+  `8.0s`) beat `eager-full-summary` (`0/20`, `83.5%` cache hit, `10.6s`;
+  `+65.0 pp p < 0.0001`), with `background-presummary` cutting wall time `-39%`
+  vs. eager and `-19%` vs. staged.
 
 **Revisit when:** conversations get long (lesson 05's window-filling script),
 or a second cloud provider with different caching semantics enters the picture.

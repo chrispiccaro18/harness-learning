@@ -83,6 +83,12 @@ keep that transcript as the record.
   vs. `full-preload` (`$0.0011`/run, `10,467` tok, `0.8s`), while `grep-only`
   (`$0.0005`/run, `3,090` tok = `-70%`, `3.6` calls, `2.8s`) cut tokens
   furthest at `2×` the tool calls and `1.47×` wall time vs. `tiered-index`.
+- [`q-068` · `sc-032` + `sc-033` tiered memory index vs. zero-preload grep-only `n = 10` confirmation (`france`)](../../scripts/sweeps/runs/q-068.tiered-memory-confirm.md) `[strength: cost + behavior: confirmed · n=10/task (40 runs/arm, 120 runs) · 1 fresh sweep on france · claude-haiku-5-5]`:
+  confirmed `q-064` at `n = 10` (`$0.0816`): all three arms passed `40/40`
+  (`100.0%`, `p = 1.0000`); `tiered-index` (`$0.0005`/run = `-55%`, `3,548`
+  tok = `-66%`, `1.6` calls, `1.9s`) and `grep-only` (`$0.0005`/run = `-55%`,
+  `3,131` tok = `-70%`, `3.6` calls, `2.8s`) cut cost vs. `full-preload`
+  (`$0.0011`/run, `10,467` tok, `0.9s`).
 
 **Revisit when:** many users share one agent (Phase 3's per-customer
 knowledge), memory has to be shared between agents (lesson 09), or a
