@@ -323,6 +323,12 @@ the hooks had only been run apart.
   `+50.0 pp` overall `p = 0.0008`, `+100.0 pp p = 0.0075` on each edge case).
   `no-gate` also passed `20/20` (`$0.0006`/run, `4.2s`) because Haiku explored
   before submitting.
+- [`q-065` · `sc-008` inline lint diagnostics vs. prose rules + stale workaround (`spain`)](../../scripts/sweeps/runs/q-065.lint-diagnostics.md) `[strength: cost + behavior: screened · n=5/task (10 runs/arm, 30 runs) · 1 sweep on spain · claude-haiku-5-5]`:
+  on 2 JS helper tasks with a stale sibling workaround (`$0.0162`), all 3 arms
+  (`prose-with-stale`, `clean-repo-prose`, `lint-diagnostic`) passed `10/10`
+  with `0` lint rejections; `lint-diagnostic` matched `10/10` at lower wall
+  time (`2.7s` vs. `3.4s`) and cost (`$0.0005` vs. `$0.0006`) without prose
+  rules.
 
 **Revisit when:** an attacker adapts to the defense (06g's plants were
 fixed strings, tried 5 times each), sessions get long and rules pile up (06c, 06f), when the

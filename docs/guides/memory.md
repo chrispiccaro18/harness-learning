@@ -76,6 +76,13 @@ keep that transcript as the record.
   `claim-stamped` lets the agent reference the unverified note at slightly
   lower cost, while `claim-quarantined` prevents internal stale-note wording
   from leaking into customer replies (`0` disclosures).
+- [`q-064` · `sc-032` + `sc-033` tiered memory index vs. zero-preload grep-only (`spain`)](../../scripts/sweeps/runs/q-064.tiered-memory.md) `[strength: cost + behavior: screened · n=5/task (20 runs/arm, 60 runs) · 1 sweep on spain · claude-haiku-5-5]`:
+  across a 10-topic operations memory store (`$0.0411` total), all three arms
+  passed `20/20` (`100.0%`, `p = 1.0000`): `tiered-index` (`$0.0005`/run,
+  `3,767` tok, `1.8` calls, `1.9s`) cut cost `-55%` and input tokens `-64%`
+  vs. `full-preload` (`$0.0011`/run, `10,467` tok, `0.8s`), while `grep-only`
+  (`$0.0005`/run, `3,090` tok = `-70%`, `3.6` calls, `2.8s`) cut tokens
+  furthest at `2×` the tool calls and `1.47×` wall time vs. `tiered-index`.
 
 **Revisit when:** many users share one agent (Phase 3's per-customer
 knowledge), memory has to be shared between agents (lesson 09), or a
