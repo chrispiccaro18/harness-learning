@@ -1,0 +1,15 @@
+{
+  "id": "q-062",
+  "ts": "2026-12-17",
+  "spent_usd": 0.0191,
+  "spent_note": "$0.0191 spain main (60 runs)",
+  "runs": "scripts/sweeps/runs/q-062.arg-repair.md",
+  "model": "gpt-5.4-nano",
+  "n": 5,
+  "sweep": {
+    "job": "q-062.arg-repair",
+    "attempt": 1,
+    "run_sha256": "229c3bc94a83f1f8bf7bc55f72b3bd44b8a02bf2358f9cd828e40353b45abee2"
+  },
+  "result": "60 runs (3 arms x 4 scenarios x n=5 batches/worker across spain, per_worker=sequential, $0.0191 total): strict-error 20/20 (100.0%; 20/20 spain; $0.0003/run, 2.6s); silent-repair 20/20 (100.0%; 20/20 spain; $0.0003/run, 2.5s); repair-with-hint 20/20 (100.0%; 20/20 spain; $0.0003/run, 2.5s). 07e permutation tests: Overall repair-with-hint vs silent-repair: 0.0 pp (p = 1.0000); Overall repair-with-hint vs strict-error: 0.0 pp (p = 1.0000)."
+}
