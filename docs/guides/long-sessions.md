@@ -123,6 +123,12 @@ changes, and compact past it.
   hit, `$0.0038`/run, `11.5s`; `+60.0 pp p = 0.0103`), with
   `background-presummary` cutting wall time `-34%` vs. eager and `-16%` vs.
   staged.
+- [`q-066` · `sc-027` long-input similar vs. dissimilar distractors on Haiku 5.5 (`spain`)](../../scripts/sweeps/runs/q-066.context-rot.md) `[strength: cost + behavior: screened · n=5/scenario (10 runs/arm, 30 runs) · 1 sweep on spain · claude-haiku-5-5]`:
+  on easy needle extraction (`$0.0593` total), length alone caused zero rot
+  (`long-dissimilar` `31.6K` tok: `10/10`, `0.9s` vs. `short-clean` `285` tok:
+  `10/10`, `0.7s`), whereas semantically similar sibling-env distractors
+  (`long-similar`, `26.9K` tok) collapsed extraction to `0/10` (`-100.0 pp
+  p < 0.0001`, `p = 0.0075` on each scenario).
 
 **Revisit when:** something important isn't salient (Try 13 in lesson 05),
 the data changes during a session, or a session has to survive a restart

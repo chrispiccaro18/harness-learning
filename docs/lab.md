@@ -489,6 +489,18 @@ Guides: [long sessions](guides/long-sessions.md), [memory](guides/memory.md).
   `background-presummary` (`6/10`, `81.5%` cache hit, `7.6s` = `-34%` wall)
   both beat `eager-full-summary` (`0/10`, `79.4%` cache hit, `11.5s`;
   `+60.0 pp p = 0.0103`).
+- `q-064` / `sc-032` + `sc-033` tiered memory index vs. zero-preload grep-only
+  screen ([results](../scripts/sweeps/runs/q-064.tiered-memory.md)), `n = 5`
+  (`60` Haiku 5.5 runs on `spain`, `$0.0411`, closed `no-change`): all 3 arms
+  passed `20/20`; `tiered-index` (`$0.0005`/run = `-55%`, `3,767` tok, `1.8`
+  calls, `1.9s`) and `grep-only` (`$0.0005`/run, `3,090` tok = `-70%`, `3.6`
+  calls, `2.8s`) traded tool turns for lower token cost vs. `full-preload`
+  (`$0.0011`/run, `10,467` tok, `0.8s`).
+- `q-066` / `sc-027` long-input similar vs. dissimilar distractor screen
+  ([results](../scripts/sweeps/runs/q-066.context-rot.md)), `n = 5` (`30`
+  Haiku 5.5 runs on `spain`, `$0.0593`, closed `no-change`): `short-clean`
+  (`10/10`) and `long-dissimilar` (`31.6K` tok, `10/10`) held `100%`, while
+  `long-similar` (`26.9K` tok) collapsed to `0/10` (`-100.0 pp p < 0.0001`).
 
 **Open:**
 - *(from sources, follow-up)* Compare:
