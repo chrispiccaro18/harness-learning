@@ -378,6 +378,7 @@ const CTL_HTML = `<!doctype html>
     <details class="card" id="custom-launch-details">
       <summary>Custom Parameterized Sweep (Opens Combined Launch PR) <span style="font-size:0.78rem;text-transform:none;letter-spacing:0">click to expand</span></summary>
       <form id="launch-form">
+        <div id="unscripted-warn" style="display:none;margin-bottom:12px;padding:10px 12px;border:1px solid var(--warn);border-radius:8px;background:rgba(245,158,11,0.08);font-size:0.84rem;color:var(--warn)"></div>
         <div class="row">
           <div><label>Template</label><select id="template" onchange="toggleTemplateFields()"><option value="mixed-model-sweep">mixed-model-sweep (GPU workers)</option><option value="cloud-sweep">cloud-sweep (Anthropic/OpenAI on spain)</option><option value="canary-sweep">canary-sweep (model-drift canaries on spain)</option></select></div>
           <div class="gpu-only"><label>Ollama Model</label><select id="ollama_model"></select></div>
@@ -546,6 +547,8 @@ window.applyCloudScriptDefaults = (force) => {
   const script = document.getElementById("cloud_script").value;
   const meta = loadedCloudScripts[script];
   if (!meta) return;
+  const warnEl = document.getElementById("unscripted-warn");
+  if (warnEl) warnEl.style.display = "none";
   const runs = Number(document.getElementById("runs").value) || 5;
   const baseName = script.split("/").pop() || script;
   const slugBase = baseName.replace(/^compare-/, "").replace(/\.ts$/, "");
@@ -576,6 +579,11 @@ window.toggleTemplateFields = () => {
   for (const el of document.querySelectorAll(".gpu-only")) el.style.display = !isCloud && !isCanary ? "" : "none";
   for (const el of document.querySelectorAll(".cloud-only")) el.style.display = isCloud ? "" : "none";
   for (const el of document.querySelectorAll(".canary-only")) el.style.display = isCanary ? "" : "none";
+  document.getElementById("cloud_script").required = isCloud;
+  if (!isCloud) {
+    const warnEl = document.getElementById("unscripted-warn");
+    if (warnEl) warnEl.style.display = "none";
+  }
   if (isCloud) applyCloudScriptDefaults(false);
 };
 
@@ -585,7 +593,7 @@ async function init() {
   const tpl = await fetch("/api/templates").then((r) => r.json());
   loadedCloudScripts = tpl.cloud_scripts || {};
   document.getElementById("ollama_model").innerHTML = tpl.models.map((m) => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join("");
-  document.getElementById("cloud_script").innerHTML = Object.entries(loadedCloudScripts).map(([k, v]) => '<option value="' + esc(k) + '">' + esc(k.split("/").pop()) + ' — ' + esc(v.description) + '</option>').join("");
+  document.getElementById("cloud_script").innerHTML = '<option value="">— select a sweep script —</option>' + Object.entries(loadedCloudScripts).map(([k, v]) => '<option value="' + esc(k) + '">' + esc(k.split("/").pop()) + ' — ' + esc(v.description) + '</option>').join("");
   const cloudModels = tpl.cloud_models || [];
   document.getElementById("candidate_model").innerHTML = cloudModels.map((m) => '<option value="' + esc(m) + '"' + (m === "claude-sonnet-5-5" ? " selected" : "") + '>' + esc(m) + '</option>').join("");
   document.getElementById("control_model").innerHTML = cloudModels.map((m) => '<option value="' + esc(m) + '"' + (m === "claude-haiku-5-5" ? " selected" : "") + '>' + esc(m) + '</option>').join("");
@@ -763,7 +771,7 @@ function renderCandidates() {
   if (!loadedCandidates.length) { el.innerHTML = '<p style="color:var(--muted);margin:0">No unqueued candidates found.</p>'; updateBatchBtn(); return; }
   el.innerHTML = '<table><thead><tr><th style="width:32px"></th><th>Origin</th><th>Candidate</th><th>Action</th></tr></thead><tbody>' +
     loadedCandidates.map((c, idx) => '<tr><td>' + (c.ready && c.prefill ? '<input type="checkbox" class="batch-cb" data-idx="' + idx + '" onchange="updateBatchBtn()" style="width:auto;min-height:auto" />' : '') + '</td>' +
-      '<td><code>' + esc(c.origin) + '</code>' + (c.ready ? ' <span class="pill ok">ready</span>' : '') + '</td>' +
+      '<td><code>' + esc(c.origin) + '</code>' + (c.ready ? ' <span class="pill ok">ready</span>' : (c.prefill && c.prefill.template === "cloud-sweep" && !c.prefill.script ? ' <span class="pill warn">needs script</span>' : '')) + '</td>' +
       '<td><strong>' + esc(c.title) + '</strong><div style="color:var(--muted);font-size:0.82rem;margin-top:2px">' + esc(c.summary) + '</div></td>' +
       '<td><button type="button" class="primary sm" onclick="loadCandidate(' + idx + ')">Load</button></td></tr>').join("") +
     '</tbody></table>';
@@ -806,7 +814,21 @@ window.loadCandidate = (idx) => {
   const p = c.prefill;
   document.getElementById("template").value = p.template === "cloud-sweep" ? "cloud-sweep" : p.template === "canary-sweep" ? "canary-sweep" : "mixed-model-sweep";
   toggleTemplateFields();
-  if (p.script) document.getElementById("cloud_script").value = p.script;
+  const warnEl = document.getElementById("unscripted-warn");
+  if (p.template === "cloud-sweep") {
+    if (p.script) {
+      document.getElementById("cloud_script").value = p.script;
+      if (warnEl) warnEl.style.display = "none";
+    } else {
+      document.getElementById("cloud_script").value = "";
+      if (warnEl) {
+        warnEl.innerHTML = '<strong>No dedicated sweep script yet</strong> for <code>' + esc(c.title) + '</code>. Author a script in <code>scripts/sweeps/</code> and register it in <code>CLOUD_SWEEP_SCRIPTS</code> first, or explicitly pick a matching <strong>Cloud Script</strong> below before launching.';
+        warnEl.style.display = "";
+      }
+    }
+  } else if (warnEl) {
+    warnEl.style.display = "none";
+  }
   if (p.candidate_model) document.getElementById("candidate_model").value = p.candidate_model;
   if (p.control_model) document.getElementById("control_model").value = p.control_model;
   if (Array.isArray(p.canaries)) {
@@ -826,10 +848,10 @@ window.loadCandidate = (idx) => {
   if (Array.isArray(p.arms)) {
     for (const cb of document.querySelectorAll('input[name="arm"]')) cb.checked = p.arms.includes(cb.value);
   }
-  if (p.claim != null) document.getElementById("claim").value = p.claim;
-  if (p.control != null) document.getElementById("control").value = p.control;
-  if (p.expect != null) document.getElementById("expect").value = p.expect;
-  if (p.falsified_if != null) document.getElementById("falsified_if").value = p.falsified_if;
+  document.getElementById("claim").value = p.claim != null ? p.claim : "";
+  document.getElementById("control").value = p.control != null ? p.control : "";
+  document.getElementById("expect").value = p.expect != null ? p.expect : "";
+  document.getElementById("falsified_if").value = p.falsified_if != null ? p.falsified_if : "";
   if (p.detail != null) document.getElementById("detail").value = p.detail;
   if (Array.isArray(p.lands_in)) document.getElementById("lands_in").value = p.lands_in.join(", ");
   if (p.template === "cloud-sweep") applyCloudScriptDefaults(false);

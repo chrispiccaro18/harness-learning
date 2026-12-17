@@ -284,4 +284,29 @@ describe("tasting-room-ctl private HTTP control plane", () => {
       rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it("renders unscripted cloud-sweep guardrails (placeholder option, warning banner, needs-script pill)", async () => {
+    const tmp = mkdtempSync(join(tmpdir(), "tasting-guard-"));
+    const server = createTastingRoomCtlServer({
+      home: tmp,
+      repo: tmp,
+      loadPlanContext: makeCtx,
+      openLaunchPr: async () => ({ prUrl: "https://github.com/example/repo/pull/1", prNumber: 1 }),
+      retryJob: async () => "ok",
+      cancelJob: async () => "ok",
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const port = (server.address() as AddressInfo).port;
+    try {
+      const html = await fetch(`http://127.0.0.1:${port}/`).then((r) => r.text());
+      assert.match(html, /id="unscripted-warn"/);
+      assert.match(html, /— select a sweep script —/);
+      assert.match(html, /needs script/);
+      assert.match(html, /getElementById\("cloud_script"\)\.required = isCloud/);
+      assert.match(html, /getElementById\("cloud_script"\)\.value = ""/);
+    } finally {
+      server.close();
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });
