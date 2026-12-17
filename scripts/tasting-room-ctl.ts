@@ -381,7 +381,7 @@ const CTL_HTML = `<!doctype html>
         <div class="row">
           <div><label>Template</label><select id="template" onchange="toggleTemplateFields()"><option value="mixed-model-sweep">mixed-model-sweep (GPU workers)</option><option value="cloud-sweep">cloud-sweep (Anthropic/OpenAI on spain)</option><option value="canary-sweep">canary-sweep (model-drift canaries on spain)</option></select></div>
           <div class="gpu-only"><label>Ollama Model</label><select id="ollama_model"></select></div>
-          <div class="cloud-only" style="display:none"><label>Cloud Script</label><select id="cloud_script"></select></div>
+          <div class="cloud-only" style="display:none"><label>Cloud Script</label><select id="cloud_script" onchange="applyCloudScriptDefaults(true)"></select></div>
           <div class="cloud-only" style="display:none"><label>Cloud Workers</label><div class="checks" id="cloud_workers"><label><input type="checkbox" name="cloud_worker" value="spain" checked /> spain</label><label><input type="checkbox" name="cloud_worker" value="france" /> france</label><label><input type="checkbox" name="cloud_worker" value="italy" /> italy</label></div></div>
           <div class="canary-only" style="display:none"><label>Candidate Model</label><select id="candidate_model"></select></div>
           <div class="canary-only" style="display:none"><label>Control Model</label><select id="control_model"></select></div>
@@ -506,6 +506,7 @@ const VALID_TABS = ["launch", "jobs", "observatory", "health"];
 let loadedCandidates = [];
 let pendingLaunches = [];
 let stagedBatch = [];
+let loadedCloudScripts = {};
 let selectedSource = { kind: "field", ref: "customer-ops" };
 let selectedData = "field/customer-ops/compare-mixed-models.ts";
 let activeTail = null;
@@ -540,6 +541,34 @@ window.refreshOpsBrief = async () => {
   }
 };
 
+window.applyCloudScriptDefaults = (force) => {
+  if (document.getElementById("template").value !== "cloud-sweep") return;
+  const script = document.getElementById("cloud_script").value;
+  const meta = loadedCloudScripts[script];
+  if (!meta) return;
+  const runs = Number(document.getElementById("runs").value) || 5;
+  const baseName = script.split("/").pop() || script;
+  const slugBase = baseName.replace(/^compare-/, "").replace(/\.ts$/, "");
+  const setIf = (id, val) => {
+    const el = document.getElementById(id);
+    if (el && (force || !el.value.trim())) el.value = val;
+  };
+  setIf("slug", slugBase + (runs >= 10 ? "-confirm" : ""));
+  setIf("claim", meta.description);
+  setIf("control", "In-sweep baseline control arm interleaved batch-by-batch in " + baseName);
+  setIf("expect", "At n=" + runs + ": treatment arm(s) hold or confirm the expected accuracy/cost/latency tradeoff in " + baseName + ".");
+  setIf("falsified_if", "Treatment arm trails the in-sweep control on pass rate (07e permutation p < 0.05) or fails to deliver its expected cost/latency tradeoff.");
+  setIf("detail", "Parameterized cloud-sweep (" + baseName + ", n=" + runs + ") launched from Private Tasting Room.");
+  setIf("lands_in", "docs/sources.jsonl, docs/lab.md");
+  if (force && meta.estimatePerBatchUsd) {
+    const suggestedCap = Math.min(${MAX_TEMPLATE_USD}, Math.max(1, Math.ceil(meta.estimatePerBatchUsd * runs * 3 * 2) / 2));
+    document.getElementById("max_usd").value = String(suggestedCap);
+  }
+  if (force) {
+    selectedSource = { kind: "lab", ref: script + " (Tasting Room cloud-sweep)" };
+  }
+};
+
 window.toggleTemplateFields = () => {
   const tpl = document.getElementById("template").value;
   const isCloud = tpl === "cloud-sweep";
@@ -547,14 +576,16 @@ window.toggleTemplateFields = () => {
   for (const el of document.querySelectorAll(".gpu-only")) el.style.display = !isCloud && !isCanary ? "" : "none";
   for (const el of document.querySelectorAll(".cloud-only")) el.style.display = isCloud ? "" : "none";
   for (const el of document.querySelectorAll(".canary-only")) el.style.display = isCanary ? "" : "none";
+  if (isCloud) applyCloudScriptDefaults(false);
 };
 
 async function init() {
   const initialTab = location.hash.replace(/^#/, "");
   if (VALID_TABS.includes(initialTab)) switchTab(initialTab);
   const tpl = await fetch("/api/templates").then((r) => r.json());
+  loadedCloudScripts = tpl.cloud_scripts || {};
   document.getElementById("ollama_model").innerHTML = tpl.models.map((m) => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join("");
-  document.getElementById("cloud_script").innerHTML = Object.entries(tpl.cloud_scripts || {}).map(([k, v]) => '<option value="' + esc(k) + '">' + esc(k.split("/").pop()) + ' — ' + esc(v.description) + '</option>').join("");
+  document.getElementById("cloud_script").innerHTML = Object.entries(loadedCloudScripts).map(([k, v]) => '<option value="' + esc(k) + '">' + esc(k.split("/").pop()) + ' — ' + esc(v.description) + '</option>').join("");
   const cloudModels = tpl.cloud_models || [];
   document.getElementById("candidate_model").innerHTML = cloudModels.map((m) => '<option value="' + esc(m) + '"' + (m === "claude-sonnet-5-5" ? " selected" : "") + '>' + esc(m) + '</option>').join("");
   document.getElementById("control_model").innerHTML = cloudModels.map((m) => '<option value="' + esc(m) + '"' + (m === "claude-haiku-5-5" ? " selected" : "") + '>' + esc(m) + '</option>').join("");
@@ -801,6 +832,7 @@ window.loadCandidate = (idx) => {
   if (p.falsified_if != null) document.getElementById("falsified_if").value = p.falsified_if;
   if (p.detail != null) document.getElementById("detail").value = p.detail;
   if (Array.isArray(p.lands_in)) document.getElementById("lands_in").value = p.lands_in.join(", ");
+  if (p.template === "cloud-sweep") applyCloudScriptDefaults(false);
   selectedSource = p.source || { kind: "field", ref: "customer-ops" };
   selectedData = p.data || "field/customer-ops/compare-mixed-models.ts";
   const details = document.getElementById("custom-launch-details");
