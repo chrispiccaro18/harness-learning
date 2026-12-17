@@ -1,0 +1,15 @@
+{
+  "id": "q-066",
+  "ts": "2026-12-17",
+  "spent_usd": 0.0593,
+  "spent_note": "$0.0593 spain main (30 runs)",
+  "runs": "scripts/sweeps/runs/q-066.context-rot.md",
+  "model": "claude-haiku-5-5",
+  "n": 5,
+  "sweep": {
+    "job": "q-066.context-rot",
+    "attempt": 1,
+    "run_sha256": "56097e23abebc0cc1ff042937fabb1b36a728ed494efc6d47de64aaa661eea38"
+  },
+  "result": "30 runs (3 arms x 2 scenarios x n=5 batches/worker across spain, per_worker=sequential, $0.0593 total): short-clean 10/10 (100.0%; 10/10 spain; $0.0000/run, 0.7s); long-dissimilar 10/10 (100.0%; 10/10 spain; $0.0032/run, 0.9s); long-similar 0/10 (0.0%; 0/10 spain; $0.0027/run, 1.0s). 07e permutation tests: Overall long-similar vs long-dissimilar: -100.0 pp (p < 0.0001); Overall long-similar vs short-clean: -100.0 pp (p < 0.0001); cr-01-failover-code long-similar vs long-dissimilar: -100.0 pp (p = 0.0075); cr-02-refund-pin long-similar vs long-dissimilar: -100.0 pp (p = 0.0075)."
+}

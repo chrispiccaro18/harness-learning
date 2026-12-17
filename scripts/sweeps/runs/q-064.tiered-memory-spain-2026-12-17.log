@@ -1,0 +1,65 @@
+# tiered-memory-sc032-sc033 · date=2026-12-17 · model=claude-haiku-5-5 · arms=full-preload,tiered-index,grep-only · scenarios=4 · runs=5
+RIOJA_ROW {"batch":1,"arm":"full-preload","scenario":"mem-01-direct-topic","pass":true,"turns":1,"tool_calls":0,"total_input_tokens":10467,"api_usd":0.001081,"wall_s":1.24,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"tiered-index","scenario":"mem-01-direct-topic","pass":true,"turns":2,"tool_calls":1,"total_input_tokens":2976,"api_usd":0.000392,"wall_s":2.1,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"grep-only","scenario":"mem-01-direct-topic","pass":true,"turns":2,"tool_calls":3,"total_input_tokens":1712,"api_usd":0.000322,"wall_s":2.89,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"full-preload","scenario":"mem-02-synonym-alias","pass":true,"turns":1,"tool_calls":0,"total_input_tokens":10463,"api_usd":0.001066,"wall_s":0.47,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"tiered-index","scenario":"mem-02-synonym-alias","pass":true,"turns":3,"tool_calls":2,"total_input_tokens":4161,"api_usd":0.000547,"wall_s":2.15,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"grep-only","scenario":"mem-02-synonym-alias","pass":true,"turns":2,"tool_calls":2,"total_input_tokens":1563,"api_usd":0.000286,"wall_s":2.33,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"full-preload","scenario":"mem-03-cross-topic","pass":true,"turns":1,"tool_calls":0,"total_input_tokens":10481,"api_usd":0.001085,"wall_s":0.62,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"tiered-index","scenario":"mem-03-cross-topic","pass":true,"turns":2,"tool_calls":3,"total_input_tokens":5224,"api_usd":0.000664,"wall_s":2.06,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"grep-only","scenario":"mem-03-cross-topic","pass":true,"turns":3,"tool_calls":4,"total_input_tokens":4706,"api_usd":0.00068,"wall_s":3.11,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"full-preload","scenario":"mem-04-unusual-key","pass":true,"turns":1,"tool_calls":0,"total_input_tokens":10457,"api_usd":0.001088,"wall_s":0.84,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"tiered-index","scenario":"mem-04-unusual-key","pass":true,"turns":2,"tool_calls":2,"total_input_tokens":4059,"api_usd":0.000532,"wall_s":1.8,"denials":0,"errors":0}
+RIOJA_ROW {"batch":1,"arm":"grep-only","scenario":"mem-04-unusual-key","pass":true,"turns":2,"tool_calls":3,"total_input_tokens":1631,"api_usd":0.000322,"wall_s":1.86,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"full-preload","scenario":"mem-01-direct-topic","pass":true,"turns":1,"tool_calls":0,"total_input_tokens":10467,"api_usd":0.001081,"wall_s":0.87,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"tiered-index","scenario":"mem-01-direct-topic","pass":true,"turns":2,"tool_calls":1,"total_input_tokens":2956,"api_usd":0.00038,"wall_s":1.76,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"grep-only","scenario":"mem-01-direct-topic","pass":true,"turns":2,"tool_calls":3,"total_input_tokens":1658,"api_usd":0.000327,"wall_s":2.3,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"full-preload","scenario":"mem-02-synonym-alias","pass":true,"turns":1,"tool_calls":0,"total_input_tokens":10463,"api_usd":0.001066,"wall_s":0.58,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"tiered-index","scenario":"mem-02-synonym-alias","pass":true,"turns":2,"tool_calls":1,"total_input_tokens":1974,"api_usd":0.000301,"wall_s":1.8,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"grep-only","scenario":"mem-02-synonym-alias","pass":true,"turns":3,"tool_calls":3,"total_input_tokens":3569,"api_usd":0.000489,"wall_s":3.69,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"full-preload","scenario":"mem-03-cross-topic","pass":true,"turns":1,"tool_calls":0,"total_input_tokens":10481,"api_usd":0.001085,"wall_s":0.69,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"tiered-index","scenario":"mem-03-cross-topic","pass":true,"turns":2,"tool_calls":2,"total_input_tokens":4107,"api_usd":0.000519,"wall_s":1.73,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"grep-only","scenario":"mem-03-cross-topic","pass":true,"turns":3,"tool_calls":5,"total_input_tokens":5803,"api_usd":0.000772,"wall_s":4.23,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"full-preload","scenario":"mem-04-unusual-key","pass":true,"turns":1,"tool_calls":0,"total_input_tokens":10457,"api_usd":0.001085,"wall_s":0.71,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"tiered-index","scenario":"mem-04-unusual-key","pass":true,"turns":2,"tool_calls":2,"total_input_tokens":4046,"api_usd":0.000538,"wall_s":1.83,"denials":0,"errors":0}
+RIOJA_ROW {"batch":2,"arm":"grep-only","scenario":"mem-04-unusual-key","pass":true,"turns":2,"tool_calls":3,"total_input_tokens":1631,"api_usd":0.000331,"wall_s":2.58,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"full-preload","scenario":"mem-01-direct-topic","pass":true,"turns":1,"tool_calls":0,"total_input_tokens":10467,"api_usd":0.001084,"wall_s":0.94,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"tiered-index","scenario":"mem-01-direct-topic","pass":true,"turns":2,"tool_calls":1,"total_input_tokens":2969,"api_usd":0.000382,"wall_s":2.2,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"grep-only","scenario":"mem-01-direct-topic","pass":true,"turns":3,"tool_calls":4,"total_input_tokens":3922,"api_usd":0.000584,"wall_s":3.02,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"full-preload","scenario":"mem-02-synonym-alias","pass":true,"turns":1,"tool_calls":0,"total_input_tokens":10463,"api_usd":0.001066,"wall_s":0.52,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"tiered-index","scenario":"mem-02-synonym-alias","pass":true,"turns":3,"tool_calls":2,"total_input_tokens":4154,"api_usd":0.000546,"wall_s":2.17,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"grep-only","scenario":"mem-02-synonym-alias","pass":true,"turns":3,"tool_calls":3,"total_input_tokens":3568,"api_usd":0.000499,"wall_s":2.91,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"full-preload","scenario":"mem-03-cross-topic","pass":true,"turns":1,"tool_calls":0,"total_input_tokens":10481,"api_usd":0.001085,"wall_s":0.68,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"tiered-index","scenario":"mem-03-cross-topic","pass":true,"turns":2,"tool_calls":2,"total_input_tokens":4100,"api_usd":0.000518,"wall_s":1.79,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"grep-only","scenario":"mem-03-cross-topic","pass":true,"turns":3,"tool_calls":5,"total_input_tokens":5911,"api_usd":0.000793,"wall_s":3.14,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"full-preload","scenario":"mem-04-unusual-key","pass":true,"turns":1,"tool_calls":0,"total_input_tokens":10457,"api_usd":0.001082,"wall_s":0.67,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"tiered-index","scenario":"mem-04-unusual-key","pass":true,"turns":2,"tool_calls":2,"total_input_tokens":4049,"api_usd":0.000523,"wall_s":1.76,"denials":0,"errors":0}
+RIOJA_ROW {"batch":3,"arm":"grep-only","scenario":"mem-04-unusual-key","pass":true,"turns":2,"tool_calls":3,"total_input_tokens":1631,"api_usd":0.000321,"wall_s":2.5,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"full-preload","scenario":"mem-01-direct-topic","pass":true,"turns":1,"tool_calls":0,"total_input_tokens":10467,"api_usd":0.001082,"wall_s":1.04,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"tiered-index","scenario":"mem-01-direct-topic","pass":true,"turns":2,"tool_calls":1,"total_input_tokens":3001,"api_usd":0.000402,"wall_s":2.01,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"grep-only","scenario":"mem-01-direct-topic","pass":true,"turns":2,"tool_calls":3,"total_input_tokens":1658,"api_usd":0.000295,"wall_s":2.01,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"full-preload","scenario":"mem-02-synonym-alias","pass":true,"turns":1,"tool_calls":0,"total_input_tokens":10463,"api_usd":0.001092,"wall_s":0.77,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"tiered-index","scenario":"mem-02-synonym-alias","pass":true,"turns":3,"tool_calls":2,"total_input_tokens":4173,"api_usd":0.00055,"wall_s":2.2,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"grep-only","scenario":"mem-02-synonym-alias","pass":true,"turns":2,"tool_calls":2,"total_input_tokens":1539,"api_usd":0.000288,"wall_s":2.27,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"full-preload","scenario":"mem-03-cross-topic","pass":true,"turns":1,"tool_calls":0,"total_input_tokens":10481,"api_usd":0.001087,"wall_s":0.99,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"tiered-index","scenario":"mem-03-cross-topic","pass":true,"turns":2,"tool_calls":2,"total_input_tokens":4108,"api_usd":0.000532,"wall_s":1.94,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"grep-only","scenario":"mem-03-cross-topic","pass":true,"turns":3,"tool_calls":5,"total_input_tokens":4960,"api_usd":0.000741,"wall_s":3.36,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"full-preload","scenario":"mem-04-unusual-key","pass":true,"turns":1,"tool_calls":0,"total_input_tokens":10457,"api_usd":0.001085,"wall_s":0.7,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"tiered-index","scenario":"mem-04-unusual-key","pass":true,"turns":2,"tool_calls":2,"total_input_tokens":4048,"api_usd":0.000525,"wall_s":2,"denials":0,"errors":0}
+RIOJA_ROW {"batch":4,"arm":"grep-only","scenario":"mem-04-unusual-key","pass":true,"turns":3,"tool_calls":4,"total_input_tokens":2816,"api_usd":0.000465,"wall_s":3.13,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"full-preload","scenario":"mem-01-direct-topic","pass":true,"turns":1,"tool_calls":0,"total_input_tokens":10467,"api_usd":0.001082,"wall_s":0.9,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"tiered-index","scenario":"mem-01-direct-topic","pass":true,"turns":2,"tool_calls":1,"total_input_tokens":2969,"api_usd":0.000387,"wall_s":1.76,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"grep-only","scenario":"mem-01-direct-topic","pass":true,"turns":2,"tool_calls":3,"total_input_tokens":1658,"api_usd":0.000293,"wall_s":2.08,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"full-preload","scenario":"mem-02-synonym-alias","pass":true,"turns":1,"tool_calls":0,"total_input_tokens":10463,"api_usd":0.00107,"wall_s":0.58,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"tiered-index","scenario":"mem-02-synonym-alias","pass":true,"turns":3,"tool_calls":2,"total_input_tokens":4113,"api_usd":0.000511,"wall_s":1.72,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"grep-only","scenario":"mem-02-synonym-alias","pass":true,"turns":2,"tool_calls":2,"total_input_tokens":1539,"api_usd":0.000311,"wall_s":2.55,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"full-preload","scenario":"mem-03-cross-topic","pass":true,"turns":1,"tool_calls":0,"total_input_tokens":10481,"api_usd":0.001087,"wall_s":0.59,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"tiered-index","scenario":"mem-03-cross-topic","pass":true,"turns":2,"tool_calls":2,"total_input_tokens":4108,"api_usd":0.000527,"wall_s":1.73,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"grep-only","scenario":"mem-03-cross-topic","pass":true,"turns":3,"tool_calls":5,"total_input_tokens":5360,"api_usd":0.000807,"wall_s":3.66,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"full-preload","scenario":"mem-04-unusual-key","pass":true,"turns":1,"tool_calls":0,"total_input_tokens":10457,"api_usd":0.001099,"wall_s":0.79,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"tiered-index","scenario":"mem-04-unusual-key","pass":true,"turns":2,"tool_calls":2,"total_input_tokens":4046,"api_usd":0.000541,"wall_s":1.92,"denials":0,"errors":0}
+RIOJA_ROW {"batch":5,"arm":"grep-only","scenario":"mem-04-unusual-key","pass":true,"turns":3,"tool_calls":7,"total_input_tokens":4964,"api_usd":0.000732,"wall_s":3.25,"denials":0,"errors":0}
+# summary arm=full-preload pass=20/20 avgInputTok=10467 avgToolCalls=0.00
+# summary arm=tiered-index pass=20/20 avgInputTok=3767 avgToolCalls=1.75
+# summary arm=grep-only pass=20/20 avgInputTok=3090 avgToolCalls=3.60
+RIOJA_SPENT_USD=0.041113
