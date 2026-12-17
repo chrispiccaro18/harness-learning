@@ -235,30 +235,70 @@ export function loadSweepCandidates(repoRoot: string, opts: LoadCandidatesOpts =
   }
 
   // 4. Untested source claims from docs/sources.jsonl (top 15 so UI stays crisp)
+  const claimToScript = new Map<string, string>();
+  for (const [script, meta] of Object.entries(CLOUD_SWEEP_SCRIPTS)) {
+    for (const cid of meta.claims ?? []) claimToScript.set(cid, script);
+  }
   const sourcesJsonlText = show("docs/sources.jsonl");
   if (sourcesJsonlText) {
     const parsedSources = parseSourcesJsonl(sourcesJsonlText);
     const untested = listUntestedClaims(parsedSources.claims);
     let added = 0;
+    let readyClaimIdx = 0;
+    const cloudWorkerRing = ["spain", "france", "italy"] as const;
     for (const sc of untested) {
       if (added >= 15) break;
       if (existingClaims.has(sc.claim.trim())) continue;
       added += 1;
-      candidates.push({
-        id: `source-claim:${sc.id}`,
-        origin: "source-claim",
-        title: `Source claim ${sc.id} (${sc.where_to_test || "lab"})`,
-        summary: sc.claim,
-        ready: false,
-        prefill: {
-          template: "cloud-sweep",
-          source: { kind: "lab", ref: `docs/sources.jsonl#${sc.id}` },
-          claim: sc.claim,
-          detail: `Untested claim from ${sc.from} (${sc.evidence}). Target: ${sc.where_to_test}.`,
-          data: "docs/sources.jsonl",
-          lands_in: ["docs/sources.jsonl", "docs/sources.md"],
-        },
-      });
+      const mappedScript = claimToScript.get(sc.id);
+      const mappedMeta = mappedScript ? CLOUD_SWEEP_SCRIPTS[mappedScript] : undefined;
+      if (mappedScript && mappedMeta) {
+        const baseName = mappedScript.split("/").pop() ?? mappedScript;
+        const slug = baseName.replace(/^compare-/, "").replace(/\.ts$/, "");
+        const worker = cloudWorkerRing[readyClaimIdx % cloudWorkerRing.length]!;
+        readyClaimIdx += 1;
+        const maxUsd = Math.min(10, Math.max(1, Math.ceil(mappedMeta.estimatePerBatchUsd * 5 * 3 * 2) / 2));
+        candidates.push({
+          id: `source-claim:${sc.id}`,
+          origin: "source-claim",
+          title: `Source claim ${sc.id} (${sc.where_to_test || "lab"})`,
+          summary: `${sc.claim} · Script: ${baseName} (n=5 on ${worker})`,
+          ready: true,
+          prefill: {
+            template: "cloud-sweep",
+            script: mappedScript,
+            workers: [worker],
+            runs: 5,
+            max_usd: maxUsd,
+            timeout_min: 60,
+            slug,
+            source: { kind: "lab", ref: `docs/sources.jsonl#${sc.id}` },
+            claim: sc.claim,
+            control: `In-sweep baseline control arm interleaved batch-by-batch in ${baseName}`,
+            expect: `At n=5: treatment arm(s) match or beat inline/baseline accuracy while delivering the expected cost/context/latency tradeoff in ${baseName}.`,
+            falsified_if: `Treatment arm trails the in-sweep control on pass rate (07e permutation p < 0.05) or fails to deliver its expected cost/latency tradeoff.`,
+            detail: `Screen n=5 for ${sc.id} from ${sc.from} (${sc.evidence}). Target: ${sc.where_to_test}.`,
+            data: mappedScript,
+            lands_in: ["docs/sources.jsonl", "docs/sources.md", "docs/lab.md"],
+          },
+        });
+      } else {
+        candidates.push({
+          id: `source-claim:${sc.id}`,
+          origin: "source-claim",
+          title: `Source claim ${sc.id} (${sc.where_to_test || "lab"})`,
+          summary: sc.claim,
+          ready: false,
+          prefill: {
+            template: "cloud-sweep",
+            source: { kind: "lab", ref: `docs/sources.jsonl#${sc.id}` },
+            claim: sc.claim,
+            detail: `Untested claim from ${sc.from} (${sc.evidence}). Target: ${sc.where_to_test}.`,
+            data: "docs/sources.jsonl",
+            lands_in: ["docs/sources.jsonl", "docs/sources.md"],
+          },
+        });
+      }
     }
   }
 

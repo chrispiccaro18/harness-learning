@@ -124,4 +124,48 @@ describe("rioja sweep candidates loader", () => {
       rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it("auto-links untested source claims that declare a matching CLOUD_SWEEP_SCRIPTS entry as ready: true", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "rioja-cand-claim-link-"));
+    try {
+      const sources = [
+        JSON.stringify({
+          kind: "claim",
+          id: "sc-025",
+          claim: "Send big outputs to files or code rather than into the context.",
+          from: "Manus",
+          evidence: "described",
+          where_to_test: "Phase 2, 04d",
+          status: "untested",
+        }),
+        JSON.stringify({
+          kind: "claim",
+          id: "sc-999",
+          claim: "Some unscripted claim with no sweep script yet.",
+          from: "Other",
+          evidence: "described",
+          where_to_test: "lab",
+          status: "untested",
+        }),
+      ].join("\n");
+      const cands = loadSweepCandidates(tmp, {
+        gitShow: (p) => (p === "docs/sources.jsonl" ? `${sources}\n` : null),
+      });
+      const sc25 = cands.find((c) => c.id === "source-claim:sc-025");
+      assert.ok(sc25, "sc-025 candidate present");
+      assert.equal(sc25.ready, true);
+      assert.equal(sc25.prefill.template, "cloud-sweep");
+      assert.equal(sc25.prefill.script, "scripts/sweeps/compare-output-spilling.ts");
+      assert.equal(sc25.prefill.runs, 5);
+      assert.ok(sc25.prefill.control && sc25.prefill.expect && sc25.prefill.falsified_if);
+
+      const sc999 = cands.find((c) => c.id === "source-claim:sc-999");
+      assert.ok(sc999, "sc-999 candidate present");
+      assert.equal(sc999.ready, false);
+      assert.equal(sc999.prefill.template, "cloud-sweep");
+      assert.equal(sc999.prefill.script, undefined);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });
