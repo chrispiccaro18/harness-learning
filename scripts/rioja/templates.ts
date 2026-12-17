@@ -254,6 +254,21 @@ export const CLOUD_SWEEP_SCRIPTS: Record<string, CloudScriptEntry> = {
     description: "Source claims sc-028 + sc-030: Staged-by-age compaction & background pre-summary cache preservation vs. eager full summary.",
     estimatePerBatchUsd: 0.08,
   },
+  "scripts/sweeps/compare-tiered-memory.ts": {
+    harnessDir: "lab",
+    description: "Source claims sc-032 + sc-033: Tiered memory index vs. zero-preload grep-only vs. full-preload across 10 topic files.",
+    estimatePerBatchUsd: 0.03,
+  },
+  "scripts/sweeps/compare-lint-diagnostics.ts": {
+    harnessDir: "lab",
+    description: "Source claim sc-008: Inline lint diagnostics vs. prose rules with/without stale repo workarounds.",
+    estimatePerBatchUsd: 0.02,
+  },
+  "scripts/sweeps/compare-context-rot.ts": {
+    harnessDir: "lab",
+    description: "Source claim sc-027: Long-input needle extraction with similar vs. dissimilar distractors on Haiku 5.5.",
+    estimatePerBatchUsd: 0.03,
+  },
 };
 export type AllowedCloudScript = keyof typeof CLOUD_SWEEP_SCRIPTS;
 
