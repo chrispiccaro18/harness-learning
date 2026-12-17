@@ -129,6 +129,18 @@ changes, and compact past it.
   `10/10`, `0.7s`), whereas semantically similar sibling-env distractors
   (`long-similar`, `26.9K` tok) collapsed extraction to `0/10` (`-100.0 pp
   p < 0.0001`, `p = 0.0075` on each scenario).
+- [`q-067` · `sc-027` long-input similar vs. dissimilar distractor `n = 10` confirmation (`spain`)](../../scripts/sweeps/runs/q-067.context-rot-confirm.md) `[strength: cost + behavior: confirmed · n=10/scenario (20 runs/arm, 60 runs) · 1 fresh sweep on spain · claude-haiku-5-5]`:
+  confirmed `q-066` at `n = 10` (`$0.1185`): `short-clean` (`20/20`, `0.6s`)
+  and `long-dissimilar` (`31.6K` tok: `20/20`, `0.7s`) held `100%`, while
+  `long-similar` (`26.9K` tok) collapsed to `1/20` (`5.0%`; `-95.0 pp
+  p < 0.0001`).
+- [`q-069` · `sc-028` + `sc-030` staged & background pre-summary `n = 10` confirmation (`italy`)](../../scripts/sweeps/runs/q-069.staged-compaction-confirm.md) `[strength: cost + behavior: confirmed · n=10/scenario (20 runs/arm, 60 runs) · 1 fresh sweep on italy · claude-haiku-5-5]`:
+  confirmed `q-063` at `n = 10` (`$0.2182`): `background-presummary` (`13/20`,
+  `65.0%`, `6.5s`, `$0.0038`/run, `82.7%` cache hit) and `staged-by-age`
+  (`11/20`, `55.0%`, `8.0s`, `$0.0036`/run, `85.5%` cache hit) both beat
+  `eager-full-summary` (`0/20`, `10.6s`, `$0.0035`/run; `+65.0 pp p < 0.0001`),
+  with `background-presummary` cutting wall time `-39%` vs. eager and `-19%`
+  vs. staged.
 
 **Revisit when:** something important isn't salient (Try 13 in lesson 05),
 the data changes during a session, or a session has to survive a restart

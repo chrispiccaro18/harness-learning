@@ -18,6 +18,22 @@ change was good. That's the reader's call.
 
 ---
 
+## 2026-12-17
+
+First Private Tasting Room **Staged Batch (3/3)** launch (`#262`, `#263`) ran across **`spain`**, **`france`**, and **`italy`** in `13m 13s` (`240` Haiku 5.5 runs, `$0.4183`), confirming **5 more source claims** (`sc-027`, `sc-028`, `sc-030`, `sc-032`, `sc-033`) at `n = 10`.
+
+- **Queue (`q-067`–`q-069` confirmation batch, `#263`, `$0.4183` total):** `0/3` open (`69` total, next `q-070`).
+  - `q-067` (`sc-027` Chroma context rot `n = 10` on `spain`, `60` Haiku 5.5 runs, `$0.1185`, [results](../scripts/sweeps/runs/q-067.context-rot-confirm.md)): **closed (`no-change`, confirmed)** — `short-clean` (`20/20`) and `long-dissimilar` (`31.6K` tok, `20/20`) held `100%`, while `long-similar` (`26.9K` tok) collapsed to `1/20` (`-95.0 pp p < 0.0001`).
+  - `q-068` (`sc-032` + `sc-033` tiered memory index vs. grep-only `n = 10` on `france`, `120` Haiku 5.5 runs, `$0.0816`, [results](../scripts/sweeps/runs/q-068.tiered-memory-confirm.md)): **closed (`no-change`, confirmed)** — all 3 arms passed `40/40`; `tiered-index` (`$0.0005`/run = `-55%`, `1.6` calls, `1.9s`) and `grep-only` (`$0.0005`/run, `3.6` calls, `2.8s`) vs. `full-preload` (`$0.0011`, `0.9s`).
+  - `q-069` (`sc-028` + `sc-030` staged & background pre-summary `n = 10` on `italy`, `60` Haiku 5.5 runs, `$0.2182`, [results](../scripts/sweeps/runs/q-069.staged-compaction-confirm.md)): **closed (`no-change`, confirmed)** — `background-presummary` (`13/20`, `6.5s` = `-39%` wall) and `staged-by-age` (`11/20`, `8.0s`, `85.5%` cache hit) beat `eager-full-summary` (`0/20`, `10.6s`; `+65.0 pp p < 0.0001`).
+- **Moved:**
+  - `docs/sources.jsonl` → `docs/sources.md`: promoted `sc-027`, `sc-028`, `sc-030`, `sc-032`, `sc-033` from `screened` → `confirmed`.
+  - `docs/guides/long-sessions.md`, `docs/guides/memory.md`, `docs/guides/caching.md`, `docs/lab.md`: added `n = 10` confirmed evidence bullets for `q-067..q-069`.
+- **Seams:** none.
+- **Needs you:** `0/3` queue slots open (next `q-070`).
+
+---
+
 ## 2026-12-16
 
 Confirmed **`DC-04`** (`code-mode-or-deferred`), **`DC-10`** (`worker-vm-readonly` + `worker-vm-callback-gate`), and **`DC-12`** (`delta-sync-tool-boundary`) at `n = 10` on `spain` (`q-054`–`q-056`, 200 Haiku 5.5 runs, `$0.4712` total), locked in `0` allowlisted wall violations (`#244`), and opened **`q-057`** (`sc-017` + `sc-019` reviewer framing sweep on `envs/repo-ops/`).
