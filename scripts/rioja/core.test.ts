@@ -387,4 +387,40 @@ describe("rioja failures and recovery", () => {
     assert.equal(f.calls[0]!.env.RIOJA_WORKER, "spain");
     assert.equal("OLLAMA_HOST" in f.calls[0]!.env, false);
   });
+
+  it("runs multiple queued jobs concurrently in one tick when their worker sets are disjoint", async () => {
+    const f = fake("disjoint-parallel");
+    const j1 = job({ queue_id: "q-010", workers: ["spain"], per_worker: "sequential", preflight_argv: undefined });
+    const j2 = job({ queue_id: "q-011", workers: ["france"], per_worker: "sequential", preflight_argv: undefined });
+    const c = commit(j1);
+    c.set(
+      "docs/queue.jsonl",
+      [
+        JSON.stringify({ id: "q-010", event: "opened", budget_usd: 5 }),
+        JSON.stringify({ id: "q-011", event: "opened", budget_usd: 5 }),
+      ].join("\n"),
+    );
+    c.delete("field/customer-ops/runs/q-009.job.json");
+    c.set("field/customer-ops/runs/q-010.job.json", JSON.stringify(j1));
+    c.set("field/customer-ops/runs/q-011.job.json", JSON.stringify(j2));
+    f.commits.set("sha1", c);
+    let inFlight = 0;
+    let maxInFlight = 0;
+    const origRun = f.run;
+    f.run = async (opts) => {
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      await new Promise((r) => setTimeout(r, 25));
+      try {
+        return await origRun(opts);
+      } finally {
+        inFlight -= 1;
+      }
+    };
+    const out = await tick(f);
+    assert.match(out, /q-010 attempt 1: done/);
+    assert.match(out, /q-011 attempt 1: done/);
+    assert.equal(maxInFlight, 2);
+    assert.equal(readLock(f.home), null);
+  });
 });

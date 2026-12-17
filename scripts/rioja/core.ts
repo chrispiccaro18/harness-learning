@@ -220,14 +220,57 @@ export async function tick(deps: RiojaDeps): Promise<string> {
     candidates.push({ path, id, job, sha, existing });
   }
 
-  const next = candidates[0];
-  if (!next) return "idle";
+  if (candidates.length === 0) return "idle";
+  // Greedily pick a batch of queued jobs with disjoint worker sets so spain,
+  // france, and italy can execute separate jobs simultaneously.
+  const usedWorkers = new Set<string>();
+  const batch: Candidate[] = [];
+  for (const c of candidates) {
+    if (c.job.workers.some((w) => usedWorkers.has(w))) continue;
+    for (const w of c.job.workers) usedWorkers.add(w);
+    batch.push(c);
+  }
   if (deps.checkPower) {
     const powerReason = await deps.checkPower();
-    if (powerReason) return `paused (${next.id}): ${powerReason}`;
+    if (powerReason) return `paused (${batch[0]!.id}): ${powerReason}`;
   }
-  const status = await runJob(deps, next);
-  return `${status.job} attempt ${status.attempt}: ${status.state}${status.error ? ` (${status.error})` : ""}`;
+  if (batch.length === 1) {
+    const status = await runJob(deps, batch[0]!);
+    return `${status.job} attempt ${status.attempt}: ${status.state}${status.error ? ` (${status.error})` : ""}`;
+  }
+
+  const batchLock: LockOwner = {
+    job: batch.map((c) => c.id).join("+"),
+    pid: deps.pid,
+    started_at: deps.now(),
+    workers: [...usedWorkers],
+  };
+  if (!acquireLock(deps.home, batchLock)) return "busy: the lock is held";
+
+  // Serialize git worktree add/remove across concurrent jobs so git never hits .git/worktrees lock contention.
+  let gitChain: Promise<unknown> = Promise.resolve();
+  const serializedGit: RiojaDeps["git"] = {
+    ...deps.git,
+    addWorktree: (sha: string, dir: string) => {
+      const next = gitChain.then(() => deps.git.addWorktree(sha, dir));
+      gitChain = next.catch(() => {});
+      return next;
+    },
+    removeWorktree: (dir: string) => {
+      const next = gitChain.then(() => deps.git.removeWorktree(dir));
+      gitChain = next.catch(() => {});
+      return next;
+    },
+  };
+  const batchDeps: RiojaDeps = { ...deps, git: serializedGit };
+  try {
+    const statuses = await Promise.all(batch.map((c) => runJob(batchDeps, c, { skipLock: true })));
+    return statuses
+      .map((s) => `${s.job} attempt ${s.attempt}: ${s.state}${s.error ? ` (${s.error})` : ""}`)
+      .join("; ");
+  } finally {
+    releaseLock(deps.home);
+  }
 }
 
 function fill(argv: string[], out: string, worker: string): string[] {
@@ -261,7 +304,7 @@ function harvestTraces(worktree: string, dest: string): void {
 
 type StepRecord = { exit: number | null; wall_s: number; log: string; log_sha256: string; spent_usd: number | null };
 
-export async function runJob(deps: RiojaDeps, c: Candidate): Promise<JobStatus> {
+export async function runJob(deps: RiojaDeps, c: Candidate, opts: { skipLock?: boolean } = {}): Promise<JobStatus> {
   const { job, id } = c;
   const attempt = c.existing?.attempt ?? 1;
   const priorSpend = c.existing?.spent_usd ?? 0;
@@ -287,11 +330,13 @@ export async function runJob(deps: RiojaDeps, c: Candidate): Promise<JobStatus> 
     urls.set(w, url);
   }
 
-  const lockOwner: LockOwner = { job: id, pid: deps.pid, started_at: deps.now(), workers: job.workers };
-  if (!acquireLock(deps.home, lockOwner)) {
-    status = { ...status, state: "queued" };
-    await setStatus(deps, status);
-    return status;
+  if (!opts.skipLock) {
+    const lockOwner: LockOwner = { job: id, pid: deps.pid, started_at: deps.now(), workers: job.workers };
+    if (!acquireLock(deps.home, lockOwner)) {
+      status = { ...status, state: "queued" };
+      await setStatus(deps, status);
+      return status;
+    }
   }
 
   const dir = attemptDir(deps.home, id, attempt);
@@ -451,7 +496,7 @@ export async function runJob(deps: RiojaDeps, c: Candidate): Promise<JobStatus> 
         deps.log(`${id}: couldn't remove worktree ${wt}: ${(err as Error).message}`);
       }
     }
-    releaseLock(deps.home);
+    if (!opts.skipLock) releaseLock(deps.home);
     clearCancel(deps.home, id);
   }
   await setStatus(deps, status);

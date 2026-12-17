@@ -20,9 +20,16 @@ import {
   scanFieldPlanOpenItems,
 } from "../queue.ts";
 import { listUntestedClaims, parseSourcesJsonl } from "../sources.ts";
-import type { CanarySweepParams, CloudSweepParams, MixedModelSweepParams } from "./templates.ts";
+import {
+  type AllowedCloudScript,
+  type CanarySweepParams,
+  CLOUD_SWEEP_SCRIPTS,
+  type CloudSweepParams,
+  MAX_TEMPLATE_USD,
+  type MixedModelSweepParams,
+} from "./templates.ts";
 
-export type SweepCandidateOrigin = "preset" | "field-claim" | "field-plan" | "watch" | "source-claim";
+export type SweepCandidateOrigin = "preset" | "confirm-n10" | "field-claim" | "field-plan" | "watch" | "source-claim";
 
 export type SweepCandidate = {
   id: string;
@@ -100,6 +107,67 @@ export function loadSweepCandidates(repoRoot: string, opts: LoadCandidatesOpts =
   }
 
   const candidates: SweepCandidate[] = [...loadPresets(show, existingClaims)];
+
+  // 0. Ready-to-batch n=10 confirmations for closed n=5 cloud screens (round-robin spain/france/italy)
+  const confirmedOrOpenScripts = new Set<string>();
+  for (const item of derived.items) {
+    const dataScript = typeof item.opened.data === "string" ? item.opened.data.trim() : "";
+    if (!dataScript || !(dataScript in CLOUD_SWEEP_SCRIPTS)) continue;
+    const maxN = item.runs.reduce((m, r) => Math.max(m, r.n ?? 0), 0);
+    if (item.status === "open" || maxN >= 10) confirmedOrOpenScripts.add(dataScript);
+  }
+  const latestScreenByScript = new Map<string, (typeof derived.items)[number]>();
+  for (const item of derived.items) {
+    if (item.status !== "closed") continue;
+    const dataScript = typeof item.opened.data === "string" ? item.opened.data.trim() : "";
+    if (!dataScript || !(dataScript in CLOUD_SWEEP_SCRIPTS) || confirmedOrOpenScripts.has(dataScript)) continue;
+    const maxN = item.runs.reduce((m, r) => Math.max(m, r.n ?? 0), 0);
+    if (maxN >= 5 && maxN < 10) latestScreenByScript.set(dataScript, item);
+  }
+  const workerCycle: readonly ("spain" | "france" | "italy")[] = ["spain", "france", "italy"];
+  let confirmIdx = 0;
+  for (const [script, item] of [...latestScreenByScript.entries()].reverse()) {
+    const meta = CLOUD_SWEEP_SCRIPTS[script as AllowedCloudScript];
+    if (!meta) continue;
+    const baseName = script.split("/").pop() ?? script;
+    const slugBase = baseName.replace(/^compare-/, "").replace(/\.ts$/, "");
+    const worker = workerCycle[confirmIdx % workerCycle.length]!;
+    const confirmClaim = `Confirm ${item.id} (${slugBase}) at n=10: ${item.opened.claim}`;
+    if (existingClaims.has(confirmClaim.trim())) continue;
+    confirmIdx += 1;
+    const suggestedMaxUsd = Math.min(MAX_TEMPLATE_USD, Math.max(1, Math.ceil(meta.estimatePerBatchUsd * 10 * 3 * 2) / 2));
+    const landsIn = Array.isArray(item.opened.lands_in)
+      ? item.opened.lands_in
+      : typeof item.opened.lands_in === "string"
+        ? [item.opened.lands_in]
+        : ["docs/sources.jsonl", "docs/lab.md"];
+    candidates.push({
+      id: `confirm-n10:${item.id}:${slugBase}`,
+      origin: "confirm-n10",
+      title: `Confirm ${item.id} at n=10 (${slugBase} · ${worker})`,
+      summary: meta.description,
+      ready: true,
+      prefill: {
+        template: "cloud-sweep",
+        script: script as AllowedCloudScript,
+        runs: 10,
+        workers: [worker],
+        max_usd: suggestedMaxUsd,
+        timeout_min: 60,
+        slug: `${slugBase}-confirm`,
+        source: { kind: "lab", ref: `n=10 confirmation of ${item.id} (${script})` },
+        claim: confirmClaim,
+        control: item.opened.control,
+        expect: `Fresh n=10 confirmation of ${item.id}: ${item.opened.expect ?? "treatment arm holds screened tradeoff."}`,
+        falsified_if:
+          item.opened.falsified_if ??
+          "Treatment arm trails the in-sweep control on pass rate (07e permutation p < 0.05) or loses its cost/latency advantage.",
+        detail: `1-click n=10 confirmation of ${item.id} (${baseName}) on ${worker}.`,
+        data: script,
+        lands_in: landsIn,
+      },
+    });
+  }
 
   // 1. Unlinked field harness claims (new + watching)
   const harnesses = readFieldHarnesses(repoRoot);

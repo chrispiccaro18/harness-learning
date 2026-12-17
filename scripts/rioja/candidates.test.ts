@@ -74,4 +74,54 @@ describe("rioja sweep candidates loader", () => {
       rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it("surfaces ready confirm-n10 presets for closed n=5 cloud screens and hides them once n=10 runs", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "candidates-confirm-"));
+    try {
+      mkdirSync(join(tmp, "docs"), { recursive: true });
+      writeFileSync(join(tmp, "docs", "sweep-candidates.json"), "[]");
+      const q5 = [
+        JSON.stringify({
+          ts: "2026-12-16",
+          id: "q-057",
+          event: "opened",
+          source: { kind: "lab", ref: "sc-017" },
+          claim: "Disprove reviewer catches more bugs.",
+          expect: "Disprove catches >= 50%.",
+          falsified_if: "Disprove catches <= confirm.",
+          control: "writer-only",
+          budget_usd: 2.5,
+          lands_in: ["docs/guides/evals.md"],
+          detail: "screen",
+          data: "scripts/sweeps/compare-reviewer-framing.ts",
+        }),
+        JSON.stringify({
+          ts: "2026-12-16",
+          id: "q-057",
+          event: "ran",
+          spent_usd: 0.71,
+          runs: "scripts/sweeps/runs/q-057.reviewer-framing.md",
+          model: "gpt-5.4-mini",
+          n: 5,
+          result: "19/25 vs 15/25",
+        }),
+        JSON.stringify({
+          ts: "2026-12-16",
+          id: "q-057",
+          event: "closed",
+          outcome: "no-change",
+          changed: ["docs/sources.jsonl"],
+        }),
+      ];
+      writeFileSync(join(tmp, "docs", "queue.jsonl"), `${q5.join("\n")}\n`);
+      const cands = loadSweepCandidates(tmp, { gitShow: (p) => (p === "docs/queue.jsonl" ? `${q5.join("\n")}\n` : null) });
+      const confirms = cands.filter((c) => c.origin === "confirm-n10");
+      assert.equal(confirms.length, 1);
+      assert.equal(confirms[0]?.ready, true);
+      assert.equal(confirms[0]?.prefill.template, "cloud-sweep");
+      assert.equal(confirms[0]?.prefill.runs, 10);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });
