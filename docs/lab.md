@@ -286,10 +286,35 @@ What the model can see and do. Guides: [tool design](guides/tool-design.md),
   `repair-with-hint` all passed `40/40` (`100.0%`, `$0.0003`/run, `2.4–2.6s`,
   `p = 1.0000`) with `0` errors and `0` repairs across all 120 runs, extending
   `DC-06` (`code-validated-schemas`) to `gpt-5.4-nano`.
+- `q-074` / Wide `bash` (tidy vs. messy files) vs. narrow typed tools `n = 10`
+  confirmation ([results](../scripts/sweeps/runs/q-074.bash-vs-narrow-confirm.md)),
+  `n = 10` (`120` Haiku 5.5 runs on `italy`, `$0.1694`, closed `no-change`):
+  overall pass rates did not separate significantly (`bash-tidy` `35/40` =
+  `87.5%`, `$0.0021`/run, `8.7s`; `narrow-tools` `32/40` = `80.0%`,
+  `$0.0006`/run, `3.7s`; `bash-messy` `30/40` = `75.0%`, `-12.5 pp` vs.
+  `bash-tidy` `p = 0.2550`, `-5.0 pp` vs. `narrow-tools` `p = 0.7917`,
+  `$0.0016`/run, `6.8s`) due to a double crossover: `bash` arms solved regex
+  synonym search `q2` (`10/10` each vs. literal `narrow-tools` `2/10`), while
+  `narrow-tools` went `30/30` on structured queries (`q1`, `q3`, `q4`) at
+  `2.9–3.7×` lower total cost (`$0.0222` vs. `$0.0644–$0.0828`) and `0`
+  errors as `bash-tidy` dropped to `5/10` and `bash-messy` collapsed to
+  `0/10` (`p = 0.0320` vs. `bash-tidy`) on multi-filter `q4-acme-open-bugs`.
+- `q-076` / `sc-025` output-spilling screen
+  ([results](../scripts/sweeps/runs/q-076.output-spilling.md)), `n = 5` (`30`
+  Haiku 5.5 runs on `spain`, `$0.1327`, closed `no-change`): on ~52 KB SRE
+  logs, `spill-to-file` (`10/10`, `8,455` avg input tokens, `$0.0011`/run,
+  `3.3s`) matched `inline-full` (`10/10`, `101,816` tokens, `$0.0104`/run,
+  `2.8s`; `0.0 pp p = 1.0000`) at `-91.7%` tokens and `-90%` cost (`1.20×`
+  wall time), beating `head-truncate` (`0/10`, `14,252` tokens, `$0.0018`/run,
+  `5.4s`; `+100.0 pp p < 0.0001`).
 
 **Open:**
-- *(from sources)* Confirm `q-034` (`bash-tidy` vs. `bash-messy` vs.
-  `narrow-tools`) at `n = 10` or on a stronger/local model.
+- *(from sources)* Re-test `bash-vs-narrow` (`q-034`/`q-074`) with real `bash`
+  (`06e`) instead of virtual `kit/shell.ts` + `07` fuzzy `narrow-tools`, or
+  on a stronger/local model.
+- *(from sources)* Confirm `q-076` (`sc-025` output spilling) at `n = 10`, and
+  test harder logs needing `read_output_lines` / multi-hit disambiguation or
+  crossing Haiku's 100K per-request tier on `inline-full`.
 - *(from sources)* Breunig's description-collision and loadout-audit
   hypothesis (`drskill scan --deep` / `audit` at 100–600 overlapping skills),
   which hits `07h`'s *revisit when*.

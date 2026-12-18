@@ -294,6 +294,31 @@ trap, the limit, and what to use instead, and leave the rest out.
   descriptions in tool schemas, argument repair adds no accuracy, error, or
   turn gain over `strict-error` (leaving silent/forgiving repair for weaker
   local models like `gemma4:e2b` in `08c` or poorly described legacy schemas).
+- [`q-074` · Wide `bash` (tidy vs. messy files) vs. narrow typed tools `n = 10` confirmation (`italy`)](../../scripts/sweeps/runs/q-074.bash-vs-narrow-confirm.md) `[strength: cost + behavior: confirmed · n=10/query (40/arm, 120 runs) · 1 fresh sweep on italy · claude-haiku-5-5]`:
+  confirmed the query-shape double crossover across `120` runs (`$0.1694`
+  total): overall pass rates did not separate significantly — `bash-tidy`
+  (`35/40`, `87.5%`, `$0.0021`/run, `8.7s`, `1.25` errors/run), `narrow-tools`
+  (`32/40`, `80.0%`, `$0.0006`/run, `3.7s`, `0.00` errors/run), `bash-messy`
+  (`30/40`, `75.0%`, `-12.5 pp` vs. `bash-tidy` `p = 0.2550`, `-5.0 pp` vs.
+  `narrow-tools` `p = 0.7917`, `$0.0016`/run, `6.8s`, `1.02` errors/run).
+  `bash-tidy` and `bash-messy` solved regex synonym search `q2-timeouts-all`
+  (`10/10` each vs. literal `narrow-tools` `2/10`), whereas `narrow-tools`
+  held `30/30` (`100.0%`) on structured queries (`q1`, `q3`, `q4`) at
+  `2.9–3.7×` lower total API cost (`$0.0222` vs. `$0.0644–$0.0828`) and `0`
+  errors while `bash-tidy` dropped to `5/10` and `bash-messy` collapsed to
+  `0/10` (`-50.0 pp` vs. `bash-tidy`, `p = 0.0320`) on multi-filter
+  `q4-acme-open-bugs` (over the virtual `kit/shell.ts` shell).
+- [`q-076` · `sc-025` big-output spilling to file vs. inline-full & head-truncate (`spain`)](../../scripts/sweeps/runs/q-076.output-spilling.md) `[strength: cost + behavior: screened · n=5/scenario (10/arm, 30 runs) · 1 sweep on spain · claude-haiku-5-5]`:
+  on 2 multi-turn ~52 KB (`650`-line) SRE log scenarios (`$0.1327` total),
+  `spill-to-file` (`4 KB` threshold, `15`-line preview + `/outputs/<service>.log`
+  + `grep_output`/`read_output_lines`) passed `10/10` (`100.0%`, `8,455` avg
+  input tokens, `$0.0011`/run, `3.3s`), matching `inline-full` (`10/10`,
+  `101,816` tokens, `$0.0104`/run, `2.8s`; `0.0 pp p = 1.0000`) at
+  **`-91.7%` input tokens** and **`-90%` API cost** (`1.20×` wall time),
+  while beating `head-truncate` (`40` lines, `0/10`, `14,252` tokens,
+  `$0.0018`/run, `5.4s`; `+100.0 pp p < 0.0001`). Run `n = 10` (and test
+  harder logs requiring `read_output_lines` or crossing the 100K tier) before
+  changing `## What it returns`.
 
 **Revisit when:** running a tool twice safely (lesson 06d), and in the
 spygame, where a fake shell may be the right tool. *Updated after 06a:* tools
