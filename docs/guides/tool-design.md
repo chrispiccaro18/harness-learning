@@ -191,6 +191,23 @@ trap, the limit, and what to use instead, and leave the rest out.
   (`0.0%` invalid/no-op, `-100%`, `$0.0083`/fight = `4.65×` cheaper / `6.88×`
   on wins, `60.8s`). Tradeoff: `vision-raw-keyframes` remained the only surface
   that caught spatial drag snap-back and unlabeled PLAY/QUEUE hitbox UX bugs.
+- [`q-075` · Spygame shapes confirmation (stitched `n = 15` across `8` seeds on `france`)](../../field/spygame/runs/q-075.shapes-confirm.md) `[strength: cost + behavior: screened · n=15 stitched paired runs (8 distinct seeds 42..49, 45 fights) · 2 stitched attempts on france · claude-haiku-5-5]`:
+  stitching `attempt-1` (`seeds 42..48`) and `attempt-2` (`seeds 42..49`,
+  `$0.7769` total proxy / `$0.7012` matched spend) held the cost, speed, and
+  UX-coverage tradeoffs while win rates did not separate significantly because
+  all 3 shapes exited early via `end_turn` (`4/15` each): `vision-semantic-gated`
+  won `11/15` (`73.3%`, `$0.0085`/fight = `3.71×` cheaper total / `4.97×`
+  player, `149.8s`, `+20.0 pp` vs. control `p = 0.4520`), `headless-gated`
+  won `10/15` (`66.7%`, `$0.0068`/fight = `4.61×` cheaper total / `8.94×`
+  player, `52.8s` = `4.52×` faster, `0/275 = 0.0%` invalid/no-op, `+13.3 pp`
+  `p = 0.7123`), and `vision-raw-keyframes` won `8/15` (`53.3%`, `$0.0314`/fight,
+  `238.6s`, `51/577 = 8.8%` invalid/no-op, `22` `ux_mismatch` findings).
+  `vision-semantic-gated` missed the `-50%` invalid/no-op threshold (`9/196 =
+  4.6%`, `-48.1%`) solely because `pick_option` on Surface B's `love_bridge.lua`
+  remained unfixed (`9` `harness_error`s across `15` fights), and
+  `headless-gated` missed `5×` total cost (`4.61×`) because `llmMonitor`
+  spent `$0.0509` (`49.7%` of `headless-gated` total) vs. `$0.0098` (`2.1%`) on
+  control's `click`-based turn ends.
 - [`q-023` · Local `gemma4:e2b-lab16k` (`thinking: enabled`) interactive `retrieve-gate` GPU screen (`france` + `italy`)](../../field/customer-ops/runs/q-023.gemma4-thinking-retrieve-gate.md) `[strength: cost + behavior: screened · n=5/scenario per GPU (40/arm, 80 runs) · 1 parallel sweep across 2 GPUs · claude-haiku-5-5, gemma4:e2b-lab16k]`:
   enabling `thinking: true` reduced gate denials from `6.13` (`q-017`) to
   `2.63`/run but left `gemma4+retrieve-gate` at `12/40` (`30.0%`, `33.4s`/run)

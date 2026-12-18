@@ -262,6 +262,18 @@ the hooks had only been run apart.
   wins) and `-100%` on `headless-gated` (`0/108`, `4/5` wins) vs. `14/229` on
   `vision-raw-keyframes` (`2/5` wins), with only `1` gate denial per `5` fights
   (`0` gate-collision traps).
+- [`q-075` · Paired `RuleSpec` preconditions on PATH//HACK (stitched `n = 15` on `france`)](../../field/spygame/runs/q-075.shapes-confirm.md) `[strength: cost + behavior: screened · n=15 stitched paired runs (8 distinct seeds 42..49, 45 fights) · 2 stitched attempts on france · claude-haiku-5-5]`:
+  across `45` stitched paired fights (`seeds 42..48` × 2 + `49` × 1, `$0.7769`
+  proxy / `$0.7012` matched spend), `RuleSpec` preconditions still avoided
+  gate-collision traps (`1` denial on `vision-semantic-gated`, `3` on
+  `headless-gated` = `0.07–0.20`/fight), holding `headless-gated` at `0/275`
+  (`0.0%`) invalid/no-op actions (`10/15` wins, `$0.0068`/fight, `52.8s`) vs.
+  `vision-raw-keyframes` (`51/577 = 8.8%`, `8/15` wins, `$0.0314`/fight,
+  `238.6s`), while `vision-semantic-gated` (`11/15` wins, `p = 0.4520`,
+  `$0.0085`/fight) landed at `9/196 = 4.6%` (`-48.1%`) due to `9` unfixed
+  Surface B `pick_option` handler-tip rejections (`love_bridge.lua`).
+  All 3 shapes suffered `4/15` (`26.7%`) early `end_turn` abandonments
+  (`maxChecks: 0` exits immediately when the model stops calling tools).
 - [`q-013` · Claim-hash stamping vs. code quarantine on un-instrumented stale notes](../../field/customer-ops/runs/q-013.md) `[strength: cost + behavior: confirmed · n=10/scenario (30 stale + 10 clean/arm, 120 runs) · 1 session · claude-haiku-5-5]`:
   without a contradicting live tool, `unstamped-dossier` confirmed stale policy
   notes in `30/30` runs (`0/30` pass); both `[STALE CLAIM]` stamping (`27/30`,
