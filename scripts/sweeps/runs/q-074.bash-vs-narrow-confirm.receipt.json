@@ -1,0 +1,15 @@
+{
+  "id": "q-074",
+  "ts": "2026-12-18",
+  "spent_usd": 0.1694,
+  "spent_note": "$0.1694 italy main (120 runs)",
+  "runs": "scripts/sweeps/runs/q-074.bash-vs-narrow-confirm.md",
+  "model": "claude-haiku-5-5",
+  "n": 10,
+  "sweep": {
+    "job": "q-074.bash-vs-narrow-confirm",
+    "attempt": 1,
+    "run_sha256": "8f0b495eea3fa493d9ab07313fd0a138d0b7224624b8b79ef66cfb2774601bcc"
+  },
+  "result": "120 runs (3 arms x 4 scenarios x n=10 batches/worker across italy, per_worker=sequential, $0.1694 total): narrow-tools 32/40 (80.0%; 32/40 italy; $0.0006/run, 3.7s); bash-tidy 35/40 (87.5%; 35/40 italy; $0.0021/run, 8.7s); bash-messy 30/40 (75.0%; 30/40 italy; $0.0016/run, 6.8s). 07e permutation tests: Overall bash-messy vs bash-tidy: -12.5 pp (p = 0.2550); Overall bash-messy vs narrow-tools: -5.0 pp (p = 0.7917); q4-acme-open-bugs bash-messy vs bash-tidy: -50.0 pp (p = 0.0320)."
+}
