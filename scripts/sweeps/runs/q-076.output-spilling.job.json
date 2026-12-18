@@ -1,0 +1,19 @@
+{
+  "queue_id": "q-076",
+  "harness": "experiment",
+  "workers": [
+    "spain"
+  ],
+  "per_worker": "sequential",
+  "argv": [
+    "./run",
+    "scripts/sweeps/compare-output-spilling.ts",
+    "--runs",
+    "5",
+    "--log",
+    "{out}/{worker}.log"
+  ],
+  "estimate_usd": 0.3,
+  "max_usd": 1,
+  "timeout_min": 60
+}

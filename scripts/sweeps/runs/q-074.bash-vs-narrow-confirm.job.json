@@ -1,0 +1,19 @@
+{
+  "queue_id": "q-074",
+  "harness": "experiment",
+  "workers": [
+    "italy"
+  ],
+  "per_worker": "sequential",
+  "argv": [
+    "./run",
+    "scripts/sweeps/compare-bash-vs-narrow.ts",
+    "--runs",
+    "10",
+    "--log",
+    "{out}/{worker}.log"
+  ],
+  "estimate_usd": 0.4,
+  "max_usd": 1.5,
+  "timeout_min": 60
+}
