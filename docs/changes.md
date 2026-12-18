@@ -18,6 +18,21 @@ change was good. That's the reader's call.
 
 ---
 
+## 2026-12-18
+
+Closed **`q-074`** (`sc-003` `bash-vs-narrow` `n = 10` confirmation on `italy`, `120` Haiku 5.5 runs, `$0.1694`) and **`q-076`** (`sc-025` `output-spilling` `n = 5` screen on `spain`, `30` Haiku 5.5 runs, `$0.1327`) from batched Stage 4 sweep PR `#275` (`150` runs, `$0.3021` total). **`q-075`** (`q-008` `compare-shapes` `n = 10` on `france`) remains `open` awaiting its extended-timeout rerun (`#276`).
+
+- **Queue (`q-074`, `q-076` from `#275`, `$0.3021` total):** `1/3` open (`76` total, next `q-077`; `q-075` still `open`).
+  - `q-074` (`sc-003` `bash-tidy` vs. `bash-messy` vs. `narrow-tools` `n = 10` on `italy`, `120` Haiku 5.5 runs, `$0.1694`, [results](../scripts/sweeps/runs/q-074.bash-vs-narrow-confirm.md)): **closed (`no-change`, double crossover)** — overall pass rates did not separate significantly (`bash-tidy` `35/40` = `87.5%`, `$0.0021`/run, `8.7s`, `1.25` errors/run; `narrow-tools` `32/40` = `80.0%`, `$0.0006`/run, `3.7s`, `0.00` errors/run; `bash-messy` `30/40` = `75.0%`, `-12.5 pp` vs. `bash-tidy` `p = 0.2550`, `-5.0 pp` vs. `narrow-tools` `p = 0.7917`, `$0.0016`/run, `6.8s`, `1.02` errors/run). `bash` arms solved regex synonym search `q2` (`10/10` each vs. literal `narrow-tools` `2/10`), whereas `narrow-tools` went `30/30` on structured queries (`q1`, `q3`, `q4`) at `2.9–3.7×` lower total cost (`$0.0222` vs. `$0.0644–$0.0828`) and `0` errors while `bash-tidy` dropped to `5/10` and `bash-messy` collapsed to `0/10` (`p = 0.0320` vs. `bash-tidy`) on multi-filter `q4-acme-open-bugs` (note: both bash arms used virtual `kit/shell.ts`, and `0` archived trace files were saved on `spain`).
+  - `q-076` (`sc-025` big-output spilling `n = 5` screen on `spain`, `30` Haiku 5.5 runs, `$0.1327`, [results](../scripts/sweeps/runs/q-076.output-spilling.md)): **closed (`no-change`, `n = 5` screen)** — on 2 multi-turn ~52 KB SRE logs, `spill-to-file` (`10/10`, `8,455` avg input tokens, `$0.0011`/run, `3.3s`) matched `inline-full` (`10/10`, `101,816` tokens, `$0.0104`/run, `2.8s`; `0.0 pp p = 1.0000`) at `-91.7%` input tokens and `-90%` API cost (`1.20×` wall time), beating `head-truncate` (`0/10`, `14,252` tokens, `$0.0018`/run, `5.4s`; `+100.0 pp p < 0.0001`).
+- **Moved:**
+  - `docs/sources.jsonl` → `docs/sources.md`: updated `sc-003` with `q-074` `n = 10` double-crossover findings and `*Revisit when*` real `bash` + fuzzy `narrow-tools`; moved `sc-025` from `untested` → `**screened**` (`q-076`).
+  - `docs/guides/tool-design.md`, `docs/lab.md`: added `q-074` (`confirmed`) and `q-076` (`screened`) evidence entries and updated `docs/lab.md` open items.
+- **Seams:** none.
+- **Needs you:** `1/3` queue slots open (`q-075` open on `france`; next `q-077`). Decide whether to (1) promote `q-076` (`sc-025`) to an `n = 10` confirmation sweep (optionally adding a harder log requiring `read_output_lines` or crossing Haiku's 100K single-request tier), and (2) re-run `bash-vs-narrow` with real `bash` (`06e`) + fuzzy `narrow-tools` (`07`) or treat the `q-074` double crossover as settled on Haiku 5.5.
+
+---
+
 ## 2026-12-17
 
 Ran two Private Tasting Room `n = 10` **Staged Batch (3/3)** confirmation sweeps across **`spain`**, **`france`**, and **`italy`** (`q-067`–`q-069` `$0.4183`, plus `q-070`–`q-072` `$0.1708`; `540` total runs, `$0.5891`), plus a `spain` `compare-shapes.ts` run under `q-073` (`165` Haiku 5.5 runs, `$0.4017`) and landed Tasting Room's unscripted-candidate guard (`#270`).
