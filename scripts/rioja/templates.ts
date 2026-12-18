@@ -116,6 +116,7 @@ export type CloudScriptEntry = {
   harnessDir: "customer-ops" | "spygame" | "chem-erp" | "experiment" | "lab";
   description: string;
   estimatePerBatchUsd: number;
+  claims?: readonly string[];
 };
 
 export const CLOUD_SWEEP_SCRIPTS: Record<string, CloudScriptEntry> = {
@@ -268,6 +269,12 @@ export const CLOUD_SWEEP_SCRIPTS: Record<string, CloudScriptEntry> = {
     harnessDir: "lab",
     description: "Source claim sc-027: Long-input needle extraction with similar vs. dissimilar distractors on Haiku 5.5.",
     estimatePerBatchUsd: 0.03,
+  },
+  "scripts/sweeps/compare-output-spilling.ts": {
+    harnessDir: "lab",
+    description: "Source claim sc-025: Spill large (>4 KB) tool outputs to `/outputs/*.log` with grep/read tools vs. inline-full vs. head-truncate across multi-turn SRE log tasks.",
+    estimatePerBatchUsd: 0.06,
+    claims: ["sc-025"],
   },
 };
 export type AllowedCloudScript = keyof typeof CLOUD_SWEEP_SCRIPTS;
