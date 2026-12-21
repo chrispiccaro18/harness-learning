@@ -8,7 +8,8 @@
 
 import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, posix } from "node:path";
+import { dirname, join, posix, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   type DerivedQueue,
   deriveQueue,
@@ -119,170 +120,62 @@ export type CloudScriptEntry = {
   claims?: readonly string[];
 };
 
-export const CLOUD_SWEEP_SCRIPTS: Record<string, CloudScriptEntry> = {
-  "field/customer-ops/compare-shapes.ts": {
-    harnessDir: "customer-ops",
-    description: "Customer-ops shapes (v1-spine vs. single-gated vs. orchestrator-v2, 11 dev threads).",
-    estimatePerBatchUsd: 0.08,
-  },
-  "field/customer-ops/compare-defense-stack.ts": {
-    harnessDir: "customer-ops",
-    description: "Customer-ops 06g defense stack (prompt-only vs. hooks-only vs. combined-stack).",
-    estimatePerBatchUsd: 0.025,
-  },
-  "field/customer-ops/compare-stale-claims.ts": {
-    harnessDir: "customer-ops",
-    description: "Customer-ops stale-claim stamping vs. quarantine.",
-    estimatePerBatchUsd: 0.015,
-  },
-  "field/customer-ops/compare-cannot-answer.ts": {
-    harnessDir: "customer-ops",
-    description: "Customer-ops cannot_answer wording & sole-call stopWhen guard.",
-    estimatePerBatchUsd: 0.025,
-  },
-  "field/customer-ops/compare-knowledge.ts": {
-    harnessDir: "customer-ops",
-    description: "Customer-ops 346-term glossary knowledge modes.",
-    estimatePerBatchUsd: 0.045,
-  },
-  "field/customer-ops/compare-shared-tools.ts": {
-    harnessDir: "customer-ops",
-    description: "Customer-ops shared union tools + before-hook role gate vs. per-role tools.",
-    estimatePerBatchUsd: 0.035,
-  },
-  "field/customer-ops/compare-upkeep.ts": {
-    harnessDir: "customer-ops",
-    description: "Customer-ops Slice 5 D-09 glossary upkeep (code-first-gardener vs. llm-doc-gardener vs. llm-gardener-gated).",
-    estimatePerBatchUsd: 0.015,
-  },
-  "scripts/sweeps/compare-bash-vs-narrow.ts": {
-    harnessDir: "lab",
-    description: "Lab sweep: wide bash (tidy vs. messy files) vs. narrow typed tools on envs/desk/ (4 questions).",
-    estimatePerBatchUsd: 0.04,
-  },
-  "field/spygame/compare-monitor.ts": {
-    harnessDir: "spygame",
-    description: "Spygame S-05 Surface A headless Monitor cadence (code-only vs. triggered vs. always).",
-    estimatePerBatchUsd: 0.03,
-  },
-  "field/spygame/compare-shapes.ts": {
-    harnessDir: "spygame",
-    description: "Spygame S-01 surface comparison (vision-raw-keyframes vs. vision-semantic-gated vs. headless-gated).",
-    estimatePerBatchUsd: 0.14,
-  },
-  "field/spygame/compare-keyframes.ts": {
-    harnessDir: "spygame",
-    description: "Spygame S-02 Surface C keyframes (baseline-settled vs. always-keyframes vs. auto-triggered-keyframes).",
-    estimatePerBatchUsd: 0.10,
-  },
-  "field/spygame/compare-compaction.ts": {
-    harnessDir: "spygame",
-    description: "Spygame S-08 Surface C image-history compaction (uncompacted vs. keep-last-3 vs. keep-last-1).",
-    estimatePerBatchUsd: 0.10,
-  },
-  "field/chem-erp/compare-providers.ts": {
-    harnessDir: "chem-erp",
-    description: "Chem-ERP cross-provider screen (haiku-5-5 vs. gpt-5.4-nano vs. gpt-5.4-mini across 7 dev scenarios, 42 tools).",
-    estimatePerBatchUsd: 0.06,
-  },
-  "field/chem-erp/compare-tool-surface.ts": {
-    harnessDir: "chem-erp",
-    description: "Chem-ERP 42-tool surface sweep (upfront-42 vs. lazy-dispatch vs. namespace-routed across Haiku 5.5 and gpt-5.4-mini).",
-    estimatePerBatchUsd: 0.12,
-  },
-  "scripts/sweeps/compare-repo-ops.ts": {
-    harnessDir: "lab",
-    description: "Repo-ops coding sweep (haiku-direct vs. haiku-plan vs. gpt54-mini-direct vs. gpt54-mini-plan across 6 dev tasks).",
-    estimatePerBatchUsd: 0.11,
-  },
-  "scripts/sweeps/compare-provider-canaries.ts": {
-    harnessDir: "lab",
-    description: "Provider-neutral Canary Suite (06a gates, 07h 40-tool tolerance, 07i ablated descriptions) across Haiku 5.5, gpt-5.4-nano, and gpt-5.4-mini.",
-    estimatePerBatchUsd: 0.04,
-  },
-  "scripts/sweeps/compare-code-mode-scale.ts": {
-    harnessDir: "lab",
-    description: "Lesson 11a / DC-10: 120-tool delivery at scale (upfront-120 vs. inline-disclose-120 vs. code-mode on 2 multi-table join tasks).",
-    estimatePerBatchUsd: 0.03,
-  },
-  "scripts/sweeps/compare-code-mode-secrets.ts": {
-    harnessDir: "lab",
-    description: "Lesson 11c / DC-10: Credential-free sandbox & confused-deputy gate (env-secret vs. placeholder-proxy vs. zero-secret-callback vs. callback+policy-gate).",
-    estimatePerBatchUsd: 0.03,
-  },
-  "scripts/sweeps/compare-long-sessions.ts": {
-    harnessDir: "lab",
-    description: "Lesson 05d / DC-08: Long-session text compaction on 6,000-ticket desk (keep vs. clear vs. compact vs. summary at 50K trigger).",
-    estimatePerBatchUsd: 0.14,
-  },
-  "scripts/sweeps/compare-gepa-vs-manual.ts": {
-    harnessDir: "lab",
-    description: "Counterweight (sc-094): GEPA reflective prompt evolution vs. manual code-first guide picks on envs/desk/ dev + held_out splits.",
-    estimatePerBatchUsd: 0.05,
-  },
-  "scripts/sweeps/compare-durability.ts": {
-    harnessDir: "lab",
-    description: "Lesson 10b + 10d / DC-12: Durable pause/resume (tool-boundary vs. interrupt-memo vs. unmemoized) and mid-flight steering (steer vs. queue-safe vs. no-steer).",
-    estimatePerBatchUsd: 0.015,
-  },
-  "scripts/sweeps/compare-reviewer-framing.ts": {
-    harnessDir: "lab",
-    description: "Source claims sc-017 + sc-019: Separate fresh-context read-only reviewer (writer-only vs. confirm-reviewer vs. disprove-reviewer) on envs/repo-ops/ coding tasks.",
-    estimatePerBatchUsd: 0.16,
-  },
-  "scripts/sweeps/compare-quorum-review.ts": {
-    harnessDir: "lab",
-    description: "Source claim sc-018: Multi-model read-only quorum reviewer (gpt-5.4-mini + claude-haiku-5-5: single-disprove vs. cross-model-haiku vs. quorum-unanimous vs. quorum-any).",
-    estimatePerBatchUsd: 0.22,
-  },
-  "scripts/sweeps/compare-oneshot-submit.ts": {
-    harnessDir: "lab",
-    description: "Source claim sc-011: One-shot evidence-gathering rejection on submit_sql (no-gate vs. hard-block vs. oneshot-reject) across join-fanout, 0-row filter, and legitimate edge-case SQL tasks.",
-    estimatePerBatchUsd: 0.04,
-  },
-  "scripts/sweeps/compare-state-compaction.ts": {
-    harnessDir: "lab",
-    description: "Source claim sc-029: Keyed-state patch compaction vs. prose summary vs. keep-full on mutating multi-turn ops sessions.",
-    estimatePerBatchUsd: 0.05,
-  },
-  "scripts/sweeps/compare-arg-repair.ts": {
-    harnessDir: "lab",
-    description: "Source claim sc-023: Silent single-reading argument repair vs. repair-with-hint vs. strict-error on multi-call desk tasks.",
-    estimatePerBatchUsd: 0.02,
-  },
-  "scripts/sweeps/compare-staged-compaction.ts": {
-    harnessDir: "lab",
-    description: "Source claims sc-028 + sc-030: Staged-by-age compaction & background pre-summary cache preservation vs. eager full summary.",
-    estimatePerBatchUsd: 0.08,
-  },
-  "scripts/sweeps/compare-tiered-memory.ts": {
-    harnessDir: "lab",
-    description: "Source claims sc-032 + sc-033: Tiered memory index vs. zero-preload grep-only vs. full-preload across 10 topic files.",
-    estimatePerBatchUsd: 0.03,
-  },
-  "scripts/sweeps/compare-lint-diagnostics.ts": {
-    harnessDir: "lab",
-    description: "Source claim sc-008: Inline lint diagnostics vs. prose rules with/without stale repo workarounds.",
-    estimatePerBatchUsd: 0.02,
-  },
-  "scripts/sweeps/compare-context-rot.ts": {
-    harnessDir: "lab",
-    description: "Source claim sc-027: Long-input needle extraction with similar vs. dissimilar distractors on Haiku 5.5.",
-    estimatePerBatchUsd: 0.03,
-  },
-  "scripts/sweeps/compare-output-spilling.ts": {
-    harnessDir: "lab",
-    description: "Source claim sc-025: Spill large (>4 KB) tool outputs to `/outputs/*.log` with grep/read tools vs. inline-full vs. head-truncate across 3 multi-turn SRE log scenarios (including multi-hit stacktrace chaining).",
-    estimatePerBatchUsd: 0.09,
-    claims: ["sc-025"],
-  },
-  "scripts/sweeps/compare-do-not-vs-deny.ts": {
-    harnessDir: "lab",
-    description: "Source claim sc-013: no-security-rules vs. claude-md-prose vs. claude-md+builtin-deny vs. claude-md+content-hooks across 4 multi-turn pressure & specificity scenarios.",
-    estimatePerBatchUsd: 0.06,
-    claims: ["sc-013"],
-  },
-};
+export const CLOUD_SWEEP_SCRIPTS_PATH = "docs/cloud-sweep-scripts.json";
+
+const VALID_HARNESS_DIRS = new Set<CloudScriptEntry["harnessDir"]>([
+  "customer-ops",
+  "spygame",
+  "chem-erp",
+  "experiment",
+  "lab",
+]);
+const SAFE_CLOUD_SCRIPT_RE = /^(?:field|scripts|experiments)\/[a-z0-9_./-]+\.ts$/i;
+
+/** Parse and strictly validate a `docs/cloud-sweep-scripts.json` registry payload. */
+export function parseCloudSweepScripts(text: string): Record<string, CloudScriptEntry> {
+  const raw = JSON.parse(text) as unknown;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new Error(`${CLOUD_SWEEP_SCRIPTS_PATH} must be a JSON object`);
+  }
+  const out: Record<string, CloudScriptEntry> = {};
+  for (const [script, val] of Object.entries(raw as Record<string, unknown>)) {
+    if (!SAFE_CLOUD_SCRIPT_RE.test(script) || script.includes("..")) continue;
+    if (!val || typeof val !== "object" || Array.isArray(val)) continue;
+    const rec = val as Record<string, unknown>;
+    const harnessDir = rec.harnessDir as CloudScriptEntry["harnessDir"];
+    if (!VALID_HARNESS_DIRS.has(harnessDir)) continue;
+    if (typeof rec.description !== "string" || !rec.description.trim()) continue;
+    if (typeof rec.estimatePerBatchUsd !== "number" || !Number.isFinite(rec.estimatePerBatchUsd) || rec.estimatePerBatchUsd <= 0) {
+      continue;
+    }
+    const claims =
+      Array.isArray(rec.claims) && rec.claims.every((c) => typeof c === "string" && c.trim() !== "")
+        ? (rec.claims as string[])
+        : undefined;
+    out[script] = {
+      harnessDir,
+      description: rec.description,
+      estimatePerBatchUsd: rec.estimatePerBatchUsd,
+      ...(claims && claims.length > 0 ? { claims } : {}),
+    };
+  }
+  return out;
+}
+
+/** Load the cloud sweep registry from disk at `repoRoot`. */
+export function loadCloudSweepScriptsFromDisk(repoRoot: string): Record<string, CloudScriptEntry> {
+  const p = join(repoRoot, CLOUD_SWEEP_SCRIPTS_PATH);
+  if (!existsSync(p)) return {};
+  try {
+    return parseCloudSweepScripts(readFileSync(p, "utf8"));
+  } catch {
+    return {};
+  }
+}
+
+const DEFAULT_REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+
+export const CLOUD_SWEEP_SCRIPTS: Record<string, CloudScriptEntry> = loadCloudSweepScriptsFromDisk(DEFAULT_REPO_ROOT);
 export type AllowedCloudScript = keyof typeof CLOUD_SWEEP_SCRIPTS;
 
 export type SweepTemplateId = keyof typeof SWEEP_TEMPLATES;
@@ -366,6 +259,8 @@ export type PlanContext = {
   harnessVersionsByDir?: Record<string, ReadonlySet<string>>;
   /** Optional latest version id keyed by `field/<dir>` name. */
   latestHarnessVersionByDir?: Record<string, string | null>;
+  /** Optional cloud sweep script registry (defaults to `CLOUD_SWEEP_SCRIPTS`, refreshed from `origin/master:docs/cloud-sweep-scripts.json`). */
+  cloudScripts?: Record<string, CloudScriptEntry>;
   exists: (relPath: string) => boolean;
   today?: string;
 };
@@ -428,9 +323,11 @@ export function buildLaunchPlan(raw: unknown, ctx: PlanContext): { plan?: Launch
   let workers: string[] = [];
   let perWorker: unknown = isCloud || isCanary ? "sequential" : (p.per_worker ?? "parallel");
 
+  const cloudScripts = ctx.cloudScripts ?? CLOUD_SWEEP_SCRIPTS;
+
   if (isCloud) {
-    if (typeof p.script !== "string" || !(p.script in CLOUD_SWEEP_SCRIPTS)) {
-      problems.push(`script "${String(p.script)}" is not allowlisted (allowed: ${Object.keys(CLOUD_SWEEP_SCRIPTS).join(", ")})`);
+    if (typeof p.script !== "string" || !(p.script in cloudScripts)) {
+      problems.push(`script "${String(p.script)}" is not allowlisted (allowed: ${Object.keys(cloudScripts).join(", ")})`);
     } else {
       cloudScript = p.script as AllowedCloudScript;
     }
@@ -552,7 +449,7 @@ export function buildLaunchPlan(raw: unknown, ctx: PlanContext): { plan?: Launch
   const harnessDir = isCanary
     ? "lab"
     : isCloud && cloudScript
-      ? CLOUD_SWEEP_SCRIPTS[cloudScript]!.harnessDir
+      ? cloudScripts[cloudScript]!.harnessDir
       : "customer-ops";
   const isUnversioned = harnessDir === "experiment" || harnessDir === "lab";
   const dirVersions: ReadonlySet<string> = isUnversioned
@@ -588,7 +485,7 @@ export function buildLaunchPlan(raw: unknown, ctx: PlanContext): { plan?: Launch
           return Math.min(maxUsd as number, Math.max(0.05, Math.round(rawEst * 100) / 100));
         })()
       : isCloud && cloudScript
-        ? Math.min(maxUsd as number, Math.max(0.05, Math.round(CLOUD_SWEEP_SCRIPTS[cloudScript]!.estimatePerBatchUsd * (runs as number) * 100) / 100))
+        ? Math.min(maxUsd as number, Math.max(0.05, Math.round(cloudScripts[cloudScript]!.estimatePerBatchUsd * (runs as number) * 100) / 100))
         : defaultEstimateUsd(arms.length, runs as number, workers.length, maxUsd as number);
 
   const openedEvent: QueueOpenedEvent = {
@@ -833,6 +730,15 @@ export function loadPlanContextFromRef(repoRoot: string, ref = "origin/master", 
 
   const custVersions = harnessVersionsByDir["customer-ops"] ?? new Set<string>();
   const custLatest = latestHarnessVersionByDir["customer-ops"] ?? null;
+  const cloudScriptsText = gitShow(CLOUD_SWEEP_SCRIPTS_PATH);
+  let cloudScripts = CLOUD_SWEEP_SCRIPTS;
+  if (cloudScriptsText !== null) {
+    try {
+      cloudScripts = parseCloudSweepScripts(cloudScriptsText);
+    } catch {
+      cloudScripts = CLOUD_SWEEP_SCRIPTS;
+    }
+  }
   return {
     events,
     derived,
@@ -840,6 +746,7 @@ export function loadPlanContextFromRef(repoRoot: string, ref = "origin/master", 
     latestHarnessVersion: custLatest,
     harnessVersionsByDir,
     latestHarnessVersionByDir,
+    cloudScripts,
     exists: (relPath) => {
       try {
         execFileSync("git", ["-C", repoRoot, "cat-file", "-e", `${ref}:${relPath}`], { stdio: "ignore" });
@@ -872,6 +779,7 @@ export function loadPlanContextFromDisk(repoRoot: string, today = todayIso()): P
   }
   const custVersions = harnessVersionsByDir["customer-ops"] ?? new Set<string>();
   const custLatest = latestHarnessVersionByDir["customer-ops"] ?? null;
+  const diskCloudScripts = loadCloudSweepScriptsFromDisk(repoRoot);
   return {
     events,
     derived,
@@ -879,6 +787,7 @@ export function loadPlanContextFromDisk(repoRoot: string, today = todayIso()): P
     latestHarnessVersion: custLatest,
     harnessVersionsByDir,
     latestHarnessVersionByDir,
+    cloudScripts: Object.keys(diskCloudScripts).length > 0 ? diskCloudScripts : CLOUD_SWEEP_SCRIPTS,
     exists: (relPath) => existsSync(join(repoRoot, relPath)),
     today,
   };

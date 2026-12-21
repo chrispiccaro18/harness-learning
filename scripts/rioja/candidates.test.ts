@@ -164,6 +164,30 @@ describe("rioja sweep candidates loader", () => {
       assert.equal(sc999.ready, false);
       assert.equal(sc999.prefill.template, "cloud-sweep");
       assert.equal(sc999.prefill.script, undefined);
+
+      // Dynamic reload: a newly merged entry in origin/master:docs/cloud-sweep-scripts.json
+      // promotes sc-999 to ready: true without restarting the process.
+      const dynamicRegistry = JSON.stringify({
+        "scripts/sweeps/compare-dynamic-999.ts": {
+          harnessDir: "lab",
+          description: "Dynamically loaded sc-999 sweep.",
+          estimatePerBatchUsd: 0.04,
+          claims: ["sc-999"],
+        },
+      });
+      const dynamicCands = loadSweepCandidates(tmp, {
+        gitShow: (p) =>
+          p === "docs/sources.jsonl"
+            ? `${sources}\n`
+            : p === "docs/cloud-sweep-scripts.json"
+              ? dynamicRegistry
+              : null,
+      });
+      const dyn999 = dynamicCands.find((c) => c.id === "source-claim:sc-999");
+      assert.ok(dyn999, "dynamically registered sc-999 candidate present");
+      assert.equal(dyn999.ready, true);
+      assert.equal(dyn999.prefill.template, "cloud-sweep");
+      assert.equal(dyn999.prefill.script, "scripts/sweeps/compare-dynamic-999.ts");
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
