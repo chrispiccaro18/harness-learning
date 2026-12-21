@@ -304,6 +304,100 @@ describe("tasting-room-ctl private HTTP control plane", () => {
       assert.match(html, /needs script/);
       assert.match(html, /getElementById\("cloud_script"\)\.required = isCloud/);
       assert.match(html, /getElementById\("cloud_script"\)\.value = ""/);
+      assert.match(html, /Request Sweep PR/);
+      assert.match(html, /\/api\/request-sweep/);
+    } finally {
+      server.close();
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("handles POST /api/request-sweep with validation, deduplication, and /api/candidates state", async () => {
+    const tmp = mkdtempSync(join(tmpdir(), "tasting-req-sweep-"));
+    const opened: unknown[] = [];
+    const server = createTastingRoomCtlServer({
+      home: tmp,
+      repo: tmp,
+      loadPlanContext: makeCtx,
+      loadCandidates: () => [
+        {
+          id: "source-claim:sc-012",
+          origin: "source-claim",
+          title: "Source claim sc-012 (lab)",
+          summary: "Zero-schema retrieve-before-use gate",
+          ready: false,
+          prefill: {
+            template: "cloud-sweep",
+            claim: "Zero-schema retrieve-before-use gate",
+            detail: "Untested claim from source.",
+          },
+        },
+      ],
+      openLaunchPr: async () => ({ prUrl: "https://github.com/example/repo/pull/1", prNumber: 1 }),
+      openSweepRequestIssue: async (req) => {
+        opened.push(req);
+        return { issueUrl: "https://github.com/example/repo/issues/301", issueNumber: 301 };
+      },
+      retryJob: async () => "ok",
+      cancelJob: async () => "ok",
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    try {
+      // Cross-site blocked
+      const csrf = await fetch(`${base}/api/request-sweep`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "sec-fetch-site": "cross-site" },
+        body: JSON.stringify({ candidateId: "source-claim:sc-012", title: "t", claim: "c" }),
+      });
+      assert.equal(csrf.status, 403);
+
+      // Invalid claimId rejected
+      const bad = await fetch(`${base}/api/request-sweep`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ candidateId: "source-claim:sc-012", claimId: "bad;id", title: "t", claim: "c" }),
+      });
+      assert.equal(bad.status, 400);
+
+      // Valid request succeeds with 201
+      const ok = await fetch(`${base}/api/request-sweep`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: base, "sec-fetch-site": "same-origin" },
+        body: JSON.stringify({
+          candidateId: "source-claim:sc-012",
+          claimId: "sc-012",
+          title: "Source claim sc-012 (lab)",
+          claim: "Zero-schema retrieve-before-use gate",
+          notes: "Include decoy tools with similar names",
+        }),
+      });
+      assert.equal(ok.status, 201);
+      const okJson = (await ok.json()) as { ok: boolean; issueNumber: number; issueUrl: string };
+      assert.equal(okJson.ok, true);
+      assert.equal(okJson.issueNumber, 301);
+      assert.equal(opened.length, 1);
+
+      // Duplicate request returns 409
+      const dup = await fetch(`${base}/api/request-sweep`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: base, "sec-fetch-site": "same-origin" },
+        body: JSON.stringify({
+          candidateId: "source-claim:sc-012",
+          claimId: "sc-012",
+          title: "Source claim sc-012 (lab)",
+          claim: "Zero-schema retrieve-before-use gate",
+        }),
+      });
+      assert.equal(dup.status, 409);
+
+      // /api/candidates surfaces requestedSweeps
+      const cands = (await fetch(`${base}/api/candidates`).then((r) => r.json())) as {
+        requestedSweeps: { candidateId: string; issueNumber: number }[];
+      };
+      assert.equal(cands.requestedSweeps.length, 1);
+      assert.equal(cands.requestedSweeps[0]!.candidateId, "source-claim:sc-012");
+      assert.equal(cands.requestedSweeps[0]!.issueNumber, 301);
     } finally {
       server.close();
       rmSync(tmp, { recursive: true, force: true });

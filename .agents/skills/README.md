@@ -8,7 +8,11 @@ Same bar as `kit/`: a skill only earns its place once the workflow has been done
 
 | skill | file | when to use |
 |---|---|---|
+| **`author-sweep`** | [author-sweep/SKILL.md](author-sweep/SKILL.md) | Author a new cloud sweep script (`scripts/sweeps/compare-<slug>.ts`), fake-model tests, and `CLOUD_SWEEP_SCRIPTS` `claims: ["sc-NNN"]` entry with anti-ceiling checks and skeptical review. |
 | **`ingest-source`** | [ingest-source/SKILL.md](ingest-source/SKILL.md) | Review outside harness repos, papers, or posts first-hand, write Tradeoffs-first notes in `notes/`, and update `docs/sources.md`. |
+| **`queue-keeper`** | [queue-keeper/SKILL.md](queue-keeper/SKILL.md) | Single-writer Harness Lab queue keeper (`docs/queue.jsonl` and `docs/changes.md`): triage, pre-register, ingest receipts, and close `q-NNN` items. |
+| **`run-lesson`** | [run-lesson/SKILL.md](run-lesson/SKILL.md) | Run a Harness Lab lesson end-to-end in an isolated worktree with offline tests, bounded live runs, and skeptical trace audit. |
+| **`synthesize-findings`** | [synthesize-findings/SKILL.md](synthesize-findings/SKILL.md) | Review closed `q-NNN` sweeps and propagate validated findings into `docs/guides/*.md`, `scripts/builder/cards.ts`, `docs/lab.md`, and `field/*/DECISIONS.md`. |
 
 ## Ready to write (already repeated across Lessons 01–06)
 
