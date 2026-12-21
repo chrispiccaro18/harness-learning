@@ -210,6 +210,20 @@ What the model can see and do. Guides: [tool design](guides/tool-design.md),
   vs. `vision-raw-keyframes` (`2/5` wins, `6.1%` invalid/no-op, `$0.0385`/fight),
   while `vision-raw-keyframes` remained the only surface surfacing spatial drag
   snap-back and hitbox UX issues.
+- `q-075` / Spygame PATH//HACK 3-shape confirmation (stitched `n = 15` across
+  `8` seeds on `france`,
+  [results](../field/spygame/runs/q-075.shapes-confirm.md), `45` live fights on
+  Haiku 5.5, `$0.7769` total proxy / `$0.7012` matched spend, closed
+  `no-change`): stitched from `attempt-1` (`seeds 42..48`) + `attempt-2`
+  (`seeds 42..49`) after 60m timeouts. Cost/speed/UX hierarchy held —
+  `vision-semantic-gated` (`11/15` = `73.3%`, `$0.0085`/fight = `3.71×` cheaper
+  total / `4.97×` player, `149.8s`), `headless-gated` (`10/15` = `66.7%`,
+  `$0.0068`/fight = `4.61×` cheaper total / `8.94×` player, `52.8s` = `4.52×`
+  faster, `0/275 = 0.0%` inv/noop), `vision-raw-keyframes` (`8/15` = `53.3%`,
+  `$0.0314`/fight, `238.6s`, `51/577 = 8.8%` inv/noop, `22` `ux_mismatch`
+  findings) — while win-rate differences were non-significant (`p = 0.4520` /
+  `0.7123` / `1.0000`) due to `4/15` early `end_turn` abandonments per shape
+  and `9` unfixed Surface B `pick_option` errors (`4.6%` inv/noop, `-48.1%`).
 - `q-014` / `envs/desk/` empty-search cardinality hints
   ([experiment 03](https://github.com/chrispiccaro18/harness-learning/tree/dbb9066c8e17b607c54c8c454b45cb739c68ca96/experiments/03-empty-search-cardinality)),
   `n = 10` (`60` Haiku 5.5 runs, `$0.0557`, closed `no-change`): met the `-15%`
