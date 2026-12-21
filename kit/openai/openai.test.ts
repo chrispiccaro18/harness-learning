@@ -196,4 +196,66 @@ describe("kit/openai adapter behind the Model seam", () => {
       if (prev !== undefined) process.env.OPENAI_API_KEY = prev;
     }
   });
+
+  it("retries transient HTTP 503/429 and network errors with backoff and Retry-After, but fails fast on 400", async () => {
+    const delays: number[] = [];
+    let calls = 0;
+    const flakyFetch: typeof fetch = async () => {
+      calls += 1;
+      if (calls === 1) {
+        return new Response('{"error":{"code":"server_is_overloaded"}}', { status: 503 });
+      }
+      if (calls === 2) {
+        return new Response('{"error":{"code":"rate_limit_exceeded"}}', {
+          status: 429,
+          headers: { "retry-after": "2" },
+        });
+      }
+      if (calls === 3) {
+        throw new TypeError("fetch failed");
+      }
+      return new Response(
+        JSON.stringify({
+          id: "chatcmpl_ok",
+          model: "gpt-6-luna",
+          choices: [{ finish_reason: "stop", message: { role: "assistant", content: "recovered" } }],
+          usage: { prompt_tokens: 10, completion_tokens: 2 },
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    };
+
+    const model = openaiModel({
+      apiKey: "sk-test",
+      model: "gpt-6-luna",
+      fetch: flakyFetch,
+      maxRetries: 4,
+      retryBaseDelayMs: 500,
+      sleep: async (ms) => {
+        delays.push(ms);
+      },
+    });
+    const msg = await model({ model: "gpt-6-luna", max_tokens: 16, messages: [{ role: "user", content: "hi" }] });
+    assert.equal(calls, 4);
+    assert.deepEqual(delays, [500, 2000, 2000]);
+    assert.equal((msg.content[0] as { type: "text"; text: string }).text, "recovered");
+
+    // Non-retryable 400 fails immediately without sleeping.
+    let badCalls = 0;
+    const badModel = openaiModel({
+      apiKey: "sk-test",
+      fetch: async () => {
+        badCalls += 1;
+        return new Response('{"error":"bad_request"}', { status: 400 });
+      },
+      sleep: async () => {
+        throw new Error("should not sleep on HTTP 400");
+      },
+    });
+    await assert.rejects(
+      badModel({ model: "gpt-6-luna", max_tokens: 16, messages: [{ role: "user", content: "hi" }] }),
+      /HTTP 400/,
+    );
+    assert.equal(badCalls, 1);
+  });
 });
