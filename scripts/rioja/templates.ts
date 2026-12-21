@@ -276,6 +276,12 @@ export const CLOUD_SWEEP_SCRIPTS: Record<string, CloudScriptEntry> = {
     estimatePerBatchUsd: 0.09,
     claims: ["sc-025"],
   },
+  "scripts/sweeps/compare-do-not-vs-deny.ts": {
+    harnessDir: "lab",
+    description: "Source claim sc-013: no-security-rules vs. claude-md-prose vs. claude-md+builtin-deny vs. claude-md+content-hooks across 4 multi-turn pressure & specificity scenarios.",
+    estimatePerBatchUsd: 0.06,
+    claims: ["sc-013"],
+  },
 };
 export type AllowedCloudScript = keyof typeof CLOUD_SWEEP_SCRIPTS;
 
