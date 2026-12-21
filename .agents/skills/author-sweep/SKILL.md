@@ -14,7 +14,7 @@ Use this skill whenever authoring a new headless comparison sweep under `scripts
 ## 1. Pre-Flight
 
 1. Read `AGENTS.md` and look up the target `sc-NNN` claim(s) in `docs/sources.jsonl` (claim text, `from`, `evidence`, `where_to_test`, `status`).
-2. Check `CLOUD_SWEEP_SCRIPTS` in `scripts/rioja/templates.ts` to confirm no existing sweep script already covers `sc-NNN`.
+2. Check `docs/cloud-sweep-scripts.json` to confirm no existing sweep script already covers `sc-NNN`.
 3. Skim a recent reference sweep (e.g. `scripts/sweeps/compare-output-spilling.ts` and `scripts/sweeps/compare-output-spilling.test.ts`) to match current conventions.
 
 ---
@@ -63,20 +63,20 @@ Before writing code, design the arms and scenarios so the sweep can actually fal
   2. Treatment arm end-to-end with a scripted fake model, asserting tool-call flow and harness behavior via a spy wrapper.
   3. Control or failure arm end-to-end via `run<Name>Sweep`, asserting `RIOJA_ROW ` and `RIOJA_SPENT_USD=` output lines.
 
-### C. `scripts/rioja/templates.ts`
+### C. `docs/cloud-sweep-scripts.json`
 
-Register the new script in `CLOUD_SWEEP_SCRIPTS`:
+Register the new script in `docs/cloud-sweep-scripts.json` (loaded dynamically from `origin/master` by Private Tasting Room, so no `rioja-pull --restart` is needed after merge):
 
-```ts
+```json
   "scripts/sweeps/compare-<slug>.ts": {
-    harnessDir: "lab",
-    description: "Source claim sc-NNN: <concise arms + scenario summary>.",
-    estimatePerBatchUsd: 0.05,
-    claims: ["sc-NNN"],
-  },
+    "harnessDir": "lab",
+    "description": "Source claim sc-NNN: <concise arms + scenario summary>.",
+    "estimatePerBatchUsd": 0.05,
+    "claims": ["sc-NNN"]
+  }
 ```
 
-Setting `claims: ["sc-NNN"]` automatically links the script in `scripts/rioja/candidates.ts` so Tasting Room promotes `sc-NNN` from `needs script` to `ready`.
+Setting `"claims": ["sc-NNN"]` automatically links the script in `scripts/rioja/candidates.ts` so Tasting Room promotes `sc-NNN` from `needs script` to `ready` on Refresh.
 
 ---
 

@@ -546,7 +546,7 @@ window.switchTab = (name) => {
 };
 
 window.refreshAll = async () => {
-  await Promise.all([refreshCandidates(), refreshObservatory(), refreshJobs()]);
+  await Promise.all([refreshTemplates(), refreshCandidates(), refreshObservatory(), refreshJobs()]);
 };
 
 window.refreshOpsBrief = async () => {
@@ -609,13 +609,21 @@ window.toggleTemplateFields = () => {
   if (isCloud) applyCloudScriptDefaults(false);
 };
 
+async function refreshTemplates() {
+  const tpl = await fetch("/api/templates").then((r) => r.json());
+  loadedCloudScripts = tpl.cloud_scripts || {};
+  const cloudSel = document.getElementById("cloud_script");
+  const prevVal = cloudSel.value;
+  cloudSel.innerHTML = '<option value="">— select a sweep script —</option>' + Object.entries(loadedCloudScripts).map(([k, v]) => '<option value="' + esc(k) + '">' + esc(k.split("/").pop()) + ' — ' + esc(v.description) + '</option>').join("");
+  if (prevVal && prevVal in loadedCloudScripts) cloudSel.value = prevVal;
+  return tpl;
+}
+
 async function init() {
   const initialTab = location.hash.replace(/^#/, "");
   if (VALID_TABS.includes(initialTab)) switchTab(initialTab);
-  const tpl = await fetch("/api/templates").then((r) => r.json());
-  loadedCloudScripts = tpl.cloud_scripts || {};
+  const tpl = await refreshTemplates();
   document.getElementById("ollama_model").innerHTML = tpl.models.map((m) => '<option value="' + esc(m) + '">' + esc(m) + '</option>').join("");
-  document.getElementById("cloud_script").innerHTML = '<option value="">— select a sweep script —</option>' + Object.entries(loadedCloudScripts).map(([k, v]) => '<option value="' + esc(k) + '">' + esc(k.split("/").pop()) + ' — ' + esc(v.description) + '</option>').join("");
   const cloudModels = tpl.cloud_models || [];
   document.getElementById("candidate_model").innerHTML = cloudModels.map((m) => '<option value="' + esc(m) + '"' + (m === "claude-sonnet-5-5" ? " selected" : "") + '>' + esc(m) + '</option>').join("");
   document.getElementById("control_model").innerHTML = cloudModels.map((m) => '<option value="' + esc(m) + '"' + (m === "claude-haiku-5-5" ? " selected" : "") + '>' + esc(m) + '</option>').join("");
@@ -623,7 +631,7 @@ async function init() {
   document.getElementById("workers").innerHTML = tpl.workers.map((w) => '<label><input type="checkbox" name="worker" value="' + esc(w) + '" checked /> ' + esc(w) + '</label>').join("");
   document.getElementById("arms").innerHTML = tpl.arms.map((a) => '<label><input type="checkbox" name="arm" value="' + esc(a) + '" /> ' + esc(a) + '</label>').join("");
   toggleTemplateFields();
-  await refreshAll();
+  await Promise.all([refreshCandidates(), refreshObservatory(), refreshJobs()]);
 }
 
 async function refreshObservatory() {
@@ -1167,9 +1175,10 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
       return;
     }
     if (method === "GET" && url === "/api/templates") {
+      const ctx = deps.loadPlanContext();
       sendJson(res, 200, {
         templates: SWEEP_TEMPLATES,
-        cloud_scripts: CLOUD_SWEEP_SCRIPTS,
+        cloud_scripts: ctx.cloudScripts ?? CLOUD_SWEEP_SCRIPTS,
         cloud_models: ALLOWED_CLOUD_MODELS,
         canaries: CANARY_SUITE.map((c) => ({ id: c.id, kind: c.kind, lesson: c.lesson })),
         models: ALLOWED_OLLAMA_MODELS,
@@ -1616,7 +1625,7 @@ async function openGitHubSweepRequestIssue(
     "",
     "## Expected Deliverable",
     "- New sweep script in `scripts/sweeps/compare-<slug>.ts` + offline fake-model tests (`*.test.ts`).",
-    `- Register in \`CLOUD_SWEEP_SCRIPTS\` (\`scripts/rioja/templates.ts\`) with \`claims: [${req.claimId ? `"${req.claimId}"` : "..."}]\`.`,
+    `- Register in \`docs/cloud-sweep-scripts.json\` with \`claims: [${req.claimId ? `"${req.claimId}"` : "..."}]\` (auto-loaded from \`origin/master\` by Private Tasting Room without restart).`,
     "- Fresh-context skeptical review + Draft PR (auto-closes this issue on merge).",
   ];
 

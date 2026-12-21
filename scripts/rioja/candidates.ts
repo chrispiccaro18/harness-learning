@@ -24,9 +24,11 @@ import {
   type AllowedCloudScript,
   type CanarySweepParams,
   CLOUD_SWEEP_SCRIPTS,
+  CLOUD_SWEEP_SCRIPTS_PATH,
   type CloudSweepParams,
   MAX_TEMPLATE_USD,
   type MixedModelSweepParams,
+  parseCloudSweepScripts,
 } from "./templates.ts";
 
 export type SweepCandidateOrigin = "preset" | "confirm-n10" | "field-claim" | "field-plan" | "watch" | "source-claim";
@@ -107,12 +109,21 @@ export function loadSweepCandidates(repoRoot: string, opts: LoadCandidatesOpts =
   }
 
   const candidates: SweepCandidate[] = [...loadPresets(show, existingClaims)];
+  const cloudScriptsText = show(CLOUD_SWEEP_SCRIPTS_PATH);
+  let cloudScripts = CLOUD_SWEEP_SCRIPTS;
+  if (cloudScriptsText) {
+    try {
+      cloudScripts = parseCloudSweepScripts(cloudScriptsText);
+    } catch {
+      cloudScripts = CLOUD_SWEEP_SCRIPTS;
+    }
+  }
 
   // 0. Ready-to-batch n=10 confirmations for closed n=5 cloud screens (round-robin spain/france/italy)
   const confirmedOrOpenScripts = new Set<string>();
   for (const item of derived.items) {
     const dataScript = typeof item.opened.data === "string" ? item.opened.data.trim() : "";
-    if (!dataScript || !(dataScript in CLOUD_SWEEP_SCRIPTS)) continue;
+    if (!dataScript || !(dataScript in cloudScripts)) continue;
     const maxN = item.runs.reduce((m, r) => Math.max(m, r.n ?? 0), 0);
     if (item.status === "open" || maxN >= 10) confirmedOrOpenScripts.add(dataScript);
   }
@@ -120,14 +131,14 @@ export function loadSweepCandidates(repoRoot: string, opts: LoadCandidatesOpts =
   for (const item of derived.items) {
     if (item.status !== "closed") continue;
     const dataScript = typeof item.opened.data === "string" ? item.opened.data.trim() : "";
-    if (!dataScript || !(dataScript in CLOUD_SWEEP_SCRIPTS) || confirmedOrOpenScripts.has(dataScript)) continue;
+    if (!dataScript || !(dataScript in cloudScripts) || confirmedOrOpenScripts.has(dataScript)) continue;
     const maxN = item.runs.reduce((m, r) => Math.max(m, r.n ?? 0), 0);
     if (maxN >= 5 && maxN < 10) latestScreenByScript.set(dataScript, item);
   }
   const workerCycle: readonly ("spain" | "france" | "italy")[] = ["spain", "france", "italy"];
   let confirmIdx = 0;
   for (const [script, item] of [...latestScreenByScript.entries()].reverse()) {
-    const meta = CLOUD_SWEEP_SCRIPTS[script as AllowedCloudScript];
+    const meta = cloudScripts[script as AllowedCloudScript];
     if (!meta) continue;
     const baseName = script.split("/").pop() ?? script;
     const slugBase = baseName.replace(/^compare-/, "").replace(/\.ts$/, "");
@@ -236,7 +247,7 @@ export function loadSweepCandidates(repoRoot: string, opts: LoadCandidatesOpts =
 
   // 4. Untested source claims from docs/sources.jsonl (top 15 so UI stays crisp)
   const claimToScript = new Map<string, string>();
-  for (const [script, meta] of Object.entries(CLOUD_SWEEP_SCRIPTS)) {
+  for (const [script, meta] of Object.entries(cloudScripts)) {
     for (const cid of meta.claims ?? []) claimToScript.set(cid, script);
   }
   const sourcesJsonlText = show("docs/sources.jsonl");
@@ -251,7 +262,7 @@ export function loadSweepCandidates(repoRoot: string, opts: LoadCandidatesOpts =
       if (existingClaims.has(sc.claim.trim())) continue;
       added += 1;
       const mappedScript = claimToScript.get(sc.id);
-      const mappedMeta = mappedScript ? CLOUD_SWEEP_SCRIPTS[mappedScript] : undefined;
+      const mappedMeta = mappedScript ? cloudScripts[mappedScript] : undefined;
       if (mappedScript && mappedMeta) {
         const baseName = mappedScript.split("/").pop() ?? mappedScript;
         const slug = baseName.replace(/^compare-/, "").replace(/\.ts$/, "");
