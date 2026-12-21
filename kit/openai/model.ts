@@ -31,6 +31,12 @@ export type OpenAIModelOptions = {
   reasoningEffort?: "low" | "medium" | "high";
   /** Custom `fetch` implementation for offline tests or proxies. */
   fetch?: typeof fetch;
+  /** Max retries on transient HTTP (408/409/429/5xx) or network errors (defaults to `4`). */
+  maxRetries?: number;
+  /** Base exponential-backoff delay in milliseconds (defaults to `1000`). */
+  retryBaseDelayMs?: number;
+  /** Optional sleep hook for deterministic offline tests. */
+  sleep?: (ms: number) => Promise<void>;
 };
 
 type OpenAIMessage =
@@ -332,6 +338,19 @@ export function openaiCost(
   return (usage.input_tokens * p.input + read * p.cacheRead + usage.output_tokens * p.output) / 1e6;
 }
 
+const RETRYABLE_STATUSES = new Set([408, 409, 429, 500, 502, 503, 504, 529]);
+const MAX_RETRY_DELAY_MS = 30_000;
+
+function retryDelayMs(attempt: number, baseMs: number, retryAfterHeader: string | null): number {
+  if (retryAfterHeader) {
+    const secs = Number(retryAfterHeader.trim());
+    if (Number.isFinite(secs) && secs >= 0) {
+      return Math.min(MAX_RETRY_DELAY_MS, Math.round(secs * 1000));
+    }
+  }
+  return Math.min(MAX_RETRY_DELAY_MS, baseMs * 2 ** attempt);
+}
+
 /**
  * Build a `Model` backed by OpenAI's `/v1/chat/completions` endpoint.
  * Plugs directly into `runAgent`, `runGated`, `measure`, `recording`, and eval sweeps.
@@ -339,6 +358,9 @@ export function openaiCost(
 export function openaiModel(opts: OpenAIModelOptions = {}): Model {
   const baseURL = (opts.baseURL ?? OPENAI_BASE_URL).replace(/\/+$/, "");
   const fetchFn = opts.fetch ?? fetch;
+  const maxRetries = Math.max(0, opts.maxRetries ?? 4);
+  const retryBaseDelayMs = Math.max(0, opts.retryBaseDelayMs ?? 1000);
+  const sleepFn = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
 
   return async (request: Request): Promise<Anthropic.Message> => {
     const apiKey = opts.apiKey ?? process.env.OPENAI_API_KEY;
@@ -351,22 +373,36 @@ export function openaiModel(opts: OpenAIModelOptions = {}): Model {
       midSystem: opts.midSystem,
       reasoningEffort: opts.reasoningEffort,
     });
+    const body = JSON.stringify(payload);
 
-    const res = await fetchFn(`${baseURL}/chat/completions`, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify(payload),
-    });
+    for (let attempt = 0; ; attempt++) {
+      let res: Response;
+      try {
+        res = await fetchFn(`${baseURL}/chat/completions`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            authorization: `Bearer ${apiKey}`,
+          },
+          body,
+        });
+      } catch (err) {
+        if (attempt >= maxRetries) throw err;
+        await sleepFn(retryDelayMs(attempt, retryBaseDelayMs, null));
+        continue;
+      }
 
-    if (!res.ok) {
+      if (res.ok) {
+        const raw = (await res.json()) as OpenAIChatResponse;
+        return fromOpenAIResponse(raw, payload.model, res.headers.get("x-request-id"));
+      }
+
       const errText = await res.text().catch(() => "");
+      if (RETRYABLE_STATUSES.has(res.status) && attempt < maxRetries) {
+        await sleepFn(retryDelayMs(attempt, retryBaseDelayMs, res.headers.get("retry-after")));
+        continue;
+      }
       throw new Error(`OpenAI /chat/completions failed with HTTP ${res.status}: ${errText.slice(0, 300)}`);
     }
-
-    const raw = (await res.json()) as OpenAIChatResponse;
-    return fromOpenAIResponse(raw, payload.model, res.headers.get("x-request-id"));
   };
 }
