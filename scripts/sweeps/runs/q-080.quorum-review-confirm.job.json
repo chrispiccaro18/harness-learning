@@ -1,0 +1,19 @@
+{
+  "queue_id": "q-080",
+  "harness": "experiment",
+  "workers": [
+    "italy"
+  ],
+  "per_worker": "sequential",
+  "argv": [
+    "./run",
+    "scripts/sweeps/compare-quorum-review.ts",
+    "--runs",
+    "10",
+    "--log",
+    "{out}/{worker}.log"
+  ],
+  "estimate_usd": 2.2,
+  "max_usd": 7,
+  "timeout_min": 60
+}
