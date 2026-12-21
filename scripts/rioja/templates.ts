@@ -272,8 +272,8 @@ export const CLOUD_SWEEP_SCRIPTS: Record<string, CloudScriptEntry> = {
   },
   "scripts/sweeps/compare-output-spilling.ts": {
     harnessDir: "lab",
-    description: "Source claim sc-025: Spill large (>4 KB) tool outputs to `/outputs/*.log` with grep/read tools vs. inline-full vs. head-truncate across multi-turn SRE log tasks.",
-    estimatePerBatchUsd: 0.06,
+    description: "Source claim sc-025: Spill large (>4 KB) tool outputs to `/outputs/*.log` with grep/read tools vs. inline-full vs. head-truncate across 3 multi-turn SRE log scenarios (including multi-hit stacktrace chaining).",
+    estimatePerBatchUsd: 0.09,
     claims: ["sc-025"],
   },
 };
