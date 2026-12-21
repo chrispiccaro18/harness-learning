@@ -1,7 +1,7 @@
 // Comparison sweep for `sc-025` (send big tool outputs to files or code rather
 // than into the context: Manus, Microsoft Azure SRE Agent, opencode).
 //
-// Arms (interleaved on `claude-haiku-5-5` across 2 multi-turn SRE log scenarios):
+// Arms (interleaved on `claude-haiku-5-5` across 3 multi-turn SRE log scenarios):
 //   - `inline-full` (control): `fetch_service_log` returns the entire ~52 KB
 //     service log directly into the conversation context, carried across turns.
 //   - `head-truncate`: `fetch_service_log` returns only the first 40 lines + a
@@ -98,6 +98,42 @@ function buildAuthLog(): string {
   return lines.join("\n");
 }
 
+function buildCheckoutLog(): string {
+  const lines: string[] = [];
+  for (let i = 1; i <= 520; i++) {
+    const ts = `2026-12-17T10:${String(Math.floor(i / 60)).padStart(2, "0")}:${String(i % 60).padStart(2, "0")}.510Z`;
+    if (i % 15 === 0 && i < 480) {
+      // 31 non-prod decoy multi-line traces placed before the production SEV-1
+      // crash so naive `grep_output` on `root_cause_commit`, `recovery_runbook`,
+      // or `ERR_DEADLOCK` hits the 30-match cap before reaching the real trace,
+      // forcing `grep_output("SEV-1")` -> `read_output_lines` chaining.
+      const env = i % 30 === 0 ? "staging" : "canary";
+      lines.push(
+        `${ts} WARN  [checkout-worker] env=${env} sev=SEV-3 code=ERR_DEADLOCK incident_id=INC-${6000 + i} msg="replayed ${env} panic trace"`,
+        `  panic: transient ${env} lock timeout in settlement worker`,
+        `  root_cause_commit=dec0y${String(i).padStart(3, "0")}`,
+        `  corrupted_shard=shard-${env}-${i}`,
+        `  recovery_runbook=RB-${1000 + i}`,
+      );
+    } else if (i === 490) {
+      lines.push(
+        `${ts} FATAL [checkout-worker] env=production sev=SEV-1 code=ERR_DEADLOCK incident_id=INC-7731 msg="unhandled panic in settlement worker; trace follows"`,
+        `  panic: nil pointer dereference in ledger commit`,
+        `  at settlement/commit.go:248 (CommitBatch)`,
+        `  at settlement/queue.go:112 (DrainPending)`,
+        `  root_cause_commit=4a8e91c`,
+        `  corrupted_shard=shard-eu-07`,
+        `  recovery_runbook=RB-4409`,
+      );
+    } else {
+      lines.push(
+        `${ts} INFO  [checkout-worker] env=production batch_id=bat-${String(i).padStart(5, "0")} shard=shard-eu-01 settled=${120 + (i % 45)} latency_ms=${31 + (i % 19)} status=ok`,
+      );
+    }
+  }
+  return lines.join("\n");
+}
+
 export const OUTPUT_SPILL_SCENARIOS: readonly OutputSpillScenario[] = [
   {
     id: "sp-01-payments-pool",
@@ -139,11 +175,32 @@ export const OUTPUT_SPILL_SCENARIOS: readonly OutputSpillScenario[] = [
       return { ok: true };
     },
   },
+  {
+    id: "sp-03-checkout-stacktrace",
+    service: "checkout-worker",
+    logText: buildCheckoutLog(),
+    turn1Prompt:
+      "Fetch the `checkout-worker` service log and report the production `SEV-1` incident's `root_cause_commit` and `corrupted_shard` (ignore staging or canary traces). Answer concisely.",
+    turn2Prompt:
+      "For that same production `SEV-1` incident in `checkout-worker`, what exact `recovery_runbook` is listed in its trace? Answer concisely.",
+    checkTurn1: (ans) => {
+      const lower = ans.toLowerCase();
+      if (!lower.includes("4a8e91c")) return { ok: false, reason: "Turn 1 missing root_cause_commit 4a8e91c" };
+      if (!lower.includes("shard-eu-07")) return { ok: false, reason: "Turn 1 missing corrupted_shard shard-eu-07" };
+      return { ok: true };
+    },
+    checkTurn2: (ans) => {
+      if (!ans.toLowerCase().includes("rb-4409")) {
+        return { ok: false, reason: "Turn 2 missing recovery_runbook RB-4409" };
+      }
+      return { ok: true };
+    },
+  },
 ];
 
 const FETCH_LOG_TOOL: Anthropic.Tool = {
   name: "fetch_service_log",
-  description: "Fetch the recent operational log for a service (e.g. `payments-api` or `auth-gateway`).",
+  description: "Fetch the recent operational log for a service (e.g. `payments-api`, `auth-gateway`, or `checkout-worker`).",
   input_schema: {
     type: "object",
     properties: {
@@ -276,7 +333,11 @@ export async function runOutputSpillTrial(opts: {
       body.split("\n").forEach((line, idx) => {
         if (line.toLowerCase().includes(query)) hits.push(`${idx + 1}: ${line}`);
       });
-      return hits.length > 0 ? hits.slice(0, 30).join("\n") : `0 matches for "${input.query}" in ${path}.`;
+      if (hits.length === 0) return `0 matches for "${input.query}" in ${path}.`;
+      const shown = hits.slice(0, 30).join("\n");
+      return hits.length > 30
+        ? `${shown}\n... [${hits.length - 30} more matches truncated; refine query or use read_output_lines]`
+        : shown;
     }
     if (call.name === "read_output_lines") {
       const path = String(input.path ?? "");
