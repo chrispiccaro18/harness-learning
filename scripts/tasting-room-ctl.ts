@@ -60,6 +60,8 @@ import { realDeps } from "./rioja.ts";
 
 const SAFE_JOB_ID_RE = /^q-\d{3,}(?:\.[a-z0-9-]+)?$/;
 const SAFE_WORKER_RE = /^[a-z][a-z0-9-]*$/;
+const SAFE_CANDIDATE_ID_RE = /^[a-z0-9:._-]{1,160}$/i;
+const SAFE_CLAIM_ID_RE = /^sc-\d{3,}$/;
 const ANSI_RE = /\x1b\[[0-9;]*m/g;
 const MAX_BODY_BYTES = 32 * 1024;
 const MAX_TAIL_READ_BYTES = 64 * 1024;
@@ -78,6 +80,24 @@ export type PendingLaunch = {
   prUrl: string;
   prNumber?: number;
   launchedAt: string;
+};
+
+export type SweepRequestInput = {
+  candidateId: string;
+  claimId?: string;
+  title: string;
+  claim: string;
+  detail?: string;
+  notes?: string;
+};
+
+export type RequestedSweep = {
+  candidateId: string;
+  claimId?: string;
+  title: string;
+  issueUrl: string;
+  issueNumber?: number;
+  requestedAt: string;
 };
 
 export type WorkerLogInfo = {
@@ -110,6 +130,7 @@ export type TastingRoomCtlDeps = {
   repoFileExists?: (relPath: string) => boolean;
   openLaunchPr: (plan: LaunchPlan) => Promise<{ prUrl: string; prNumber?: number }>;
   openBatchLaunchPr?: (plans: LaunchPlan[]) => Promise<{ prUrl: string; prNumber?: number }>;
+  openSweepRequestIssue?: (req: SweepRequestInput) => Promise<{ issueUrl: string; issueNumber?: number; existing?: boolean }>;
   refreshOpsBrief?: () => Promise<unknown>;
   retryJob: (job: string) => Promise<string>;
   cancelJob: (job: string) => Promise<string>;
@@ -506,6 +527,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const VALID_TABS = ["launch", "jobs", "observatory", "health"];
 let loadedCandidates = [];
 let pendingLaunches = [];
+let requestedSweeps = {};
 let stagedBatch = [];
 let loadedCloudScripts = {};
 let selectedSource = { kind: "field", ref: "customer-ops" };
@@ -750,6 +772,10 @@ async function refreshCandidates() {
   const data = await fetch("/api/candidates").then((r) => r.json());
   loadedCandidates = data.candidates || [];
   pendingLaunches = data.pendingLaunches || [];
+  requestedSweeps = {};
+  for (const r of data.requestedSweeps || []) {
+    if (r && r.candidateId) requestedSweeps[r.candidateId] = r;
+  }
   document.getElementById("badge-launch").textContent = String(loadedCandidates.length);
   renderCandidates();
 }
@@ -770,13 +796,43 @@ function renderCandidates() {
   const el = document.getElementById("candidates");
   if (!loadedCandidates.length) { el.innerHTML = '<p style="color:var(--muted);margin:0">No unqueued candidates found.</p>'; updateBatchBtn(); return; }
   el.innerHTML = '<table><thead><tr><th style="width:32px"></th><th>Origin</th><th>Candidate</th><th>Action</th></tr></thead><tbody>' +
-    loadedCandidates.map((c, idx) => '<tr><td>' + (c.ready && c.prefill ? '<input type="checkbox" class="batch-cb" data-idx="' + idx + '" onchange="updateBatchBtn()" style="width:auto;min-height:auto" />' : '') + '</td>' +
-      '<td><code>' + esc(c.origin) + '</code>' + (c.ready ? ' <span class="pill ok">ready</span>' : (c.prefill && c.prefill.template === "cloud-sweep" && !c.prefill.script ? ' <span class="pill warn">needs script</span>' : '')) + '</td>' +
-      '<td><strong>' + esc(c.title) + '</strong><div style="color:var(--muted);font-size:0.82rem;margin-top:2px">' + esc(c.summary) + '</div></td>' +
-      '<td><button type="button" class="primary sm" onclick="loadCandidate(' + idx + ')">Load</button></td></tr>').join("") +
+    loadedCandidates.map((c, idx) => {
+      const isNeedsScript = !c.ready && c.prefill && c.prefill.template === "cloud-sweep" && !c.prefill.script;
+      const reqInfo = requestedSweeps[c.id];
+      const reqAction = reqInfo
+        ? '<a href="' + esc(reqInfo.issueUrl) + '" target="_blank" rel="noreferrer" class="pill ok" style="text-decoration:none;margin-right:6px">Requested' + (reqInfo.issueNumber ? ' #' + esc(reqInfo.issueNumber) : '') + ' →</a>'
+        : (isNeedsScript ? '<button type="button" class="sm" style="margin-right:6px" onclick="requestSweepPr(' + idx + ')">Request Sweep PR</button>' : '');
+      return '<tr><td>' + (c.ready && c.prefill ? '<input type="checkbox" class="batch-cb" data-idx="' + idx + '" onchange="updateBatchBtn()" style="width:auto;min-height:auto" />' : '') + '</td>' +
+        '<td><code>' + esc(c.origin) + '</code>' + (c.ready ? ' <span class="pill ok">ready</span>' : (isNeedsScript ? ' <span class="pill warn">needs script</span>' : '')) + '</td>' +
+        '<td><strong>' + esc(c.title) + '</strong><div style="color:var(--muted);font-size:0.82rem;margin-top:2px">' + esc(c.summary) + '</div></td>' +
+        '<td style="white-space:nowrap">' + reqAction + '<button type="button" class="primary sm" onclick="loadCandidate(' + idx + ')">Load</button></td></tr>';
+    }).join("") +
     '</tbody></table>';
   updateBatchBtn();
 }
+
+window.requestSweepPr = async (idx) => {
+  const c = loadedCandidates[idx];
+  if (!c) return;
+  const notes = window.prompt("Optional notes or constraints for the sweep author (leave blank for defaults):", "");
+  if (notes === null) return;
+  const m = /^source-claim:(sc-\d+)$/.exec(c.id || "");
+  const payload = {
+    candidateId: c.id,
+    ...(m ? { claimId: m[1] } : {}),
+    title: c.title,
+    claim: (c.prefill && c.prefill.claim) || c.summary || c.title,
+    ...(c.prefill && c.prefill.detail ? { detail: c.prefill.detail } : {}),
+    ...(notes.trim() ? { notes: notes.trim() } : {}),
+  };
+  const out = document.getElementById("batch-out");
+  out.style.display = "";
+  out.textContent = "Opening author-sweep request issue for " + (m ? m[1] : c.title) + "…";
+  const res = await fetch("/api/request-sweep", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+  const data = await res.json();
+  out.textContent = JSON.stringify(data, null, 2);
+  if (res.ok) await refreshCandidates();
+};
 
 window.updateBatchBtn = () => {
   const checked = [...document.querySelectorAll('.batch-cb:checked')];
@@ -1089,6 +1145,7 @@ init();
 /** Create the private Tasting Room Control HTTP server (does not call `listen`). */
 export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
   const pendingLaunches = new Map<string, PendingLaunch>();
+  const requestedSweeps = new Map<string, RequestedSweep>();
   const repoFileExists = deps.repoFileExists ?? ((relPath: string) => existsSync(join(deps.repo, relPath)));
   const sendJson = (res: import("node:http").ServerResponse, code: number, data: unknown) => {
     res.writeHead(code, { ...SECURITY_HEADERS, "content-type": "application/json; charset=utf-8" });
@@ -1138,7 +1195,15 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
       const candidates = deps.loadCandidates
         ? deps.loadCandidates(excludeClaims)
         : loadSweepCandidates(deps.repo, { excludeClaims });
-      sendJson(res, 200, { candidates, pendingLaunches: [...pendingLaunches.values()] });
+      const unscriptedIds = new Set(candidates.filter((c) => !c.ready).map((c) => c.id));
+      for (const cid of [...requestedSweeps.keys()]) {
+        if (!unscriptedIds.has(cid)) requestedSweeps.delete(cid);
+      }
+      sendJson(res, 200, {
+        candidates,
+        pendingLaunches: [...pendingLaunches.values()],
+        requestedSweeps: [...requestedSweeps.values()],
+      });
       return;
     }
     if (method === "GET" && url === "/api/observatory") {
@@ -1193,6 +1258,7 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
       method === "POST" &&
       (url === "/api/launch" ||
         url === "/api/launch-batch" ||
+        url === "/api/request-sweep" ||
         url === "/api/pending/clear" ||
         url === "/api/ops-brief/refresh" ||
         url === "/api/retry" ||
@@ -1230,6 +1296,72 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
       if (url === "/api/pending/clear") {
         pendingLaunches.clear();
         sendJson(res, 200, { ok: true, cleared: true });
+        return;
+      }
+
+      if (url === "/api/request-sweep") {
+        if (!deps.openSweepRequestIssue) {
+          sendJson(res, 501, { ok: false, error: "sweep request issue handler is not configured" });
+          return;
+        }
+        const raw = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+        const candidateId = typeof raw.candidateId === "string" ? raw.candidateId.trim() : "";
+        const claimId = typeof raw.claimId === "string" && raw.claimId.trim() ? raw.claimId.trim() : undefined;
+        const title = typeof raw.title === "string" ? raw.title.trim() : "";
+        const claim = typeof raw.claim === "string" ? raw.claim.trim() : "";
+        const detail = typeof raw.detail === "string" && raw.detail.trim() ? raw.detail.trim() : undefined;
+        const notes = typeof raw.notes === "string" && raw.notes.trim() ? raw.notes.trim() : undefined;
+        if (!SAFE_CANDIDATE_ID_RE.test(candidateId)) {
+          sendJson(res, 400, { ok: false, error: `invalid candidateId "${candidateId}"` });
+          return;
+        }
+        if (claimId !== undefined && !SAFE_CLAIM_ID_RE.test(claimId)) {
+          sendJson(res, 400, { ok: false, error: `invalid claimId "${claimId}"` });
+          return;
+        }
+        if (!title || title.length > 200 || !claim || claim.length > 1000) {
+          sendJson(res, 400, { ok: false, error: "title (<=200 chars) and claim (<=1000 chars) are required" });
+          return;
+        }
+        if ((detail && detail.length > 2000) || (notes && notes.length > 2000)) {
+          sendJson(res, 400, { ok: false, error: "detail and notes must be <=2000 chars" });
+          return;
+        }
+        const prev = requestedSweeps.get(candidateId);
+        if (prev) {
+          sendJson(res, 409, { ok: false, error: `Sweep PR already requested for ${candidateId}: ${prev.issueUrl}`, issueUrl: prev.issueUrl });
+          return;
+        }
+        try {
+          const reqInput: SweepRequestInput = {
+            candidateId,
+            ...(claimId ? { claimId } : {}),
+            title,
+            claim,
+            ...(detail ? { detail } : {}),
+            ...(notes ? { notes } : {}),
+          };
+          const issue = await deps.openSweepRequestIssue(reqInput);
+          requestedSweeps.set(candidateId, {
+            candidateId,
+            ...(claimId ? { claimId } : {}),
+            title,
+            issueUrl: issue.issueUrl,
+            ...(issue.issueNumber !== undefined ? { issueNumber: issue.issueNumber } : {}),
+            requestedAt: new Date().toISOString(),
+          });
+          deps.log?.(`requested sweep ${candidateId} -> ${issue.issueUrl}`);
+          sendJson(res, issue.existing ? 200 : 201, {
+            ok: true,
+            candidateId,
+            ...(claimId ? { claimId } : {}),
+            issueUrl: issue.issueUrl,
+            ...(issue.issueNumber !== undefined ? { issueNumber: issue.issueNumber } : {}),
+            ...(issue.existing ? { existing: true } : {}),
+          });
+        } catch (err) {
+          sendJson(res, 502, { ok: false, error: (err as Error).message });
+        }
         return;
       }
 
@@ -1441,6 +1573,69 @@ async function openGitBackedLaunchPr(
   }
 }
 
+async function openGitHubSweepRequestIssue(
+  token: string,
+  ghRepo: string,
+  req: SweepRequestInput,
+): Promise<{ issueUrl: string; issueNumber: number; existing?: boolean }> {
+  const headers = {
+    authorization: `Bearer ${token}`,
+    accept: "application/vnd.github+json",
+    "content-type": "application/json",
+    "user-agent": "harness-lab-tasting-room-ctl",
+  };
+  // Deduplicate against already-open `author-sweep` issues for this candidate/claim.
+  const listRes = await fetch(
+    `https://api.github.com/repos/${ghRepo}/issues?state=open&labels=author-sweep&per_page=50`,
+    { headers },
+  );
+  if (listRes.ok) {
+    const openIssues = (await listRes.json()) as { html_url: string; number: number; title?: string; body?: string }[];
+    const match = openIssues.find((iss) => {
+      const hay = `${iss.title ?? ""}\n${iss.body ?? ""}`;
+      return hay.includes(`candidate_id: ${req.candidateId}`) || (req.claimId ? hay.includes(`claim_id: ${req.claimId}`) : false);
+    });
+    if (match) {
+      return { issueUrl: match.html_url, issueNumber: match.number, existing: true };
+    }
+  }
+
+  const issueTitle = req.claimId
+    ? `author-sweep: ${req.claimId} — ${req.title.slice(0, 120)}`
+    : `author-sweep: ${req.title.slice(0, 120)}`;
+  const bodyLines = [
+    "Requested from Private Tasting Room Control for automated sweep authoring (`.agents/skills/author-sweep/SKILL.md`).",
+    "",
+    `- \`candidate_id: ${req.candidateId}\``,
+    ...(req.claimId ? [`- \`claim_id: ${req.claimId}\``] : []),
+    "",
+    "## Claim",
+    req.claim,
+    ...(req.detail ? ["", "## Context", req.detail] : []),
+    ...(req.notes ? ["", "## Notes / Constraints", req.notes] : []),
+    "",
+    "## Expected Deliverable",
+    "- New sweep script in `scripts/sweeps/compare-<slug>.ts` + offline fake-model tests (`*.test.ts`).",
+    `- Register in \`CLOUD_SWEEP_SCRIPTS\` (\`scripts/rioja/templates.ts\`) with \`claims: [${req.claimId ? `"${req.claimId}"` : "..."}]\`.`,
+    "- Fresh-context skeptical review + Draft PR (auto-closes this issue on merge).",
+  ];
+
+  const createRes = await fetch(`https://api.github.com/repos/${ghRepo}/issues`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      title: issueTitle,
+      body: bodyLines.join("\n"),
+      labels: ["author-sweep"],
+    }),
+  });
+  if (!createRes.ok) {
+    throw new Error(`GitHub issue create failed (HTTP ${createRes.status}): ${await createRes.text()}`);
+  }
+  const created = (await createRes.json()) as { html_url: string; number: number };
+  return { issueUrl: created.html_url, issueNumber: created.number };
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const bind = process.env.TASTING_ROOM_CTL_BIND ?? "127.0.0.1";
   const port = Number.parseInt(process.env.TASTING_ROOM_CTL_PORT ?? "8788", 10);
@@ -1489,6 +1684,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         throw new Error("TASTING_ROOM_CTL_GITHUB_TOKEN and RIOJA_GITHUB_REPO are required to open Launch PRs");
       }
       return openGitBackedLaunchPr(repo, token, ghRepo, plans);
+    },
+    openSweepRequestIssue: async (req) => {
+      if (!token || !ghRepo) {
+        throw new Error("TASTING_ROOM_CTL_GITHUB_TOKEN and RIOJA_GITHUB_REPO are required to request Sweep PRs");
+      }
+      return openGitHubSweepRequestIssue(token, ghRepo, req);
     },
     refreshOpsBrief: async () => (await runManchego({ workDir: observatoryDir })).brief,
     retryJob: (job) => retry(riojaDeps, job),
