@@ -1,0 +1,15 @@
+{
+  "id": "q-083",
+  "ts": "2026-12-22",
+  "spent_usd": 1.8314,
+  "spent_note": "$1.8314 italy main (40 runs)",
+  "runs": "scripts/sweeps/runs/q-083.long-sessions-confirm.md",
+  "model": "claude-haiku-5-5",
+  "n": 10,
+  "sweep": {
+    "job": "q-083.long-sessions-confirm",
+    "attempt": 1,
+    "run_sha256": "9b123dc6c6a2ef6b4c50d7d46b4047e1451d3e313a66c6e89e2cff0d94186ddd"
+  },
+  "result": "40 runs (4 arms x 1 scenarios x n=10 batches/worker across italy, per_worker=sequential, $1.8314 total): keep 10/10 (100.0%; 10/10 italy; $0.0993/run, 19.7s); clear 10/10 (100.0%; 10/10 italy; $0.0339/run, 20.0s); compact 10/10 (100.0%; 10/10 italy; $0.0253/run, 31.2s); summary 10/10 (100.0%; 10/10 italy; $0.0247/run, 32.0s). 07e permutation tests: Overall summary vs compact: 0.0 pp (p = 1.0000); Overall summary vs clear: 0.0 pp (p = 1.0000); Overall summary vs keep: 0.0 pp (p = 1.0000)."
+}

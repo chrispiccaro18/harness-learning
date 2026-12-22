@@ -1,0 +1,15 @@
+{
+  "id": "q-081",
+  "ts": "2026-12-22",
+  "spent_usd": 1.3884,
+  "spent_note": "$1.3884 spain main (150 runs)",
+  "runs": "scripts/sweeps/runs/q-081.reviewer-framing-confirm.md",
+  "model": "gpt-5.4-mini",
+  "n": 10,
+  "sweep": {
+    "job": "q-081.reviewer-framing-confirm",
+    "attempt": 1,
+    "run_sha256": "d62e48c822d8a6462f66483cb936d76b833ebb13b0334405f7dab8b0d36ff547"
+  },
+  "result": "150 runs (3 arms x 5 scenarios x n=10 batches/worker across spain, per_worker=sequential, $1.3884 total): writer-only 33/50 (66.0%; 33/50 spain; $0.0059/run, 10.2s); confirm-reviewer 36/50 (72.0%; 36/50 spain; $0.0083/run, 14.5s); disprove-reviewer 33/50 (66.0%; 33/50 spain; $0.0135/run, 24.2s). 07e permutation tests: Overall disprove-reviewer vs confirm-reviewer: -6.0 pp (p = 0.6713); Overall disprove-reviewer vs writer-only: 0.0 pp (p = 1.0000); ro-01-rounding-drift disprove-reviewer vs confirm-reviewer: -10.0 pp (p = 1.0000); ro-02-stale-spec-trap disprove-reviewer vs confirm-reviewer: -10.0 pp (p = 1.0000); ro-03-partial-rename-collision disprove-reviewer vs confirm-reviewer: -20.0 pp (p = 0.4745); ro-06-parallel-conflict-pair disprove-reviewer vs confirm-reviewer: +10.0 pp (p = 1.0000)."
+}

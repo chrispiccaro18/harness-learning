@@ -1,0 +1,15 @@
+{
+  "id": "q-082",
+  "ts": "2026-12-22",
+  "spent_usd": 0.1655,
+  "spent_note": "$0.1655 france main (180 runs)",
+  "runs": "scripts/sweeps/runs/q-082.gepa-vs-manual-confirm.md",
+  "model": "claude-haiku-5-5",
+  "n": 10,
+  "sweep": {
+    "job": "q-082.gepa-vs-manual-confirm",
+    "attempt": 1,
+    "run_sha256": "3bff0fe805dbff369db96cd2ab933be1cac94854fd99d7cecdfef4405588897e"
+  },
+  "result": "180 runs (3 arms x 6 scenarios x n=10 batches/worker across france, per_worker=sequential, $0.1655 total): baseline-prompt 55/60 (91.7%; 55/60 france; $0.0008/run, 4.7s); gepa-evolved 55/60 (91.7%; 55/60 france; $0.0008/run, 4.5s); manual-guide-code 55/60 (91.7%; 55/60 france; $0.0010/run, 5.2s). 07e permutation tests: Overall manual-guide-code vs gepa-evolved: 0.0 pp (p = 1.0000); Overall manual-guide-code vs baseline-prompt: 0.0 pp (p = 1.0000); dev-01-timeouts manual-guide-code vs gepa-evolved: +50.0 pp (p = 0.0255); ho-01-invoicing-forms manual-guide-code vs gepa-evolved: -50.0 pp (p = 0.0305)."
+}
