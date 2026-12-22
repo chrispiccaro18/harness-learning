@@ -1,0 +1,34 @@
+harness version 38ffa085069b (field-fix)
+S-08 Spygame Surface C image compaction: seeds=[42,43,44,45,46,47,48,49,50,51] arms=[uncompacted-images,keep-last-3-images,keep-last-1-image] mode=fight row=1 maxSteps=40 maxUsd=$3.00 player=claude-haiku-5-5 monitor=claude-haiku-5-5 (stitched: seeds 42..49 italy attempt-1 @ 7af144f + seeds 50..51 local top-up @ 7af144f)
+seed=42 arm=uncompacted-images verdict=win        steps=29 turns= 0 acts=60 invalid=9/60 omit=0 peakTok=99672 cost=$0.1490(p=$0.1480,m=$0.0010/2c) wall=370.8s findings=bug:0/ux:2/per:0/har:0/obs:0
+seed=42 arm=keep-last-3-images verdict=win        steps=19 turns= 0 acts=36 invalid=2/36 omit=32 peakTok=19345 cost=$0.0301(p=$0.0296,m=$0.0005/1c) wall=205.0s findings=bug:0/ux:0/per:0/har:0/obs:0
+seed=42 arm=keep-last-1-image  verdict=step_limit steps=40 turns=10 acts=76 invalid=4/76 omit=77 peakTok=29330 cost=$0.0775(p=$0.0769,m=$0.0006/1c) wall=522.8s findings=bug:0/ux:2/per:0/har:0/obs:0
+seed=43 arm=uncompacted-images verdict=end_turn   steps= 8 turns= 4 acts=14 invalid=0/14 omit=0 peakTok=25452 cost=$0.0135(p=$0.0129,m=$0.0006/1c) wall=81.5s findings=bug:0/ux:2/per:0/har:0/obs:0
+seed=43 arm=keep-last-3-images verdict=win        steps=29 turns= 0 acts=53 invalid=4/53 omit=48 peakTok=24303 cost=$0.0521(p=$0.0511,m=$0.0010/2c) wall=252.8s findings=bug:0/ux:1/per:1/har:0/obs:0
+seed=43 arm=keep-last-1-image  verdict=end_turn   steps=33 turns= 9 acts=60 invalid=4/60 omit=63 peakTok=24244 cost=$0.0537(p=$0.0532,m=$0.0005/1c) wall=387.7s findings=bug:0/ux:2/per:0/har:0/obs:0
+seed=44 arm=uncompacted-images verdict=win        steps=25 turns= 0 acts=63 invalid=2/63 omit=0 peakTok=99830 cost=$0.1185(p=$0.1175,m=$0.0010/2c) wall=326.0s findings=bug:0/ux:3/per:0/har:0/obs:0
+seed=44 arm=keep-last-3-images verdict=win        steps=28 turns= 0 acts=30 invalid=4/30 omit=31 peakTok=18337 cost=$0.0395(p=$0.0380,m=$0.0015/3c) wall=211.0s findings=bug:0/ux:5/per:0/har:0/obs:0
+seed=44 arm=keep-last-1-image  verdict=win        steps=39 turns= 0 acts=81 invalid=5/81 omit=85 peakTok=32323 cost=$0.0859(p=$0.0849,m=$0.0010/2c) wall=430.1s findings=bug:0/ux:2/per:0/har:0/obs:0
+seed=45 arm=uncompacted-images verdict=step_limit steps=40 turns=10 acts=79 invalid=6/79 omit=0 peakTok=129289 cost=$0.6881(p=$0.6876,m=$0.0005/1c) wall=451.2s findings=bug:0/ux:1/per:0/har:0/obs:0
+seed=45 arm=keep-last-3-images verdict=win        steps=24 turns= 0 acts=40 invalid=5/40 omit=36 peakTok=21985 cost=$0.0397(p=$0.0388,m=$0.0010/2c) wall=208.5s findings=bug:0/ux:1/per:0/har:0/obs:0
+seed=45 arm=keep-last-1-image  verdict=step_limit steps=40 turns= 8 acts=45 invalid=11/45 omit=53 peakTok=28158 cost=$0.0741(p=$0.0727,m=$0.0014/3c) wall=331.7s findings=bug:0/ux:4/per:0/har:2/obs:0
+seed=46 arm=uncompacted-images verdict=end_turn   steps=31 turns= 7 acts=33 invalid=12/33 omit=0 peakTok=82940 cost=$0.1303(p=$0.1293,m=$0.0011/2c) wall=211.0s findings=bug:0/ux:4/per:0/har:0/obs:0
+seed=46 arm=keep-last-3-images verdict=step_limit steps=40 turns=11 acts=80 invalid=4/80 omit=77 peakTok=32279 cost=$0.0927(p=$0.0922,m=$0.0006/1c) wall=399.5s findings=bug:0/ux:2/per:0/har:0/obs:0
+seed=46 arm=keep-last-1-image  verdict=step_limit steps=40 turns=10 acts=46 invalid=8/46 omit=53 peakTok=24151 cost=$0.0630(p=$0.0624,m=$0.0005/1c) wall=325.1s findings=bug:0/ux:2/per:0/har:0/obs:0
+seed=47 arm=uncompacted-images verdict=win        steps=19 turns= 0 acts=21 invalid=4/21 omit=0 peakTok=40365 cost=$0.0443(p=$0.0427,m=$0.0016/3c) wall=165.0s findings=bug:0/ux:4/per:0/har:0/obs:0
+seed=47 arm=keep-last-3-images verdict=win        steps=18 turns= 0 acts=36 invalid=2/36 omit=31 peakTok=19561 cost=$0.0297(p=$0.0292,m=$0.0005/1c) wall=187.2s findings=bug:0/ux:0/per:0/har:0/obs:0
+seed=47 arm=keep-last-1-image  verdict=end_turn   steps=26 turns= 9 acts=42 invalid=2/42 omit=45 peakTok=19291 cost=$0.0384(p=$0.0373,m=$0.0011/2c) wall=348.8s findings=bug:0/ux:4/per:0/har:0/obs:0
+seed=48 arm=uncompacted-images verdict=step_limit steps=40 turns=12 acts=79 invalid=6/79 omit=0 peakTok=127030 cost=$0.6853(p=$0.6848,m=$0.0005/1c) wall=433.8s findings=bug:0/ux:1/per:0/har:0/obs:0
+seed=48 arm=keep-last-3-images verdict=win        steps=23 turns= 0 acts=44 invalid=3/44 omit=41 peakTok=22503 cost=$0.0409(p=$0.0404,m=$0.0005/1c) wall=234.9s findings=bug:0/ux:0/per:0/har:0/obs:0
+seed=48 arm=keep-last-1-image  verdict=end_turn   steps=21 turns= 5 acts=37 invalid=6/37 omit=43 peakTok=17729 cost=$0.0286(p=$0.0275,m=$0.0011/2c) wall=195.5s findings=bug:0/ux:4/per:0/har:0/obs:0
+seed=49 arm=uncompacted-images verdict=win        steps=28 turns= 0 acts=58 invalid=2/58 omit=0 peakTok=92758 cost=$0.1385(p=$0.1381,m=$0.0005/1c) wall=312.4s findings=bug:0/ux:0/per:0/har:0/obs:0
+seed=49 arm=keep-last-3-images verdict=end_turn   steps=26 turns= 6 acts=45 invalid=1/45 omit=41 peakTok=22600 cost=$0.0439(p=$0.0429,m=$0.0010/2c) wall=221.9s findings=bug:0/ux:4/per:0/har:0/obs:0
+seed=49 arm=keep-last-1-image  verdict=step_limit steps=40 turns= 5 acts=44 invalid=12/44 omit=51 peakTok=27946 cost=$0.0732(p=$0.0717,m=$0.0015/3c) wall=302.3s findings=bug:0/ux:4/per:0/har:1/obs:0
+seed=50 arm=uncompacted-images verdict=end_turn   steps=13 turns= 4 acts=19 invalid=0/19 omit=0 peakTok=161301 cost=$0.3717(p=$0.3708,m=$0.0009/1c) wall=189.2s findings=bug:0/ux:2/per:0/har:0/obs:0
+seed=50 arm=keep-last-3-images verdict=end_turn   steps=13 turns= 4 acts=20 invalid=1/20 omit=19 peakTok=36375 cost=$0.0418(p=$0.0409,m=$0.0009/1c) wall=105.8s findings=bug:0/ux:2/per:0/har:0/obs:0
+seed=50 arm=keep-last-1-image  verdict=end_turn   steps=20 turns= 4 acts=30 invalid=4/30 omit=52 peakTok=29236 cost=$0.0450(p=$0.0442,m=$0.0009/1c) wall=158.8s findings=bug:0/ux:2/per:0/har:0/obs:0
+seed=51 arm=uncompacted-images verdict=win        steps=19 turns= 0 acts=40 invalid=3/40 omit=0 peakTok=223137 cost=$0.7724(p=$0.7716,m=$0.0008/1c) wall=254.3s findings=bug:0/ux:0/per:0/har:0/obs:0
+seed=51 arm=keep-last-3-images verdict=win        steps=23 turns= 0 acts=46 invalid=3/46 omit=42 peakTok=51209 cost=$0.0869(p=$0.0852,m=$0.0017/2c) wall=227.7s findings=bug:0/ux:2/per:0/har:0/obs:0
+seed=51 arm=keep-last-1-image  verdict=end_turn   steps=26 turns= 6 acts=49 invalid=8/49 omit=57 peakTok=30522 cost=$0.0618(p=$0.0609,m=$0.0009/1c) wall=217.7s findings=bug:0/ux:2/per:0/har:0/obs:0
+Grand total API spend: $4.2101 across 30 fights
+RIOJA_SPENT_USD=4.2101
