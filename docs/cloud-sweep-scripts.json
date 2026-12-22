@@ -172,5 +172,13 @@
     "claims": [
       "sc-015"
     ]
+  },
+  "scripts/sweeps/compare-review-branch.ts": {
+    "harnessDir": "lab",
+    "description": "Source claim sc-020: same-session vs. fresh-branch-raw vs. fresh-branch-prose-split vs. fresh-branch-gated across 4 multi-turn PR review scenarios (author-rationalized bugs + non-blocking operational callouts).",
+    "estimatePerBatchUsd": 0.06,
+    "claims": [
+      "sc-020"
+    ]
   }
 }
