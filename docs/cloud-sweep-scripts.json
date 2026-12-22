@@ -180,5 +180,13 @@
     "claims": [
       "sc-020"
     ]
+  },
+  "scripts/sweeps/compare-cache-warming.ts": {
+    "harnessDir": "lab",
+    "description": "Source claim sc-031: no-warming vs. blind-ping vs. no-stop-warming vs. gated-warming across 3 multi-turn SRE scenarios (in-flight 1-slot contention, prefix drift, mid-idle eviction).",
+    "estimatePerBatchUsd": 0.06,
+    "claims": [
+      "sc-031"
+    ]
   }
 }
