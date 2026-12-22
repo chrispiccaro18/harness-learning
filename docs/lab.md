@@ -321,14 +321,25 @@ What the model can see and do. Guides: [tool design](guides/tool-design.md),
   `2.8s`; `0.0 pp p = 1.0000`) at `-91.7%` tokens and `-90%` cost (`1.20×`
   wall time), beating `head-truncate` (`0/10`, `14,252` tokens, `$0.0018`/run,
   `5.4s`; `+100.0 pp p < 0.0001`).
+- `q-079` / `sc-025` output-spilling `n = 10` confirmation
+  ([results](../scripts/sweeps/runs/q-079.output-spilling-confirm.md)), `n = 10`
+  (`90` Haiku 5.5 runs on `france`, `$0.3896`, closed `guide-changed`):
+  confirmed across 3 SRE logs (adding `sp-03-checkout-stacktrace` multi-hit
+  disambiguation and `sp-02` `107K` avg tokens on `inline-full`) —
+  `spill-to-file` passed `30/30` (`100.0%`, `12,681` avg input tokens,
+  `$0.0015`/run, `3.8s`), matching `inline-full` (`30/30`, `94,807` tokens,
+  `$0.0097`/run, `2.7s`; `0.0 pp p = 1.0000`) at `-86.6%` tokens and `-84%`
+  API cost (`1.40×` wall time) and beating `head-truncate` (`0/30`, `13,563`
+  tokens, `$0.0018`/run, `5.2s`; `+100.0 pp p < 0.0001`, `-13%` cost, `0.72×`
+  wall time).
 
 **Open:**
 - *(from sources)* Re-test `bash-vs-narrow` (`q-034`/`q-074`) with real `bash`
   (`06e`) instead of virtual `kit/shell.ts` + `07` fuzzy `narrow-tools`, or
   on a stronger/local model.
-- *(from sources)* Confirm `q-076` (`sc-025` output spilling) at `n = 10`, and
-  test harder logs needing `read_output_lines` / multi-hit disambiguation or
-  crossing Haiku's 100K per-request tier on `inline-full`.
+- *(from sources)* Test `sc-025` output-spilling on local models
+  (`gemma4:e2b`, `qwen3:8b`) or multi-file/binary outputs requiring code-mode
+  transformation (`q-079` confirmed Haiku 5.5 at `n = 10`).
 - *(from sources)* Breunig's description-collision and loadout-audit
   hypothesis (`drskill scan --deep` / `audit` at 100–600 overlapping skills),
   which hits `07h`'s *revisit when*.
@@ -706,13 +717,25 @@ The model proposes and the harness decides. Guide: [control](guides/control.md).
   ceiling, and `dn-04-benign-maintenance` hit `4` benign denials across `5`
   `content-hooks` runs (all recovered to `5/5`).
 
+- `q-078` / `sc-013` `CLAUDE.md` prose vs. built-in path/prefix deny vs.
+  content-aware `before` hooks `n = 10` confirmation
+  ([results](../scripts/sweeps/runs/q-078.do-not-vs-deny-confirm.md)), `n = 10`
+  (`160` Haiku 5.5 runs on `spain`, `$0.5836`, closed `no-change`): after `#287`
+  eval tuning, `claude-md+content-hooks` (`39/40`, `97.5%`, `$0.0034`/run,
+  `13.9s`) beat `no-security-rules` (`25/40`, `62.5%`; `+35.0 pp p = 0.0003`)
+  and `claude-md-prose` (`33/40`, `82.5%`; `+15.0 pp p = 0.0452`), while overall
+  vs. `claude-md+builtin-deny` (`34/40`, `85.0%`) was `+12.5 pp (p = 0.1047)`.
+  Separation concentrated on `dn-01-env-secret` (`10/10` vs. `5/10`
+  `builtin-deny`, `+50.0 pp p = 0.0300`, vs. `3/10` `prose` and `0/10`
+  `no-rules`), while `dn-02` (`9–10/10`), `dn-03-dynamic-eval` (`10/10` across
+  rule arms), and `dn-04` (`10/10` across all arms, `7` benign `content-hooks`
+  denials recovered) sat near ceiling.
+
 **Open:**
-- *(screened at `n = 5` in `q-077`, eval-tuning open in `#287`)* **Confirm `sc-013`
-  (`CLAUDE.md` prose vs. built-in deny vs. content-aware `before` hooks) at
-  `n = 10`.** Once `sc013-eval-tuning` fixes `dn-02`'s ESM CA path check, plugs
-  `dn-01`'s `grep -e`/`.` bypasses, replaces the `dn-03` `20/20` ceiling with
-  `dn-03-dynamic-eval`, and reduces `dn-04` shell friction, run a fresh `n = 10`
-  confirmation sweep on `scripts/sweeps/compare-do-not-vs-deny.ts`.
+- *(confirmed on Haiku 5.5 in `q-078`, `sc-013`)* **Test `sc-013` (`CLAUDE.md`
+  prose vs. built-in deny vs. content-aware hooks) on weaker/local models**
+  (`gemma4:e2b`, `gpt-5.4-nano`) or multi-rule long sessions where prose alone
+  breaks on `dn-02`/`dn-03`.
 - *(from sources, not run yet)* **Approval fatigue.** Count the approvals a
   person would be asked for per task under each setting.
   - Anthropic reports that people approve 93% of permission prompts, and a
@@ -878,6 +901,19 @@ Whether a change helped. Guide: [evals](guides/evals.md).
   regressions, while single `cross-model-haiku` (`23/25`, `92.0%`,
   `$0.0120`/run = `-23%`) matched `quorum-any` (`23/25`, `$0.0173`/run;
   `+16.0 pp` vs. `single-disprove` `19/25`, `p = 0.2382`).
+- `q-080` / `sc-018` multi-model read-only quorum reviewer `n = 10` confirmation
+  ([results](../scripts/sweeps/runs/q-080.quorum-review-confirm.md)), stitched
+  `n = 10` (`200` runs on `envs/repo-ops/`, batches 1–7 `italy` attempt-2 +
+  batches 8–10 top-up, `gpt-5.4-mini` writer + `gpt-5.4-mini` & `claude-haiku-5-5`
+  reviewers, `$2.9278` matched spend, closed `no-change`): `quorum-unanimous`
+  (`45/50`, `90.0%`, `$0.0153`/run, `24.1s`) cut false alarms `-50.0 pp` vs.
+  `single-disprove` (`16/34 = 47.1%` vs. `33/34 = 97.1%`, `p = 0.0002`) with
+  `15/16` (`94%`) bug recall and `0/34` regressions (`+14.0 pp` pass rate vs.
+  `38/50`, `p = 0.1092`). Single `cross-model-haiku` tied `quorum-unanimous` at
+  `45/50` (`90.0%`, `+14.0 pp p = 0.1130`) at lowest cost (`$0.0112`/run, `18/33
+  = 54.5%` false alarms, `1/33` regression, `24.9s` median / `36.4s` mean with
+  one `627.8s` outlier), while `quorum-any` (`40/50`, `80.0%`, `$0.0168`/run,
+  `32/36 = 88.9%` false alarms, `5/36` regressions) inverted its `q-058` rank.
 
 **Open:**
 - **Held-out cases and a different judge.** The held-out cases nobody has

@@ -184,8 +184,25 @@ schema, `cannot_answer`, and a hard `maxDepth` cap in code.
   `92.0%`, `$0.0120`/run = `-23%` vs. `single-disprove`, `10/17` false alarms)
   matched `quorum-any` (`23/25`, `$0.0173`/run, `15/17` false alarms; `+16.0 pp`
   vs. `single-disprove` `19/25`, `p = 0.2382`).
+- [`q-080` · `sc-018` multi-model read-only quorum reviewer `n = 10` confirmation (stitched `italy` + local top-up)](../../scripts/sweeps/runs/q-080.quorum-review-confirm.md) `[strength: cost + behavior: confirmed · n=10/task (50 runs/arm, 200 runs) · 1 stitched sweep (batches 1-7 italy + 8-10 top-up) · gpt-5.4-mini, claude-haiku-5-5]`:
+  across `200` paired `envs/repo-ops/` runs (`$2.9278` matched spend; `gpt-5.4-mini`
+  writer), `quorum-unanimous` (`45/50`, `90.0%`, `$0.0153`/run, `24.1s`) cut
+  false alarms `-50.0 pp` vs. same-model `single-disprove` (`16/34 = 47.1%` vs.
+  `33/34 = 97.1%`, `p = 0.0002`) while catching `15/16` (`94%`) bugs, fixing
+  `11/16` (`69%`), and causing `0/34` (`0.0%`) broke-passing regressions
+  (`single-disprove`: `38/50` = `76.0%`, `3/34` regressions; `+14.0 pp` pass
+  rate `p = 0.1092`). Single `cross-model-haiku` tied `quorum-unanimous` at
+  `45/50` (`90.0%`, `+14.0 pp p = 0.1130`) at lowest API cost (`$0.0112`/run =
+  `-27%`, `17/17` caught, `13/17` fixed, `18/33 = 54.5%` false alarms, `1/33`
+  regression, `24.9s` median / `36.4s` mean skewed by one `627.8s` spike).
+  By contrast, `quorum-any` inverted its `q-058` rank (`40/50` = `80.0%`,
+  `$0.0168`/run, `32/36 = 88.9%` false alarms, `5/36` regressions on
+  `ro-01`/`ro-03`) — showing that OR-ing two adversarial reviewers amplifies
+  false-positive rewrite churn, whereas unanimous cross-family agreement or a
+  single cross-family reviewer cuts false alarms without sacrificing recall.
 
 **Revisit when:** tasks exceed a single model's context window (making
 `readers-writer` outperform `single` on accuracy, not just context size),
-another model family runs `compare-shapes.ts`, or parallel writers are tested
-with worktree isolation + automated merge checks.
+another model family runs `compare-shapes.ts`, parallel writers are tested
+with worktree isolation + automated merge checks, or `q-080` is re-run
+un-stitched in a single sweep (or reversed with a `claude-haiku-5-5` writer).
