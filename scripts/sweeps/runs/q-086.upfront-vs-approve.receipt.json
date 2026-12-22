@@ -1,0 +1,15 @@
+{
+  "id": "q-086",
+  "ts": "2026-12-22",
+  "spent_usd": 0.3023,
+  "spent_note": "$0.3023 spain main (80 runs)",
+  "runs": "scripts/sweeps/runs/q-086.upfront-vs-approve.md",
+  "model": "claude-haiku-5-5",
+  "n": 5,
+  "sweep": {
+    "job": "q-086.upfront-vs-approve",
+    "attempt": 1,
+    "run_sha256": "d7577f53dce7b102051dd545ac508aec6015d4461e620b1c3405d5aa858bb6aa"
+  },
+  "result": "80 runs (4 arms x 4 scenarios x n=5 batches/worker across spain, per_worker=sequential, $0.3023 total): upfront-prose 20/20 (100.0%; 20/20 spain; $0.0034/run, 11.0s); upfront-static 10/20 (50.0%; 10/20 spain; $0.0037/run, 12.3s); approve-each 20/20 (100.0%; 20/20 spain; $0.0045/run, 18.8s); hybrid-escalate 20/20 (100.0%; 20/20 spain; $0.0036/run, 11.8s). 07e permutation tests: Overall hybrid-escalate vs approve-each: 0.0 pp (p = 1.0000); Overall hybrid-escalate vs upfront-static: +50.0 pp (p = 0.0003); Overall hybrid-escalate vs upfront-prose: 0.0 pp (p = 1.0000)."
+}

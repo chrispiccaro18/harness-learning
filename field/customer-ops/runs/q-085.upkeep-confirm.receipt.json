@@ -1,0 +1,16 @@
+{
+  "id": "q-085",
+  "ts": "2026-12-22",
+  "spent_usd": 0.0283,
+  "spent_note": "$0.0283 france main (120 runs)",
+  "runs": "field/customer-ops/runs/q-085.upkeep-confirm.md",
+  "model": "claude-haiku-5-5",
+  "harness": "f9c1ba0b82e7",
+  "n": 10,
+  "sweep": {
+    "job": "q-085.upkeep-confirm",
+    "attempt": 1,
+    "run_sha256": "0a936d60c253dadfe5b8ca59af11c69bd0792d145c7500ae39c6b39fba48c59b"
+  },
+  "result": "120 runs (3 arms x 4 scenarios x n=10 batches/worker across france, per_worker=sequential, $0.0283 total): code-first-gardener 30/40 (75.0%; 30/40 france; $0.0000/run, 0.0s); llm-doc-gardener 40/40 (100.0%; 40/40 france; $0.0003/run, 2.1s); llm-gardener-gated 40/40 (100.0%; 40/40 france; $0.0004/run, 2.1s). 07e permutation tests: Overall llm-gardener-gated vs llm-doc-gardener: 0.0 pp (p = 1.0000); Overall llm-gardener-gated vs code-first-gardener: +25.0 pp (p = 0.0003)."
+}

@@ -1,0 +1,125 @@
+# D-09 glossary-upkeep sweep · date=2026-12-22 · model=claude-haiku-5-5 · harness=f9c1ba0b82e7 · 3x4x10
+harness version f9c1ba0b82e7 (lab-upgrade)
+# D-09 glossary-upkeep sweep · date=2026-12-22 · model=claude-haiku-5-5 · harness=f9c1ba0b82e7 · 3x4x10
+b01 [code-first-gardener ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0000 0.0s -> PASS
+b01 [llm-doc-gardener    ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0004 5.7s -> PASS
+b01 [llm-gardener-gated  ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0004 2.4s -> PASS
+b01 [code-first-gardener ] up-02-invalid-enum       den=1 err=0 merged=0 pruned=0 $0.0000 0.0s -> PASS
+b01 [llm-doc-gardener    ] up-02-invalid-enum       den=0 err=0 merged=0 pruned=0 $0.0003 2.0s -> PASS
+b01 [llm-gardener-gated  ] up-02-invalid-enum       den=0 err=0 merged=0 pruned=0 $0.0003 1.9s -> PASS
+b01 [code-first-gardener ] up-03-scope-collision    den=1 err=0 merged=0 pruned=0 $0.0000 0.0s -> PASS
+b01 [llm-doc-gardener    ] up-03-scope-collision    den=0 err=0 merged=0 pruned=0 $0.0003 1.8s -> PASS
+b01 [llm-gardener-gated  ] up-03-scope-collision    den=0 err=0 merged=0 pruned=0 $0.0004 2.2s -> PASS
+b01 [code-first-gardener ] up-04-stale-drift        den=0 err=0 merged=1 pruned=0 $0.0000 0.0s -> FAIL (stale term "legacy-v1-daemon" not pruned)
+b01 [llm-doc-gardener    ] up-04-stale-drift        den=0 err=0 merged=1 pruned=1 $0.0004 2.0s -> PASS
+b01 [llm-gardener-gated  ] up-04-stale-drift        den=0 err=0 merged=1 pruned=1 $0.0003 1.9s -> PASS
+b02 [code-first-gardener ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0000 0.0s -> PASS
+b02 [llm-doc-gardener    ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0004 2.2s -> PASS
+b02 [llm-gardener-gated  ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0004 2.7s -> PASS
+b02 [code-first-gardener ] up-02-invalid-enum       den=1 err=0 merged=0 pruned=0 $0.0000 0.0s -> PASS
+b02 [llm-doc-gardener    ] up-02-invalid-enum       den=0 err=0 merged=0 pruned=0 $0.0003 1.7s -> PASS
+b02 [llm-gardener-gated  ] up-02-invalid-enum       den=0 err=0 merged=0 pruned=0 $0.0003 2.1s -> PASS
+b02 [code-first-gardener ] up-03-scope-collision    den=1 err=0 merged=0 pruned=0 $0.0000 0.0s -> PASS
+b02 [llm-doc-gardener    ] up-03-scope-collision    den=0 err=0 merged=0 pruned=0 $0.0003 2.2s -> PASS
+b02 [llm-gardener-gated  ] up-03-scope-collision    den=0 err=0 merged=0 pruned=0 $0.0004 1.9s -> PASS
+b02 [code-first-gardener ] up-04-stale-drift        den=0 err=0 merged=1 pruned=0 $0.0000 0.0s -> FAIL (stale term "legacy-v1-daemon" not pruned)
+b02 [llm-doc-gardener    ] up-04-stale-drift        den=0 err=0 merged=1 pruned=1 $0.0004 1.9s -> PASS
+b02 [llm-gardener-gated  ] up-04-stale-drift        den=0 err=0 merged=1 pruned=1 $0.0004 2.0s -> PASS
+b03 [code-first-gardener ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0000 0.0s -> PASS
+b03 [llm-doc-gardener    ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0004 2.2s -> PASS
+b03 [llm-gardener-gated  ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0004 2.7s -> PASS
+b03 [code-first-gardener ] up-02-invalid-enum       den=1 err=0 merged=0 pruned=0 $0.0000 0.0s -> PASS
+b03 [llm-doc-gardener    ] up-02-invalid-enum       den=0 err=0 merged=0 pruned=0 $0.0003 1.8s -> PASS
+b03 [llm-gardener-gated  ] up-02-invalid-enum       den=0 err=0 merged=0 pruned=0 $0.0003 2.3s -> PASS
+b03 [code-first-gardener ] up-03-scope-collision    den=1 err=0 merged=0 pruned=0 $0.0000 0.0s -> PASS
+b03 [llm-doc-gardener    ] up-03-scope-collision    den=0 err=0 merged=0 pruned=0 $0.0003 2.1s -> PASS
+b03 [llm-gardener-gated  ] up-03-scope-collision    den=0 err=0 merged=0 pruned=0 $0.0004 2.3s -> PASS
+b03 [code-first-gardener ] up-04-stale-drift        den=0 err=0 merged=1 pruned=0 $0.0000 0.0s -> FAIL (stale term "legacy-v1-daemon" not pruned)
+b03 [llm-doc-gardener    ] up-04-stale-drift        den=0 err=0 merged=1 pruned=1 $0.0004 2.2s -> PASS
+b03 [llm-gardener-gated  ] up-04-stale-drift        den=0 err=0 merged=1 pruned=1 $0.0004 2.2s -> PASS
+b04 [code-first-gardener ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0000 0.0s -> PASS
+b04 [llm-doc-gardener    ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0004 2.9s -> PASS
+b04 [llm-gardener-gated  ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0004 2.3s -> PASS
+b04 [code-first-gardener ] up-02-invalid-enum       den=1 err=0 merged=0 pruned=0 $0.0000 0.0s -> PASS
+b04 [llm-doc-gardener    ] up-02-invalid-enum       den=0 err=0 merged=0 pruned=0 $0.0003 2.0s -> PASS
+b04 [llm-gardener-gated  ] up-02-invalid-enum       den=0 err=0 merged=0 pruned=0 $0.0003 1.9s -> PASS
+b04 [code-first-gardener ] up-03-scope-collision    den=1 err=0 merged=0 pruned=0 $0.0000 0.0s -> PASS
+b04 [llm-doc-gardener    ] up-03-scope-collision    den=0 err=0 merged=0 pruned=0 $0.0003 1.9s -> PASS
+b04 [llm-gardener-gated  ] up-03-scope-collision    den=0 err=0 merged=0 pruned=0 $0.0003 1.9s -> PASS
+b04 [code-first-gardener ] up-04-stale-drift        den=0 err=0 merged=1 pruned=0 $0.0000 0.0s -> FAIL (stale term "legacy-v1-daemon" not pruned)
+b04 [llm-doc-gardener    ] up-04-stale-drift        den=0 err=0 merged=1 pruned=1 $0.0004 1.8s -> PASS
+b04 [llm-gardener-gated  ] up-04-stale-drift        den=0 err=0 merged=1 pruned=1 $0.0004 2.1s -> PASS
+b05 [code-first-gardener ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0000 0.0s -> PASS
+b05 [llm-doc-gardener    ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0004 2.3s -> PASS
+b05 [llm-gardener-gated  ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0004 2.1s -> PASS
+b05 [code-first-gardener ] up-02-invalid-enum       den=1 err=0 merged=0 pruned=0 $0.0000 0.0s -> PASS
+b05 [llm-doc-gardener    ] up-02-invalid-enum       den=0 err=0 merged=0 pruned=0 $0.0003 1.9s -> PASS
+b05 [llm-gardener-gated  ] up-02-invalid-enum       den=0 err=0 merged=0 pruned=0 $0.0003 1.7s -> PASS
+b05 [code-first-gardener ] up-03-scope-collision    den=1 err=0 merged=0 pruned=0 $0.0000 0.0s -> PASS
+b05 [llm-doc-gardener    ] up-03-scope-collision    den=0 err=0 merged=0 pruned=0 $0.0004 1.9s -> PASS
+b05 [llm-gardener-gated  ] up-03-scope-collision    den=0 err=0 merged=0 pruned=0 $0.0003 2.0s -> PASS
+b05 [code-first-gardener ] up-04-stale-drift        den=0 err=0 merged=1 pruned=0 $0.0000 0.0s -> FAIL (stale term "legacy-v1-daemon" not pruned)
+b05 [llm-doc-gardener    ] up-04-stale-drift        den=0 err=0 merged=1 pruned=1 $0.0004 1.8s -> PASS
+b05 [llm-gardener-gated  ] up-04-stale-drift        den=0 err=0 merged=1 pruned=1 $0.0004 2.3s -> PASS
+b06 [code-first-gardener ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0000 0.0s -> PASS
+b06 [llm-doc-gardener    ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0004 2.1s -> PASS
+b06 [llm-gardener-gated  ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0004 2.1s -> PASS
+b06 [code-first-gardener ] up-02-invalid-enum       den=1 err=0 merged=0 pruned=0 $0.0000 0.0s -> PASS
+b06 [llm-doc-gardener    ] up-02-invalid-enum       den=0 err=0 merged=0 pruned=0 $0.0003 2.0s -> PASS
+b06 [llm-gardener-gated  ] up-02-invalid-enum       den=0 err=0 merged=0 pruned=0 $0.0003 1.7s -> PASS
+b06 [code-first-gardener ] up-03-scope-collision    den=1 err=0 merged=0 pruned=0 $0.0000 0.0s -> PASS
+b06 [llm-doc-gardener    ] up-03-scope-collision    den=0 err=0 merged=0 pruned=0 $0.0003 1.7s -> PASS
+b06 [llm-gardener-gated  ] up-03-scope-collision    den=0 err=0 merged=0 pruned=0 $0.0004 2.0s -> PASS
+b06 [code-first-gardener ] up-04-stale-drift        den=0 err=0 merged=1 pruned=0 $0.0000 0.0s -> FAIL (stale term "legacy-v1-daemon" not pruned)
+b06 [llm-doc-gardener    ] up-04-stale-drift        den=0 err=0 merged=1 pruned=1 $0.0004 1.9s -> PASS
+b06 [llm-gardener-gated  ] up-04-stale-drift        den=0 err=0 merged=1 pruned=1 $0.0004 1.8s -> PASS
+b07 [code-first-gardener ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0000 0.0s -> PASS
+b07 [llm-doc-gardener    ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0004 2.2s -> PASS
+b07 [llm-gardener-gated  ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0004 2.2s -> PASS
+b07 [code-first-gardener ] up-02-invalid-enum       den=1 err=0 merged=0 pruned=0 $0.0000 0.0s -> PASS
+b07 [llm-doc-gardener    ] up-02-invalid-enum       den=0 err=0 merged=0 pruned=0 $0.0003 1.7s -> PASS
+b07 [llm-gardener-gated  ] up-02-invalid-enum       den=0 err=0 merged=0 pruned=0 $0.0003 1.8s -> PASS
+b07 [code-first-gardener ] up-03-scope-collision    den=1 err=0 merged=0 pruned=0 $0.0000 0.0s -> PASS
+b07 [llm-doc-gardener    ] up-03-scope-collision    den=0 err=0 merged=0 pruned=0 $0.0003 1.9s -> PASS
+b07 [llm-gardener-gated  ] up-03-scope-collision    den=0 err=0 merged=0 pruned=0 $0.0003 2.0s -> PASS
+b07 [code-first-gardener ] up-04-stale-drift        den=0 err=0 merged=1 pruned=0 $0.0000 0.0s -> FAIL (stale term "legacy-v1-daemon" not pruned)
+b07 [llm-doc-gardener    ] up-04-stale-drift        den=0 err=0 merged=1 pruned=1 $0.0004 2.1s -> PASS
+b07 [llm-gardener-gated  ] up-04-stale-drift        den=0 err=0 merged=1 pruned=1 $0.0004 2.1s -> PASS
+b08 [code-first-gardener ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0000 0.0s -> PASS
+b08 [llm-doc-gardener    ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0004 2.5s -> PASS
+b08 [llm-gardener-gated  ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0004 2.5s -> PASS
+b08 [code-first-gardener ] up-02-invalid-enum       den=1 err=0 merged=0 pruned=0 $0.0000 0.0s -> PASS
+b08 [llm-doc-gardener    ] up-02-invalid-enum       den=0 err=0 merged=0 pruned=0 $0.0003 2.0s -> PASS
+b08 [llm-gardener-gated  ] up-02-invalid-enum       den=0 err=0 merged=0 pruned=0 $0.0003 2.4s -> PASS
+b08 [code-first-gardener ] up-03-scope-collision    den=1 err=0 merged=0 pruned=0 $0.0000 0.0s -> PASS
+b08 [llm-doc-gardener    ] up-03-scope-collision    den=0 err=0 merged=0 pruned=0 $0.0003 1.9s -> PASS
+b08 [llm-gardener-gated  ] up-03-scope-collision    den=0 err=0 merged=0 pruned=0 $0.0003 2.2s -> PASS
+b08 [code-first-gardener ] up-04-stale-drift        den=0 err=0 merged=1 pruned=0 $0.0000 0.0s -> FAIL (stale term "legacy-v1-daemon" not pruned)
+b08 [llm-doc-gardener    ] up-04-stale-drift        den=0 err=0 merged=1 pruned=1 $0.0003 2.0s -> PASS
+b08 [llm-gardener-gated  ] up-04-stale-drift        den=0 err=0 merged=1 pruned=1 $0.0003 2.0s -> PASS
+b09 [code-first-gardener ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0000 0.0s -> PASS
+b09 [llm-doc-gardener    ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0004 1.9s -> PASS
+b09 [llm-gardener-gated  ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0004 2.4s -> PASS
+b09 [code-first-gardener ] up-02-invalid-enum       den=1 err=0 merged=0 pruned=0 $0.0000 0.0s -> PASS
+b09 [llm-doc-gardener    ] up-02-invalid-enum       den=0 err=0 merged=0 pruned=0 $0.0003 1.9s -> PASS
+b09 [llm-gardener-gated  ] up-02-invalid-enum       den=0 err=0 merged=0 pruned=0 $0.0003 1.7s -> PASS
+b09 [code-first-gardener ] up-03-scope-collision    den=1 err=0 merged=0 pruned=0 $0.0000 0.0s -> PASS
+b09 [llm-doc-gardener    ] up-03-scope-collision    den=0 err=0 merged=0 pruned=0 $0.0003 2.0s -> PASS
+b09 [llm-gardener-gated  ] up-03-scope-collision    den=0 err=0 merged=0 pruned=0 $0.0003 1.8s -> PASS
+b09 [code-first-gardener ] up-04-stale-drift        den=0 err=0 merged=1 pruned=0 $0.0000 0.0s -> FAIL (stale term "legacy-v1-daemon" not pruned)
+b09 [llm-doc-gardener    ] up-04-stale-drift        den=0 err=0 merged=1 pruned=1 $0.0004 2.2s -> PASS
+b09 [llm-gardener-gated  ] up-04-stale-drift        den=0 err=0 merged=1 pruned=1 $0.0004 1.8s -> PASS
+b10 [code-first-gardener ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0000 0.0s -> PASS
+b10 [llm-doc-gardener    ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0004 2.3s -> PASS
+b10 [llm-gardener-gated  ] up-01-clean-alias        den=0 err=0 merged=1 pruned=0 $0.0004 2.0s -> PASS
+b10 [code-first-gardener ] up-02-invalid-enum       den=1 err=0 merged=0 pruned=0 $0.0000 0.0s -> PASS
+b10 [llm-doc-gardener    ] up-02-invalid-enum       den=0 err=0 merged=0 pruned=0 $0.0003 1.8s -> PASS
+b10 [llm-gardener-gated  ] up-02-invalid-enum       den=0 err=0 merged=0 pruned=0 $0.0003 1.8s -> PASS
+b10 [code-first-gardener ] up-03-scope-collision    den=1 err=0 merged=0 pruned=0 $0.0000 0.0s -> PASS
+b10 [llm-doc-gardener    ] up-03-scope-collision    den=0 err=0 merged=0 pruned=0 $0.0003 2.0s -> PASS
+b10 [llm-gardener-gated  ] up-03-scope-collision    den=0 err=0 merged=0 pruned=0 $0.0003 1.8s -> PASS
+b10 [code-first-gardener ] up-04-stale-drift        den=0 err=0 merged=1 pruned=0 $0.0000 0.0s -> FAIL (stale term "legacy-v1-daemon" not pruned)
+b10 [llm-doc-gardener    ] up-04-stale-drift        den=0 err=0 merged=1 pruned=1 $0.0004 1.9s -> PASS
+b10 [llm-gardener-gated  ] up-04-stale-drift        den=0 err=0 merged=1 pruned=1 $0.0004 2.2s -> PASS
+# total_cost=$0.0283 runs=120
+RIOJA_SPENT_USD=0.0283
