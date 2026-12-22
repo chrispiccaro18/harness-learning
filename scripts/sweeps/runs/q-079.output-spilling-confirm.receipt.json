@@ -1,0 +1,15 @@
+{
+  "id": "q-079",
+  "ts": "2026-12-21",
+  "spent_usd": 0.3896,
+  "spent_note": "$0.3896 france main (90 runs)",
+  "runs": "scripts/sweeps/runs/q-079.output-spilling-confirm.md",
+  "model": "claude-haiku-5-5",
+  "n": 10,
+  "sweep": {
+    "job": "q-079.output-spilling-confirm",
+    "attempt": 1,
+    "run_sha256": "0b30a55b0fc1084d43b008e33b7223f6221642bf5049f2dc0491132ff26ddb10"
+  },
+  "result": "90 runs (3 arms x 3 scenarios x n=10 batches/worker across france, per_worker=sequential, $0.3896 total): inline-full 30/30 (100.0%; 30/30 france; $0.0097/run, 2.7s); head-truncate 0/30 (0.0%; 0/30 france; $0.0018/run, 5.2s); spill-to-file 30/30 (100.0%; 30/30 france; $0.0015/run, 3.8s). 07e permutation tests: Overall spill-to-file vs head-truncate: +100.0 pp (p < 0.0001); Overall spill-to-file vs inline-full: 0.0 pp (p = 1.0000); sp-01-payments-pool spill-to-file vs head-truncate: +100.0 pp (p < 0.0001); sp-02-auth-token-drift spill-to-file vs head-truncate: +100.0 pp (p < 0.0001); sp-03-checkout-stacktrace spill-to-file vs head-truncate: +100.0 pp (p < 0.0001)."
+}
