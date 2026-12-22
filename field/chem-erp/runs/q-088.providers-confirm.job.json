@@ -1,0 +1,19 @@
+{
+  "queue_id": "q-088",
+  "harness": "87ca703cc91d",
+  "workers": [
+    "italy"
+  ],
+  "per_worker": "sequential",
+  "argv": [
+    "./run",
+    "field/chem-erp/compare-providers.ts",
+    "--runs",
+    "10",
+    "--log",
+    "{out}/{worker}.log"
+  ],
+  "estimate_usd": 0.6,
+  "max_usd": 2,
+  "timeout_min": 60
+}
