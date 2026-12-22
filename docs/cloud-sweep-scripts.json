@@ -164,5 +164,13 @@
     "claims": [
       "sc-013"
     ]
+  },
+  "scripts/sweeps/compare-upfront-vs-approve.ts": {
+    "harnessDir": "lab",
+    "description": "Source claim sc-015: upfront-prose vs. upfront-static vs. approve-each vs. hybrid-escalate across 4 multi-turn simulated support-day scenarios (06f follow-up).",
+    "estimatePerBatchUsd": 0.05,
+    "claims": [
+      "sc-015"
+    ]
   }
 }
