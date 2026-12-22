@@ -96,6 +96,22 @@ describe("queue reducer and write gates", () => {
     const afterClose = deriveQueue([e1, r1, c1], "2027-03-01");
     assert.equal(afterClose.open.length, 0);
     assert.deepEqual(afterClose.problems, []);
+
+    // A single final sweep that overshoots a sub-$10 budget_usd (still <= $10 lab cap)
+    // flags while open and clears checkQueueText problems once closed.
+    const qSub = prepareOpenEvent(deriveQueue([], "2026-12-01"), sampleLabOpen({ budget_usd: 3 }), "2026-12-01");
+    const rOver = prepareRanEvent(
+      deriveQueue([qSub], "2026-12-02"),
+      { id: "q-001", spent_usd: 4.21, runs: "field/x/runs/q-001.md", model: "claude-haiku-5-5", n: 10, result: "Done." },
+      "2026-12-02",
+    ).event;
+    const openOver = deriveQueue([qSub, rOver], "2026-12-02");
+    assert.equal(openOver.items[0]!.over_budget, true);
+    assert.equal(openOver.problems.length, 1);
+    const cOver = prepareCloseEvent(openOver, { id: "q-001", outcome: "no-change", changed: [] }, "2026-12-02");
+    const closedOver = deriveQueue([qSub, rOver, cOver], "2026-12-02");
+    assert.equal(closedOver.items[0]!.over_budget, true);
+    assert.deepEqual(closedOver.problems, []);
   });
 
   it("enforces at most 3 open hypotheses, Ground Rule 8, source payloads and $10 cap", () => {

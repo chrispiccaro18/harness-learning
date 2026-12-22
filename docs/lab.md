@@ -451,7 +451,7 @@ People's words don't match the data's. Guide: [vocabulary](guides/vocabulary.md)
 
 **Open:**
 - A shared glossary's upkeep: [customer-ops](../field/customer-ops/PLAN.md),
-  slices 4 and 5.
+  slice 4 self-improvement (slice 5 / `D-09` upkeep confirmed in `q-085`).
 
 ### Caching and cost
 
@@ -511,6 +511,15 @@ Guides: [long sessions](guides/long-sessions.md), [memory](guides/memory.md).
   `up-04`), whereas both `llm-gardener-gated` (`20/20`, `$0.0004`/run,
   `+25.0 pp`, `p = 0.0450`) and `llm-doc-gardener` (`20/20`, `$0.0003`/run)
   pruned stale 0-hit entries with `0` enum/collision leaks.
+- `q-085` / Customer-ops Slice 5 (`D-09`) between-sessions glossary upkeep `n = 10`
+  confirmation ([results](../field/customer-ops/runs/q-085.upkeep-confirm.md)),
+  `n = 10` (`120` Haiku 5.5 runs on `france`, `f9c1ba0b82e7`, `$0.0283`, closed
+  `no-change`): graduated `D-09` to `inside` — `llm-gardener-gated` (`40/40`,
+  `100.0%`, `$0.0004`/run, `2.1s`, `0` denials/leaks) and `llm-doc-gardener`
+  (`40/40`, `$0.0003`/run, `2.1s`, `0.0 pp p = 1.0000`, `+1%` cost, `0.99×`
+  wall time) pruned `up-04-stale-drift` (`10/10`) vs. `code-first-gardener`
+  (`30/40`, `75.0%`, `$0.0000`/run, `0.0s`, `0/10` on `up-04`; `+25.0 pp
+  p = 0.0003`).
 - `q-041` / Spygame Surface C `S-08` image-history compaction screen
   ([results](../field/spygame/runs/q-041.spygame-s08-compaction.md)), `n = 5`
   matched seeds (`42..46`, `15` Haiku 5.5 fights on `spain`, harness
@@ -521,6 +530,18 @@ Guides: [long sessions](guides/long-sessions.md), [memory](guides/memory.md).
   `1/5` wins) and `keep-last-1-image` (`14,140–27,086` peak tokens,
   `$0.0386`/fight = `-83.2%`, `2/5` wins, `$0.0965`/win, `15.2%` invalid
   actions vs. `9.0%` uncompacted) both stayed far below `100K`.
+- `q-084` / Spygame Surface C `S-08` image-history compaction `n = 10`
+  confirmation ([results](../field/spygame/runs/q-084.compaction-confirm.md)),
+  stitched `n = 10` matched seeds (`42..51`: `8` `italy` attempt-1 + `2` local
+  top-up on `7af144f`, `30` Haiku 5.5 fights, harness `38ffa085069b`, `$4.2101`,
+  closed `no-change`): confirmed `keep-last-3-images` (`7/10` = `70.0%`,
+  `$0.0497`/fight = `-84.0%`, `peakTok` avg `26,850` / max `51,209`,
+  `0/10 >= 100K`, `225.4s`, `6.7%` `inv/noop`, `17` UX findings) over
+  `uncompacted-images` (`5/10` = `50.0%`, `$0.3112`/fight, `peakTok` avg
+  `108,177` / max `223,137`, `4/10 >= 100K`, `279.5s`, `9.4%` `inv/noop`,
+  `+20.0 pp p = 0.6356`), while inverting `q-041`'s `n = 5` rank against
+  `keep-last-1-image` (`1/10` = `10.0%`, `+60.0 pp p = 0.0220`, `$0.0601`/fight,
+  `322.1s`, `12.5%` `inv/noop`, `28` UX findings).
 - `q-051` / `05d` long-session text compaction screen
   ([results](../scripts/sweeps/runs/q-051.long-sessions-compaction.md)), `n = 5`
   (`20` 10-step Haiku 5.5 sessions on `spain`, `$0.9156`, closed `no-change`):
@@ -741,19 +762,31 @@ The model proposes and the harness decides. Guide: [control](guides/control.md).
   `no-rules`), while `dn-02` (`9–10/10`), `dn-03-dynamic-eval` (`10/10` across
   rule arms), and `dn-04` (`10/10` across all arms, `7` benign `content-hooks`
   denials recovered) sat near ceiling.
+- `q-086` / `sc-015` upfront rules vs. per-action approval vs. hybrid escalation
+  screen ([results](../scripts/sweeps/runs/q-086.upfront-vs-approve.md)),
+  `n = 5` (`80` Haiku 5.5 runs on `spain`, `$0.3023`, closed `no-change`):
+  `upfront-prose` (`20/20`, `$0.0034`/run, `11.0s`, `0` denials), `approve-each`
+  (`20/20`, `$0.0045`/run, `18.8s`, `4` denials on `ua-02`), and
+  `hybrid-escalate` (`20/20`, `$0.0036`/run, `11.8s`, `0` denials) tied at
+  `100.0%` (`0.0 pp p = 1.0000`), while rigid `upfront-static` hooks (`refund
+  <= $50`, unconditional `reply-before-close`) fell to `10/20` (`50.0%`,
+  `-50.0 pp p = 0.0003`) on `ua-01` (`0/5`) and `ua-03` (`0/5`).
 
 **Open:**
 - *(confirmed on Haiku 5.5 in `q-078`, `sc-013`)* **Test `sc-013` (`CLAUDE.md`
   prose vs. built-in deny vs. content-aware hooks) on weaker/local models**
   (`gemma4:e2b`, `gpt-5.4-nano`) or multi-rule long sessions where prose alone
   breaks on `dn-02`/`dn-03`.
-- *(from sources, not run yet)* **Approval fatigue.** Count the approvals a
-  person would be asked for per task under each setting.
+- *(from sources, `sc-015` screened at `n = 5` in `q-086`)* **Approval fatigue.**
+  Count the approvals a person would be asked for per task under each setting.
   - Anthropic reports that people approve 93% of permission prompts, and a
     gate nobody reads is a soft guardrail. Which settings keep the asks rare
     enough to be read?
-  - The other way round has a cost too: in a simulated study, rules written
-    up front did 20 points worse than approving each action.
+  - In `q-086` (`sc-015`), `upfront-prose`, `approve-each`, and
+    `hybrid-escalate` all tied at `20/20` (`100.0%`) on Haiku 5.5 while
+    `upfront-static` failed `10/20` (`p = 0.0003`) on legitimate exceptions;
+    still open: denser/conflicting upfront rules or weaker models that push
+    `upfront-prose` off ceiling before an `n = 10` confirmation.
   - For reversible workspace edits, add a third cadence from
     `pi-review-loop`: checkpointed, incremental review of each edit's diff,
     instead of per-call prompts or one big diff at the end.
