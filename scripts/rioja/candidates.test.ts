@@ -120,6 +120,48 @@ describe("rioja sweep candidates loader", () => {
       assert.equal(confirms[0]?.ready, true);
       assert.equal(confirms[0]?.prefill.template, "cloud-sweep");
       assert.equal(confirms[0]?.prefill.runs, 10);
+      assert.equal(confirms[0]?.prefill.timeout_min, 120);
+
+      // Fast sweeps (estimatePerBatchUsd < 0.10, e.g. arg-repair) keep the 60-min confirm timeout.
+      const fastQueue = [
+        JSON.stringify({
+          ts: "2026-12-21",
+          id: "q-062",
+          event: "opened",
+          source: { kind: "lab", ref: "docs/sources.jsonl#sc-023" },
+          claim: "Arg repair screen",
+          expect: "matches accuracy",
+          falsified_if: "drops pass rate",
+          control: "strict-error",
+          budget_usd: 2,
+          estimate_usd: 0.1,
+          lands_in: ["docs/sources.jsonl"],
+          data: "scripts/sweeps/compare-arg-repair.ts",
+        }),
+        JSON.stringify({
+          ts: "2026-12-21",
+          id: "q-062",
+          event: "ran",
+          spent_usd: 0.1,
+          runs: "scripts/sweeps/runs/q-062.arg-repair.md",
+          model: "claude-haiku-5-5",
+          n: 5,
+          result: "ok",
+        }),
+        JSON.stringify({
+          ts: "2026-12-21",
+          id: "q-062",
+          event: "closed",
+          outcome: "no-change",
+          changed: ["docs/lab.md"],
+          commit: "deadbee",
+        }),
+      ].join("\n");
+      const fastCands = loadSweepCandidates(tmp, {
+        gitShow: (p) => (p === "docs/queue.jsonl" ? `${fastQueue}\n` : null),
+      });
+      const fastConfirm = fastCands.find((c) => c.origin === "confirm-n10");
+      assert.equal(fastConfirm?.prefill.timeout_min, 60);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
