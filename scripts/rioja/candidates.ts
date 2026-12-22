@@ -164,7 +164,7 @@ export function loadSweepCandidates(repoRoot: string, opts: LoadCandidatesOpts =
         runs: 10,
         workers: [worker],
         max_usd: suggestedMaxUsd,
-        timeout_min: meta.harnessDir === "spygame" ? 120 : 60,
+        timeout_min: meta.harnessDir === "spygame" || meta.estimatePerBatchUsd >= 0.1 ? 120 : 60,
         slug: `${slugBase}-confirm`,
         source: { kind: "lab", ref: `n=10 confirmation of ${item.id} (${script})` },
         claim: confirmClaim,
