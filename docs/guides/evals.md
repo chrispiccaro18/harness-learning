@@ -182,6 +182,26 @@ drift.
   median / `36.4s` mean with one `627.8s` outlier), while `quorum-any` (`40/50`,
   `80.0%`, `$0.0168`/run, `32/36 = 88.9%` false alarms, `5/36` regressions)
   inverted its `q-058` `n = 5` rank (`23/25`).
+- [`q-081` · `sc-017` + `sc-019` disprove-vs-confirm verifier framing `n = 10` confirmation (`spain`)](../../scripts/sweeps/runs/q-081.reviewer-framing-confirm.md) `[strength: cost + behavior: confirmed · n=10/task (50 runs/arm, 150 runs) · 1 fresh sweep on spain · gpt-5.4-mini]`:
+  on 5 `envs/repo-ops/` coding tasks (`$1.3884`), `disprove-reviewer` caught
+  `15/17` (`88.2%`) buggy drafts vs. `confirm-reviewer`'s `2/15` (`13.3%`),
+  but `25/33` (`75.8%`) false alarms and `3/33` (`9.1%`) regressions erased
+  all `3/17` bug fixes, leaving net pass rate at `33/50` (`66.0%`) vs.
+  `writer-only` `33/50` (`0.0 pp p = 1.0000`, `2.29×` cost at `$0.0135` vs.
+  `$0.0059`/run) and `confirm-reviewer` `36/50` (`-6.0 pp p = 0.6713`,
+  `$0.0083`/run).
+- [`q-082` · `sc-094` GEPA reflective prompt evolution vs. manual guide code `n = 10` confirmation (`france`)](../../scripts/sweeps/runs/q-082.gepa-vs-manual-confirm.md) `[strength: cost + behavior: confirmed · n=10/case (60 runs/arm, 180 runs) · 1 fresh sweep on france · claude-haiku-5-5]`:
+  confirming `q-052` on 3 `dev` + 3 `held_out` `envs/desk/` cases (`$0.1655`),
+  `baseline-prompt` (`55/60`, `$0.0008`/run, `4.7s`), `gepa-evolved` (`55/60`,
+  `$0.0008`/run, `4.5s`), and `manual-guide-code` (`55/60`, `$0.0010`/run,
+  `5.2s`) tied overall (`0.0 pp p = 1.0000`). Because `baseline-prompt` sat
+  near ceiling (`5/6` scenarios at `10/10`) and passed `3/3` on GEPA's
+  1-rollout dev check (`archive_size: 1`, `$0.0033` opt), `gepa-evolved`
+  matched `baseline-prompt` cell-for-cell, producing a significant double
+  crossover vs. `manual-guide-code`: `manual-guide-code` won `dev-01-timeouts`
+  (`10/10` vs. `5/10`, `+50.0 pp p = 0.0255`) while `fuzzyMatchTicket`'s
+  multi-word `queryTokens.some` OR-matching over-recalled on held-out
+  `ho-01-invoicing-forms` (`5/10` vs. `10/10`, `-50.0 pp p = 0.0305`).
 
 **Revisit when:** a judge from another model grades what code can't (08),
 and the same sets run on a local model (08). All of the numbers above are

@@ -105,6 +105,14 @@ prompt practical ([vocabulary](vocabulary.md)). Use both markers, and the
   `8.0s`) beat `eager-full-summary` (`0/20`, `83.5%` cache hit, `10.6s`;
   `+65.0 pp p < 0.0001`), with `background-presummary` cutting wall time `-39%`
   vs. eager and `-19%` vs. staged.
+- [`q-083` · `05d` long-session text compaction & 100K-tier avoidance `n = 10` confirmation (`italy`)](../../scripts/sweeps/runs/q-083.long-sessions-confirm.md) `[strength: cost + behavior: confirmed · n=10 10-step sessions/arm (40 sessions) · 1 fresh sweep on italy · claude-haiku-5-5]`:
+  across 40 sessions on the 6,000-ticket desk (`$1.8314`), `keep` crossed
+  Haiku's `100K` tier `7` requests/session (`70` total, `150.3K–150.6K` peak,
+  `$0.0993`/session, `19.7s`), whereas `clear` (`58.3K–58.6K` peak, `$0.0339` =
+  `-66%`, `20.0s`), `compact` (`32.3K–38.7K` peak, `$0.0253` = `-75%`, `31.2s`),
+  and `summary` (`58.2K–67.8K` peak, `$0.0247` = `-75%`, `32.0s`) kept
+  `>100K` requests at `0` while matching `keep`'s `10/10` core recall
+  (`0.0 pp p = 1.0000`).
 
 **Revisit when:** conversations get long (lesson 05's window-filling script),
 or a second cloud provider with different caching semantics enters the picture.

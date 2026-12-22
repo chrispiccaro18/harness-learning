@@ -347,6 +347,16 @@ trap, the limit, and what to use instead, and leave the rest out.
   **`-84%` API cost** (`1.40×` wall time), while beating `head-truncate`
   (`0/30`, `13,563` tokens, `$0.0018`/run, `5.2s`; `+100.0 pp p < 0.0001`,
   `-13%` cost, `0.72×` wall time). Updated `## What it returns`.
+- [`q-082` · `sc-094` GEPA prompt evolution vs. manual guide code `n = 10` confirmation (`france`)](../../scripts/sweeps/runs/q-082.gepa-vs-manual-confirm.md) `[strength: cost + behavior: confirmed · n=10/case (60 runs/arm, 180 runs) · 1 fresh sweep on france · claude-haiku-5-5]`:
+  across 180 `envs/desk/` runs (`$0.1655`), `manual-guide-code` (`55/60`,
+  `91.7%`, `$0.0010`/run, `5.2s`) tied `gepa-evolved` (`55/60`, `$0.0008`/run,
+  `4.5s`) and `baseline-prompt` (`55/60`, `$0.0008`/run, `4.7s`; `0.0 pp p =
+  1.0000`) via a significant double crossover: fuzzy search + `title` grouping
+  + sole-call `cannot_answer` solved `dev-01-timeouts` (`10/10` vs. `5/10`,
+  `+50.0 pp p = 0.0255`), while `fuzzyMatchTicket`'s `queryTokens.some`
+  OR-matching over-recalled `15` vs. `7` tickets when the model passed
+  multi-word queries on `ho-01-invoicing-forms` (`5/10` vs. `10/10`,
+  `-50.0 pp p = 0.0305`).
 
 **Revisit when:** running a tool twice safely (lesson 06d), and in the
 spygame, where a fake shell may be the right tool. *Updated after 06a:* tools

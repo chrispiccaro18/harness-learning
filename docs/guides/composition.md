@@ -200,9 +200,23 @@ schema, `cannot_answer`, and a hard `maxDepth` cap in code.
   `ro-01`/`ro-03`) — showing that OR-ing two adversarial reviewers amplifies
   false-positive rewrite churn, whereas unanimous cross-family agreement or a
   single cross-family reviewer cuts false alarms without sacrificing recall.
+- [`q-081` · `sc-017` + `sc-019` disprove-vs-confirm reviewer framing `n = 10` confirmation (`spain`)](../../scripts/sweeps/runs/q-081.reviewer-framing-confirm.md) `[strength: cost + behavior: confirmed · n=10/task (50 runs/arm, 150 runs) · 1 fresh sweep on spain · gpt-5.4-mini]`:
+  confirming `q-057` on `envs/repo-ops/` (`$1.3884` total), same-model
+  `disprove-reviewer` caught `15/17` (`88.2%`) buggy initial drafts vs.
+  `confirm-reviewer`'s `2/15` (`13.3%`, rubber-stamping `13/15`), yet
+  triggered `25/33` (`75.8%`) false alarms and `3/33` (`9.1%`) `broke_passing`
+  regressions (`ro-01`, `ro-03`) that erased all `3/17` bug fixes (`ro-06`),
+  leaving net pass rate at `33/50` (`66.0%`, `0.0 pp` vs. `writer-only` `33/50`,
+  `p = 1.0000`; `-6.0 pp` vs. `confirm-reviewer` `36/50`, `p = 0.6713`) at
+  `2.29×` API cost (`$0.0135` vs. `$0.0059`/run; `confirm-reviewer` `$0.0083`)
+  and `2.37×` wall time (`24.2s` vs. `10.2s`; `confirm-reviewer` `14.5s`).
+  Combined with `q-080`, disprove framing improves bug detection (`15/17`)
+  while needing cross-family or unanimous filtering (`45/50`, `0` regressions)
+  to prevent false-alarm rewrites from erasing net gains.
 
 **Revisit when:** tasks exceed a single model's context window (making
 `readers-writer` outperform `single` on accuracy, not just context size),
 another model family runs `compare-shapes.ts`, parallel writers are tested
-with worktree isolation + automated merge checks, or `q-080` is re-run
-un-stitched in a single sweep (or reversed with a `claude-haiku-5-5` writer).
+with worktree isolation + automated merge checks, `q-080` is re-run
+un-stitched in a single sweep (or reversed with a `claude-haiku-5-5` writer),
+or `q-081` is paired with deterministic test-execution filtering.

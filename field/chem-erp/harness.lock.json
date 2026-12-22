@@ -3,7 +3,7 @@
   "name": "chem-erp",
   "created_at": "2026-12-14",
   "template": "templates/gated-agent",
-  "template_commit": "37c46ad",
+  "template_commit": "7d23fd5",
   "template_dirty": false,
   "situation": {
     "name": "chem-erp",
@@ -115,7 +115,7 @@
       "card_id": "DC-08",
       "category": "long-sessions",
       "picked": "staged-compaction",
-      "strength": "screened",
+      "strength": "confirmed",
       "fit": "inside",
       "guide": "docs/guides/long-sessions.md"
     },
