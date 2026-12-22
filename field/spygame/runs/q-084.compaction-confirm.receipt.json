@@ -1,0 +1,15 @@
+{
+  "id": "q-084",
+  "ts": "2026-12-22",
+  "spent_usd": 4.2101,
+  "spent_note": "$4.2101 matched-run spend ($2.8305 italy attempt-1 seeds 42..49 + $1.3796 local top-up seeds 50..51; 30 matches)",
+  "runs": "field/spygame/runs/q-084.compaction-confirm.md",
+  "model": "claude-haiku-5-5",
+  "n": 10,
+  "sweep": {
+    "job": "q-084.compaction-confirm",
+    "attempt": 1,
+    "run_sha256": "201c083be667352edaa52d59703e788bfab1e03f221d7dcbcf309df4cd7a44c0"
+  },
+  "result": "30 paired matches (3 arms x n=10 paired seeds 42..51, stitched: seeds 42..49 italy attempt-1 + seeds 50..51 local top-up, commit 7af144f, harness 38ffa085069b, $4.2101 matched-run spend): uncompacted-images 5/10 (50.0%; $0.3112/run, peakTok avg 108177 / max 223137 [4/10 >=100K], 279.5s, inv/noop 9.4%); keep-last-3-images 7/10 (70.0%; $0.0497/run, peakTok avg 26850 / max 51209 [0/10 >=100K], 225.4s, inv/noop 6.7%); keep-last-1-image 1/10 (10.0%; $0.0601/run, peakTok avg 26293 / max 32323 [0/10 >=100K], 322.1s, inv/noop 12.5%). 07e permutation tests: keep-last-3-images vs uncompacted-images +20.0 pp (p = 0.6356); keep-last-3-images vs keep-last-1-image +60.0 pp (p = 0.0220)."
+}
