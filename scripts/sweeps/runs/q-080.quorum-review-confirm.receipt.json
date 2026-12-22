@@ -1,0 +1,18 @@
+{
+  "id": "q-080",
+  "ts": "2026-12-22",
+  "spent_usd": 2.9278,
+  "spent_note": "$2.9278 matched-run spend ($2.0753 italy attempt-2 batches 1-7 + $0.8525 top-up batches 8-10; 200 runs)",
+  "runs": "scripts/sweeps/runs/q-080.quorum-review-confirm.md",
+  "model": [
+    "gpt-5.4-mini",
+    "claude-haiku-5-5"
+  ],
+  "n": 10,
+  "sweep": {
+    "job": "q-080.quorum-review-confirm",
+    "attempt": 2,
+    "run_sha256": "9da98086847b84d4d881d3573407c18fde27e23ab0cc2c76e6e462cbcce1791d"
+  },
+  "result": "200 runs (4 arms x 5 scenarios x n=10 paired batches, stitched: batches 1-7 italy attempt-2 @ 7be5083 + batches 8-10 top-up @ 5753de5, $2.9278 matched-run spend): single-disprove 38/50 (76.0%, FA 33/34 = 97.1%, caught 13/16, fixed 7/16, broke 3/34, $0.0153/run, 23.0s); cross-model-haiku 45/50 (90.0%, FA 18/33 = 54.5%, caught 17/17, fixed 13/17, broke 1/33, $0.0112/run, 36.4s); quorum-unanimous 45/50 (90.0%, FA 16/34 = 47.1%, caught 15/16, fixed 11/16, broke 0/34, $0.0153/run, 24.1s); quorum-any 40/50 (80.0%, FA 32/36 = 88.9%, caught 14/14, fixed 9/14, broke 5/36, $0.0168/run, 26.5s). 07e permutation tests: False alarms quorum-unanimous vs single-disprove -50.0 pp (p = 0.0002); Pass rate quorum-unanimous vs single-disprove +14.0 pp (p = 0.1092); cross-model-haiku vs single-disprove +14.0 pp (p = 0.1130)."
+}
