@@ -527,6 +527,17 @@ Guides: [long sessions](guides/long-sessions.md), [memory](guides/memory.md).
   `keep` (`5/5`, `$0.1003`/session, `17.0s`), `clear` (`5/5`, `$0.0335` =
   `-67%`, `21.9s`), `compact` (`4/5`, `$0.0251` = `-75%`, `34.5s`), `summary`
   (`5/5`, `$0.0242` = `-76%`, `33.1s`), graduating `DC-08` to `screened`.
+- `q-083` / `05d` long-session text compaction `n = 10` confirmation
+  ([results](../scripts/sweeps/runs/q-083.long-sessions-confirm.md)), `n = 10`
+  (`40` 10-step Haiku 5.5 sessions on `italy`, `$1.8314`, closed `no-change`):
+  all 4 arms passed `10/10` core recall (`0.0 pp p = 1.0000`) and `10/10`
+  `aside_ok`, while cutting `>100K` requests from `70` (`keep`, `150.3K–150.6K`
+  peak, `$0.0993`/session, `19.7s`) to `0`: `clear` (`58.3K–58.6K`,
+  `$0.0339` = `-66%`, `20.0s` = `1.02×` keep, `10/10` `tool_detail_ok`),
+  `compact` (`32.3K–38.7K`, `$0.0253` = `-75%`, `31.2s` = `1.58×`, `8/10`
+  `tool_detail_ok`), and `summary` (`58.2K–67.8K`, `$0.0247` = `-75%`, `32.0s` =
+  `1.62×`, `6/10` `tool_detail_ok` when `summaries = 2`), promoting `DC-08` to
+  `confirmed`.
 - `q-060` / `sc-029` keyed-state patch compaction screen on mutating sessions
   ([results](../scripts/sweeps/runs/q-060.state-compaction.md)), `n = 5` (`30`
   Haiku 5.5 runs on `spain`, `$0.0930`, closed `no-change`):
@@ -914,6 +925,28 @@ Whether a change helped. Guide: [evals](guides/evals.md).
   = 54.5%` false alarms, `1/33` regression, `24.9s` median / `36.4s` mean with
   one `627.8s` outlier), while `quorum-any` (`40/50`, `80.0%`, `$0.0168`/run,
   `32/36 = 88.9%` false alarms, `5/36` regressions) inverted its `q-058` rank.
+- `q-081` / `sc-017` + `sc-019` separate reviewer & disprove-vs-confirm framing
+  `n = 10` confirmation ([results](../scripts/sweeps/runs/q-081.reviewer-framing-confirm.md)),
+  `n = 10` (`150` `gpt-5.4-mini` runs on `envs/repo-ops/` on `spain`, `$1.3884`,
+  closed `no-change`): `disprove-reviewer` caught `15/17` (`88.2%`) buggy
+  initial drafts vs. `confirm-reviewer`'s `2/15` (`13.3%`, `1/15` fixed,
+  `0/35` false alarms), yet triggered `25/33` (`75.8%`) false alarms and
+  `3/33` (`9.1%`) `broke_passing` regressions (`ro-01`, `ro-03`) erasing all
+  `3/17` fixes (`ro-06`), leaving net pass rate at `33/50` (`66.0%`) vs.
+  `writer-only` `33/50` (`0.0 pp p = 1.0000`, `2.29×` cost `$0.0135` vs.
+  `$0.0059`/run, `24.2s` vs. `10.2s`) and `confirm-reviewer` `36/50` (`72.0%`,
+  `-6.0 pp p = 0.6713`, `$0.0083`/run, `14.5s`).
+- `q-082` / `sc-094` GEPA reflective prompt evolution vs. manual guide code
+  `n = 10` confirmation ([results](../scripts/sweeps/runs/q-082.gepa-vs-manual-confirm.md)),
+  `n = 10` (`180` Haiku 5.5 runs on `envs/desk/` on `france`, `$0.1655`,
+  closed `no-change`): all 3 arms tied at `55/60` (`91.7%`, `0.0 pp p = 1.0000`;
+  `$0.0008`/`$0.0008`/`$0.0010`/run, `4.7s`/`4.5s`/`5.2s`). Near-ceiling
+  `baseline-prompt` (`5/6` at `10/10`) passed `3/3` on GEPA's 1-rollout dev
+  check (`archive_size: 1`, `$0.0033` opt) and matched `gepa-evolved`
+  cell-for-cell, producing a double crossover vs. `manual-guide-code`:
+  `dev-01-timeouts` `10/10` vs. `5/10` (`+50.0 pp p = 0.0255`) and held-out
+  `ho-01-invoicing-forms` `5/10` vs. `10/10` (`-50.0 pp p = 0.0305` from
+  `fuzzyMatchTicket`'s `queryTokens.some` OR-matching).
 
 **Open:**
 - **Held-out cases and a different judge.** The held-out cases nobody has
@@ -961,16 +994,17 @@ Whether a change helped. Guide: [evals](guides/evals.md).
     provider-hosted tool egress mediation, and anti-reward-hacking checks on
     online `/refine` loops (where `prime-agent` turned Factorio RCON exploits
     into reusable skills)
-- *(tested `sc-094` screen, `q-052`; broader search still open)* Automated
-  search over harness designs (ADAS, the Darwin Gödel Machine, GEPA). First
-  counterweight screen (`q-052`, 2026-12-15, Haiku 5.5, `n = 5`/scenario, 90
-  runs, `$0.0826`, [results](../scripts/sweeps/runs/q-052.gepa-vs-manual.md))
-  tied overall between `gepa-evolved` (`27/30`, `$0.0008`, `4.5s`) and
-  `manual-guide-code` (`27/30`, `$0.0010`, `6.1s`; `0.0 pp, p = 1.0000`) vs.
-  `baseline-prompt` (`28/30`), trading opposite failure modes: manual fuzzy
-  search solved `dev-01-timeouts` (`5/5` vs. `2/5` GEPA) while over-recalling
-  on held-out `ho-01-invoicing-forms` (`2/5` vs. `5/5` GEPA). Re-test on a
-  harder multi-tool task where `baseline-prompt` scores `< 70%`. See
+- *(tested `sc-094` `n = 5` `q-052` + `n = 10` `q-082`; harder `< 70%` search still open)* Automated
+  search over harness designs (ADAS, the Darwin Gödel Machine, GEPA). Both
+  `q-052` (`n = 5`, `90` runs) and `q-082` (`n = 10`, `180` runs on Haiku 5.5,
+  `$0.1655`, [results](../scripts/sweeps/runs/q-082.gepa-vs-manual-confirm.md))
+  tied overall (`55/60` = `91.7%`, `0.0 pp p = 1.0000`) with a double
+  crossover (`manual-guide-code` `10/10` vs. `5/10` on `dev-01-timeouts`,
+  `p = 0.0255`; `5/10` vs. `10/10` on `ho-01-invoicing-forms`, `p = 0.0305`),
+  while near-ceiling `baseline-prompt` let GEPA stop at `archive_size: 1`
+  (`3/3` 1-rollout dev check). Re-test on a harder multi-tool task where
+  `baseline-prompt` scores `< 70%`, with multi-rollout dev scoring and
+  AND/whole-query fuzzy matching. See
   [ecosystem.md](ecosystem.md#other-ways-to-run-the-loop).
 
 ### Providers

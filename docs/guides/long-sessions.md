@@ -15,15 +15,20 @@ dropped can be fetched again.
 
 | | use it when | avoid it when | measured (vs. keeping everything) |
 |---|---|---|---|
-| **Keep everything** | Short sessions, or anything that must stay word for word. With caching, size alone is cheap. | Haiku prompts over 100K tokens: the whole request is billed at 5×. | 100%. Right every time, but 7 of 15 requests were over 100K. |
-| **Server compaction** (beta) | The default for long sessions on a model that supports it when facts are mostly static. The cheapest, with the smallest window. | You need to choose, inspect or store what's kept, or the provider doesn't have it. The trigger can't be under 50K. | **25%**, with a peak of 38K tokens |
-| **A prose summary the harness writes** | You need control over static or narrative sessions: your prompt, your timing, a summary you can store, test, show a user, or use with any provider. | Facts mutate non-monotonically across turns (superseded values linger or drop: `10/20` in `q-061`). | 27%, with 3 extra requests (`05d`) |
+| **Keep everything** | Short sessions, or anything that must stay word for word. With caching, size alone is cheap. | Haiku prompts over 100K tokens: the whole request is billed at 5×. | 100% (`10/10` core & `tool_detail`, `q-083`). `7` requests/session over 100K (`$0.0993`/run, `19.7s`). |
+| **Server compaction** (beta) | The default for long sessions on a model that supports it when facts are mostly static. The cheapest, with the smallest window. | You need to choose, inspect or store what's kept, or the provider doesn't have it. The trigger can't be under 50K. | **25%** (`$0.0253`/run, `q-083`), `10/10` core (`8/10` `tool_detail`), peak `32K–39K`, `31.2s` (`1.58×` keep). |
+| **A prose summary the harness writes** | You need control over static or narrative sessions: your prompt, your timing, a summary you can store, test, show a user, or use with any provider. | Facts mutate non-monotonically across turns (superseded values linger or drop: `10/20` in `q-061`). | **25%** (`$0.0247`/run, `q-083`), `10/10` core (`6/10` `tool_detail`), `2–3` summaries, peak `58K–68K`, `32.0s` (`1.62×` keep). |
 | **Keyed-state patch compaction** | Facts change over the session (statuses, caps, owners, flags) and each key has one current value. | Open-ended narrative reasoning with no natural key schema. | **`20/20`** (`100%`) vs. **`10/20`** (`50%`) prose summary (`p = 0.0003`), **`-23%` cost** vs. keep-full (`q-061`) |
-| **Clearing old tool results** (beta) | Tool results are big and can be fetched again, and the conversation itself is what matters. | Results can't be fetched again, or change in between. Every clear breaks the cache. | 34% |
+| **Clearing old tool results** (beta) | Tool results are big and can be fetched again, and the conversation itself is what matters. | Results can't be fetched again, or change in between. Every clear breaks the cache. | **34%** (`$0.0339`/run, `q-083`), `10/10` core & `tool_detail`, peak `58K`, **`20.0s` (`1.02×` keep)**. |
 
-All four got 9 of 9 questions right in both sessions measured (seen in 2 of 2
-sessions per strategy), including a fact that was only in an old tool result and
-an aside the user made in passing.
+Across `n = 10` fresh 10-step sessions per arm (`q-083`, 40 sessions on Haiku
+5.5), all four strategies passed **`10/10` (`100.0%`)** on core recall and
+`10/10` on the user's passing aside (`T-0042`), while cutting `>100K` requests
+from `70` (`keep`) to `0`. On exact earlier tool-list detail
+(`tool_detail_ok`), `keep` and `clear` stayed `10/10`, while `compact` (`8/10`)
+and `summary` (`6/10`, missing on every session with `2` summaries instead of
+`3`) traded occasional tool-detail drops and `~1.6×` wall time for `-75%` API
+cost vs. `keep` (`clear` saved `-66%` at `1.02×` wall time).
 
 ## Who owns it
 
@@ -141,6 +146,18 @@ changes, and compact past it.
   `eager-full-summary` (`0/20`, `10.6s`, `$0.0035`/run; `+65.0 pp p < 0.0001`),
   with `background-presummary` cutting wall time `-39%` vs. eager and `-19%`
   vs. staged.
+- [`q-083` · `05d` long-session text compaction `n = 10` confirmation (`italy`)](../../scripts/sweeps/runs/q-083.long-sessions-confirm.md) `[strength: cost + behavior: confirmed · n=10 10-step sessions/arm (40 sessions) · 1 fresh sweep on italy · claude-haiku-5-5]`:
+  confirmed `q-051` at `n = 10` on the 6,000-ticket desk (`$1.8314` total):
+  `keep` (`10/10` core recall, `10/10` `tool_detail_ok`, `10/10` `aside_ok`,
+  `150.3K–150.6K` peak tokens, `70` requests >100K, `$0.0993`/session, `19.7s`),
+  `clear` (`10/10` core, `10/10` `tool_detail_ok`, `10/10` `aside_ok`,
+  `58.3K–58.6K` peak, `0` >100K, `$0.0339` = `-66%` cost, `20.0s` = `1.02×`
+  keep), `compact` (`10/10` core, `8/10` `tool_detail_ok`, `10/10` `aside_ok`,
+  `32.3K–38.7K` peak, `0` >100K, `$0.0253` = `-75%` cost, `31.2s` = `1.58×`
+  keep), and `summary` (`10/10` core, `6/10` `tool_detail_ok` — failing when
+  `summaries = 2` vs. `3`, `10/10` `aside_ok`, `58.2K–67.8K` peak, `0` >100K,
+  `$0.0247` = `-75%` cost, `32.0s` = `1.62×` keep; all pairwise core gaps
+  `0.0 pp p = 1.0000`).
 
 **Revisit when:** something important isn't salient (Try 13 in lesson 05),
 the data changes during a session, or a session has to survive a restart
