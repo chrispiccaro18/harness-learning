@@ -104,6 +104,17 @@ cost about the same.
   when only gating incoming proposals, and pair LLM gardening with
   `checkProposal()` (`llm-gardener-gated`) when stale-entry pruning is needed
   with structural safety guarantees.
+- [`q-085` · Customer-ops Slice 5 (`D-09`) between-sessions glossary upkeep `n = 10` confirmation (`france`)](../../field/customer-ops/runs/q-085.upkeep-confirm.md) `[strength: cost + behavior: confirmed · n=10/scenario (40/arm, 120 runs) · 1 fresh sweep on france · claude-haiku-5-5]`:
+  confirmed `q-033` at `n = 10` (`f9c1ba0b82e7`, `$0.0283` total):
+  `llm-gardener-gated` (`40/40`, `100.0%`, `$0.0004`/run, `2.1s`, `0` denials)
+  and `llm-doc-gardener` (`40/40`, `100.0%`, `$0.0003`/run, `2.1s`; `0.0 pp
+  p = 1.0000`, `+1%` API cost, `0.99×` wall time) both pruned
+  `up-04-stale-drift` (`10/10`) with `0` enum/collision leaks, beating
+  `code-first-gardener` (`30/40`, `75.0%`, `$0.0000`/run, `0.0s`, `10/10` on
+  `up-01..up-03` and `0/10` on `up-04`; `+25.0 pp p = 0.0003`). Tradeoff:
+  `code-first-gardener` remains the `$0`/instant choice for incoming proposal
+  gating, while `llm-gardener-gated` adds periodic stale-drift pruning at
+  `$0.0004`/run with `checkProposal()` structural guarantees.
 
 **Revisit when:** testing structured alias-override header formatting on
 `gemma4:e2b-lab16k` (`mm-01` `9% VAT`), running `gemma4:e2b` with thinking

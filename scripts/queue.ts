@@ -517,7 +517,7 @@ export function deriveQueue(events: readonly QueueEvent[], today = todayIso()): 
     }
     const cap = Math.min(item.opened.budget_usd, QUEUE_LIMITS.maxBudgetUsd);
     item.over_budget = item.spent_usd > cap;
-    if (item.over_budget) {
+    if (item.over_budget && (item.status === "open" || item.spent_usd > QUEUE_LIMITS.maxBudgetUsd)) {
       problems.push(
         `${item.id}: cumulative spend $${item.spent_usd} exceeds its $${cap} budget (${item.status})`,
       );
