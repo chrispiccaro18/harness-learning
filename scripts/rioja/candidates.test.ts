@@ -162,6 +162,47 @@ describe("rioja sweep candidates loader", () => {
       });
       const fastConfirm = fastCands.find((c) => c.origin === "confirm-n10");
       assert.equal(fastConfirm?.prefill.timeout_min, 60);
+
+      // Vision spygame sweeps get 180-min confirm timeout (n=10 vision compaction needs ~150m).
+      const spyQueue = [
+        JSON.stringify({
+          ts: "2026-12-22",
+          id: "q-049",
+          event: "opened",
+          source: { kind: "field", ref: "spygame" },
+          claim: "Spygame compaction screen",
+          expect: "cuts spend",
+          falsified_if: "drops win rate",
+          control: "uncompacted-images",
+          budget_usd: 3,
+          estimate_usd: 0.5,
+          lands_in: ["field/spygame/DECISIONS.md"],
+          data: "field/spygame/compare-compaction.ts",
+        }),
+        JSON.stringify({
+          ts: "2026-12-22",
+          id: "q-049",
+          event: "ran",
+          spent_usd: 0.5,
+          runs: "field/spygame/runs/q-049.compaction.md",
+          model: "claude-haiku-5-5",
+          n: 5,
+          result: "ok",
+        }),
+        JSON.stringify({
+          ts: "2026-12-22",
+          id: "q-049",
+          event: "closed",
+          outcome: "no-change",
+          changed: ["docs/lab.md"],
+          commit: "deadbee",
+        }),
+      ].join("\n");
+      const spyCands = loadSweepCandidates(tmp, {
+        gitShow: (p) => (p === "docs/queue.jsonl" ? `${spyQueue}\n` : null),
+      });
+      const spyConfirm = spyCands.find((c) => c.origin === "confirm-n10");
+      assert.equal(spyConfirm?.prefill.timeout_min, 180);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
