@@ -171,6 +171,17 @@ drift.
   `$0.0155`/run), while single `cross-model-haiku` (`23/25`, `92.0%`, `$0.0120`)
   matched `quorum-any` (`23/25`, `$0.0173`) and beat `single-disprove` (`19/25`,
   `+16.0 pp p = 0.2382`).
+- [`q-080` · `sc-018` cross-model & quorum reviewer `n = 10` confirmation (stitched `italy` + local top-up)](../../scripts/sweeps/runs/q-080.quorum-review-confirm.md) `[strength: cost + behavior: confirmed · n=10/task (50 runs/arm, 200 runs) · 1 stitched sweep (batches 1-7 italy + 8-10 top-up) · gpt-5.4-mini, claude-haiku-5-5]`:
+  across `200` `envs/repo-ops/` runs (`$2.9278` matched spend; `gpt-5.4-mini`
+  writer), `quorum-unanimous` (`45/50`, `90.0%`, `$0.0153`/run, `24.1s`) cut
+  false alarms `-50.0 pp` vs. `single-disprove` (`16/34 = 47.1%` vs. `33/34 =
+  97.1%`, `p = 0.0002`) with `15/16` (`94%`) bug recall and `0/34` regressions
+  (`+14.0 pp` pass rate vs. `38/50`, `p = 0.1092`). Single `cross-model-haiku`
+  tied `quorum-unanimous` at `45/50` (`90.0%`, `+14.0 pp p = 0.1130`) at lowest
+  cost (`$0.0112`/run, `18/33 = 54.5%` false alarms, `1/33` regression, `24.9s`
+  median / `36.4s` mean with one `627.8s` outlier), while `quorum-any` (`40/50`,
+  `80.0%`, `$0.0168`/run, `32/36 = 88.9%` false alarms, `5/36` regressions)
+  inverted its `q-058` `n = 5` rank (`23/25`).
 
 **Revisit when:** a judge from another model grades what code can't (08),
 and the same sets run on a local model (08). All of the numbers above are

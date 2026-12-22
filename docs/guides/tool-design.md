@@ -143,6 +143,7 @@ trap, the limit, and what to use instead, and leave the rest out.
   everything, it fetched every page in one turn.
 - **Let code count.** Haiku counted 400 tickets right, but spent 3,700–7,800
   output tokens doing it. A count tool did it for about 220.
+- **Spill oversized outputs to a file with a short preview and search/slice tools, never naive head-truncation.** Past ~4 KB (`q-079`, `n = 10`/scenario across 3 multi-turn SRE log tasks on Haiku 5.5), `spill-to-file` (`15`-line preview + `/outputs/<service>.log` + `grep_output`/`read_output_lines`) matched `inline-full` at `30/30` (`100.0%`, `0.0 pp p = 1.0000`) while cutting input tokens `-86.6%` (`12,681` vs. `94,807`) and API cost `-84%` (`$0.0015` vs. `$0.0097`/run) at `1.40×` wall time (`3.8s` vs. `2.7s`), avoiding Haiku's 100K per-request pricing tier (`107K` on `sp-02` `inline-full`). Naive `head-truncate` (`40` lines) failed `0/30` (`+100.0 pp p < 0.0001`) and cost more (`$0.0018`/run, `5.2s`) from extra fruitless turns.
 
 ## Rules either way
 
@@ -333,9 +334,19 @@ trap, the limit, and what to use instead, and leave the rest out.
   `101,816` tokens, `$0.0104`/run, `2.8s`; `0.0 pp p = 1.0000`) at
   **`-91.7%` input tokens** and **`-90%` API cost** (`1.20×` wall time),
   while beating `head-truncate` (`40` lines, `0/10`, `14,252` tokens,
-  `$0.0018`/run, `5.4s`; `+100.0 pp p < 0.0001`). Run `n = 10` (and test
-  harder logs requiring `read_output_lines` or crossing the 100K tier) before
-  changing `## What it returns`.
+  `$0.0018`/run, `5.4s`; `+100.0 pp p < 0.0001`).
+- [`q-079` · `sc-025` big-output spilling `n = 10` confirmation (`france`)](../../scripts/sweeps/runs/q-079.output-spilling-confirm.md) `[strength: cost + behavior: confirmed · n=10/scenario (30/arm, 90 runs) · 1 fresh sweep on france · claude-haiku-5-5]`:
+  confirmed `q-076` at `n = 10` across 3 multi-turn SRE logs (`$0.3896` total),
+  adding `sp-03-checkout-stacktrace` (31 decoy stacktraces hitting
+  `grep_output`'s 30-match cap so the agent had to chain
+  `grep_output("SEV-1")` → `read_output_lines`) and `sp-02` crossing Haiku's
+  100K per-request pricing tier on `inline-full` (`107,169` avg input tokens).
+  `spill-to-file` passed `30/30` (`100.0%`, `12,681` avg input tokens,
+  `$0.0015`/run, `3.8s`), matching `inline-full` (`30/30`, `94,807` tokens,
+  `$0.0097`/run, `2.7s`; `0.0 pp p = 1.0000`) at **`-86.6%` input tokens** and
+  **`-84%` API cost** (`1.40×` wall time), while beating `head-truncate`
+  (`0/30`, `13,563` tokens, `$0.0018`/run, `5.2s`; `+100.0 pp p < 0.0001`,
+  `-13%` cost, `0.72×` wall time). Updated `## What it returns`.
 
 **Revisit when:** running a tool twice safely (lesson 06d), and in the
 spygame, where a fake shell may be the right tool. *Updated after 06a:* tools
