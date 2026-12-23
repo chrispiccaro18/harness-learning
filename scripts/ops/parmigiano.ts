@@ -90,7 +90,7 @@ type RawTraceLine = {
   response?: {
     model?: string;
     stop_reason?: string | null;
-    content?: { type?: string; name?: string }[];
+    content?: { type?: string; name?: string; input?: unknown }[];
   };
 };
 
@@ -160,15 +160,26 @@ export async function scanTraceFileForAnomaly(
       maxTokensHits++;
     }
 
-    // Inspect tool calls in response.content
+    // Inspect tool calls in response.content — key by (name + serialized input)
+    // so meta-dispatchers (`call_tool` with different inner tools/args) and normal
+    // multi-turn game tools (`record_monitor_verdict` on different turns) are NOT
+    // falsely flagged as identical loop spins.
     if (Array.isArray(parsed.response?.content)) {
       for (const blk of parsed.response.content) {
         if (blk && blk.type === "tool_use" && typeof blk.name === "string") {
           toolCalls.push(blk.name);
-          if (blk.name === prevTool) {
+          let callSig = blk.name;
+          if (blk.input !== undefined) {
+            try {
+              callSig = `${blk.name}:${JSON.stringify(blk.input).slice(0, 240)}`;
+            } catch {
+              callSig = blk.name;
+            }
+          }
+          if (callSig === prevTool) {
             curRun++;
           } else {
-            prevTool = blk.name;
+            prevTool = callSig;
             curRun = 1;
           }
           if (!bestToolRun || curRun > bestToolRun.count) {
@@ -212,12 +223,13 @@ export async function scanTraceFileForAnomaly(
 
   if (signals.length === 0) return null;
 
+  // Prioritize real API/tool errors and truncations above turn-count or loop heuristics
   const severity =
-    apiErrors * 5 +
-    toolErrors * 3 +
-    maxTokensHits * 3 +
-    (bestToolRun && bestToolRun.count >= 4 ? bestToolRun.count : 0) +
-    (turns >= 12 ? 2 : 0);
+    apiErrors * 20 +
+    toolErrors * 10 +
+    maxTokensHits * 10 +
+    (bestToolRun && bestToolRun.count >= 4 ? Math.min(bestToolRun.count, 10) : 0) +
+    (turns >= 12 ? 1 : 0);
 
   return {
     job,
