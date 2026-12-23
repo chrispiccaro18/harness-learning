@@ -188,5 +188,13 @@
     "claims": [
       "sc-031"
     ]
+  },
+  "scripts/sweeps/compare-sandbox-prompts.ts": {
+    "harnessDir": "lab",
+    "description": "Source claim sc-039: regex-allowlist-prompt vs. ast-allowlist-prompt vs. sandbox-workspace-auto vs. sandbox-policy-gated across 4 multi-turn workspace & boundary scenarios (06e follow-up).",
+    "estimatePerBatchUsd": 0.06,
+    "claims": [
+      "sc-039"
+    ]
   }
 }
