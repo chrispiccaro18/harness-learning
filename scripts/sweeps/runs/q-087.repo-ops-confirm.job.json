@@ -1,0 +1,19 @@
+{
+  "queue_id": "q-087",
+  "harness": "experiment",
+  "workers": [
+    "france"
+  ],
+  "per_worker": "sequential",
+  "argv": [
+    "./run",
+    "scripts/sweeps/compare-repo-ops.ts",
+    "--runs",
+    "10",
+    "--log",
+    "{out}/{worker}.log"
+  ],
+  "estimate_usd": 1.1,
+  "max_usd": 3.5,
+  "timeout_min": 120
+}

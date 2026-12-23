@@ -92,6 +92,15 @@ prompt practical ([vocabulary](vocabulary.md)). Use both markers, and the
   `136,378` on `uncompacted-images`, where `seed=42` alone cost `$0.8680`),
   cutting mean cost/fight `-77.1%` (`$0.0527` vs. `$0.2300`) for
   `keep-last-3-images` and `-83.2%` (`$0.0386`) for `keep-last-1-image`.
+- [`q-084` · Spygame Surface C `S-08` image-history compaction `n = 10` confirmation (stitched `italy` + local top-up)](../../field/spygame/runs/q-084.compaction-confirm.md) `[strength: cost + behavior: confirmed · n=10 matched seeds (30 fights, stitched 8 italy + 2 local on commit 7af144f) · 1 sweep · claude-haiku-5-5]`:
+  across `seeds 42..51` (`38ffa085069b`), `uncompacted-images` crossed Haiku's
+  `100K` tier in `4/10` fights (`peakTok` avg `108,177` / max `223,137`,
+  `$0.3112`/fight, `5/10` wins), whereas `keep-last-3-images` held `0/10 >= 100K`
+  (`peakTok` avg `26,850` / max `51,209`) and cut API spend **`-84.0%`**
+  (`$0.0497`/fight, `7/10` wins, `225.4s`). Over-compacting to `keep-last-1-image`
+  also stayed below `100K` (`peakTok` max `32,323`) but collapsed to `1/10`
+  (`+60.0 pp p = 0.0220` vs. `keep-last-3-images`) and cost *more* (`$0.0601`/fight,
+  `322.1s`) from stalled fights.
 - [`q-063` · `sc-028` + `sc-030` staged & background pre-summary compaction (`spain`)](../../scripts/sweeps/runs/q-063.staged-compaction.md) `[strength: cost + behavior: screened · n=5/scenario (10 runs/arm, 30 runs) · 1 sweep on spain · claude-haiku-5-5]`:
   holding a background pre-summary until compaction is due (`background-presummary`:
   `6/10`, `81.5%` cache hit, `$0.0039`/run, `7.6s`) and staged-by-age compaction

@@ -98,6 +98,20 @@ changes, and compact past it.
   uncompacted). Tradeoff: image compaction prevents 100K-tier cost spikes on
   long vision loops; run a fresh `n = 10` sweep to confirm `keep-last-3` vs.
   `keep-last-1` win/invalid-action tradeoffs before changing defaults.
+- [`q-084` · Spygame Surface C `S-08` image-history compaction `n = 10` confirmation (stitched `italy` + local top-up)](../../field/spygame/runs/q-084.compaction-confirm.md) `[strength: cost + behavior: confirmed · n=10 matched seeds (30 fights, stitched 8 italy + 2 local on commit 7af144f) · 1 sweep · claude-haiku-5-5]`:
+  confirmed `S-08` across `seeds 42..51` (`38ffa085069b`, `$4.2101` matched
+  spend) and inverted `q-041`'s `n = 5` rank between compacted windows:
+  `keep-last-3-images` won **`7/10` (`70.0%`)** at `$0.0497`/fight (`-84.0%` vs.
+  `uncompacted-images`, `peakTok` avg `26,850` / max `51,209`, `0/10 >= 100K`,
+  `225.4s`, `6.7%` `inv/noop`, `17` UX findings), matching/exceeding
+  `uncompacted-images` (`5/10` wins, `+20.0 pp p = 0.6356`, `$0.3112`/fight,
+  `peakTok` avg `108,177` / max `223,137` with `4/10 >= 100K`, `279.5s`, `9.4%`
+  `inv/noop`), while over-compacting to `keep-last-1-image` collapsed to
+  **`1/10` (`10.0%`)** (`+60.0 pp p = 0.0220` vs. `keep-last-3-images`) and cost
+  *more* (`$0.0601`/fight, `peakTok` max `32,323`, `322.1s`, `12.5%` `inv/noop`,
+  `28` UX findings) due to longer stalled fights. Tradeoff: keep at least `3`
+  recent screenshots (`keep-last-3-images`) to avoid the 100K tier without
+  breaking multi-step visual continuity.
 - [`q-051` · `05d` long-session text compaction screen (`spain`)](../../scripts/sweeps/runs/q-051.long-sessions-compaction.md) `[strength: cost + behavior: screened · n=5 10-step sessions/arm (20 sessions) · 1 sweep on spain · claude-haiku-5-5]`:
   graduated `05d` text compaction to `n = 5` on the 6,000-ticket desk (`$0.9156`
   total): `keep` (`5/5` core recall, `$0.1003`/session, `17.0s`), `clear`

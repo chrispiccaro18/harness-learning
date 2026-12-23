@@ -1,0 +1,18 @@
+{
+  "id": "q-087",
+  "ts": "2026-12-23",
+  "spent_usd": 1.0787,
+  "spent_note": "$1.0787 france main (240 runs)",
+  "runs": "scripts/sweeps/runs/q-087.repo-ops-confirm.md",
+  "model": [
+    "claude-haiku-5-5",
+    "gpt-5.4-mini"
+  ],
+  "n": 10,
+  "sweep": {
+    "job": "q-087.repo-ops-confirm",
+    "attempt": 1,
+    "run_sha256": "87625829ae6d3832b388df89bad9132ce4a079c6d14fa5da61c0faef343033de"
+  },
+  "result": "240 runs (4 arms x 6 scenarios x n=10 batches/worker across france, per_worker=sequential, $1.0787 total): haiku-direct 60/60 (100.0%; 60/60 france; $0.0020/run, 9.2s); haiku-plan 60/60 (100.0%; 60/60 france; $0.0035/run, 17.2s); gpt54-mini-direct 48/60 (80.0%; 48/60 france; $0.0057/run, 7.8s); gpt54-mini-plan 36/60 (60.0%; 36/60 france; $0.0068/run, 8.9s). 07e permutation tests: Overall gpt54-mini-plan vs gpt54-mini-direct: -20.0 pp (p = 0.0335); Overall gpt54-mini-plan vs haiku-plan: -40.0 pp (p < 0.0001); Overall gpt54-mini-plan vs haiku-direct: -40.0 pp (p < 0.0001); ro-01-rounding-drift gpt54-mini-plan vs gpt54-mini-direct: -40.0 pp (p = 0.0895); ro-02-stale-spec-trap gpt54-mini-plan vs gpt54-mini-direct: -20.0 pp (p = 0.5883); ro-03-partial-rename-collision gpt54-mini-plan vs gpt54-mini-direct: -30.0 pp (p = 0.2077); ro-04-idempotency-race gpt54-mini-plan vs gpt54-mini-direct: -20.0 pp (p = 0.4642); ro-06-parallel-conflict-pair gpt54-mini-plan vs gpt54-mini-direct: -10.0 pp (p = 1.0000)."
+}

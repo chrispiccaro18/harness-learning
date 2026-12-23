@@ -357,6 +357,13 @@ trap, the limit, and what to use instead, and leave the rest out.
   OR-matching over-recalled `15` vs. `7` tickets when the model passed
   multi-word queries on `ho-01-invoicing-forms` (`5/10` vs. `10/10`,
   `-50.0 pp p = 0.0305`).
+- [`q-088` · `chem-erp` 42-tool cross-provider `n = 10` confirmation (`italy`)](../../field/chem-erp/runs/q-088.providers-confirm.md) `[strength: cost + behavior: confirmed · n=10/scenario (70/arm, 210 runs) · 1 fresh sweep on italy · claude-haiku-5-5, gpt-5.4-nano, gpt-5.4-mini]`:
+  confirmed `q-043` at `n = 10` (`$0.5504` total): passing all `42` domain
+  tools up front held `70/70` (`100.0%`, `$0.0015`/run, `8.9s`) on Haiku 5.5 vs.
+  `60/70` (`85.7%`, `$0.0019`/run, `9.6s`) on `gpt-5.4-nano` and `58/70`
+  (`82.9%`, `$0.0045`/run, `7.4s`; `-17.1 pp p = 0.0003` vs. Haiku) on
+  `gpt-5.4-mini`, with `20/24` OpenAI failures concentrated on
+  `ce-04-tote-compat-and-demurrage` (`0/10` each on `nano` and `mini`).
 
 **Revisit when:** running a tool twice safely (lesson 06d), and in the
 spygame, where a fake shell may be the right tool. *Updated after 06a:* tools

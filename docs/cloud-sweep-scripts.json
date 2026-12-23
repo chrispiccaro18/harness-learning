@@ -181,12 +181,36 @@
       "sc-020"
     ]
   },
+  "scripts/sweeps/compare-cache-warming.ts": {
+    "harnessDir": "lab",
+    "description": "Source claim sc-031: no-warming vs. blind-ping vs. no-stop-warming vs. gated-warming across 3 multi-turn SRE scenarios (in-flight 1-slot contention, prefix drift, mid-idle eviction).",
+    "estimatePerBatchUsd": 0.06,
+    "claims": [
+      "sc-031"
+    ]
+  },
   "scripts/sweeps/compare-instruction-scopes.ts": {
     "harnessDir": "lab",
     "description": "Source claim sc-035: no-dir-scope vs. concat-unranked vs. prose-precedence-jit vs. harness-settled-jit across 4 multi-turn scoped-instruction scenarios (org/user/project/directory).",
     "estimatePerBatchUsd": 0.07,
     "claims": [
       "sc-035"
+    ]
+  },
+  "scripts/sweeps/compare-approval-prompts.ts": {
+    "harnessDir": "lab",
+    "description": "Source claim sc-036: no-prompts vs. prompt-every-write vs. risk-tiered-static vs. auto-classifier across 4 multi-turn 4-ticket support shifts measuring human ask volume and benign approval share (06f follow-up).",
+    "estimatePerBatchUsd": 0.09,
+    "claims": [
+      "sc-036"
+    ]
+  },
+  "scripts/sweeps/compare-cli-turn-relay.ts": {
+    "harnessDir": "lab",
+    "description": "Source claim sc-045: direct-sdk vs. cli-raw-passthrough vs. cli-relay-unstripped vs. cli-relay-canonical (inert MCP + loopback HTTP TurnRelay + canonical reminder stripping) across 4 multi-turn service-ops & union-schema scenarios.",
+    "estimatePerBatchUsd": 0.08,
+    "claims": [
+      "sc-045"
     ]
   }
 }
