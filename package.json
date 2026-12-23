@@ -19,6 +19,7 @@
     "observatory:counters": "node scripts/observatory/counters.ts",
     "observatory:canaries": "node scripts/observatory/canaries.ts",
     "ops:manchego": "node scripts/ops/manchego.ts",
+    "ops:cabrales": "node scripts/ops/cabrales.ts",
     "builder": "node scripts/builder/builder.ts",
     "sources": "node scripts/sources.ts"
   },
