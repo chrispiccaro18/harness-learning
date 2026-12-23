@@ -122,8 +122,23 @@ prompt practical ([vocabulary](vocabulary.md)). Use both markers, and the
   and `summary` (`58.2K–67.8K` peak, `$0.0247` = `-75%`, `32.0s`) kept
   `>100K` requests at `0` while matching `keep`'s `10/10` core recall
   (`0.0 pp p = 1.0000`).
+- [`q-092` · `sc-031` gated cache-warming screen (`spain`)](../../scripts/sweeps/runs/q-092.cache-warming.md) `[strength: cost + behavior: screened · n=5/scenario (15 runs/arm, 60 runs) · 1 sweep on spain · claude-haiku-5-5]`:
+  across 3 multi-turn SRE scenarios with a `>5.5k`-token runbook and 1-slot
+  request gate (`$0.3728` total), all 4 arms tied at `15/15` (`100.0%`, `0.0 pp
+  p = 1.0000`). `gated-warming` (skipping pings while `inFlightRequests > 0`
+  and stopping after any ping with `cache_creation > cache_read`, firing
+  `10/10` early stops across `cw-02` prefix drift and `cw-03` mid-idle eviction)
+  cost `$0.0054`/run (`5.7s` wall / `4.74s` foreground, `$0.001095` ping USD,
+  `0ms` slot wait), cutting API spend `-26%` vs. `no-stop-warming` (`$0.0073`/run,
+  `6.7s`, `$0.003516` ping USD) and `-32%` vs. `blind-ping` (`$0.0079`/run,
+  `7.7s` wall / `5.80s` foreground, `1.33` in-flight pings, `891ms` avg slot
+  wait). Tradeoff: `no-warming` stayed cheapest (`$0.0042`/run, `4.9s` wall)
+  because runs finished inside `<10s` (well under Anthropic's 5-minute TTL) and
+  `cw-03` simulated eviction via `epoch += 1` without real TTL expiry.
 
 **Revisit when:** conversations get long (lesson 05's window-filling script),
+cache-warming is tested across real `>5m` TTL expiry or on a single-slot local
+Ollama server (`08a`) where warming can pay back ping spend (`q-092`),
 or a second cloud provider with different caching semantics enters the picture.
 
 *Updated after 08:* local models through Ollama (`/v1/messages`) ignore
