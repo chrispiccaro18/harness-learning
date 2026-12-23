@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import type { NutPowerHealth } from "../nut.ts";
 import {
   checkCheeseGuard,
+  checkRiojaWorkerLock,
   checkSweepLock,
   renderCheeseSystemdUnits,
   runWithCheeseYield,
@@ -153,5 +154,38 @@ describe("cheese-guard (.sweep.lock + NUT UPS cooperative yield)", () => {
       respectSweepLock: false,
     });
     assert.doesNotMatch(spainUnits.service, /ConditionPathExists=/);
+  });
+
+  it("checks riojaHome/lock/owner.json per-worker without false-blocking idle workers", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "rioja-lock-"));
+    try {
+      assert.equal(checkRiojaWorkerLock(dir, "italy").locked, false);
+
+      mkdirSync(join(dir, "lock"), { recursive: true });
+      writeFileSync(
+        join(dir, "lock", "owner.json"),
+        JSON.stringify({ job: "q-090.cloud", pid: 123, started_at: "2026-12-23T12:00:00Z", workers: ["spain"] }),
+        "utf8",
+      );
+      // Cloud-only sweep on spain leaves italy free
+      assert.equal(checkRiojaWorkerLock(dir, "italy").locked, false);
+      const italyFree = await checkCheeseGuard({ checkLock: false, riojaHome: dir, workerName: "italy", nutUps: "" });
+      assert.equal(italyFree.ok, true);
+
+      // Mixed-model sweep on italy blocks italy
+      writeFileSync(
+        join(dir, "lock", "owner.json"),
+        JSON.stringify({ job: "q-091.mixed", pid: 124, started_at: "2026-12-23T12:00:00Z", workers: ["france", "italy"] }),
+        "utf8",
+      );
+      const italyBusy = await checkCheeseGuard({ checkLock: false, riojaHome: dir, workerName: "italy", nutUps: "" });
+      assert.equal(italyBusy.ok, false);
+      if (!italyBusy.ok) {
+        assert.equal(italyBusy.reason, "sweep_lock");
+        assert.match(italyBusy.detail, /q-091\.mixed/);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
