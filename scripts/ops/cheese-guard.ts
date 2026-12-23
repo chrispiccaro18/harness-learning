@@ -11,6 +11,7 @@
 //      with TTL caching so multi-step loops don't spam TCP to `portugal`.
 
 import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { createCachedNutReader, type NutPowerHealth, queryNutPower } from "../nut.ts";
 
 export const DEFAULT_SWEEP_LOCK_PATH = "/srv/harness-lab/.sweep.lock";
@@ -39,6 +40,10 @@ export type CheeseGuardOptions = {
   checkLock?: boolean;
   /** Override lock file path (defaults to `CHEESE_SWEEP_LOCK_PATH` / `RIOJA_WORKER_LOCK_PATH` / `/srv/harness-lab/.sweep.lock`). */
   lockPath?: string;
+  /** Optional `rioja` home dir on `spain` (e.g. `/srv/chorizo`) to check `lock/owner.json` without SSH. */
+  riojaHome?: string;
+  /** Target worker name (e.g. `"italy"` or `"france"`) when checking `riojaHome/lock/owner.json`. */
+  workerName?: string;
   /** NUT UPS target (e.g. `ups@100.79.55.68`). Pass `""` to disable UPS checks. Defaults to `process.env.NUT_UPS`. */
   nutUps?: string;
   /** If true, also yield when the UPS is unreachable (default: false, matching rioja). */
@@ -48,6 +53,28 @@ export type CheeseGuardOptions = {
   /** Timeout for NUT TCP probe in ms (default: 2000). */
   nutTimeoutMs?: number;
 };
+
+/** Inspect `spain`'s `<riojaHome>/lock/owner.json` to see if `rioja` is sweeping `workerName`. */
+export function checkRiojaWorkerLock(riojaHome: string, workerName?: string): SweepLockState {
+  const lockFile = join(riojaHome, "lock", "owner.json");
+  if (!existsSync(lockFile)) return { locked: false, lockPath: lockFile };
+  try {
+    const owner = JSON.parse(readFileSync(lockFile, "utf8")) as {
+      job?: string;
+      workers?: string[];
+    };
+    if (workerName && Array.isArray(owner.workers) && owner.workers.length > 0 && !owner.workers.includes(workerName)) {
+      return { locked: false, lockPath: lockFile };
+    }
+    return {
+      locked: true,
+      lockPath: lockFile,
+      ...(owner.job ? { owner: `rioja job ${owner.job}${workerName ? ` (${workerName})` : ""}` } : {}),
+    };
+  } catch {
+    return { locked: true, lockPath: lockFile, owner: "unreadable owner.json" };
+  }
+}
 
 /** Inspect whether `rioja` currently holds the worker `.sweep.lock` file. */
 export function checkSweepLock(lockPath?: string): SweepLockState {
@@ -79,6 +106,17 @@ export async function checkCheeseGuard(opts: CheeseGuardOptions = {}): Promise<C
         ok: false,
         reason: "sweep_lock",
         detail: `${lock.lockPath} is held${lock.owner ? ` (${lock.owner})` : ""}`,
+      };
+    }
+  }
+
+  if (opts.riojaHome) {
+    const rLock = checkRiojaWorkerLock(opts.riojaHome, opts.workerName);
+    if (rLock.locked) {
+      return {
+        ok: false,
+        reason: "sweep_lock",
+        detail: `${rLock.lockPath} is held${rLock.owner ? ` (${rLock.owner})` : ""}`,
       };
     }
   }
@@ -160,6 +198,8 @@ export async function runWithCheeseYield<T, R>(
     const guard = await checkCheeseGuard({
       ...(opts.checkLock !== undefined ? { checkLock: opts.checkLock } : {}),
       ...(opts.lockPath !== undefined ? { lockPath: opts.lockPath } : {}),
+      ...(opts.riojaHome !== undefined ? { riojaHome: opts.riojaHome } : {}),
+      ...(opts.workerName !== undefined ? { workerName: opts.workerName } : {}),
       ...(opts.nutFailClosed !== undefined ? { nutFailClosed: opts.nutFailClosed } : {}),
       nutUps: "",
       ...(readPower ? { readPower } : {}),

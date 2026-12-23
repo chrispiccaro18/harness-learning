@@ -31,6 +31,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runCabrales } from "./ops/cabrales.ts";
 import { runManchego } from "./ops/manchego.ts";
+import { runParmigiano } from "./ops/parmigiano.ts";
 import { deriveQueue } from "./queue.ts";
 import { gitAuthEnv, redactSecrets } from "./rioja.ts";
 import { cancel, retry } from "./rioja/core.ts";
@@ -134,6 +135,7 @@ export type TastingRoomCtlDeps = {
   openSweepRequestIssue?: (req: SweepRequestInput) => Promise<{ issueUrl: string; issueNumber?: number; existing?: boolean }>;
   refreshOpsBrief?: () => Promise<unknown>;
   refreshCabralesBrief?: (windowDays?: number) => Promise<unknown>;
+  refreshParmigianoAudit?: () => Promise<unknown>;
   retryJob: (job: string) => Promise<string>;
   cancelJob: (job: string) => Promise<string>;
   log?: (msg: string) => void;
@@ -172,6 +174,7 @@ export function readObservatorySummary(observatoryDir: string): {
   latestCounters: unknown | null;
   latestOpsBrief: unknown | null;
   latestCabralesBrief: unknown | null;
+  latestParmigianoAudit: unknown | null;
 } {
   const newestJson = (sub: string): { file: string; data: unknown } | null => {
     const dir = join(observatoryDir, "scratch", sub);
@@ -197,6 +200,7 @@ export function readObservatorySummary(observatoryDir: string): {
   const counters = newestJson("counters");
   const ops = newestJson("ops");
   const cabrales = newestJson("cabrales");
+  const parmigiano = newestJson("parmigiano");
   return {
     observatoryDir,
     latestMeta: meta ? { file: meta.file, ...(meta.data as Record<string, unknown>) } : null,
@@ -206,6 +210,7 @@ export function readObservatorySummary(observatoryDir: string): {
     latestCounters: counters ? { file: counters.file, ...(counters.data as Record<string, unknown>) } : null,
     latestOpsBrief: ops ? { file: ops.file, ...(ops.data as Record<string, unknown>) } : null,
     latestCabralesBrief: cabrales ? { file: cabrales.file, ...(cabrales.data as Record<string, unknown>) } : null,
+    latestParmigianoAudit: parmigiano ? { file: parmigiano.file, ...(parmigiano.data as Record<string, unknown>) } : null,
   };
 }
 
@@ -548,6 +553,13 @@ const CTL_HTML = `<!doctype html>
       <div id="health-ops">loading…</div>
     </section>
     <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <h2 style="margin:0">Parmigiano · Failed-Trace Audit (italy GPU)</h2>
+        <button type="button" class="primary sm" id="parmigiano-refresh-btn" onclick="refreshParmigianoAudit()">Refresh Audit</button>
+      </div>
+      <div id="health-parmigiano">loading…</div>
+    </section>
+    <section class="card">
       <h2>Drift &amp; Revisit Checks</h2>
       <div id="health-drift">loading…</div>
     </section>
@@ -603,6 +615,8 @@ let selectedCabralesDays = 7;
 let cabralesFilter = "all";
 let lastCabralesData = null;
 let lastObsGhRepo = null;
+let parmigianoFilter = "all";
+let lastParmigianoData = null;
 
 function renderBriefMd(raw) {
   const text = String(raw || "").trim();
@@ -670,6 +684,26 @@ window.refreshCabralesBrief = async () => {
   } finally {
     btn.disabled = false;
     btn.textContent = "Refresh Catch-Up";
+  }
+};
+
+window.setParmigianoFilter = (cat) => {
+  parmigianoFilter = cat;
+  renderParmigianoCard(lastParmigianoData);
+};
+
+window.refreshParmigianoAudit = async () => {
+  const btn = document.getElementById("parmigiano-refresh-btn");
+  btn.disabled = true;
+  btn.textContent = "Scanning…";
+  try {
+    const res = await fetch("/api/parmigiano/refresh", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({}) });
+    const data = await res.json();
+    if (!res.ok) alert("Parmigiano audit failed: " + (data.error || res.status));
+    await refreshObservatory();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Refresh Audit";
   }
 };
 
@@ -835,11 +869,55 @@ function renderCabralesCard(cb, ghRepo) {
     closedDrawer;
 }
 
+function renderParmigianoCard(p) {
+  const el = document.getElementById("health-parmigiano");
+  if (!el) return;
+  if (!p) {
+    el.innerHTML = '<p style="color:var(--muted);margin:0">No Parmigiano trace audit yet. Click <strong>Refresh Audit</strong> or enable <code>parmigiano-traces.timer</code> on <code>spain</code> (see <code>docs/parmigiano.md</code>).</p>';
+    return;
+  }
+  const items = Array.isArray(p.items) ? p.items : [];
+  const byCat = p.by_category || {};
+  const cats = Object.entries(byCat).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+  const kpis = '<div class="kpis" style="margin-bottom:10px">' +
+    '<div class="kpi"><div class="kpi-label">Jobs Scanned</div><div class="kpi-val">' + esc((p.jobs_scanned || []).length) + '</div></div>' +
+    '<div class="kpi"><div class="kpi-label">Traces Scanned</div><div class="kpi-val">' + esc(p.traces_scanned ?? 0) + '</div></div>' +
+    '<div class="kpi"><div class="kpi-label">Anomalies</div><div class="kpi-val" style="' + ((p.anomalies_found || 0) > 0 ? 'color:var(--warn)' : 'color:var(--ok)') + '">' + esc(p.anomalies_found ?? 0) + '</div></div>' +
+    '<div class="kpi"><div class="kpi-label">Top Failure Mode</div><div class="kpi-val" style="font-size:0.88rem">' + esc(p.top_category || "none") + '</div></div>' +
+    '<div class="kpi"><div class="kpi-label">Classified</div><div class="kpi-val">' + esc(p.classified_llm ?? 0) + ' LLM / ' + esc(p.classified_deterministic ?? 0) + ' det</div></div>' +
+    '</div>';
+
+  const filterBar = items.length > 0
+    ? '<div class="seg-group" style="margin-bottom:8px;flex-wrap:wrap">' +
+      '<button type="button" class="seg-btn' + (parmigianoFilter === "all" ? " active" : "") + '" onclick="setParmigianoFilter(\\'all\\')">All (' + items.length + ')</button>' +
+      cats.map(([c, n]) => '<button type="button" class="seg-btn' + (parmigianoFilter === c ? " active" : "") + '" onclick="setParmigianoFilter(\\'' + esc(c) + '\\')">' + esc(c) + ' (' + esc(n) + ')</button>').join("") +
+      '</div>'
+    : '';
+
+  const shown = parmigianoFilter === "all" ? items : items.filter((it) => it.category === parmigianoFilter);
+  const tbl = shown.length > 0
+    ? '<div class="table-wrap"><table><thead><tr><th>Job / Trace</th><th>Model</th><th>Category</th><th>Signals</th><th>Reason &amp; Fix Hint</th></tr></thead><tbody>' +
+      shown.map((it) => {
+        const cCls = it.category === "api_or_transport" || it.category === "loop_spin" ? "bad" : it.category === "other_or_benign" ? "ok" : "warn";
+        return '<tr><td><button type="button" class="sm" style="padding:2px 6px;min-height:22px;font-size:0.76rem" onclick="jumpToJobsFor(\\'' + esc(it.job) + '\\')">' + esc(it.job) + '</button><div style="font-size:0.74rem;color:var(--muted);margin-top:2px"><code>' + esc((it.file || "").split("/").pop()) + '</code></div></td>' +
+          '<td><code>' + esc(it.model) + '</code></td>' +
+          '<td><span class="pill ' + cCls + '">' + esc(it.category) + '</span><div style="font-size:0.72rem;color:var(--muted);margin-top:2px">' + esc(it.classified_by) + '</div></td>' +
+          '<td>' + (it.signals || []).map((s) => '<span class="pill" style="margin:1px 2px">' + esc(s) + '</span>').join("") + '</td>' +
+          '<td>' + esc(it.reason) + (it.harness_fix_hint ? '<div style="font-size:0.78rem;color:var(--accent);margin-top:3px">Fix: ' + esc(it.harness_fix_hint) + '</div>' : '') + '</td></tr>';
+      }).join("") + '</tbody></table></div>'
+    : '<p style="color:var(--ok);margin:0">No anomalous traces in this view.</p>';
+
+  const hdr = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><span style="color:var(--muted);font-size:0.82rem">' + esc(p.generated_at || p.file) + ' · model: <code>' + esc(p.model || "deterministic") + '</code> (' + esc(p.wall_s) + 's)' + (p.yielded ? ' · <span class="pill warn">yielded</span>' : '') + '</span></div>';
+  el.innerHTML = hdr + kpis + filterBar + tbl;
+}
+
 async function refreshObservatory() {
   const data = await fetch("/api/observatory").then((r) => r.json());
   lastCabralesData = data.latestCabralesBrief || null;
   lastObsGhRepo = data.ghRepo || null;
   renderCabralesCard(lastCabralesData, lastObsGhRepo);
+  lastParmigianoData = data.latestParmigianoAudit || null;
+  renderParmigianoCard(lastParmigianoData);
 
   // Meta Brief
   const metaEl = document.getElementById("obs-meta");
@@ -1476,6 +1554,7 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
         url === "/api/pending/clear" ||
         url === "/api/ops-brief/refresh" ||
         url === "/api/cabrales/refresh" ||
+        url === "/api/parmigiano/refresh" ||
         url === "/api/retry" ||
         url === "/api/cancel")
     ) {
@@ -1521,6 +1600,21 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
           const brief = await deps.refreshCabralesBrief(reqDays);
           deps.log?.(`refreshed cabrales weekly brief${reqDays ? ` (${reqDays}d)` : ""}`);
           sendJson(res, 200, { ok: true, brief });
+        } catch (err) {
+          sendJson(res, 500, { ok: false, error: (err as Error).message });
+        }
+        return;
+      }
+
+      if (url === "/api/parmigiano/refresh") {
+        if (!deps.refreshParmigianoAudit) {
+          sendJson(res, 501, { ok: false, error: "parmigiano trace audit refresh not configured" });
+          return;
+        }
+        try {
+          const report = await deps.refreshParmigianoAudit();
+          deps.log?.("refreshed parmigiano failed-trace audit");
+          sendJson(res, 200, { ok: true, report });
         } catch (err) {
           sendJson(res, 500, { ok: false, error: (err as Error).message });
         }
@@ -1928,6 +2022,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     refreshOpsBrief: async () => (await runManchego({ workDir: observatoryDir })).brief,
     refreshCabralesBrief: async (windowDays?: number) =>
       (await runCabrales({ workDir: observatoryDir, repoDir: repo, ...(windowDays !== undefined ? { windowDays } : {}) })).brief,
+    refreshParmigianoAudit: async () =>
+      (await runParmigiano({
+        tracesRoot: process.env.RIOJA_TRACES?.trim() || "/srv/traces",
+        workDir: observatoryDir,
+      })).report,
     retryJob: (job) => retry(riojaDeps, job),
     cancelJob: (job) => cancel(riojaDeps, job),
     log,
