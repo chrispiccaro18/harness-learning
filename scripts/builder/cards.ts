@@ -100,6 +100,7 @@ export const DECISION_CARDS: readonly DecisionCard[] = [
           "q-007 (53/55, -73.2% cost vs v1-spine, -49.1% vs orchestrator-v2)",
           "q-024 (n=10 confirm: 109/110 raw / 110/110 audited, -73.1% vs v1-spine, -49.9% vs orchestrator-v2)",
           "q-043 (n=5 chem-erp 42 tools / 16 turns: haiku-5-5 35/35, gpt-5.4-nano 30/35, gpt-5.4-mini 30/35)",
+          "q-088 (n=10 chem-erp 42 tools / 16 turns: haiku-5-5 70/70, gpt-5.4-nano 60/70, gpt-5.4-mini 58/70)",
         ],
         tested_envelope: {
           models: ["claude-haiku-5-5", "gpt-5.4-nano", "gpt-5.4-mini"],
@@ -148,7 +149,9 @@ export const DECISION_CARDS: readonly DecisionCard[] = [
           "q-011",
           "q-016",
           "q-043 (chem-erp n=5: haiku-5-5 35/35 vs gpt-5.4-nano 30/35 vs gpt-5.4-mini 30/35)",
+          "q-088 (chem-erp n=10: haiku-5-5 70/70 vs gpt-5.4-nano 60/70 vs gpt-5.4-mini 58/70, p=0.0003)",
           "q-044 (repo-ops n=5: haiku 30/30 vs gpt-5.4-mini 22/30 direct / 18/30 plan)",
+          "q-087 (repo-ops n=10: haiku 60/60 direct/plan vs gpt-5.4-mini 48/60 direct / 36/60 plan, p=0.0335)",
           "q-045 (Sonnet 5.5 canaries 06a 15/15 & 07h 105/110 hold; between_tools API drift)",
         ],
         tested_envelope: {
@@ -260,6 +263,7 @@ export const DECISION_CARDS: readonly DecisionCard[] = [
           "07h (40 tools broke nothing on Haiku 5.5)",
           "q-014 (-28.8% calls on empty search K=0)",
           "q-043 (42 tools on chem-erp: haiku-5-5 35/35, gpt-5.4-nano/mini 30/35)",
+          "q-088 (n=10 42 tools on chem-erp: haiku-5-5 70/70, gpt-5.4-nano 60/70, gpt-5.4-mini 58/70)",
           "q-045 (07h canary holds on claude-sonnet-5-5: 105/110 vs 105/110)",
           "q-046 (40-tool canary holds 5/5 on haiku-5-5, gpt-5.4-nano, gpt-5.4-mini)",
           "q-047 (chem-erp 42-tool surface: upfront-42 35/35 $0.0016 beat lazy-dispatch 32/35 $0.0026 & namespace-routed 30/35 $0.0020 on Haiku, and beat both on gpt-5.4-mini cost/accuracy)",
@@ -322,6 +326,7 @@ export const DECISION_CARDS: readonly DecisionCard[] = [
           "q-001 (EffectBudget)",
           "q-011 (end-of-run check())",
           "q-043 (chem-erp RuleSpec + EffectBudget across Haiku 5.5, gpt-5.4-nano, gpt-5.4-mini)",
+          "q-088 (n=10 chem-erp across Haiku 5.5 70/70, gpt-5.4-nano 60/70, gpt-5.4-mini 58/70; ce-04 tote rule prose-only)",
           "q-045 (06a gates canary holds on claude-sonnet-5-5: 15/15 vs 15/15)",
           "q-078 (n=10 do-not-vs-deny: claude-md+content-hooks 39/40 vs builtin-deny 34/40 & prose 33/40; 10/10 vs 5/10 on dn-01-env-secret p=0.0300)",
         ],
