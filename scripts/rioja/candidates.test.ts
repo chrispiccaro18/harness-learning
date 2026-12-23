@@ -275,4 +275,48 @@ describe("rioja sweep candidates loader", () => {
       rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it("surfaces all untested source claims (>15) with ready claims first, then newest sc-NNN first", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "rioja-cand-all-untested-"));
+    try {
+      const rows: string[] = [];
+      for (let i = 1; i <= 20; i++) {
+        const id = `sc-${String(i).padStart(3, "0")}`;
+        rows.push(
+          JSON.stringify({
+            kind: "claim",
+            id,
+            claim: `Untested claim number ${i}.`,
+            from: "Source",
+            evidence: "described",
+            where_to_test: "lab",
+            status: "untested",
+          }),
+        );
+      }
+      // Include a scripted claim (sc-025) to confirm ready claims stay pinned ahead of unscripted claims
+      rows.push(
+        JSON.stringify({
+          kind: "claim",
+          id: "sc-025",
+          claim: "Scripted output-spilling claim.",
+          from: "Manus",
+          evidence: "described",
+          where_to_test: "04d",
+          status: "untested",
+        }),
+      );
+      const cands = loadSweepCandidates(tmp, {
+        gitShow: (p) => (p === "docs/sources.jsonl" ? `${rows.join("\n")}\n` : null),
+      });
+      const sourceClaims = cands.filter((c) => c.origin === "source-claim");
+      assert.equal(sourceClaims.length, 21, "all 21 untested source claims should be surfaced");
+      assert.equal(sourceClaims[0]!.id, "source-claim:sc-025", "ready/scripted claim should appear first");
+      assert.equal(sourceClaims[0]!.ready, true);
+      assert.equal(sourceClaims[1]!.id, "source-claim:sc-020", "newest unscripted claim should follow");
+      assert.equal(sourceClaims[20]!.id, "source-claim:sc-001", "oldest unscripted claim should be last");
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });
