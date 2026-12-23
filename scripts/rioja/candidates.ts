@@ -245,7 +245,7 @@ export function loadSweepCandidates(repoRoot: string, opts: LoadCandidatesOpts =
     });
   }
 
-  // 4. Untested source claims from docs/sources.jsonl (top 15 so UI stays crisp)
+  // 4. All untested source claims from docs/sources.jsonl (scripted/ready first, then newest sc-NNN first)
   const claimToScript = new Map<string, string>();
   for (const [script, meta] of Object.entries(cloudScripts)) {
     for (const cid of meta.claims ?? []) claimToScript.set(cid, script);
@@ -253,14 +253,21 @@ export function loadSweepCandidates(repoRoot: string, opts: LoadCandidatesOpts =
   const sourcesJsonlText = show("docs/sources.jsonl");
   if (sourcesJsonlText) {
     const parsedSources = parseSourcesJsonl(sourcesJsonlText);
-    const untested = listUntestedClaims(parsedSources.claims);
-    let added = 0;
+    const claimNum = (id: string): number => {
+      const m = /^sc-(\d+)$/.exec(id);
+      return m ? Number(m[1]) : 0;
+    };
+    const untested = listUntestedClaims(parsedSources.claims)
+      .filter((sc) => !existingClaims.has(sc.claim.trim()))
+      .sort((a, b) => {
+        const aReady = claimToScript.has(a.id) ? 1 : 0;
+        const bReady = claimToScript.has(b.id) ? 1 : 0;
+        if (aReady !== bReady) return bReady - aReady;
+        return claimNum(b.id) - claimNum(a.id);
+      });
     let readyClaimIdx = 0;
     const cloudWorkerRing = ["spain", "france", "italy"] as const;
     for (const sc of untested) {
-      if (added >= 15) break;
-      if (existingClaims.has(sc.claim.trim())) continue;
-      added += 1;
       const mappedScript = claimToScript.get(sc.id);
       const mappedMeta = mappedScript ? cloudScripts[mappedScript] : undefined;
       if (mappedScript && mappedMeta) {

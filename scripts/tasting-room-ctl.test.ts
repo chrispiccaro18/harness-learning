@@ -398,6 +398,12 @@ describe("tasting-room-ctl private HTTP control plane", () => {
       assert.equal(cands.requestedSweeps.length, 1);
       assert.equal(cands.requestedSweeps[0]!.candidateId, "source-claim:sc-012");
       assert.equal(cands.requestedSweeps[0]!.issueNumber, 301);
+
+      // Dashboard HTML includes candidate search, filter, sort, and pagination controls
+      const html = await fetch(`${base}/`).then((r) => r.text());
+      for (const id of ["cand-search", "cand-origin", "cand-status", "cand-sort", "cand-page-size", "candidates-pager"]) {
+        assert.ok(html.includes(`id="${id}"`), `expected UI control #${id} in dashboard HTML`);
+      }
     } finally {
       server.close();
       rmSync(tmp, { recursive: true, force: true });
