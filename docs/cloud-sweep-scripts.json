@@ -236,5 +236,13 @@
     "claims": [
       "sc-046"
     ]
+  },
+  "scripts/sweeps/compare-handoff-compounding.ts": {
+    "harnessDir": "lab",
+    "description": "Source claim sc-049: single-generalist vs. few-generalists (3 coarse generalists) vs. many-specialists-prose vs. many-specialists-ledger (18 narrow specialists) across 4 multi-domain SRE incident scenarios (2-hop baseline + three 5-to-6-handoff cascades).",
+    "estimatePerBatchUsd": 0.06,
+    "claims": [
+      "sc-049"
+    ]
   }
 }
