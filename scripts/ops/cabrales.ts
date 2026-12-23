@@ -56,6 +56,11 @@ export type CabralesSnapshot = {
   queue: {
     open_count: number;
     max_open: number;
+    opened_count: number;
+    closed_count: number;
+    guide_changed_count: number;
+    no_change_count: number;
+    inconclusive_count: number;
     open: CabralesOpenItem[];
     opened_in_window: { id: string; claim: string; ts: string; source: string }[];
     closed_in_window: CabralesClosedItem[];
@@ -265,6 +270,10 @@ export function collectCabralesSnapshot(opts: {
     needsEyes.push(`Drifted field lockfiles: ${driftedLockfiles.join(", ")}.`);
   }
 
+  const guideChangedCount = closedInWindow.filter((c) => c.outcome === "guide-changed").length;
+  const noChangeCount = closedInWindow.filter((c) => c.outcome === "no-change").length;
+  const inconclusiveCount = closedInWindow.filter((c) => c.outcome === "inconclusive").length;
+
   return {
     collected_at: now.toISOString(),
     window_days: windowDays,
@@ -272,6 +281,11 @@ export function collectCabralesSnapshot(opts: {
     queue: {
       open_count: open.length,
       max_open: QUEUE_LIMITS.maxOpen,
+      opened_count: openedInWindow.length,
+      closed_count: closedInWindow.length,
+      guide_changed_count: guideChangedCount,
+      no_change_count: noChangeCount,
+      inconclusive_count: inconclusiveCount,
       open,
       opened_in_window: openedInWindow,
       closed_in_window: closedInWindow,
@@ -333,12 +347,53 @@ export function renderDeterministicCabralesBrief(
 }
 
 const CABRALES_SYSTEM = `You are Cabrales, the concise weekly lab catch-up steward on spain for Harness Lab.
-Given a JSON snapshot of the last N days of queue activity, closed receipts, Observatory drift warnings, and field counters, write a crisp 4-6 bullet Markdown brief for a human catching up in 60 seconds:
-- Headline bullet: attention level (ACTION / REVIEW / QUIET), closed/opened counts, open queue count, and spend.
+Given a compact JSON summary of the last N days of queue activity, notable closed items, Observatory drift warnings, and field counters, output ONLY 4-5 Markdown bullet lines (each starting with "- " on its own line, NO greeting or preamble):
+- Headline bullet: attention level (ACTION / REVIEW / QUIET), exact counts from counts (closed_count, guide_changed_count, no_change_count, inconclusive_count, open_count/max_open), and spent_usd_in_window.
 - Highlight any guide-changed or inconclusive items by exact q-NNN id.
 - Summarize Observatory drift warnings, dead rules, or drifted lockfiles if present.
-- End with "Needs your eyes: none." or 1-3 concrete items from needs_eyes.
-Rules: NEVER invent q-NNN IDs, numbers, outcomes, or alerts not present in the JSON. Keep the entire brief under 180 words.`;
+- End with "- **Needs your eyes:** none." or 1-3 concrete items from needs_eyes.
+Rules: ALWAYS copy integer counts verbatim from the counts object — never recount arrays. NEVER invent q-NNN IDs, numbers, outcomes, or alerts not present in the JSON. Keep under 160 words.`;
+
+/** Compact LLM-facing payload with precomputed integer counts so small local models don't miscount arrays. */
+export function buildCabralesPromptPayload(snapshot: CabralesSnapshot): Record<string, unknown> {
+  const q = snapshot.queue;
+  return {
+    window_days: snapshot.window_days,
+    since: snapshot.since,
+    counts: {
+      open_count: q.open_count,
+      max_open: q.max_open,
+      opened_count: q.opened_count,
+      closed_count: q.closed_count,
+      guide_changed_count: q.guide_changed_count,
+      no_change_count: q.no_change_count,
+      inconclusive_count: q.inconclusive_count,
+      ran_events_in_window: q.ran_events_in_window,
+      spent_usd_in_window: q.spent_usd_in_window,
+    },
+    notable_closed: q.closed_in_window.filter((c) => c.outcome !== "no-change"),
+    open_items: q.open,
+    observatory: snapshot.observatory,
+    needs_eyes: snapshot.needs_eyes,
+  };
+}
+
+/** Normalize inline `* **...**` or `- **...**` bullets emitted on one line into newline-separated `- ` bullets. */
+export function normalizeCabralesBullets(raw: string): string {
+  const trimmed = raw.trim();
+  // Split inline bullets like "... * **Guide Changes:** ..." onto separate lines
+  const split = trimmed.replace(/\s+[*•-]\s+(\*\*[^*]+\*\*)/g, "\n- $1");
+  const lines = split
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((l) => l.replace(/^[*•]\s+/, "- "));
+  // Drop a chatty single-line greeting preamble if followed by actual bullet lines
+  if (lines.length > 1 && !lines[0]!.startsWith("- ") && lines[1]!.startsWith("- ")) {
+    lines.shift();
+  }
+  return lines.join("\n");
+}
 
 export async function generateCabralesBrief(opts: {
   snapshot: CabralesSnapshot;
@@ -355,6 +410,7 @@ export async function generateCabralesBrief(opts: {
 
   if (opts.model && opts.modelName && !opts.guardYielded) {
     try {
+      const payload = buildCabralesPromptPayload(opts.snapshot);
       const res = await opts.model({
         model: opts.modelName,
         max_tokens: 1024,
@@ -363,11 +419,11 @@ export async function generateCabralesBrief(opts: {
         messages: [
           {
             role: "user",
-            content: `Deterministic attention level: ${attention.toUpperCase()}\n\nWeekly lab snapshot JSON:\n${JSON.stringify(opts.snapshot, null, 2)}`,
+            content: `Deterministic attention level: ${attention.toUpperCase()}\n\nWeekly lab summary JSON:\n${JSON.stringify(payload, null, 2)}`,
           },
         ],
       });
-      const text = textOf(res).trim();
+      const text = normalizeCabralesBullets(textOf(res));
       if (text.length > 20) {
         summaryMarkdown = text;
         usedModel = opts.modelName;
