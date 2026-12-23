@@ -49,3 +49,4 @@ and **never** contends with `rioja` sweeps or drains the UPS during an outage.
 - **`manchego`** ([docs/manchego.md](manchego.md)): daily 07:00 cluster ops brief on `spain` (`gemma4:e2b-lab16k`, `scratch/ops/`).
 - **`cabrales`** ([docs/cabrales.md](cabrales.md)): daily 07:15 weekly lab catch-up & "needs your eyes" digest on `spain` (`gemma4:e2b-lab16k`, `scratch/cabrales/`).
 - **`parmigiano`** ([docs/parmigiano.md](parmigiano.md)): daily 04:15 failed-trace classifier scanning `spain:/srv/traces/` using `italy`'s `gemma4:e4b-lab16k` (`scratch/parmigiano/`, yields via `/srv/chorizo/lock/owner.json` + NUT UPS).
+- **`brie`** ([docs/brie.md](brie.md)): daily 04:45 fresh-context skeptical receipt & guide auditor scanning closed `q-NNN` receipts on `spain` using `france`'s `qwen3:14b-lab16k` (`scratch/brie/`, yields via `/srv/chorizo/lock/owner.json` + NUT UPS).

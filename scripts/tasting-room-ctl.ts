@@ -29,6 +29,7 @@ import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { runBrie } from "./ops/brie.ts";
 import { runCabrales } from "./ops/cabrales.ts";
 import { runManchego } from "./ops/manchego.ts";
 import { runParmigiano } from "./ops/parmigiano.ts";
@@ -136,6 +137,7 @@ export type TastingRoomCtlDeps = {
   refreshOpsBrief?: () => Promise<unknown>;
   refreshCabralesBrief?: (windowDays?: number) => Promise<unknown>;
   refreshParmigianoAudit?: () => Promise<unknown>;
+  refreshBrieAudit?: () => Promise<unknown>;
   retryJob: (job: string) => Promise<string>;
   cancelJob: (job: string) => Promise<string>;
   log?: (msg: string) => void;
@@ -175,6 +177,7 @@ export function readObservatorySummary(observatoryDir: string): {
   latestOpsBrief: unknown | null;
   latestCabralesBrief: unknown | null;
   latestParmigianoAudit: unknown | null;
+  latestBrieAudit: unknown | null;
 } {
   const newestJson = (sub: string): { file: string; data: unknown } | null => {
     const dir = join(observatoryDir, "scratch", sub);
@@ -201,6 +204,7 @@ export function readObservatorySummary(observatoryDir: string): {
   const ops = newestJson("ops");
   const cabrales = newestJson("cabrales");
   const parmigiano = newestJson("parmigiano");
+  const brie = newestJson("brie");
   return {
     observatoryDir,
     latestMeta: meta ? { file: meta.file, ...(meta.data as Record<string, unknown>) } : null,
@@ -211,6 +215,7 @@ export function readObservatorySummary(observatoryDir: string): {
     latestOpsBrief: ops ? { file: ops.file, ...(ops.data as Record<string, unknown>) } : null,
     latestCabralesBrief: cabrales ? { file: cabrales.file, ...(cabrales.data as Record<string, unknown>) } : null,
     latestParmigianoAudit: parmigiano ? { file: parmigiano.file, ...(parmigiano.data as Record<string, unknown>) } : null,
+    latestBrieAudit: brie ? { file: brie.file, ...(brie.data as Record<string, unknown>) } : null,
   };
 }
 
@@ -529,6 +534,13 @@ const CTL_HTML = `<!doctype html>
       <div id="obs-cabrales">loading…</div>
     </section>
     <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <h2 style="margin:0">Brie · Skeptical Receipt Audit (france GPU)</h2>
+        <button type="button" class="primary sm" id="brie-refresh-btn" onclick="refreshBrieAudit()">Refresh Audit</button>
+      </div>
+      <div id="obs-brie">loading…</div>
+    </section>
+    <section class="card">
       <h2>Meta Brief · Track B Picks</h2>
       <div id="obs-meta">loading…</div>
     </section>
@@ -617,6 +629,8 @@ let lastCabralesData = null;
 let lastObsGhRepo = null;
 let parmigianoFilter = "all";
 let lastParmigianoData = null;
+let brieFilter = "all";
+let lastBrieData = null;
 
 function renderBriefMd(raw) {
   const text = String(raw || "").trim();
@@ -700,6 +714,26 @@ window.refreshParmigianoAudit = async () => {
     const res = await fetch("/api/parmigiano/refresh", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({}) });
     const data = await res.json();
     if (!res.ok) alert("Parmigiano audit failed: " + (data.error || res.status));
+    await refreshObservatory();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Refresh Audit";
+  }
+};
+
+window.setBrieFilter = (v) => {
+  brieFilter = v;
+  renderBrieCard(lastBrieData);
+};
+
+window.refreshBrieAudit = async () => {
+  const btn = document.getElementById("brie-refresh-btn");
+  btn.disabled = true;
+  btn.textContent = "Auditing…";
+  try {
+    const res = await fetch("/api/brie/refresh", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({}) });
+    const data = await res.json();
+    if (!res.ok) alert("Brie audit failed: " + (data.error || res.status));
     await refreshObservatory();
   } finally {
     btn.disabled = false;
@@ -911,11 +945,57 @@ function renderParmigianoCard(p) {
   el.innerHTML = hdr + kpis + filterBar + tbl;
 }
 
+function renderBrieCard(b) {
+  const el = document.getElementById("obs-brie");
+  if (!el) return;
+  if (!b) {
+    el.innerHTML = '<p style="color:var(--muted);margin:0">No Brie receipt audit yet. Click <strong>Refresh Audit</strong> or enable <code>brie-audit.timer</code> on <code>spain</code> (see <code>docs/brie.md</code>).</p>';
+    return;
+  }
+  const items = Array.isArray(b.items) ? b.items : [];
+  const bv = b.by_verdict || { flag: 0, caveat: 0, clean: 0 };
+  const kpis = '<div class="kpis" style="margin-bottom:10px">' +
+    '<div class="kpi"><div class="kpi-label">Audited</div><div class="kpi-val">' + esc(b.items_audited ?? items.length) + '</div></div>' +
+    '<div class="kpi"><div class="kpi-label">Flagged</div><div class="kpi-val" style="' + ((bv.flag || 0) > 0 ? 'color:var(--bad)' : 'color:var(--ok)') + '">' + esc(bv.flag ?? 0) + '</div></div>' +
+    '<div class="kpi"><div class="kpi-label">Caveats</div><div class="kpi-val" style="' + ((bv.caveat || 0) > 0 ? 'color:var(--warn)' : '') + '">' + esc(bv.caveat ?? 0) + '</div></div>' +
+    '<div class="kpi"><div class="kpi-label">Clean</div><div class="kpi-val" style="color:var(--ok)">' + esc(bv.clean ?? 0) + '</div></div>' +
+    '<div class="kpi"><div class="kpi-label">Audited By</div><div class="kpi-val">' + esc(b.audited_llm ?? 0) + ' LLM / ' + esc(b.audited_deterministic ?? 0) + ' det</div></div>' +
+    '</div>';
+
+  const filterBar = items.length > 0
+    ? '<div class="seg-group" style="margin-bottom:8px;flex-wrap:wrap">' +
+      '<button type="button" class="seg-btn' + (brieFilter === "all" ? " active" : "") + '" onclick="setBrieFilter(\\'all\\')">All (' + items.length + ')</button>' +
+      '<button type="button" class="seg-btn' + (brieFilter === "flag" ? " active" : "") + '" onclick="setBrieFilter(\\'flag\\')">Flag (' + (bv.flag ?? 0) + ')</button>' +
+      '<button type="button" class="seg-btn' + (brieFilter === "caveat" ? " active" : "") + '" onclick="setBrieFilter(\\'caveat\\')">Caveat (' + (bv.caveat ?? 0) + ')</button>' +
+      '<button type="button" class="seg-btn' + (brieFilter === "clean" ? " active" : "") + '" onclick="setBrieFilter(\\'clean\\')">Clean (' + (bv.clean ?? 0) + ')</button>' +
+      '</div>'
+    : '';
+
+  const shown = brieFilter === "all" ? items : items.filter((it) => it.verdict === brieFilter);
+  const tbl = shown.length > 0
+    ? '<div class="table-wrap"><table><thead><tr><th>Receipt</th><th>Outcome</th><th>Verdict</th><th>Skeptical Findings &amp; Revisit Hint</th></tr></thead><tbody>' +
+      shown.map((it) => {
+        const vCls = it.verdict === "flag" ? "bad" : it.verdict === "caveat" ? "warn" : "ok";
+        const oCls = it.outcome === "guide-changed" ? "warn" : it.outcome === "inconclusive" ? "bad" : "ok";
+        const fList = (it.findings || []).map((f) => '<li>' + esc(f) + '</li>').join("");
+        return '<tr><td><button type="button" class="sm" style="padding:2px 6px;min-height:22px;font-size:0.76rem" onclick="jumpToJobsFor(\\'' + esc(it.id) + '\\')">' + esc(it.id) + '</button><div style="font-size:0.72rem;color:var(--muted);margin-top:2px">n=' + esc(it.n) + ' · $' + esc(Number(it.spent_usd || 0).toFixed(2)) + '</div></td>' +
+          '<td><span class="pill ' + oCls + '">' + esc(it.outcome) + '</span></td>' +
+          '<td><span class="pill ' + vCls + '">' + esc(it.verdict) + '</span><div style="font-size:0.72rem;color:var(--muted);margin-top:2px">' + esc(it.audited_by) + '</div></td>' +
+          '<td><ul style="margin:0;padding-left:16px">' + fList + '</ul>' + (it.revisit_suggestion ? '<div style="font-size:0.78rem;color:var(--accent);margin-top:4px">Revisit when: ' + esc(it.revisit_suggestion) + '</div>' : '') + '</td></tr>';
+      }).join("") + '</tbody></table></div>'
+    : '<p style="color:var(--muted);margin:0">No receipts in this filter.</p>';
+
+  const hdr = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><span style="color:var(--muted);font-size:0.82rem">' + esc(b.generated_at || b.file) + ' · model: <code>' + esc(b.model || "deterministic") + '</code> (' + esc(b.wall_s) + 's)' + (b.yielded ? ' · <span class="pill warn">yielded</span>' : '') + '</span></div>';
+  el.innerHTML = hdr + kpis + filterBar + tbl;
+}
+
 async function refreshObservatory() {
   const data = await fetch("/api/observatory").then((r) => r.json());
   lastCabralesData = data.latestCabralesBrief || null;
   lastObsGhRepo = data.ghRepo || null;
   renderCabralesCard(lastCabralesData, lastObsGhRepo);
+  lastBrieData = data.latestBrieAudit || null;
+  renderBrieCard(lastBrieData);
   lastParmigianoData = data.latestParmigianoAudit || null;
   renderParmigianoCard(lastParmigianoData);
 
@@ -1555,6 +1635,7 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
         url === "/api/ops-brief/refresh" ||
         url === "/api/cabrales/refresh" ||
         url === "/api/parmigiano/refresh" ||
+        url === "/api/brie/refresh" ||
         url === "/api/retry" ||
         url === "/api/cancel")
     ) {
@@ -1614,6 +1695,21 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
         try {
           const report = await deps.refreshParmigianoAudit();
           deps.log?.("refreshed parmigiano failed-trace audit");
+          sendJson(res, 200, { ok: true, report });
+        } catch (err) {
+          sendJson(res, 500, { ok: false, error: (err as Error).message });
+        }
+        return;
+      }
+
+      if (url === "/api/brie/refresh") {
+        if (!deps.refreshBrieAudit) {
+          sendJson(res, 501, { ok: false, error: "brie receipt audit refresh not configured" });
+          return;
+        }
+        try {
+          const report = await deps.refreshBrieAudit();
+          deps.log?.("refreshed brie skeptical receipt audit");
           sendJson(res, 200, { ok: true, report });
         } catch (err) {
           sendJson(res, 500, { ok: false, error: (err as Error).message });
@@ -2026,6 +2122,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       (await runParmigiano({
         tracesRoot: process.env.RIOJA_TRACES?.trim() || "/srv/traces",
         workDir: observatoryDir,
+      })).report,
+    refreshBrieAudit: async () =>
+      (await runBrie({
+        workDir: observatoryDir,
+        repoDir: repo,
       })).report,
     retryJob: (job) => retry(riojaDeps, job),
     cancelJob: (job) => cancel(riojaDeps, job),
