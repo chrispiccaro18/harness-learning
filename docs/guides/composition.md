@@ -213,10 +213,26 @@ schema, `cannot_answer`, and a hard `maxDepth` cap in code.
   Combined with `q-080`, disprove framing improves bug detection (`15/17`)
   while needing cross-family or unanimous filtering (`45/50`, `0` regressions)
   to prevent false-alarm rewrites from erasing net gains.
+- [`q-089` · `sc-020` fresh-branch review with human-gated callout filter screen (`spain`)](../../scripts/sweeps/runs/q-089.review-branch.md) `[strength: cost + behavior: screened · n=5/PR (20 runs/arm, 80 runs) · 1 sweep on spain · claude-haiku-5-5]`:
+  across 4 multi-turn `envs/repo-ops/` PRs (`2` with author-rationalized bugs +
+  `2` clean PRs with intentional operational changes, `$0.2235` total), all 4
+  arms hit a `20/20` (`100.0%`) accuracy ceiling (`fixedBug=10/10`,
+  `brokePassing=0/10`, `0.0 pp p = 1.0000`), leaving `same-session`
+  (`$0.0022`/run, `6.7s`, `25,806` avg review cache-read tokens) cheapest and
+  fastest overall. Among fresh-branch arms (dropping coding-session cache to
+  `5,037–5,833` cache-read tokens for context independence),
+  `fresh-branch-gated` (`submit_review` from one 8-category taxonomy +
+  deterministic `gateReviewSummary` skipping empty fix turns) cut API cost
+  `-34%` vs. `fresh-branch-prose-split` (`$0.0023` vs. `$0.0035`/run, `0.48×`
+  wall time `8.4s` vs. `17.5s`) and `-25%` vs. `fresh-branch-raw` (`$0.0031`/run,
+  `0.64×` wall time `13.0s`).
 
 **Revisit when:** tasks exceed a single model's context window (making
 `readers-writer` outperform `single` on accuracy, not just context size),
 another model family runs `compare-shapes.ts`, parallel writers are tested
 with worktree isolation + automated merge checks, `q-080` is re-run
 un-stitched in a single sweep (or reversed with a `claude-haiku-5-5` writer),
-or `q-081` is paired with deterministic test-execution filtering.
+`q-081` is paired with deterministic test-execution filtering, or
+`compare-review-branch.ts` is tuned off its `20/20` Haiku ceiling (harder
+author-rationalized bugs or anchoring-prone models like `gpt-5.4-mini`)
+before `n = 10`.

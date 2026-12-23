@@ -771,6 +771,14 @@ The model proposes and the harness decides. Guide: [control](guides/control.md).
   `100.0%` (`0.0 pp p = 1.0000`), while rigid `upfront-static` hooks (`refund
   <= $50`, unconditional `reply-before-close`) fell to `10/20` (`50.0%`,
   `-50.0 pp p = 0.0003`) on `ua-01` (`0/5`) and `ua-03` (`0/5`).
+- `q-087` / `sc-042` `repo-ops` read-only plan mode vs. direct edit `n = 10`
+  confirmation ([results](../scripts/sweeps/runs/q-087.repo-ops-confirm.md)),
+  `n = 10` (`240` runs across Haiku 5.5 and `gpt-5.4-mini` on `france`, `$1.0787`,
+  closed `no-change`): `haiku-plan` (`60/60`, `$0.0035`/run, `17.2s`) matched
+  `haiku-direct` (`60/60`, `$0.0020`/run, `9.2s`) at `1.75×` cost and `1.87×`
+  wall time, while `gpt54-mini-plan` (`36/60`, `60.0%`, `$0.0068`/run, `8.9s`)
+  regressed significantly below `gpt54-mini-direct` (`48/60`, `80.0%`,
+  `$0.0057`/run, `7.8s`; `-20.0 pp p = 0.0335`, `ro-01` `0/10` vs. `4/10`).
 
 **Open:**
 - *(confirmed on Haiku 5.5 in `q-078`, `sc-013`)* **Test `sc-013` (`CLAUDE.md`
@@ -801,11 +809,12 @@ The model proposes and the harness decides. Guide: [control](guides/control.md).
   quit early, plus host-executed exact approvals (`runApprovedToolCall`,
   watching for `QM`'s `500`-char preview truncation hazard) and multiplayer
   `scratch`/`jobOnly` credential rerouting.
-- *(screened at `n = 5` in `q-044`)* **Permissions that widen by phase.**
-  `q-044` found no accuracy lift on `envs/repo-ops/` (`haiku-plan` `30/30` at
-  `1.80×` cost / `1.96×` wall time vs. `haiku-direct`; `gpt54-mini-plan`
-  `18/30` vs. `22/30` direct, `p = 0.4135`). Still open: promote to `n = 10`
-  or test on irreversible / human-reviewed plans where blast radius dominates.
+- *(confirmed on bounded test-loop JS tasks at `n = 10` in `q-087`, `sc-042`)*
+  **Permissions that widen by phase.** `q-087` (`240` runs on `envs/repo-ops/`)
+  confirmed `haiku-plan` adds `1.75×` cost / `1.87×` wall time for `0` gain
+  (`60/60` vs. `60/60`) and `gpt54-mini-plan` regresses `-20.0 pp (p = 0.0335)`
+  (`36/60` vs. `48/60`). Still open: test on `claude-sonnet-5-5` or on
+  irreversible / human-reviewed plans where blast radius dominates.
 - *(from sources, not run yet)* Anthropic's sandbox is also bubblewrap, with
   a proxy for the network, and they report 84% fewer permission prompts.
   Count what ours removes.
@@ -980,6 +989,16 @@ Whether a change helped. Guide: [evals](guides/evals.md).
   `dev-01-timeouts` `10/10` vs. `5/10` (`+50.0 pp p = 0.0255`) and held-out
   `ho-01-invoicing-forms` `5/10` vs. `10/10` (`-50.0 pp p = 0.0305` from
   `fuzzyMatchTicket`'s `queryTokens.some` OR-matching).
+- `q-089` / `sc-020` fresh-branch review with human-gated callout filter screen
+  ([results](../scripts/sweeps/runs/q-089.review-branch.md)), `n = 5` (`80`
+  Haiku 5.5 runs across 4 multi-turn `envs/repo-ops/` PRs on `spain`, `$0.2235`,
+  closed `no-change`): 4-way `20/20` (`100.0%`, `fixedBug=10/10`,
+  `brokePassing=0/10`, `0.0 pp p = 1.0000`) ceiling, leaving `same-session`
+  cheapest/fastest overall (`$0.0022`/run, `6.7s`, `25,806` review cache-read
+  tokens); among fresh-branch arms (`5,037–5,833` cache-read tokens),
+  `fresh-branch-gated` (`$0.0023`/run, `8.4s`) cut cost `-34%` vs.
+  `fresh-branch-prose-split` (`$0.0035`/run, `17.5s`) and `-25%` vs.
+  `fresh-branch-raw` (`$0.0031`/run, `13.0s`).
 
 **Open:**
 - **Held-out cases and a different judge.** The held-out cases nobody has
@@ -999,7 +1018,9 @@ Whether a change helped. Guide: [evals](guides/evals.md).
   - a separate reviewer agent
   - a fresh-context review branched from the root, with a summarized
     merge-back (`pi-review`, trading cache reuse for context independence,
-    vs. leaf-forking)
+    vs. leaf-forking) — `sc-020` screened at `n = 5` in `q-089` (`4`-way
+    `20/20` ceiling on Haiku 5.5; `fresh-branch-gated` cut cost `-34%` vs.
+    `fresh-branch-prose-split`; off-ceiling tuning + `n = 10` still open)
   - a check the harness runs (`06b`'s `check`)
 
   One paper's two versions disagree about reviewers. Also compare feedback
@@ -1147,6 +1168,20 @@ Swap the model behind the `Model` seam and watch what breaks. Guide:
   on `spain` (`$10.0344`, closed `inconclusive`): all 5 compatible `07i` arms
   held on `claude-sonnet-5-5` (`94.8%–100.0%` across `58–59` runs/arm vs.
   `98.3%` control, `~19×` Haiku cost); `09c-fork-cache` not reached.
+- `q-087` / `sc-042` `repo-ops` cross-provider plan-vs-direct `n = 10` confirmation
+  ([results](../scripts/sweeps/runs/q-087.repo-ops-confirm.md)), `n = 10`
+  (`240` runs on `france`, `$1.0787`, closed `no-change`): Haiku 5.5 held
+  `60/60` direct (`$0.0020`/run, `9.2s`) and `60/60` plan (`$0.0035`/run,
+  `17.2s`), while `gpt-5.4-mini` passed `48/60` direct (`80.0%`, `$0.0057`/run,
+  `7.8s`) and dropped to `36/60` plan (`60.0%`, `-20.0 pp p = 0.0335`,
+  `$0.0068`/run, `8.9s`).
+- `q-088` / `chem-erp` cross-provider `n = 10` confirmation
+  ([results](../field/chem-erp/runs/q-088.providers-confirm.md)), `n = 10`
+  (`210` runs on `italy`, harness `87ca703cc91d`, `$0.5504`, closed
+  `no-change`): `haiku-5-5` passed `70/70` (`100.0%`, `$0.0015`/run, `8.9s`) vs.
+  `gpt-5.4-nano` `60/70` (`85.7%`, `$0.0019`/run, `9.6s`) and `gpt-5.4-mini`
+  `58/70` (`82.9%`, `$0.0045`/run, `7.4s`; `-17.1 pp p = 0.0003` vs. Haiku),
+  with both OpenAI models failing `0/10` on `ce-04-tote-compat-and-demurrage`.
 
 **Open:**
 - **Comparisons on another Claude model (remaining canary).** `q-045` + `q-048`

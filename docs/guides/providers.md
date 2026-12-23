@@ -299,11 +299,31 @@ seen in 3 of 3 on `gemma4:e2b`).
   `98.3%` `narrow` control) at `~19×` Haiku's per-run API cost (`$0.0225–$0.0272`
   vs. `$0.0013–$0.0014`/run). Together with `q-045`, all 3 behavior canaries
   (`06a`, `07h`, `07i`) now hold on `claude-sonnet-5-5`.
+- [`q-087` · `repo-ops` cross-provider plan-vs-direct `n = 10` confirmation (`france`)](../../scripts/sweeps/runs/q-087.repo-ops-confirm.md) `[strength: cost + behavior: confirmed · n=10/task (60/arm, 240 runs) · 1 fresh sweep on france · claude-haiku-5-5, gpt-5.4-mini]`:
+  confirmed `q-044` at `n = 10` across 6 multi-file JS tasks (`envs/repo-ops/`,
+  `$1.0787` total): Haiku 5.5 passed `60/60` (`100.0%`) both direct
+  (`$0.0020`/run, `9.2s`) and plan (`$0.0035`/run, `17.2s`), whereas
+  `gpt-5.4-mini` passed `48/60` direct (`80.0%`, `$0.0057`/run = `2.8×` Haiku
+  direct, `7.8s` = `0.85×` wall time) and dropped to `36/60` plan (`60.0%`,
+  `-20.0 pp p = 0.0335` vs. `gpt54-mini-direct`, `-40.0 pp p < 0.0001` vs.
+  Haiku, `$0.0068`/run, `8.9s`; `0/10` on `ro-01-rounding-drift`).
+- [`q-088` · `chem-erp` cross-provider `n = 10` confirmation (`italy`)](../../field/chem-erp/runs/q-088.providers-confirm.md) `[strength: cost + behavior: confirmed · n=10/scenario (70/arm, 210 runs) · 1 fresh sweep on italy · claude-haiku-5-5, gpt-5.4-nano, gpt-5.4-mini]`:
+  confirmed `q-043` at `n = 10` on the 42-tool SQLite chemical ERP/CRM domain
+  (`envs/chem-erp/`, harness `87ca703cc91d`, `$0.5504` total): `haiku-5-5`
+  passed `70/70` (`100.0%`, `$0.0015`/run, `8.9s`, `0.00` errors) vs.
+  `gpt-5.4-nano` `60/70` (`85.7%`, `$0.0019`/run, `9.6s`, `0.13` errors/run)
+  and `gpt-5.4-mini` `58/70` (`82.9%`, `$0.0045`/run = `3.0×` Haiku cost,
+  `7.4s` = `0.83×` wall time; `-17.1 pp p = 0.0003` vs. `haiku-5-5`, `-2.9 pp
+  p = 0.8205` vs. `gpt-5.4-nano`). Both OpenAI models passed `6/6` other
+  scenarios (`10/10` on `nano`; `9–10/10` on `mini`) while failing `0/10` each
+  on `ce-04-tote-compat-and-demurrage` (`20/20` misallocated `NAOH-50` to
+  cleaned `TOTE-005`).
 
 **Revisit when:** a larger or newer local model family (e.g., 24B–32B or a new
-architecture) is tested on GPU, `q-043`/`q-044`/`q-046`/`q-047` OpenAI screens
-are promoted to `n = 10` confirmations (or tested on `gpt-5.4` / Gemini native
-SDK), or `claude-sonnet-5-5` runs standalone `09c-fork-cache`.
+architecture) is tested on GPU, `q-046`/`q-047` OpenAI screens are promoted to
+`n = 10` confirmations (or `gpt-5.4` / Gemini native SDK enters testing),
+`chem-erp` adds a deterministic `before`/`check` gate for `ce-04`'s tote
+allocation rule, or `claude-sonnet-5-5` runs standalone `09c-fork-cache`.
 
 *Updated after 09:* mixing models behind the `Model` seam worked cleanly in
 [09d](../../lessons/09-composition/README.md#d--mixing-models-claude-lead--local-ollama-worker-n--2arm):
