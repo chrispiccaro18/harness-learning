@@ -1,0 +1,20 @@
+{
+  "id": "q-088",
+  "ts": "2026-12-23",
+  "spent_usd": 0.5504,
+  "spent_note": "$0.5504 italy main (210 runs)",
+  "runs": "field/chem-erp/runs/q-088.providers-confirm.md",
+  "model": [
+    "claude-haiku-5-5",
+    "gpt-5.4-nano",
+    "gpt-5.4-mini"
+  ],
+  "harness": "87ca703cc91d",
+  "n": 10,
+  "sweep": {
+    "job": "q-088.providers-confirm",
+    "attempt": 1,
+    "run_sha256": "32f741272abbcdd30da818569794916cb9b2f5d2b98d757c85a06e2374103552"
+  },
+  "result": "210 runs (3 arms x 7 scenarios x n=10 batches/worker across italy, per_worker=sequential, $0.5504 total): haiku-5-5 70/70 (100.0%; 70/70 italy; $0.0015/run, 8.9s); gpt-5.4-nano 60/70 (85.7%; 60/70 italy; $0.0019/run, 9.6s); gpt-5.4-mini 58/70 (82.9%; 58/70 italy; $0.0045/run, 7.4s). 07e permutation tests: Overall gpt-5.4-mini vs gpt-5.4-nano: -2.9 pp (p = 0.8205); Overall gpt-5.4-mini vs haiku-5-5: -17.1 pp (p = 0.0003); ce-03-bidirectional-recall-trace gpt-5.4-mini vs gpt-5.4-nano: -10.0 pp (p = 1.0000); ce-04-tote-compat-and-demurrage gpt-5.4-mini vs gpt-5.4-nano: 0.0 pp (p = 1.0000); ce-05-sample-to-quote-rebate gpt-5.4-mini vs gpt-5.4-nano: -10.0 pp (p = 1.0000)."
+}

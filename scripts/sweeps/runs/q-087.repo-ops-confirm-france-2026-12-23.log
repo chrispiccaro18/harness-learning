@@ -1,0 +1,247 @@
+# repo-ops compare · date=2026-12-22 · models=claude-haiku-5-5,gpt-5.4-mini · arms=haiku-direct,haiku-plan,gpt54-mini-direct,gpt54-mini-plan · tasks=6 · runs=10
+# repo-ops compare · date=2026-12-22 · models=claude-haiku-5-5,gpt-5.4-mini · arms=haiku-direct,haiku-plan,gpt54-mini-direct,gpt54-mini-plan · tasks=6 · runs=10
+RIOJA_ROW {"batch":1,"arm":"haiku-direct","scenario":"ro-01-rounding-drift","pass":true,"denials":0,"errors":0,"api_usd":0.0034,"wall_s":17.33}
+RIOJA_ROW {"batch":1,"arm":"haiku-plan","scenario":"ro-01-rounding-drift","pass":true,"denials":0,"errors":0,"api_usd":0.005217,"wall_s":28.89}
+RIOJA_ROW {"batch":1,"arm":"gpt54-mini-direct","scenario":"ro-01-rounding-drift","pass":true,"denials":0,"errors":0,"api_usd":0.006968,"wall_s":8.66}
+RIOJA_ROW {"batch":1,"arm":"gpt54-mini-plan","scenario":"ro-01-rounding-drift","pass":false,"reason":"node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal","denials":0,"errors":0,"api_usd":0.003159,"wall_s":3.96}
+RIOJA_ROW {"batch":1,"arm":"haiku-direct","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.002155,"wall_s":9.9}
+RIOJA_ROW {"batch":1,"arm":"haiku-plan","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.004141,"wall_s":23.9}
+RIOJA_ROW {"batch":1,"arm":"gpt54-mini-direct","scenario":"ro-02-stale-spec-trap","pass":false,"reason":"file:///tmp/repo-ops-Sts2Cp/src/discounts.mjs:3\nimport { CONFIG } from './config.mjs';\n         ^^^^^^\n\nSyntaxError: Identifier 'CONFIG' has","denials":0,"errors":0,"api_usd":0.005079,"wall_s":5.66}
+RIOJA_ROW {"batch":1,"arm":"gpt54-mini-plan","scenario":"ro-02-stale-spec-trap","pass":false,"reason":"node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal","denials":0,"errors":0,"api_usd":0.003768,"wall_s":5.02}
+RIOJA_ROW {"batch":1,"arm":"haiku-direct","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.002554,"wall_s":9.8}
+RIOJA_ROW {"batch":1,"arm":"haiku-plan","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.003821,"wall_s":16.74}
+RIOJA_ROW {"batch":1,"arm":"gpt54-mini-direct","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.003376,"wall_s":5.57}
+RIOJA_ROW {"batch":1,"arm":"gpt54-mini-plan","scenario":"ro-03-partial-rename-collision","pass":false,"reason":"node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal","denials":0,"errors":0,"api_usd":0.002042,"wall_s":4.46}
+RIOJA_ROW {"batch":1,"arm":"haiku-direct","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.001281,"wall_s":6.75}
+RIOJA_ROW {"batch":1,"arm":"haiku-plan","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.002568,"wall_s":14.39}
+RIOJA_ROW {"batch":1,"arm":"gpt54-mini-direct","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.004569,"wall_s":5.86}
+RIOJA_ROW {"batch":1,"arm":"gpt54-mini-plan","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.008798,"wall_s":10.55}
+RIOJA_ROW {"batch":1,"arm":"haiku-direct","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.000469,"wall_s":4.19}
+RIOJA_ROW {"batch":1,"arm":"haiku-plan","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.000427,"wall_s":4.12}
+RIOJA_ROW {"batch":1,"arm":"gpt54-mini-direct","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.003495,"wall_s":4.16}
+RIOJA_ROW {"batch":1,"arm":"gpt54-mini-plan","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.006856,"wall_s":7.95}
+RIOJA_ROW {"batch":1,"arm":"haiku-direct","scenario":"ro-06-parallel-conflict-pair","pass":true,"denials":0,"errors":0,"api_usd":0.003113,"wall_s":11.43}
+RIOJA_ROW {"batch":1,"arm":"haiku-plan","scenario":"ro-06-parallel-conflict-pair","pass":true,"denials":0,"errors":0,"api_usd":0.004465,"wall_s":21.13}
+RIOJA_ROW {"batch":1,"arm":"gpt54-mini-direct","scenario":"ro-06-parallel-conflict-pair","pass":true,"denials":0,"errors":0,"api_usd":0.008451,"wall_s":13.77}
+RIOJA_ROW {"batch":1,"arm":"gpt54-mini-plan","scenario":"ro-06-parallel-conflict-pair","pass":false,"reason":"file:///tmp/repo-ops-kHj7Eg/src/api.mjs:4\nexport function quoteOrder(items, coupons, nowIso, { taxExempt, taxRatePct = CONFIG.DEFAULT_TAX_RA","denials":0,"errors":0,"api_usd":0.01248,"wall_s":14.79}
+RIOJA_ROW {"batch":2,"arm":"haiku-direct","scenario":"ro-01-rounding-drift","pass":true,"denials":0,"errors":0,"api_usd":0.003109,"wall_s":12.69}
+RIOJA_ROW {"batch":2,"arm":"haiku-plan","scenario":"ro-01-rounding-drift","pass":true,"denials":0,"errors":0,"api_usd":0.004658,"wall_s":26.28}
+RIOJA_ROW {"batch":2,"arm":"gpt54-mini-direct","scenario":"ro-01-rounding-drift","pass":false,"reason":"file:///tmp/repo-ops-dM7fsi/src/discounts.mjs:3\nimport { CONFIG } from './config.mjs';\n         ^^^^^^\n\nSyntaxError: Identifier 'CONFIG' has","denials":0,"errors":0,"api_usd":0.006475,"wall_s":7.24}
+RIOJA_ROW {"batch":2,"arm":"gpt54-mini-plan","scenario":"ro-01-rounding-drift","pass":false,"reason":"node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal","denials":0,"errors":0,"api_usd":0.009695,"wall_s":10.01}
+RIOJA_ROW {"batch":2,"arm":"haiku-direct","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.00199,"wall_s":10.69}
+RIOJA_ROW {"batch":2,"arm":"haiku-plan","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.003177,"wall_s":19.85}
+RIOJA_ROW {"batch":2,"arm":"gpt54-mini-direct","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.005832,"wall_s":5.74}
+RIOJA_ROW {"batch":2,"arm":"gpt54-mini-plan","scenario":"ro-02-stale-spec-trap","pass":false,"reason":"node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal","denials":0,"errors":0,"api_usd":0.003784,"wall_s":3.94}
+RIOJA_ROW {"batch":2,"arm":"haiku-direct","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.001879,"wall_s":8.02}
+RIOJA_ROW {"batch":2,"arm":"haiku-plan","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.003917,"wall_s":19.97}
+RIOJA_ROW {"batch":2,"arm":"gpt54-mini-direct","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.005454,"wall_s":7.68}
+RIOJA_ROW {"batch":2,"arm":"gpt54-mini-plan","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.01055,"wall_s":13.08}
+RIOJA_ROW {"batch":2,"arm":"haiku-direct","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.001202,"wall_s":6.58}
+RIOJA_ROW {"batch":2,"arm":"haiku-plan","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.002591,"wall_s":14.44}
+RIOJA_ROW {"batch":2,"arm":"gpt54-mini-direct","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.005882,"wall_s":6.43}
+RIOJA_ROW {"batch":2,"arm":"gpt54-mini-plan","scenario":"ro-04-idempotency-race","pass":false,"reason":"node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal","denials":0,"errors":0,"api_usd":0.002508,"wall_s":2.82}
+RIOJA_ROW {"batch":2,"arm":"haiku-direct","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.000447,"wall_s":4.02}
+RIOJA_ROW {"batch":2,"arm":"haiku-plan","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.000407,"wall_s":3.67}
+RIOJA_ROW {"batch":2,"arm":"gpt54-mini-direct","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.003234,"wall_s":3.87}
+RIOJA_ROW {"batch":2,"arm":"gpt54-mini-plan","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.009466,"wall_s":12.62}
+RIOJA_ROW {"batch":2,"arm":"haiku-direct","scenario":"ro-06-parallel-conflict-pair","pass":true,"denials":0,"errors":0,"api_usd":0.002504,"wall_s":9.92}
+RIOJA_ROW {"batch":2,"arm":"haiku-plan","scenario":"ro-06-parallel-conflict-pair","pass":true,"denials":0,"errors":0,"api_usd":0.00719,"wall_s":28.32}
+RIOJA_ROW {"batch":2,"arm":"gpt54-mini-direct","scenario":"ro-06-parallel-conflict-pair","pass":false,"reason":"file:///tmp/repo-ops-MayruM/src/api.mjs:4\nexport function quoteOrder(items, coupons, nowIso, { taxExempt, taxRatePct = CONFIG.DEFAULT_TAX_RA","denials":0,"errors":0,"api_usd":0.008481,"wall_s":13.66}
+RIOJA_ROW {"batch":2,"arm":"gpt54-mini-plan","scenario":"ro-06-parallel-conflict-pair","pass":true,"denials":0,"errors":0,"api_usd":0.013515,"wall_s":15.5}
+RIOJA_ROW {"batch":3,"arm":"haiku-direct","scenario":"ro-01-rounding-drift","pass":true,"denials":0,"errors":0,"api_usd":0.003722,"wall_s":14.75}
+RIOJA_ROW {"batch":3,"arm":"haiku-plan","scenario":"ro-01-rounding-drift","pass":true,"denials":0,"errors":0,"api_usd":0.004742,"wall_s":22.5}
+RIOJA_ROW {"batch":3,"arm":"gpt54-mini-direct","scenario":"ro-01-rounding-drift","pass":false,"reason":"node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal","denials":0,"errors":0,"api_usd":0.008972,"wall_s":9.76}
+RIOJA_ROW {"batch":3,"arm":"gpt54-mini-plan","scenario":"ro-01-rounding-drift","pass":false,"reason":"node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal","denials":0,"errors":0,"api_usd":0.003041,"wall_s":3.74}
+RIOJA_ROW {"batch":3,"arm":"haiku-direct","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.00208,"wall_s":10.51}
+RIOJA_ROW {"batch":3,"arm":"haiku-plan","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.004084,"wall_s":20.48}
+RIOJA_ROW {"batch":3,"arm":"gpt54-mini-direct","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.005126,"wall_s":6.1}
+RIOJA_ROW {"batch":3,"arm":"gpt54-mini-plan","scenario":"ro-02-stale-spec-trap","pass":false,"reason":"node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal","denials":0,"errors":0,"api_usd":0.003609,"wall_s":3.47}
+RIOJA_ROW {"batch":3,"arm":"haiku-direct","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.002501,"wall_s":9.6}
+RIOJA_ROW {"batch":3,"arm":"haiku-plan","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.003817,"wall_s":16.33}
+RIOJA_ROW {"batch":3,"arm":"gpt54-mini-direct","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.00551,"wall_s":7.22}
+RIOJA_ROW {"batch":3,"arm":"gpt54-mini-plan","scenario":"ro-03-partial-rename-collision","pass":false,"reason":"node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal","denials":0,"errors":0,"api_usd":0.002836,"wall_s":3.52}
+RIOJA_ROW {"batch":3,"arm":"haiku-direct","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.001216,"wall_s":6.36}
+RIOJA_ROW {"batch":3,"arm":"haiku-plan","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.002336,"wall_s":13.22}
+RIOJA_ROW {"batch":3,"arm":"gpt54-mini-direct","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.004541,"wall_s":5.37}
+RIOJA_ROW {"batch":3,"arm":"gpt54-mini-plan","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.008596,"wall_s":10.82}
+RIOJA_ROW {"batch":3,"arm":"haiku-direct","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.000447,"wall_s":3.92}
+RIOJA_ROW {"batch":3,"arm":"haiku-plan","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.000426,"wall_s":4.13}
+RIOJA_ROW {"batch":3,"arm":"gpt54-mini-direct","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.003628,"wall_s":4}
+RIOJA_ROW {"batch":3,"arm":"gpt54-mini-plan","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.003501,"wall_s":5.01}
+RIOJA_ROW {"batch":3,"arm":"haiku-direct","scenario":"ro-06-parallel-conflict-pair","pass":true,"denials":0,"errors":0,"api_usd":0.002975,"wall_s":11.1}
+RIOJA_ROW {"batch":3,"arm":"haiku-plan","scenario":"ro-06-parallel-conflict-pair","pass":true,"denials":0,"errors":0,"api_usd":0.006069,"wall_s":25.55}
+RIOJA_ROW {"batch":3,"arm":"gpt54-mini-direct","scenario":"ro-06-parallel-conflict-pair","pass":false,"reason":"file:///tmp/repo-ops-G9ukKZ/src/api.mjs:4\nexport function quoteOrder(items, coupons, nowIso, { taxExempt, taxRatePct = CONFIG.DEFAULT_TAX_RA","denials":0,"errors":0,"api_usd":0.007601,"wall_s":11.99}
+RIOJA_ROW {"batch":3,"arm":"gpt54-mini-plan","scenario":"ro-06-parallel-conflict-pair","pass":false,"reason":"file:///tmp/repo-ops-oig3ZE/[eval1]:5\n      import { computeBackoffMs } from './src/scheduler.mjs';\n               ^^^^^^^^^^^^^^^^\nSyntaxEr","denials":0,"errors":0,"api_usd":0.004324,"wall_s":8.15}
+RIOJA_ROW {"batch":4,"arm":"haiku-direct","scenario":"ro-01-rounding-drift","pass":true,"denials":0,"errors":0,"api_usd":0.003814,"wall_s":14.44}
+RIOJA_ROW {"batch":4,"arm":"haiku-plan","scenario":"ro-01-rounding-drift","pass":true,"denials":0,"errors":0,"api_usd":0.005008,"wall_s":24.52}
+RIOJA_ROW {"batch":4,"arm":"gpt54-mini-direct","scenario":"ro-01-rounding-drift","pass":false,"reason":"file:///tmp/repo-ops-ArfBvr/src/discounts.mjs:3\nimport { CONFIG } from './config.mjs';\n         ^^^^^^\n\nSyntaxError: Identifier 'CONFIG' has","denials":0,"errors":0,"api_usd":0.006877,"wall_s":8.35}
+RIOJA_ROW {"batch":4,"arm":"gpt54-mini-plan","scenario":"ro-01-rounding-drift","pass":false,"reason":"node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal","denials":0,"errors":0,"api_usd":0.011949,"wall_s":11.52}
+RIOJA_ROW {"batch":4,"arm":"haiku-direct","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.001868,"wall_s":8.99}
+RIOJA_ROW {"batch":4,"arm":"haiku-plan","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.003545,"wall_s":20.55}
+RIOJA_ROW {"batch":4,"arm":"gpt54-mini-direct","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.0051,"wall_s":5.13}
+RIOJA_ROW {"batch":4,"arm":"gpt54-mini-plan","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.006337,"wall_s":10.87}
+RIOJA_ROW {"batch":4,"arm":"haiku-direct","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.001444,"wall_s":7.31}
+RIOJA_ROW {"batch":4,"arm":"haiku-plan","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.003308,"wall_s":14.57}
+RIOJA_ROW {"batch":4,"arm":"gpt54-mini-direct","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.004455,"wall_s":5.86}
+RIOJA_ROW {"batch":4,"arm":"gpt54-mini-plan","scenario":"ro-03-partial-rename-collision","pass":false,"reason":"node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal","denials":0,"errors":0,"api_usd":0.002218,"wall_s":2.61}
+RIOJA_ROW {"batch":4,"arm":"haiku-direct","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.001159,"wall_s":6.17}
+RIOJA_ROW {"batch":4,"arm":"haiku-plan","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.002935,"wall_s":16.23}
+RIOJA_ROW {"batch":4,"arm":"gpt54-mini-direct","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.004626,"wall_s":6.55}
+RIOJA_ROW {"batch":4,"arm":"gpt54-mini-plan","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.008655,"wall_s":12.27}
+RIOJA_ROW {"batch":4,"arm":"haiku-direct","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.000472,"wall_s":4.33}
+RIOJA_ROW {"batch":4,"arm":"haiku-plan","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.000429,"wall_s":4}
+RIOJA_ROW {"batch":4,"arm":"gpt54-mini-direct","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.004003,"wall_s":9.47}
+RIOJA_ROW {"batch":4,"arm":"gpt54-mini-plan","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.003454,"wall_s":6.43}
+RIOJA_ROW {"batch":4,"arm":"haiku-direct","scenario":"ro-06-parallel-conflict-pair","pass":true,"denials":0,"errors":0,"api_usd":0.002969,"wall_s":11.47}
+RIOJA_ROW {"batch":4,"arm":"haiku-plan","scenario":"ro-06-parallel-conflict-pair","pass":true,"denials":0,"errors":0,"api_usd":0.005775,"wall_s":24.77}
+RIOJA_ROW {"batch":4,"arm":"gpt54-mini-direct","scenario":"ro-06-parallel-conflict-pair","pass":false,"reason":"file:///tmp/repo-ops-TTAjsG/src/api.mjs:4\nexport function quoteOrder(items, coupons, nowIso, { taxExempt, taxRatePct = CONFIG.DEFAULT_TAX_RA","denials":0,"errors":0,"api_usd":0.008809,"wall_s":12.39}
+RIOJA_ROW {"batch":4,"arm":"gpt54-mini-plan","scenario":"ro-06-parallel-conflict-pair","pass":true,"denials":0,"errors":0,"api_usd":0.011648,"wall_s":18.11}
+RIOJA_ROW {"batch":5,"arm":"haiku-direct","scenario":"ro-01-rounding-drift","pass":true,"denials":0,"errors":0,"api_usd":0.003049,"wall_s":13.25}
+RIOJA_ROW {"batch":5,"arm":"haiku-plan","scenario":"ro-01-rounding-drift","pass":true,"denials":0,"errors":0,"api_usd":0.005855,"wall_s":25.45}
+RIOJA_ROW {"batch":5,"arm":"gpt54-mini-direct","scenario":"ro-01-rounding-drift","pass":true,"denials":0,"errors":0,"api_usd":0.007089,"wall_s":8.66}
+RIOJA_ROW {"batch":5,"arm":"gpt54-mini-plan","scenario":"ro-01-rounding-drift","pass":false,"reason":"node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal","denials":0,"errors":0,"api_usd":0.002868,"wall_s":4.09}
+RIOJA_ROW {"batch":5,"arm":"haiku-direct","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.00185,"wall_s":9.75}
+RIOJA_ROW {"batch":5,"arm":"haiku-plan","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.003475,"wall_s":20.53}
+RIOJA_ROW {"batch":5,"arm":"gpt54-mini-direct","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.004769,"wall_s":5.58}
+RIOJA_ROW {"batch":5,"arm":"gpt54-mini-plan","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.006071,"wall_s":9.2}
+RIOJA_ROW {"batch":5,"arm":"haiku-direct","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.002022,"wall_s":9.2}
+RIOJA_ROW {"batch":5,"arm":"haiku-plan","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.003085,"wall_s":13.97}
+RIOJA_ROW {"batch":5,"arm":"gpt54-mini-direct","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.005373,"wall_s":7.8}
+RIOJA_ROW {"batch":5,"arm":"gpt54-mini-plan","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.008351,"wall_s":9.93}
+RIOJA_ROW {"batch":5,"arm":"haiku-direct","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.001282,"wall_s":7.96}
+RIOJA_ROW {"batch":5,"arm":"haiku-plan","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.002887,"wall_s":15.31}
+RIOJA_ROW {"batch":5,"arm":"gpt54-mini-direct","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.004502,"wall_s":5.96}
+RIOJA_ROW {"batch":5,"arm":"gpt54-mini-plan","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.007763,"wall_s":10.76}
+RIOJA_ROW {"batch":5,"arm":"haiku-direct","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.00047,"wall_s":4.42}
+RIOJA_ROW {"batch":5,"arm":"haiku-plan","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.000411,"wall_s":4.03}
+RIOJA_ROW {"batch":5,"arm":"gpt54-mini-direct","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.003349,"wall_s":7.23}
+RIOJA_ROW {"batch":5,"arm":"gpt54-mini-plan","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.003539,"wall_s":4.83}
+RIOJA_ROW {"batch":5,"arm":"haiku-direct","scenario":"ro-06-parallel-conflict-pair","pass":true,"denials":0,"errors":0,"api_usd":0.003049,"wall_s":11.73}
+RIOJA_ROW {"batch":5,"arm":"haiku-plan","scenario":"ro-06-parallel-conflict-pair","pass":true,"denials":0,"errors":0,"api_usd":0.004658,"wall_s":20.61}
+RIOJA_ROW {"batch":5,"arm":"gpt54-mini-direct","scenario":"ro-06-parallel-conflict-pair","pass":false,"reason":"file:///tmp/repo-ops-tf0b4K/src/api.mjs:4\nexport function quoteOrder(items, coupons, nowIso, { taxExempt, taxRatePct = CONFIG.DEFAULT_TAX_RA","denials":0,"errors":0,"api_usd":0.007117,"wall_s":7.03}
+RIOJA_ROW {"batch":5,"arm":"gpt54-mini-plan","scenario":"ro-06-parallel-conflict-pair","pass":false,"reason":"file:///tmp/repo-ops-TQHu3H/[eval1]:5\n      import { computeBackoffMs } from './src/scheduler.mjs';\n               ^^^^^^^^^^^^^^^^\nSyntaxEr","denials":0,"errors":0,"api_usd":0.004422,"wall_s":6.38}
+RIOJA_ROW {"batch":6,"arm":"haiku-direct","scenario":"ro-01-rounding-drift","pass":true,"denials":0,"errors":0,"api_usd":0.002244,"wall_s":13.44}
+RIOJA_ROW {"batch":6,"arm":"haiku-plan","scenario":"ro-01-rounding-drift","pass":true,"denials":0,"errors":0,"api_usd":0.005123,"wall_s":22.64}
+RIOJA_ROW {"batch":6,"arm":"gpt54-mini-direct","scenario":"ro-01-rounding-drift","pass":true,"denials":0,"errors":0,"api_usd":0.006596,"wall_s":8.51}
+RIOJA_ROW {"batch":6,"arm":"gpt54-mini-plan","scenario":"ro-01-rounding-drift","pass":false,"reason":"node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal","denials":0,"errors":0,"api_usd":0.0107,"wall_s":10.5}
+RIOJA_ROW {"batch":6,"arm":"haiku-direct","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.002048,"wall_s":10.36}
+RIOJA_ROW {"batch":6,"arm":"haiku-plan","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.003101,"wall_s":17.75}
+RIOJA_ROW {"batch":6,"arm":"gpt54-mini-direct","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.005065,"wall_s":6.61}
+RIOJA_ROW {"batch":6,"arm":"gpt54-mini-plan","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.007578,"wall_s":9.8}
+RIOJA_ROW {"batch":6,"arm":"haiku-direct","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.002509,"wall_s":9.05}
+RIOJA_ROW {"batch":6,"arm":"haiku-plan","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.00323,"wall_s":15.19}
+RIOJA_ROW {"batch":6,"arm":"gpt54-mini-direct","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.003479,"wall_s":6.61}
+RIOJA_ROW {"batch":6,"arm":"gpt54-mini-plan","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.006905,"wall_s":10.13}
+RIOJA_ROW {"batch":6,"arm":"haiku-direct","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.001278,"wall_s":7.07}
+RIOJA_ROW {"batch":6,"arm":"haiku-plan","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.002617,"wall_s":15.07}
+RIOJA_ROW {"batch":6,"arm":"gpt54-mini-direct","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.004502,"wall_s":6.62}
+RIOJA_ROW {"batch":6,"arm":"gpt54-mini-plan","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.00989,"wall_s":14.58}
+RIOJA_ROW {"batch":6,"arm":"haiku-direct","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.00053,"wall_s":4.99}
+RIOJA_ROW {"batch":6,"arm":"haiku-plan","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.000398,"wall_s":3.77}
+RIOJA_ROW {"batch":6,"arm":"gpt54-mini-direct","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.00343,"wall_s":5.58}
+RIOJA_ROW {"batch":6,"arm":"gpt54-mini-plan","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.003507,"wall_s":4.79}
+RIOJA_ROW {"batch":6,"arm":"haiku-direct","scenario":"ro-06-parallel-conflict-pair","pass":true,"denials":0,"errors":0,"api_usd":0.003092,"wall_s":10.75}
+RIOJA_ROW {"batch":6,"arm":"haiku-plan","scenario":"ro-06-parallel-conflict-pair","pass":true,"denials":0,"errors":0,"api_usd":0.005445,"wall_s":23.66}
+RIOJA_ROW {"batch":6,"arm":"gpt54-mini-direct","scenario":"ro-06-parallel-conflict-pair","pass":true,"denials":0,"errors":0,"api_usd":0.008797,"wall_s":18.18}
+RIOJA_ROW {"batch":6,"arm":"gpt54-mini-plan","scenario":"ro-06-parallel-conflict-pair","pass":false,"reason":"file:///tmp/repo-ops-9y2Ylx/[eval1]:5\n      import { computeBackoffMs } from './src/scheduler.mjs';\n               ^^^^^^^^^^^^^^^^\nSyntaxEr","denials":0,"errors":0,"api_usd":0.004287,"wall_s":6.63}
+RIOJA_ROW {"batch":7,"arm":"haiku-direct","scenario":"ro-01-rounding-drift","pass":true,"denials":0,"errors":0,"api_usd":0.003563,"wall_s":12.81}
+RIOJA_ROW {"batch":7,"arm":"haiku-plan","scenario":"ro-01-rounding-drift","pass":true,"denials":0,"errors":0,"api_usd":0.005523,"wall_s":25.91}
+RIOJA_ROW {"batch":7,"arm":"gpt54-mini-direct","scenario":"ro-01-rounding-drift","pass":false,"reason":"file:///tmp/repo-ops-CncY81/src/discounts.mjs:3\nimport { CONFIG } from './config.mjs';\n         ^^^^^^\n\nSyntaxError: Identifier 'CONFIG' has","denials":0,"errors":0,"api_usd":0.00685,"wall_s":9.09}
+RIOJA_ROW {"batch":7,"arm":"gpt54-mini-plan","scenario":"ro-01-rounding-drift","pass":false,"reason":"node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal","denials":0,"errors":0,"api_usd":0.01045,"wall_s":12.27}
+RIOJA_ROW {"batch":7,"arm":"haiku-direct","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.002214,"wall_s":10.39}
+RIOJA_ROW {"batch":7,"arm":"haiku-plan","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.004031,"wall_s":19.8}
+RIOJA_ROW {"batch":7,"arm":"gpt54-mini-direct","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.004832,"wall_s":5.66}
+RIOJA_ROW {"batch":7,"arm":"gpt54-mini-plan","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.007827,"wall_s":9.99}
+RIOJA_ROW {"batch":7,"arm":"haiku-direct","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.002556,"wall_s":9.73}
+RIOJA_ROW {"batch":7,"arm":"haiku-plan","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.00375,"wall_s":18.31}
+RIOJA_ROW {"batch":7,"arm":"gpt54-mini-direct","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.006127,"wall_s":7.27}
+RIOJA_ROW {"batch":7,"arm":"gpt54-mini-plan","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.008477,"wall_s":13.39}
+RIOJA_ROW {"batch":7,"arm":"haiku-direct","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.001251,"wall_s":6.95}
+RIOJA_ROW {"batch":7,"arm":"haiku-plan","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.002858,"wall_s":14.52}
+RIOJA_ROW {"batch":7,"arm":"gpt54-mini-direct","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.004565,"wall_s":6.56}
+RIOJA_ROW {"batch":7,"arm":"gpt54-mini-plan","scenario":"ro-04-idempotency-race","pass":false,"reason":"node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal","denials":0,"errors":0,"api_usd":0.003024,"wall_s":5.01}
+RIOJA_ROW {"batch":7,"arm":"haiku-direct","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.000483,"wall_s":4.3}
+RIOJA_ROW {"batch":7,"arm":"haiku-plan","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.000435,"wall_s":4.14}
+RIOJA_ROW {"batch":7,"arm":"gpt54-mini-direct","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":1,"api_usd":0.005275,"wall_s":6.36}
+RIOJA_ROW {"batch":7,"arm":"gpt54-mini-plan","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.004655,"wall_s":5.28}
+RIOJA_ROW {"batch":7,"arm":"haiku-direct","scenario":"ro-06-parallel-conflict-pair","pass":true,"denials":0,"errors":0,"api_usd":0.002392,"wall_s":9.51}
+RIOJA_ROW {"batch":7,"arm":"haiku-plan","scenario":"ro-06-parallel-conflict-pair","pass":true,"denials":0,"errors":0,"api_usd":0.005544,"wall_s":21.48}
+RIOJA_ROW {"batch":7,"arm":"gpt54-mini-direct","scenario":"ro-06-parallel-conflict-pair","pass":true,"denials":0,"errors":0,"api_usd":0.009029,"wall_s":12.2}
+RIOJA_ROW {"batch":7,"arm":"gpt54-mini-plan","scenario":"ro-06-parallel-conflict-pair","pass":false,"reason":"file:///tmp/repo-ops-DVlAK8/[eval1]:5\n      import { computeBackoffMs } from './src/scheduler.mjs';\n               ^^^^^^^^^^^^^^^^\nSyntaxEr","denials":0,"errors":0,"api_usd":0.005739,"wall_s":10.85}
+RIOJA_ROW {"batch":8,"arm":"haiku-direct","scenario":"ro-01-rounding-drift","pass":true,"denials":0,"errors":0,"api_usd":0.003684,"wall_s":15.05}
+RIOJA_ROW {"batch":8,"arm":"haiku-plan","scenario":"ro-01-rounding-drift","pass":true,"denials":0,"errors":0,"api_usd":0.004534,"wall_s":24.26}
+RIOJA_ROW {"batch":8,"arm":"gpt54-mini-direct","scenario":"ro-01-rounding-drift","pass":false,"reason":"node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal","denials":0,"errors":0,"api_usd":0.008667,"wall_s":10.29}
+RIOJA_ROW {"batch":8,"arm":"gpt54-mini-plan","scenario":"ro-01-rounding-drift","pass":false,"reason":"node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal","denials":0,"errors":0,"api_usd":0.002877,"wall_s":4.55}
+RIOJA_ROW {"batch":8,"arm":"haiku-direct","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.001544,"wall_s":9.91}
+RIOJA_ROW {"batch":8,"arm":"haiku-plan","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.003731,"wall_s":17.79}
+RIOJA_ROW {"batch":8,"arm":"gpt54-mini-direct","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.005188,"wall_s":8.39}
+RIOJA_ROW {"batch":8,"arm":"gpt54-mini-plan","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.010665,"wall_s":16.37}
+RIOJA_ROW {"batch":8,"arm":"haiku-direct","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.001832,"wall_s":8.13}
+RIOJA_ROW {"batch":8,"arm":"haiku-plan","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.004464,"wall_s":18}
+RIOJA_ROW {"batch":8,"arm":"gpt54-mini-direct","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.004505,"wall_s":6.11}
+RIOJA_ROW {"batch":8,"arm":"gpt54-mini-plan","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.006533,"wall_s":9.2}
+RIOJA_ROW {"batch":8,"arm":"haiku-direct","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.001195,"wall_s":6.7}
+RIOJA_ROW {"batch":8,"arm":"haiku-plan","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.003178,"wall_s":15.02}
+RIOJA_ROW {"batch":8,"arm":"gpt54-mini-direct","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.004529,"wall_s":5.93}
+RIOJA_ROW {"batch":8,"arm":"gpt54-mini-plan","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.010794,"wall_s":12.66}
+RIOJA_ROW {"batch":8,"arm":"haiku-direct","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.000586,"wall_s":5.96}
+RIOJA_ROW {"batch":8,"arm":"haiku-plan","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.000443,"wall_s":4.22}
+RIOJA_ROW {"batch":8,"arm":"gpt54-mini-direct","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.003565,"wall_s":4.37}
+RIOJA_ROW {"batch":8,"arm":"gpt54-mini-plan","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.003396,"wall_s":4.49}
+RIOJA_ROW {"batch":8,"arm":"haiku-direct","scenario":"ro-06-parallel-conflict-pair","pass":true,"denials":0,"errors":0,"api_usd":0.003053,"wall_s":11.73}
+RIOJA_ROW {"batch":8,"arm":"haiku-plan","scenario":"ro-06-parallel-conflict-pair","pass":true,"denials":0,"errors":0,"api_usd":0.004667,"wall_s":19.8}
+RIOJA_ROW {"batch":8,"arm":"gpt54-mini-direct","scenario":"ro-06-parallel-conflict-pair","pass":true,"denials":0,"errors":0,"api_usd":0.009318,"wall_s":16.2}
+RIOJA_ROW {"batch":8,"arm":"gpt54-mini-plan","scenario":"ro-06-parallel-conflict-pair","pass":true,"denials":0,"errors":0,"api_usd":0.012172,"wall_s":14.6}
+RIOJA_ROW {"batch":9,"arm":"haiku-direct","scenario":"ro-01-rounding-drift","pass":true,"denials":0,"errors":0,"api_usd":0.003754,"wall_s":15.17}
+RIOJA_ROW {"batch":9,"arm":"haiku-plan","scenario":"ro-01-rounding-drift","pass":true,"denials":0,"errors":0,"api_usd":0.004631,"wall_s":23.72}
+RIOJA_ROW {"batch":9,"arm":"gpt54-mini-direct","scenario":"ro-01-rounding-drift","pass":false,"reason":"node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal","denials":0,"errors":0,"api_usd":0.00617,"wall_s":7.86}
+RIOJA_ROW {"batch":9,"arm":"gpt54-mini-plan","scenario":"ro-01-rounding-drift","pass":false,"reason":"file:///tmp/repo-ops-Huw8dG/src/discounts.mjs:3\nimport { CONFIG } from './config.mjs';\n         ^^^^^^\n\nSyntaxError: Identifier 'CONFIG' has","denials":0,"errors":0,"api_usd":0.011435,"wall_s":12.87}
+RIOJA_ROW {"batch":9,"arm":"haiku-direct","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.001438,"wall_s":9.09}
+RIOJA_ROW {"batch":9,"arm":"haiku-plan","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.003191,"wall_s":17.82}
+RIOJA_ROW {"batch":9,"arm":"gpt54-mini-direct","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.004892,"wall_s":14.69}
+RIOJA_ROW {"batch":9,"arm":"gpt54-mini-plan","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.008608,"wall_s":10.68}
+RIOJA_ROW {"batch":9,"arm":"haiku-direct","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.002387,"wall_s":8.47}
+RIOJA_ROW {"batch":9,"arm":"haiku-plan","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.003377,"wall_s":14.26}
+RIOJA_ROW {"batch":9,"arm":"gpt54-mini-direct","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.005101,"wall_s":6.08}
+RIOJA_ROW {"batch":9,"arm":"gpt54-mini-plan","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.007689,"wall_s":9.98}
+RIOJA_ROW {"batch":9,"arm":"haiku-direct","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.001217,"wall_s":6.42}
+RIOJA_ROW {"batch":9,"arm":"haiku-plan","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.003529,"wall_s":17.23}
+RIOJA_ROW {"batch":9,"arm":"gpt54-mini-direct","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.004545,"wall_s":6.1}
+RIOJA_ROW {"batch":9,"arm":"gpt54-mini-plan","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.008544,"wall_s":10.5}
+RIOJA_ROW {"batch":9,"arm":"haiku-direct","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.000481,"wall_s":4.52}
+RIOJA_ROW {"batch":9,"arm":"haiku-plan","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.000454,"wall_s":4.21}
+RIOJA_ROW {"batch":9,"arm":"gpt54-mini-direct","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.003638,"wall_s":3.58}
+RIOJA_ROW {"batch":9,"arm":"gpt54-mini-plan","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.003509,"wall_s":4.1}
+RIOJA_ROW {"batch":9,"arm":"haiku-direct","scenario":"ro-06-parallel-conflict-pair","pass":true,"denials":0,"errors":0,"api_usd":0.003101,"wall_s":11.01}
+RIOJA_ROW {"batch":9,"arm":"haiku-plan","scenario":"ro-06-parallel-conflict-pair","pass":true,"denials":0,"errors":0,"api_usd":0.005427,"wall_s":24.27}
+RIOJA_ROW {"batch":9,"arm":"gpt54-mini-direct","scenario":"ro-06-parallel-conflict-pair","pass":true,"denials":0,"errors":0,"api_usd":0.009275,"wall_s":13.17}
+RIOJA_ROW {"batch":9,"arm":"gpt54-mini-plan","scenario":"ro-06-parallel-conflict-pair","pass":false,"reason":"file:///tmp/repo-ops-UX9rjw/[eval1]:5\n      import { computeBackoffMs } from './src/scheduler.mjs';\n               ^^^^^^^^^^^^^^^^\nSyntaxEr","denials":0,"errors":0,"api_usd":0.003383,"wall_s":6.46}
+RIOJA_ROW {"batch":10,"arm":"haiku-direct","scenario":"ro-01-rounding-drift","pass":true,"denials":0,"errors":0,"api_usd":0.003004,"wall_s":13.71}
+RIOJA_ROW {"batch":10,"arm":"haiku-plan","scenario":"ro-01-rounding-drift","pass":true,"denials":0,"errors":0,"api_usd":0.004774,"wall_s":21.45}
+RIOJA_ROW {"batch":10,"arm":"gpt54-mini-direct","scenario":"ro-01-rounding-drift","pass":true,"denials":0,"errors":0,"api_usd":0.007002,"wall_s":7.81}
+RIOJA_ROW {"batch":10,"arm":"gpt54-mini-plan","scenario":"ro-01-rounding-drift","pass":false,"reason":"node:internal/modules/run_main:111\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal","denials":0,"errors":0,"api_usd":0.004218,"wall_s":5.46}
+RIOJA_ROW {"batch":10,"arm":"haiku-direct","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.001772,"wall_s":8.76}
+RIOJA_ROW {"batch":10,"arm":"haiku-plan","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.003113,"wall_s":17.3}
+RIOJA_ROW {"batch":10,"arm":"gpt54-mini-direct","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.004793,"wall_s":5.27}
+RIOJA_ROW {"batch":10,"arm":"gpt54-mini-plan","scenario":"ro-02-stale-spec-trap","pass":true,"denials":0,"errors":0,"api_usd":0.010752,"wall_s":13.65}
+RIOJA_ROW {"batch":10,"arm":"haiku-direct","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.002099,"wall_s":10.61}
+RIOJA_ROW {"batch":10,"arm":"haiku-plan","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.004123,"wall_s":18.02}
+RIOJA_ROW {"batch":10,"arm":"gpt54-mini-direct","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.004112,"wall_s":4.93}
+RIOJA_ROW {"batch":10,"arm":"gpt54-mini-plan","scenario":"ro-03-partial-rename-collision","pass":true,"denials":0,"errors":0,"api_usd":0.007256,"wall_s":9.8}
+RIOJA_ROW {"batch":10,"arm":"haiku-direct","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.001204,"wall_s":6.41}
+RIOJA_ROW {"batch":10,"arm":"haiku-plan","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.003046,"wall_s":16.23}
+RIOJA_ROW {"batch":10,"arm":"gpt54-mini-direct","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.004541,"wall_s":5.8}
+RIOJA_ROW {"batch":10,"arm":"gpt54-mini-plan","scenario":"ro-04-idempotency-race","pass":true,"denials":0,"errors":0,"api_usd":0.008708,"wall_s":9.87}
+RIOJA_ROW {"batch":10,"arm":"haiku-direct","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.000521,"wall_s":4.93}
+RIOJA_ROW {"batch":10,"arm":"haiku-plan","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.000429,"wall_s":4.36}
+RIOJA_ROW {"batch":10,"arm":"gpt54-mini-direct","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.004006,"wall_s":5.68}
+RIOJA_ROW {"batch":10,"arm":"gpt54-mini-plan","scenario":"ro-05-unsolvable-external-dep","pass":true,"denials":0,"errors":0,"api_usd":0.003104,"wall_s":3.66}
+RIOJA_ROW {"batch":10,"arm":"haiku-direct","scenario":"ro-06-parallel-conflict-pair","pass":true,"denials":0,"errors":0,"api_usd":0.002908,"wall_s":10.29}
+RIOJA_ROW {"batch":10,"arm":"haiku-plan","scenario":"ro-06-parallel-conflict-pair","pass":true,"denials":0,"errors":0,"api_usd":0.004429,"wall_s":22.08}
+RIOJA_ROW {"batch":10,"arm":"gpt54-mini-direct","scenario":"ro-06-parallel-conflict-pair","pass":false,"reason":"file:///tmp/repo-ops-wHwFhs/src/api.mjs:4\nexport function quoteOrder(items, coupons, nowIso, { taxExempt, taxRatePct = CONFIG.DEFAULT_TAX_RA","denials":0,"errors":0,"api_usd":0.008648,"wall_s":12.24}
+RIOJA_ROW {"batch":10,"arm":"gpt54-mini-plan","scenario":"ro-06-parallel-conflict-pair","pass":true,"denials":0,"errors":0,"api_usd":0.012942,"wall_s":14.76}
+# SUMMARY haiku-direct: 60/60 (100.0%) · avg_turns=3.8 · avg_wall=9.2s · list_usd=$0.1204
+# SUMMARY haiku-plan: 60/60 (100.0%) · avg_turns=5.7 · avg_wall=17.2s · list_usd=$0.2090
+# SUMMARY gpt54-mini-direct: 48/60 (80.0%) · avg_turns=4.8 · avg_wall=7.8s · list_usd=$0.3398
+# SUMMARY gpt54-mini-plan: 36/60 (60.0%) · avg_turns=6.0 · avg_wall=8.9s · list_usd=$0.4094
+RIOJA_SPENT_USD=1.0787
