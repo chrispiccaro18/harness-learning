@@ -205,6 +205,14 @@
       "sc-036"
     ]
   },
+  "scripts/sweeps/compare-incremental-diff-review.ts": {
+    "harnessDir": "lab",
+    "description": "Source claim sc-037: per-call-approve vs. end-of-run-diff vs. checkpoint-compact vs. checkpoint-anchored-hybrid across 4 multi-milestone coding & irreversible-action scenarios.",
+    "estimatePerBatchUsd": 0.08,
+    "claims": [
+      "sc-037"
+    ]
+  },
   "scripts/sweeps/compare-cli-turn-relay.ts": {
     "harnessDir": "lab",
     "description": "Source claim sc-045: direct-sdk vs. cli-raw-passthrough vs. cli-relay-unstripped vs. cli-relay-canonical (inert MCP + loopback HTTP TurnRelay + canonical reminder stripping) across 4 multi-turn service-ops & union-schema scenarios.",
