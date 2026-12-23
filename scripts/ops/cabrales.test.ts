@@ -5,9 +5,11 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { reply, scripted } from "../../kit/anthropic/fakes.ts";
 import {
+  buildCabralesPromptPayload,
   collectCabralesSnapshot,
   computeAttentionLevel,
   generateCabralesBrief,
+  normalizeCabralesBullets,
   runCabrales,
 } from "./cabrales.ts";
 
@@ -88,7 +90,24 @@ describe("cabrales weekly lab catch-up digest agent", () => {
       });
 
       assert.equal(snap.queue.open_count, 1);
+      assert.equal(snap.queue.closed_count, 1);
+      assert.equal(snap.queue.guide_changed_count, 1);
+      assert.equal(snap.queue.no_change_count, 0);
+      assert.equal(snap.queue.inconclusive_count, 0);
       assert.equal(snap.queue.closed_in_window.length, 1);
+
+      const payload = buildCabralesPromptPayload(snap);
+      const counts = payload.counts as Record<string, number>;
+      assert.equal(counts.closed_count, 1);
+      assert.equal(counts.guide_changed_count, 1);
+
+      const normalized = normalizeCabralesBullets(
+        "Here is your weekly catch-up, human. * **ACTION:** 29 closed. * **Guide Changes:** `q-079`. * **Needs your eyes:** review `q-079`.",
+      );
+      assert.equal(
+        normalized,
+        "- **ACTION:** 29 closed.\n- **Guide Changes:** `q-079`.\n- **Needs your eyes:** review `q-079`.",
+      );
       assert.equal(snap.queue.closed_in_window[0]!.id, "q-089");
       assert.equal(snap.queue.closed_in_window[0]!.outcome, "guide-changed");
       assert.equal(snap.queue.spent_usd_in_window, 0.35);
