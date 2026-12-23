@@ -408,6 +408,20 @@ the hooks had only been run apart.
   (within `+4%` cost / `1.07×` wall time of `upfront-prose`); `upfront-prose`
   sat at a `20/20` ceiling on 6 clear Haiku 5.5 rules (tune harder
   exception/conflict scenarios before `n = 10`).
+- [`q-087` · `repo-ops` read-only plan mode vs. direct edit `n = 10` confirmation (`france`)](../../scripts/sweeps/runs/q-087.repo-ops-confirm.md) `[strength: cost + behavior: confirmed · n=10/task (60/arm, 240 runs) · 1 fresh sweep on france · claude-haiku-5-5, gpt-5.4-mini]`:
+  confirmed `q-044` at `n = 10` across 6 multi-file JS tasks (`envs/repo-ops/`,
+  `$1.0787` total): `haiku-plan` (`60/60`, `100.0%`, `$0.0035`/run, `17.2s`)
+  matched `haiku-direct` (`60/60`, `100.0%`, `$0.0020`/run, `9.2s`) at `1.75×`
+  API cost and `1.87×` wall time, while `gpt54-mini-plan` (`36/60`, `60.0%`,
+  `$0.0068`/run, `8.9s`) **regressed** significantly below `gpt54-mini-direct`
+  (`48/60`, `80.0%`, `$0.0057`/run, `7.8s`; `-20.0 pp p = 0.0335`, `+20%` cost,
+  `1.14×` wall time), collapsing to `0/10` on `ro-01-rounding-drift` (vs.
+  `4/10` direct) and trailing on `ro-02` (`7/10` vs. `9/10`), `ro-03` (`7/10`
+  vs. `10/10`), `ro-04` (`8/10` vs. `10/10`), and `ro-06` (`4/10` vs. `5/10`).
+  On bounded coding tasks with automated smoke tests, a read-only planning
+  phase adds cost/latency on Haiku 5.5 and hurts accuracy on `gpt-5.4-mini`;
+  reserve read-only plan mode for irreversible or human-reviewed edits where
+  pre-write approval outweighs test-loop recovery.
 
 **Revisit when:** an attacker adapts to the defense (06g's plants were
 fixed strings, tried 5 times each), sessions get long and rules pile up (06c, 06f), when the
