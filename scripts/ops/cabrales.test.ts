@@ -102,11 +102,11 @@ describe("cabrales weekly lab catch-up digest agent", () => {
       assert.equal(counts.guide_changed_count, 1);
 
       const normalized = normalizeCabralesBullets(
-        "Here is your weekly catch-up, human. * **ACTION:** 29 closed. * **Guide Changes:** `q-079`. * **Needs your eyes:** review `q-079`.",
+        "Here is your weekly catch-up, human. * **ACTION:** 29 closed. - Guide changes noted for `q-079`. * **Needs your eyes:** review `q-079`.",
       );
       assert.equal(
         normalized,
-        "- **ACTION:** 29 closed.\n- **Guide Changes:** `q-079`.\n- **Needs your eyes:** review `q-079`.",
+        "- **ACTION:** 29 closed.\n- Guide changes noted for `q-079`.\n- **Needs your eyes:** review `q-079`.",
       );
       assert.equal(snap.queue.closed_in_window[0]!.id, "q-089");
       assert.equal(snap.queue.closed_in_window[0]!.outcome, "guide-changed");
