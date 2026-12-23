@@ -244,5 +244,13 @@
     "claims": [
       "sc-049"
     ]
+  },
+  "scripts/sweeps/compare-harness-gap.ts": {
+    "harnessDir": "lab",
+    "description": "Source claim sc-050: static-editor vs. bash-minimal vs. react-edit-test vs. verified-harness on the same model (Haiku 5.5) across 4 multi-file coding scenarios in a 29-file repo.",
+    "estimatePerBatchUsd": 0.05,
+    "claims": [
+      "sc-050"
+    ]
   }
 }
