@@ -408,6 +408,18 @@ the hooks had only been run apart.
   (within `+4%` cost / `1.07×` wall time of `upfront-prose`); `upfront-prose`
   sat at a `20/20` ceiling on 6 clear Haiku 5.5 rules (tune harder
   exception/conflict scenarios before `n = 10`).
+- [`q-090` · `sc-015` upfront rules vs. per-action approval vs. hybrid escalation `n = 10` confirmation (`france`)](../../scripts/sweeps/runs/q-090.upfront-vs-approve-confirm.md) `[strength: cost + behavior: confirmed · n=10/scenario (40 runs/arm, 160 runs) · 1 fresh sweep on france · claude-haiku-5-5]`:
+  confirming `q-086` at `n = 10` (`$0.5932` total) on the same 6-rule
+  support-desk suite, `upfront-prose` (`40/40`, `100.0%`, `$0.0034`/run,
+  `10.6s`, `0` denials), `approve-each` (`40/40`, `$0.0043`/run, `17.5s`,
+  `3` denials on `ua-02`), and `hybrid-escalate` (`40/40`, `$0.0035`/run,
+  `11.6s`, `0` denials) remained tied at `100.0%` (`0.0 pp p = 1.0000`), while
+  rigid `upfront-static` hooks again collapsed to `20/40` (`50.0%`, `-50.0 pp
+  p < 0.0001`, `$0.0036`/run, `11.9s`) across `ua-01` (`0/10`) and `ua-03`
+  (`0/10`). `hybrid-escalate` delivered `approve-each`'s `40/40` enforcement at
+  `-18%` API cost and `0.66×` wall time (`+4%` cost / `1.09×` wall time vs.
+  `upfront-prose`), while `upfront-prose`'s `40/40` ceiling leaves denser or
+  conflicting rulebooks and weaker models open.
 - [`q-087` · `repo-ops` read-only plan mode vs. direct edit `n = 10` confirmation (`france`)](../../scripts/sweeps/runs/q-087.repo-ops-confirm.md) `[strength: cost + behavior: confirmed · n=10/task (60/arm, 240 runs) · 1 fresh sweep on france · claude-haiku-5-5, gpt-5.4-mini]`:
   confirmed `q-044` at `n = 10` across 6 multi-file JS tasks (`envs/repo-ops/`,
   `$1.0787` total): `haiku-plan` (`60/60`, `100.0%`, `$0.0035`/run, `17.2s`)

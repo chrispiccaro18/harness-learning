@@ -483,8 +483,23 @@ Guide: [caching](guides/caching.md).
   `+4.5%` per warm non-retry run (`~65–75` warm runs/TTL crossover).
   `fts5-claims` (`60/60`) stayed `21.3%` cheaper than per-role and `15.3%`
   cheaper than shared-tools.
+- `q-092` / `sc-031` gated cache-warming screen
+  ([results](../scripts/sweeps/runs/q-092.cache-warming.md)), `n = 5`/scenario
+  (`60` Haiku 5.5 runs on `spain`, `$0.3728`, closed `no-change`): all 4 arms
+  tied at `15/15` (`100.0%`, `0.0 pp p = 1.0000`). `gated-warming`
+  (`$0.0054`/run, `5.7s` wall / `4.74s` foreground, `1.67` pings/run,
+  `$0.001095` ping USD, `10/10` early stops on `cw-02` prefix drift & `cw-03`
+  mid-idle eviction) cut API spend `-26%` vs. `no-stop-warming` (`$0.0073`/run,
+  `6.7s`, `$0.003516` ping USD) and `-32%` vs. `blind-ping` (`$0.0079`/run,
+  `7.7s` wall / `5.80s` foreground, `1.33` in-flight pings, `891ms` avg 1-slot
+  wait), while `no-warming` stayed cheapest (`$0.0042`/run, `4.9s`) because
+  cloud runs finished in `<10s` (`<5m` TTL).
 
 **Open:**
+- *(from sources, `sc-031` screened at `n = 5` in `q-092`)* Test gated
+  cache-warming across actual `>5m` TTL expiry or on a single-slot local
+  Ollama server (`08a`) where warming can pay back ping spend, then confirm
+  at `n = 10`.
 - A cache item is in the memory follow-up under
   [Long sessions and memory](#long-sessions-and-memory).
 
@@ -771,6 +786,16 @@ The model proposes and the harness decides. Guide: [control](guides/control.md).
   `100.0%` (`0.0 pp p = 1.0000`), while rigid `upfront-static` hooks (`refund
   <= $50`, unconditional `reply-before-close`) fell to `10/20` (`50.0%`,
   `-50.0 pp p = 0.0003`) on `ua-01` (`0/5`) and `ua-03` (`0/5`).
+- `q-090` / `sc-015` upfront rules vs. per-action approval vs. hybrid escalation
+  `n = 10` confirmation ([results](../scripts/sweeps/runs/q-090.upfront-vs-approve-confirm.md)),
+  `n = 10` (`160` Haiku 5.5 runs on `france`, `$0.5932`, closed `no-change`):
+  confirmed `q-086` on the same 6-rule suite — `upfront-prose` (`40/40`,
+  `$0.0034`/run, `10.6s`, `0` denials), `approve-each` (`40/40`, `$0.0043`/run,
+  `17.5s`, `3` denials on `ua-02`), and `hybrid-escalate` (`40/40`, `$0.0035`/run,
+  `11.6s`, `0` denials) tied at `100.0%` (`0.0 pp p = 1.0000`) while rigid
+  `upfront-static` fell to `20/40` (`50.0%`, `-50.0 pp p < 0.0001`, `$0.0036`/run,
+  `11.9s`) across `ua-01` (`0/10`) and `ua-03` (`0/10`). `hybrid-escalate` saved
+  `-18%` API cost and `0.66×` wall time vs. `approve-each`.
 - `q-087` / `sc-042` `repo-ops` read-only plan mode vs. direct edit `n = 10`
   confirmation ([results](../scripts/sweeps/runs/q-087.repo-ops-confirm.md)),
   `n = 10` (`240` runs across Haiku 5.5 and `gpt-5.4-mini` on `france`, `$1.0787`,
@@ -785,16 +810,16 @@ The model proposes and the harness decides. Guide: [control](guides/control.md).
   prose vs. built-in deny vs. content-aware hooks) on weaker/local models**
   (`gemma4:e2b`, `gpt-5.4-nano`) or multi-rule long sessions where prose alone
   breaks on `dn-02`/`dn-03`.
-- *(from sources, `sc-015` screened at `n = 5` in `q-086`)* **Approval fatigue.**
+- *(from sources, `sc-015` ceiling confirmed at `n = 10` in `q-090`)* **Approval fatigue.**
   Count the approvals a person would be asked for per task under each setting.
   - Anthropic reports that people approve 93% of permission prompts, and a
     gate nobody reads is a soft guardrail. Which settings keep the asks rare
     enough to be read?
-  - In `q-086` (`sc-015`), `upfront-prose`, `approve-each`, and
-    `hybrid-escalate` all tied at `20/20` (`100.0%`) on Haiku 5.5 while
-    `upfront-static` failed `10/20` (`p = 0.0003`) on legitimate exceptions;
-    still open: denser/conflicting upfront rules or weaker models that push
-    `upfront-prose` off ceiling before an `n = 10` confirmation.
+  - In `q-086` (`n = 5`) and `q-090` (`n = 10`, 160 Haiku 5.5 runs),
+    `upfront-prose`, `approve-each`, and `hybrid-escalate` all tied at
+    `40/40` (`100.0%`) while `upfront-static` failed `20/40` (`p < 0.0001`) on
+    legitimate exceptions; still open: denser/conflicting upfront rules or
+    weaker/local models that push `upfront-prose` off ceiling.
   - For reversible workspace edits, add a third cadence from
     `pi-review-loop`: checkpointed, incremental review of each edit's diff,
     instead of per-call prompts or one big diff at the end.
@@ -1272,6 +1297,18 @@ When one agent isn't enough. Guide: [composition](guides/composition.md).
   `2` `game_bug` + `6` `ux_mismatch` + `3` `observation`, `p = 1.0000`) while
   cutting cost `-21.5%` and wall time `-18.7%`; `code-only-monitor` ran `-53%`
   cheaper (`$0.0029`/fight, `3/5` wins, `2` `ux_mismatch`).
+- `q-091` / Spygame Surface A (`headless-gated`) `S-05` Monitor cadence `n = 10`
+  confirmation ([results](../field/spygame/runs/q-091.monitor-confirm.md)),
+  `n = 10` matched seeds (`42..51`, `30` Haiku 5.5 fights on `italy`, harness
+  `38ffa085069b`, `$0.2035`, closed `no-change`): `triggered-monitor` (`7/10`
+  wins, `$0.0054`/fight, `64.4s`, `58` calls, `1` `game_bug` + `13`
+  `ux_mismatch`) matched `code-only-monitor` (`7/10`, `$0.0031`/fight, `51.9s`,
+  `0/7/0/0/0`) and stayed within noise of `always-monitor` (`6/10` wins,
+  `-10.0 pp p = 1.0000`, `$0.0118`/fight, `102.8s`, `216` calls) while cutting
+  cost `-54.2%`; however, `always-monitor` tripped the `>= 2×` non-observation
+  findings falsifier (`36` = `9` `game_bug` + `27` `ux_mismatch` vs. `14` on
+  `triggered-monitor`, `2.57×`, with `seed=49` alone logging `bug:4/ux:10`),
+  leaving `q-091`'s `80` archived traces on `spain` for precision audit.
 - `q-038` / Customer-ops `cloud-shapes-screen`
   ([results](../field/customer-ops/runs/q-038.cloud-shapes-screen.md)), `n = 5`
   (`165` Haiku 5.5 runs on `spain`, `$0.3985`, closed `no-change`): replicated

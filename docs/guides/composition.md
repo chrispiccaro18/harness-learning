@@ -141,6 +141,21 @@ schema, `cannot_answer`, and a hard `maxDepth` cap in code.
   surfaced `2` `game_bug` findings (plus `6` `ux_mismatch`, `3` `observation`)
   on steps `triggered-monitor` skipped, while `code-only-monitor` cut cost
   `-53%` (`$0.0029`/fight, `3/5` wins) at `2` `ux_mismatch` findings.
+- [`q-091` · Spygame Surface A (`headless-gated`) Monitor cadence `n = 10` confirmation (`italy`)](../../field/spygame/runs/q-091.monitor-confirm.md) `[strength: cost + behavior: confirmed · n=10 matched seeds (30 fights) · 1 sweep on italy · claude-haiku-5-5]`:
+  across `seeds 42..51` (`$0.2035` total, harness `38ffa085069b`),
+  `triggered-monitor` (`7/10` wins, `$0.0054`/fight, `$0.0077`/win, `64.4s`,
+  `58` monitor calls, `1` `game_bug` + `13` `ux_mismatch`) matched
+  `code-only-monitor` (`7/10` wins, `$0.0031`/fight, `$0.0045`/win, `51.9s`,
+  `0` calls, `0/7/0/0/0`) and stayed within noise of `always-monitor` (`6/10`
+  wins, `-10.0 pp p = 1.0000`, `$0.0118`/fight, `$0.0198`/win, `102.8s`, `216`
+  calls), cutting mean cost/fight `-54.2%` (`always-monitor` `+120%` cost,
+  `1.60×` wall time). However, `always-monitor` tripped `q-091`'s
+  pre-registered `>= 2×` findings falsifier by surfacing `36` non-observation
+  findings (`9` `game_bug` + `27` `ux_mismatch`, plus `7` `observation`) vs.
+  `14` on `triggered-monitor` (`2.57×`, with `seed=49` alone logging `bug:4/ux:10`
+  over `30` calls) — leaving `triggered-monitor` cheaper for routine sweeps
+  while flagging `q-091`'s `80` archived traces on `spain` for precision audit
+  between real bugs and per-step noise.
 - [`q-038` · Customer-ops `cloud-shapes-screen` on `spain`](../../field/customer-ops/runs/q-038.cloud-shapes-screen.md) `[strength: cost + behavior: screened · n=5/thread (55/shape, 165 runs) · 1 sweep on spain · claude-haiku-5-5]`:
   re-checking `q-024`'s confirmed `DC-01` `single-gated` tradeoff through
   `rioja`'s Haiku-only `cloud-sweep` pipeline on `spain` (`11` dev threads,
@@ -235,4 +250,6 @@ un-stitched in a single sweep (or reversed with a `claude-haiku-5-5` writer),
 `q-081` is paired with deterministic test-execution filtering, or
 `compare-review-branch.ts` is tuned off its `20/20` Haiku ceiling (harder
 author-rationalized bugs or anchoring-prone models like `gpt-5.4-mini`)
-before `n = 10`.
+before `n = 10`, or `q-091`'s `80` archived traces on `spain` are audited to
+separate real `game_bug` recall from per-step `always-monitor` noise (or
+Monitor cadence is tested on Surface C `vision-raw`).
