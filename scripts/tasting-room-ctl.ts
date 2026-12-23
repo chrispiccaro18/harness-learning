@@ -133,7 +133,7 @@ export type TastingRoomCtlDeps = {
   openBatchLaunchPr?: (plans: LaunchPlan[]) => Promise<{ prUrl: string; prNumber?: number }>;
   openSweepRequestIssue?: (req: SweepRequestInput) => Promise<{ issueUrl: string; issueNumber?: number; existing?: boolean }>;
   refreshOpsBrief?: () => Promise<unknown>;
-  refreshCabralesBrief?: () => Promise<unknown>;
+  refreshCabralesBrief?: (windowDays?: number) => Promise<unknown>;
   retryJob: (job: string) => Promise<string>;
   cancelJob: (job: string) => Promise<string>;
   log?: (msg: string) => void;
@@ -365,6 +365,22 @@ const CTL_HTML = `<!doctype html>
   th { color: var(--muted); font-weight: 500; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
   pre { background: var(--surface); padding: 12px; border-radius: 8px; overflow: auto; font-size: 0.8rem; border: 1px solid var(--border); }
   code { font-size: 0.84em; }
+  .brief-md { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin: 10px 0 12px; font-size: 0.88rem; line-height: 1.55; }
+  .brief-md ul { margin: 0; padding-left: 18px; }
+  .brief-md li { margin-bottom: 6px; }
+  .brief-md li:last-child { margin-bottom: 0; }
+  .brief-md code { background: rgba(148,163,184,0.14); padding: 1px 5px; border-radius: 4px; color: #93c5fd; }
+  .seg-group { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: var(--surface); }
+  .seg-btn { border: none; border-radius: 0; background: transparent; color: var(--muted); padding: 4px 9px; font-size: 0.78rem; min-height: 28px; cursor: pointer; }
+  .seg-btn:hover { color: var(--text); }
+  .seg-btn.active { background: rgba(96,165,250,0.2); color: var(--accent); font-weight: 600; }
+  .eyes-list { display: grid; gap: 6px; margin: 10px 0 12px; }
+  .eyes-row { display: flex; align-items: flex-start; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 11px; font-size: 0.84rem; }
+  .eyes-row.reviewed { opacity: 0.52; text-decoration: line-through; }
+  .eyes-row input[type="checkbox"] { width: auto; min-height: auto; margin-top: 3px; cursor: pointer; }
+  .eyes-links { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  .eyes-links a, .eyes-links button { font-size: 0.75rem; padding: 2px 7px; min-height: 22px; border-radius: 4px; border: 1px solid var(--border); background: #1e2330; color: var(--accent); text-decoration: none; }
+  .eyes-links a:hover, .eyes-links button:hover { border-color: var(--accent); }
   @media (max-width: 640px) {
     header { padding: 10px 12px 6px; }
     main { padding: 0 10px 40px; }
@@ -496,7 +512,14 @@ const CTL_HTML = `<!doctype html>
     <section class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
         <h2 style="margin:0">Cabrales · Weekly Lab Catch-Up</h2>
-        <button type="button" class="primary sm" id="cabrales-refresh-btn" onclick="refreshCabralesBrief()">Refresh Catch-Up</button>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <div class="seg-group" id="cabrales-days-group" role="group" aria-label="Catch-up window">
+            <button type="button" class="seg-btn active" data-days="7" onclick="setCabralesDays(7)">7d</button>
+            <button type="button" class="seg-btn" data-days="14" onclick="setCabralesDays(14)">14d</button>
+            <button type="button" class="seg-btn" data-days="30" onclick="setCabralesDays(30)">30d</button>
+          </div>
+          <button type="button" class="primary sm" id="cabrales-refresh-btn" onclick="refreshCabralesBrief()">Refresh Catch-Up</button>
+        </div>
       </div>
       <div id="obs-cabrales">loading…</div>
     </section>
@@ -576,12 +599,71 @@ window.refreshOpsBrief = async () => {
   }
 };
 
+let selectedCabralesDays = 7;
+let cabralesFilter = "all";
+let lastCabralesData = null;
+let lastObsGhRepo = null;
+
+function renderBriefMd(raw) {
+  const text = String(raw || "").trim();
+  if (!text) return "";
+  const fmtInline = (line) =>
+    esc(line)
+      .replace(/\\*\\*([^*]+)\\*\\*/g, "<strong>$1</strong>")
+      .replace(/\\x60([^\\x60]+)\\x60/g, "<code>$1</code>");
+  const lines = text.split(/\\r?\\n/).map((l) => l.trim()).filter(Boolean);
+  const items = lines.map((l) => "<li>" + fmtInline(l.replace(/^[-*•]\\s+/, "")) + "</li>").join("");
+  return '<div class="brief-md"><ul>' + items + "</ul></div>";
+}
+
+function getCabralesReviewed() {
+  try {
+    return JSON.parse(localStorage.getItem("cabrales_reviewed_v1") || "{}") || {};
+  } catch {
+    return {};
+  }
+}
+
+window.toggleCabralesReviewed = (key) => {
+  const map = getCabralesReviewed();
+  if (map[key]) delete map[key];
+  else map[key] = true;
+  try { localStorage.setItem("cabrales_reviewed_v1", JSON.stringify(map)); } catch {}
+  renderCabralesCard(lastCabralesData, lastObsGhRepo);
+};
+
+window.setCabralesFilter = (f) => {
+  cabralesFilter = f;
+  renderCabralesCard(lastCabralesData, lastObsGhRepo);
+};
+
+window.setCabralesDays = (days) => {
+  selectedCabralesDays = days;
+  for (const b of document.querySelectorAll("#cabrales-days-group .seg-btn")) {
+    b.classList.toggle("active", Number(b.dataset.days) === days);
+  }
+  refreshCabralesBrief();
+};
+
+window.jumpToJobsFor = (qid) => {
+  switchTab("jobs");
+  const rows = document.querySelectorAll("#jobs-tbody tr");
+  for (const r of rows) {
+    if (r.textContent && r.textContent.includes(qid)) {
+      r.scrollIntoView({ behavior: "smooth", block: "center" });
+      r.style.outline = "2px solid var(--accent)";
+      setTimeout(() => { r.style.outline = ""; }, 2200);
+      break;
+    }
+  }
+};
+
 window.refreshCabralesBrief = async () => {
   const btn = document.getElementById("cabrales-refresh-btn");
   btn.disabled = true;
   btn.textContent = "Collecting…";
   try {
-    const res = await fetch("/api/cabrales/refresh", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({}) });
+    const res = await fetch("/api/cabrales/refresh", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ days: selectedCabralesDays }) });
     const data = await res.json();
     if (!res.ok) alert("Cabrales brief refresh failed: " + (data.error || res.status));
     await refreshObservatory();
@@ -661,18 +743,103 @@ async function init() {
   await Promise.all([refreshCandidates(), refreshObservatory(), refreshJobs()]);
 }
 
+function renderCabralesCard(cb, ghRepo) {
+  const cabEl = document.getElementById("obs-cabrales");
+  if (!cb) {
+    cabEl.innerHTML = '<p style="color:var(--muted);margin:0">No Cabrales weekly brief yet. Click <strong>Refresh Catch-Up</strong> or enable <code>cabrales-digest.timer</code> on <code>spain</code> (see <code>docs/cabrales.md</code>).</p>';
+    return;
+  }
+  const snap = cb.snapshot || {};
+  const q = snap.queue || {};
+  const winDays = snap.window_days || 7;
+  for (const b of document.querySelectorAll("#cabrales-days-group .seg-btn")) {
+    b.classList.toggle("active", Number(b.dataset.days) === winDays);
+  }
+  const closed = Array.isArray(q.closed_in_window) ? q.closed_in_window : [];
+  const closedCount = q.closed_count !== undefined ? q.closed_count : closed.length;
+  const gcCount = q.guide_changed_count !== undefined ? q.guide_changed_count : closed.filter((c) => c.outcome === "guide-changed").length;
+  const incCount = q.inconclusive_count !== undefined ? q.inconclusive_count : closed.filter((c) => c.outcome === "inconclusive").length;
+  const ncCount = q.no_change_count !== undefined ? q.no_change_count : closed.filter((c) => c.outcome === "no-change").length;
+  const spent = Number(q.spent_usd_in_window || 0).toFixed(2);
+  const driftWarns = (snap.observatory && snap.observatory.drift_warn_count) || 0;
+
+  const reviewedMap = getCabralesReviewed();
+  const needsEyes = Array.isArray(snap.needs_eyes) ? snap.needs_eyes : [];
+  const remainingEyes = needsEyes.filter((item) => !reviewedMap[item]).length;
+  const effAttention = remainingEyes === 0 && cb.attention === "action" ? "review" : (cb.attention || "quiet");
+  const attCls = effAttention === "quiet" ? "ok" : effAttention === "review" ? "warn" : "bad";
+
+  const kpiHtml = '<div class="kpis" style="margin-bottom:10px">' +
+    '<div class="kpi"><div class="kpi-label">Closed (' + esc(winDays) + 'd)</div><div class="kpi-val">' + esc(closedCount) + '</div></div>' +
+    '<div class="kpi"><div class="kpi-label">Guide-Changed</div><div class="kpi-val" style="' + (gcCount > 0 ? 'color:var(--warn)' : '') + '">' + esc(gcCount) + '</div></div>' +
+    '<div class="kpi"><div class="kpi-label">Inconclusive</div><div class="kpi-val" style="' + (incCount > 0 ? 'color:var(--bad)' : '') + '">' + esc(incCount) + '</div></div>' +
+    '<div class="kpi"><div class="kpi-label">Open Queue</div><div class="kpi-val">' + esc(q.open_count ?? 0) + ' / ' + esc(q.max_open ?? 3) + '</div></div>' +
+    '<div class="kpi"><div class="kpi-label">' + esc(winDays) + 'd Spend</div><div class="kpi-val">$' + esc(spent) + '</div></div>' +
+    '<div class="kpi"><div class="kpi-label">Drift Warns</div><div class="kpi-val" style="' + (driftWarns > 0 ? 'color:var(--warn)' : 'color:var(--ok)') + '">' + esc(driftWarns) + '</div></div>' +
+    '</div>';
+
+  const closedById = {};
+  for (const c of closed) closedById[c.id] = c;
+
+  const eyesHtml = needsEyes.length > 0
+    ? '<div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0 4px"><span style="font-size:0.78rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted);font-weight:600">Needs Your Eyes (' + remainingEyes + ' / ' + needsEyes.length + ' left)</span></div><div class="eyes-list">' +
+      needsEyes.map((item) => {
+        const isRev = Boolean(reviewedMap[item]);
+        const qMatch = /\\b(q-\\d+)\\b/.exec(item);
+        const qid = qMatch ? qMatch[1] : null;
+        const ci = qid ? closedById[qid] : null;
+        const pillCls = ci ? (ci.outcome === "guide-changed" ? "warn" : ci.outcome === "inconclusive" ? "bad" : "ok") : "warn";
+        const pillTxt = ci ? ci.outcome : "attention";
+        const links = [];
+        if (qid) {
+          links.push('<button type="button" onclick="jumpToJobsFor(\\'' + esc(qid) + '\\')">View ' + esc(qid) + ' in Jobs</button>');
+        }
+        if (ghRepo && ci && Array.isArray(ci.changed)) {
+          for (const f of ci.changed.slice(0, 3)) {
+            if (/^[A-Za-z0-9._\\/-]+$/.test(f)) {
+              links.push('<a href="https://github.com/' + esc(ghRepo) + '/blob/master/' + esc(f) + '" target="_blank" rel="noopener">' + esc(f.split("/").pop()) + ' ↗</a>');
+            }
+          }
+        }
+        return '<div class="eyes-row' + (isRev ? ' reviewed' : '') + '">' +
+          '<input type="checkbox" ' + (isRev ? 'checked' : '') + ' onchange="toggleCabralesReviewed(' + esc(JSON.stringify(item)) + ')" title="Mark reviewed" />' +
+          '<div style="flex:1;min-width:0"><div><span class="pill ' + pillCls + '" style="margin-right:6px">' + esc(pillTxt) + '</span>' + esc(item) + '</div>' +
+          (links.length > 0 ? '<div class="eyes-links">' + links.join("") + '</div>' : '') +
+          '</div></div>';
+      }).join("") + '</div>'
+    : '';
+
+  const filteredClosed = cabralesFilter === "all" ? closed : closed.filter((c) => c.outcome === cabralesFilter);
+  const filterBar = '<div class="seg-group" style="margin-bottom:8px">' +
+    '<button type="button" class="seg-btn' + (cabralesFilter === "all" ? " active" : "") + '" onclick="setCabralesFilter(\\'all\\')">All (' + closed.length + ')</button>' +
+    '<button type="button" class="seg-btn' + (cabralesFilter === "guide-changed" ? " active" : "") + '" onclick="setCabralesFilter(\\'guide-changed\\')">Guide-Changed (' + gcCount + ')</button>' +
+    '<button type="button" class="seg-btn' + (cabralesFilter === "inconclusive" ? " active" : "") + '" onclick="setCabralesFilter(\\'inconclusive\\')">Inconclusive (' + incCount + ')</button>' +
+    '<button type="button" class="seg-btn' + (cabralesFilter === "no-change" ? " active" : "") + '" onclick="setCabralesFilter(\\'no-change\\')">No-Change (' + ncCount + ')</button>' +
+    '</div>';
+
+  const closedDrawer = closed.length > 0
+    ? '<details style="margin-top:10px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px"><summary style="cursor:pointer;font-size:0.84rem;color:var(--muted);font-weight:500">All Closed Items (' + closed.length + ' in last ' + esc(winDays) + 'd)</summary><div style="margin-top:10px">' + filterBar +
+      '<div class="table-wrap"><table><thead><tr><th>ID</th><th>Outcome</th><th>Claim</th><th>Spend</th><th>Changed</th></tr></thead><tbody>' +
+      filteredClosed.map((c) => {
+        const oCls = c.outcome === "guide-changed" ? "warn" : c.outcome === "inconclusive" ? "bad" : "ok";
+        const ch = (c.changed || []).slice(0, 3).map((f) => ghRepo && /^[A-Za-z0-9._\\/-]+$/.test(f) ? '<a href="https://github.com/' + esc(ghRepo) + '/blob/master/' + esc(f) + '" target="_blank" rel="noopener" style="color:var(--accent)">' + esc(f.split("/").pop()) + '</a>' : '<code>' + esc(f) + '</code>').join(", ");
+        return '<tr><td><code>' + esc(c.id) + '</code></td><td><span class="pill ' + oCls + '">' + esc(c.outcome) + '</span></td><td>' + esc(c.claim) + '</td><td>$' + esc(Number(c.spent_usd || 0).toFixed(2)) + '</td><td>' + (ch || '—') + '</td></tr>';
+      }).join("") +
+      '</tbody></table></div></div></details>'
+    : '';
+
+  cabEl.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><span class="pill ' + attCls + '">' + esc(effAttention.toUpperCase()) + '</span><span style="color:var(--muted);font-size:0.82rem">' + esc(cb.generated_at || cb.file) + ' · model: <code>' + esc(cb.model || "deterministic") + '</code> (' + esc(cb.wall_s) + 's)</span></div>' +
+    kpiHtml +
+    renderBriefMd(cb.summary_markdown || "") +
+    eyesHtml +
+    closedDrawer;
+}
+
 async function refreshObservatory() {
   const data = await fetch("/api/observatory").then((r) => r.json());
-  // Cabrales Weekly Catch-Up
-  const cabEl = document.getElementById("obs-cabrales");
-  const cb = data.latestCabralesBrief;
-  if (cb) {
-    const attCls = cb.attention === "quiet" ? "ok" : cb.attention === "review" ? "warn" : "bad";
-    cabEl.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><span class="pill ' + attCls + '">' + esc((cb.attention || "").toUpperCase()) + '</span><span style="color:var(--muted);font-size:0.82rem">' + esc(cb.generated_at || cb.file) + ' · model: <code>' + esc(cb.model || "deterministic") + '</code> (' + esc(cb.wall_s) + 's)</span></div>' +
-      '<pre style="white-space:pre-wrap;margin:0;font-family:inherit;font-size:0.88rem">' + esc(cb.summary_markdown || "") + '</pre>';
-  } else {
-    cabEl.innerHTML = '<p style="color:var(--muted);margin:0">No Cabrales weekly brief yet. Click <strong>Refresh Catch-Up</strong> or enable <code>cabrales-digest.timer</code> on <code>spain</code> (see <code>docs/cabrales.md</code>).</p>';
-  }
+  lastCabralesData = data.latestCabralesBrief || null;
+  lastObsGhRepo = data.ghRepo || null;
+  renderCabralesCard(lastCabralesData, lastObsGhRepo);
 
   // Meta Brief
   const metaEl = document.getElementById("obs-meta");
@@ -756,7 +923,7 @@ async function refreshObservatory() {
         ).join("") + '</details>'
       : '';
     opsEl.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><span class="pill ' + stCls + '">' + esc((ob.overall_status || "").toUpperCase()) + '</span><span style="color:var(--muted);font-size:0.82rem">' + esc(ob.generated_at || ob.file) + ' · model: <code>' + esc(ob.model || "deterministic") + '</code> (' + esc(ob.wall_s) + 's)</span></div>' +
-      '<pre style="white-space:pre-wrap;margin:0 0 12px;font-family:inherit;font-size:0.88rem">' + esc(ob.summary_markdown || "") + '</pre>' +
+      renderBriefMd(ob.summary_markdown || "") +
       (hosts.length ? '<div class="table-wrap"><table><thead><tr><th>Host</th><th>State</th><th>Disk / RAID</th><th>Failed Units</th><th>24h Errs</th></tr></thead><tbody>' + hostRows + '</tbody></table></div>' : '') +
       issueDetails;
   } else {
@@ -1255,7 +1422,7 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
     }
     if (method === "GET" && url === "/api/observatory") {
       const obsDir = deps.observatoryDir ?? deps.repo;
-      sendJson(res, 200, readObservatorySummary(obsDir));
+      sendJson(res, 200, { ...readObservatorySummary(obsDir), ghRepo: deps.ghRepo ?? null });
       return;
     }
     if (method === "GET" && url === "/api/status") {
@@ -1347,8 +1514,12 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
           return;
         }
         try {
-          const brief = await deps.refreshCabralesBrief();
-          deps.log?.("refreshed cabrales weekly brief");
+          const raw = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+          const reqDays = typeof raw.days === "number" && Number.isFinite(raw.days)
+            ? Math.max(1, Math.min(30, Math.round(raw.days)))
+            : undefined;
+          const brief = await deps.refreshCabralesBrief(reqDays);
+          deps.log?.(`refreshed cabrales weekly brief${reqDays ? ` (${reqDays}d)` : ""}`);
           sendJson(res, 200, { ok: true, brief });
         } catch (err) {
           sendJson(res, 500, { ok: false, error: (err as Error).message });
@@ -1755,7 +1926,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       return openGitHubSweepRequestIssue(token, ghRepo, req);
     },
     refreshOpsBrief: async () => (await runManchego({ workDir: observatoryDir })).brief,
-    refreshCabralesBrief: async () => (await runCabrales({ workDir: observatoryDir, repoDir: repo })).brief,
+    refreshCabralesBrief: async (windowDays?: number) =>
+      (await runCabrales({ workDir: observatoryDir, repoDir: repo, ...(windowDays !== undefined ? { windowDays } : {}) })).brief,
     retryJob: (job) => retry(riojaDeps, job),
     cancelJob: (job) => cancel(riojaDeps, job),
     log,

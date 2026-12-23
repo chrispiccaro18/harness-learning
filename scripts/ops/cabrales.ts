@@ -346,13 +346,33 @@ export function renderDeterministicCabralesBrief(
   return lines.join("\n");
 }
 
+/**
+ * UI display contract shared between `cabrales` and Private Tasting Room (`:8443`).
+ * Deterministic UI panels render KPIs, the interactive Needs-Your-Eyes checklist,
+ * and the expandable Closed-Items table directly from `brief.snapshot`; the local
+ * LLM only writes concise takeaway bullets in the supported Markdown subset.
+ */
+export const CABRALES_UI_CONTRACT = {
+  deterministicPanels: [
+    "kpi-strip (closed, guide-changed, inconclusive, open queue, spend)",
+    "needs-your-eyes interactive checklist with GitHub links and reviewed toggles",
+    "expandable filterable closed-items table",
+  ],
+  supportedMarkdown: ["- bullet lines", "**bold** emphasis", "`inline-code` (e.g. `q-079`)"],
+} as const;
+
 const CABRALES_SYSTEM = `You are Cabrales, the concise weekly lab catch-up steward on spain for Harness Lab.
-Given a compact JSON summary of the last N days of queue activity, notable closed items, Observatory drift warnings, and field counters, output ONLY 4-5 Markdown bullet lines (each starting with "- " on its own line, NO greeting or preamble):
-- Headline bullet: attention level (ACTION / REVIEW / QUIET), exact counts from counts (closed_count, guide_changed_count, no_change_count, inconclusive_count, open_count/max_open), and spent_usd_in_window.
-- Highlight any guide-changed or inconclusive items by exact q-NNN id.
-- Summarize Observatory drift warnings, dead rules, or drifted lockfiles if present.
-- End with "- **Needs your eyes:** none." or 1-3 concrete items from needs_eyes.
-Rules: ALWAYS copy integer counts verbatim from the counts object — never recount arrays. NEVER invent q-NNN IDs, numbers, outcomes, or alerts not present in the JSON. Keep under 160 words.`;
+The Tasting Room web UI ALREADY renders the KPI strip, the interactive Needs Your Eyes checklist, and the full Closed Items table directly from JSON.
+Your job is ONLY to write 3-4 crisp, human-readable Markdown takeaway bullets explaining what mattered this week:
+- Bullet 1: **Summary:** plain-English pace & outcome takeaway (e.g. "32 sweeps closed over 7d ($17.62), with 2 guide updates and 1 inconclusive.").
+- Bullet 2: **Guide & Outcome Highlights:** name the specific \`q-NNN\` guide-changed or inconclusive items and briefly state what each one was about (from notable_closed[].claim).
+- Bullet 3: **Observatory & Field:** one short line on drift warnings, dead rules, or drifted lockfiles (or "All clear" if 0).
+- Bullet 4 (optional): **Next up:** 1 short sentence if anything is open or waiting on review.
+Formatting rules (strict):
+- Output ONLY lines starting with "- " (one bullet per line, NO greeting/preamble, NO raw HTML).
+- Supported formatting: **bold** and \`inline code\` for IDs like \`q-079\`.
+- NEVER echo raw JSON field names (never write "closed_count", "guide_changed_count", "spent_usd_in_window", etc.) — use plain English.
+- NEVER invent q-NNN IDs, numbers, outcomes, or alerts not in the JSON. Keep under 130 words.`;
 
 /** Compact LLM-facing payload with precomputed integer counts so small local models don't miscount arrays. */
 export function buildCabralesPromptPayload(snapshot: CabralesSnapshot): Record<string, unknown> {
@@ -378,11 +398,13 @@ export function buildCabralesPromptPayload(snapshot: CabralesSnapshot): Record<s
   };
 }
 
-/** Normalize inline `* **...**` or `- **...**` bullets emitted on one line into newline-separated `- ` bullets. */
+/** Normalize inline `* **...**` or `. - ...` bullets emitted on one line into newline-separated `- ` bullets. */
 export function normalizeCabralesBullets(raw: string): string {
   const trimmed = raw.trim();
-  // Split inline bullets like "... * **Guide Changes:** ..." onto separate lines
-  const split = trimmed.replace(/\s+[*•-]\s+(\*\*[^*]+\*\*)/g, "\n- $1");
+  // Split inline bullets like "... * **Guide Changes:** ..." or "... 17.62. - Guide changes..." onto separate lines
+  const split = trimmed
+    .replace(/\s+[*•-]\s+(\*\*[^*]+\*\*)/g, "\n- $1")
+    .replace(/([.!?])\s+[-*•]\s+([A-Z*`])/g, "$1\n- $2");
   const lines = split
     .split(/\r?\n/)
     .map((l) => l.trim())
