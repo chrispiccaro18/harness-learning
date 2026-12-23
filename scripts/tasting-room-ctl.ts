@@ -29,6 +29,7 @@ import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { runCabrales } from "./ops/cabrales.ts";
 import { runManchego } from "./ops/manchego.ts";
 import { deriveQueue } from "./queue.ts";
 import { gitAuthEnv, redactSecrets } from "./rioja.ts";
@@ -132,6 +133,7 @@ export type TastingRoomCtlDeps = {
   openBatchLaunchPr?: (plans: LaunchPlan[]) => Promise<{ prUrl: string; prNumber?: number }>;
   openSweepRequestIssue?: (req: SweepRequestInput) => Promise<{ issueUrl: string; issueNumber?: number; existing?: boolean }>;
   refreshOpsBrief?: () => Promise<unknown>;
+  refreshCabralesBrief?: () => Promise<unknown>;
   retryJob: (job: string) => Promise<string>;
   cancelJob: (job: string) => Promise<string>;
   log?: (msg: string) => void;
@@ -169,6 +171,7 @@ export function readObservatorySummary(observatoryDir: string): {
   latestDrift: unknown | null;
   latestCounters: unknown | null;
   latestOpsBrief: unknown | null;
+  latestCabralesBrief: unknown | null;
 } {
   const newestJson = (sub: string): { file: string; data: unknown } | null => {
     const dir = join(observatoryDir, "scratch", sub);
@@ -193,6 +196,7 @@ export function readObservatorySummary(observatoryDir: string): {
   const drift = newestJson("drift");
   const counters = newestJson("counters");
   const ops = newestJson("ops");
+  const cabrales = newestJson("cabrales");
   return {
     observatoryDir,
     latestMeta: meta ? { file: meta.file, ...(meta.data as Record<string, unknown>) } : null,
@@ -201,6 +205,7 @@ export function readObservatorySummary(observatoryDir: string): {
     latestDrift: drift ? { file: drift.file, ...(drift.data as Record<string, unknown>) } : null,
     latestCounters: counters ? { file: counters.file, ...(counters.data as Record<string, unknown>) } : null,
     latestOpsBrief: ops ? { file: ops.file, ...(ops.data as Record<string, unknown>) } : null,
+    latestCabralesBrief: cabrales ? { file: cabrales.file, ...(cabrales.data as Record<string, unknown>) } : null,
   };
 }
 
@@ -489,6 +494,13 @@ const CTL_HTML = `<!doctype html>
   <!-- TAB 3: OBSERVATORY -->
   <div class="tab-panel" id="panel-observatory">
     <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <h2 style="margin:0">Cabrales · Weekly Lab Catch-Up</h2>
+        <button type="button" class="primary sm" id="cabrales-refresh-btn" onclick="refreshCabralesBrief()">Refresh Catch-Up</button>
+      </div>
+      <div id="obs-cabrales">loading…</div>
+    </section>
+    <section class="card">
       <h2>Meta Brief · Track B Picks</h2>
       <div id="obs-meta">loading…</div>
     </section>
@@ -564,6 +576,21 @@ window.refreshOpsBrief = async () => {
   }
 };
 
+window.refreshCabralesBrief = async () => {
+  const btn = document.getElementById("cabrales-refresh-btn");
+  btn.disabled = true;
+  btn.textContent = "Collecting…";
+  try {
+    const res = await fetch("/api/cabrales/refresh", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({}) });
+    const data = await res.json();
+    if (!res.ok) alert("Cabrales brief refresh failed: " + (data.error || res.status));
+    await refreshObservatory();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Refresh Catch-Up";
+  }
+};
+
 window.applyCloudScriptDefaults = (force) => {
   if (document.getElementById("template").value !== "cloud-sweep") return;
   const script = document.getElementById("cloud_script").value;
@@ -636,6 +663,17 @@ async function init() {
 
 async function refreshObservatory() {
   const data = await fetch("/api/observatory").then((r) => r.json());
+  // Cabrales Weekly Catch-Up
+  const cabEl = document.getElementById("obs-cabrales");
+  const cb = data.latestCabralesBrief;
+  if (cb) {
+    const attCls = cb.attention === "quiet" ? "ok" : cb.attention === "review" ? "warn" : "bad";
+    cabEl.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><span class="pill ' + attCls + '">' + esc((cb.attention || "").toUpperCase()) + '</span><span style="color:var(--muted);font-size:0.82rem">' + esc(cb.generated_at || cb.file) + ' · model: <code>' + esc(cb.model || "deterministic") + '</code> (' + esc(cb.wall_s) + 's)</span></div>' +
+      '<pre style="white-space:pre-wrap;margin:0;font-family:inherit;font-size:0.88rem">' + esc(cb.summary_markdown || "") + '</pre>';
+  } else {
+    cabEl.innerHTML = '<p style="color:var(--muted);margin:0">No Cabrales weekly brief yet. Click <strong>Refresh Catch-Up</strong> or enable <code>cabrales-digest.timer</code> on <code>spain</code> (see <code>docs/cabrales.md</code>).</p>';
+  }
+
   // Meta Brief
   const metaEl = document.getElementById("obs-meta");
   const picks = (data.latestMeta && data.latestMeta.synthesis && data.latestMeta.synthesis.top_track_b_candidates) || [];
@@ -1270,6 +1308,7 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
         url === "/api/request-sweep" ||
         url === "/api/pending/clear" ||
         url === "/api/ops-brief/refresh" ||
+        url === "/api/cabrales/refresh" ||
         url === "/api/retry" ||
         url === "/api/cancel")
     ) {
@@ -1295,6 +1334,21 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
         try {
           const brief = await deps.refreshOpsBrief();
           deps.log?.("refreshed manchego ops brief");
+          sendJson(res, 200, { ok: true, brief });
+        } catch (err) {
+          sendJson(res, 500, { ok: false, error: (err as Error).message });
+        }
+        return;
+      }
+
+      if (url === "/api/cabrales/refresh") {
+        if (!deps.refreshCabralesBrief) {
+          sendJson(res, 501, { ok: false, error: "cabrales weekly brief refresh not configured" });
+          return;
+        }
+        try {
+          const brief = await deps.refreshCabralesBrief();
+          deps.log?.("refreshed cabrales weekly brief");
           sendJson(res, 200, { ok: true, brief });
         } catch (err) {
           sendJson(res, 500, { ok: false, error: (err as Error).message });
@@ -1701,6 +1755,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       return openGitHubSweepRequestIssue(token, ghRepo, req);
     },
     refreshOpsBrief: async () => (await runManchego({ workDir: observatoryDir })).brief,
+    refreshCabralesBrief: async () => (await runCabrales({ workDir: observatoryDir, repoDir: repo })).brief,
     retryJob: (job) => retry(riojaDeps, job),
     cancelJob: (job) => cancel(riojaDeps, job),
     log,
