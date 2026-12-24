@@ -1,0 +1,19 @@
+{
+  "queue_id": "q-096",
+  "harness": "experiment",
+  "workers": [
+    "spain"
+  ],
+  "per_worker": "sequential",
+  "argv": [
+    "./run",
+    "scripts/sweeps/compare-instruction-scopes.ts",
+    "--runs",
+    "10",
+    "--log",
+    "{out}/{worker}.log"
+  ],
+  "estimate_usd": 0.7,
+  "max_usd": 2.5,
+  "timeout_min": 60
+}
