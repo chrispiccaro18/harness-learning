@@ -252,5 +252,13 @@
     "claims": [
       "sc-050"
     ]
+  },
+  "scripts/sweeps/compare-agents-md.ts": {
+    "harnessDir": "lab",
+    "description": "Source claim sc-058: no-agents-md vs. model-written-agents-md vs. human-concise-agents-md vs. human-bloated-agents-md across 4 multi-file coding scenarios in an 18-file Node/ESM repo.",
+    "estimatePerBatchUsd": 0.1,
+    "claims": [
+      "sc-058"
+    ]
   }
 }
