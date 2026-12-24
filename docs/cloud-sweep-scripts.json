@@ -252,5 +252,13 @@
     "claims": [
       "sc-050"
     ]
+  },
+  "scripts/sweeps/compare-compat-mapping.ts": {
+    "harnessDir": "lab",
+    "description": "Source claim sc-055: raw-passthrough vs. strip-settings vs. silent-remap-medium vs. mapped-and-logged across 4 multi-turn envs/desk/ compatibility & effort-drift scenarios.",
+    "estimatePerBatchUsd": 0.06,
+    "claims": [
+      "sc-055"
+    ]
   }
 }
