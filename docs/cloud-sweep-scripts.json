@@ -229,6 +229,14 @@
       "sc-039"
     ]
   },
+  "scripts/sweeps/compare-heldout-rerun-gate.ts": {
+    "harnessDir": "lab",
+    "description": "Source claim sc-052: static-baseline vs. dev-only-gate vs. heldout-single vs. heldout-rerun-gate across 3 multi-split (dev/held_out/test) harness-tuning scenarios.",
+    "estimatePerBatchUsd": 0.11,
+    "claims": [
+      "sc-052"
+    ]
+  },
   "scripts/sweeps/compare-arml-markup.ts": {
     "harnessDir": "lab",
     "description": "Source claim sc-046: native-tools vs. arml-minimal vs. arml-incident-strict vs. arml-incident-repair across 4 multi-turn tool-markup, closing-tag collision, and incident-rule scenarios.",
