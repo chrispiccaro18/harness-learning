@@ -159,6 +159,8 @@ test("cost prices cache reads per model, Haiku's long-prompt tier, and compactio
   close(cost(u(100_000), "claude-haiku-5-5"), 0.01); // exactly 100K is still the base tier
   close(cost(u(100_001), "claude-haiku-5-5"), (100_001 * 0.5) / 1e6);
   close(cost(u(0, 0, 0, 1_000_000), "claude-sonnet-5-5"), 0.1); // reads are 0.05x on Sonnet 5.5, not 0.1x
+  close(cost(u(1_000_000, 1_000_000, 0, 1_000_000), "claude-sonnet-5-6"), 12.1);
+  close(cost(u(1_000_000, 1_000_000, 0, 1_000_000), "claude-opus-5-6"), 24.2);
   // Over 100K prompt tokens, the whole Haiku request moves to the higher tier, cached tokens included.
   close(cost(u(1_000, 1_000, 0, 100_000), "claude-haiku-5-5"), (1_000 * 0.5 + 100_000 * 0.05 + 1_000 * 2.5) / 1e6);
   const compacted = { ...u(1_000), iterations: [{ type: "compaction", ...u(50_000, 2_000) }, { type: "message", ...u(1_000) }] };
