@@ -261,6 +261,14 @@
       "sc-049"
     ]
   },
+  "scripts/sweeps/compare-step-horizon.ts": {
+    "harnessDir": "lab",
+    "description": "Source claim sc-060: single-long vs. single-checkpoint vs. split-prose-handoff vs. split-structured across 4 sequential change-control scenarios spanning 1 stage (~7 steps) to 5 stages (~31 steps).",
+    "estimatePerBatchUsd": 0.25,
+    "claims": [
+      "sc-060"
+    ]
+  },
   "scripts/sweeps/compare-harness-gap.ts": {
     "harnessDir": "lab",
     "description": "Source claim sc-050: static-editor vs. bash-minimal vs. react-edit-test vs. verified-harness on the same model (Haiku 5.5) across 4 multi-file coding scenarios in a 29-file repo.",
