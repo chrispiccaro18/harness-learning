@@ -292,5 +292,13 @@
     "claims": [
       "sc-055"
     ]
+  },
+  "scripts/sweeps/compare-checklist-format.ts": {
+    "harnessDir": "lab",
+    "description": "Source claim sc-062: markdown-unguarded vs. json-unguarded vs. markdown-gated vs. json-gated across 4 multi-turn Node.js coding & handoff scenarios testing checklist rewrites vs. status flips.",
+    "estimatePerBatchUsd": 0.08,
+    "claims": [
+      "sc-062"
+    ]
   }
 }
