@@ -1,0 +1,15 @@
+{
+  "id": "q-094",
+  "ts": "2026-12-24",
+  "spent_usd": 0.4474,
+  "spent_note": "$0.4474 france main (160 runs)",
+  "runs": "scripts/sweeps/runs/q-094.review-branch-confirm.md",
+  "model": "claude-haiku-5-5",
+  "n": 10,
+  "sweep": {
+    "job": "q-094.review-branch-confirm",
+    "attempt": 1,
+    "run_sha256": "4cd4f87c508f72fc4427de82ccae4ec8240dee8d5227b5eb107250e8d51546ce"
+  },
+  "result": "160 runs (4 arms x 4 scenarios x n=10 batches/worker across france, per_worker=sequential, $0.4474 total): same-session 40/40 (100.0%; 40/40 france; $0.0022/run, 6.8s); fresh-branch-raw 40/40 (100.0%; 40/40 france; $0.0030/run, 13.0s); fresh-branch-prose-split 40/40 (100.0%; 40/40 france; $0.0036/run, 18.0s); fresh-branch-gated 40/40 (100.0%; 40/40 france; $0.0023/run, 8.5s). 07e permutation tests: Overall fresh-branch-gated vs fresh-branch-prose-split: 0.0 pp (p = 1.0000); Overall fresh-branch-gated vs fresh-branch-raw: 0.0 pp (p = 1.0000); Overall fresh-branch-gated vs same-session: 0.0 pp (p = 1.0000)."
+}

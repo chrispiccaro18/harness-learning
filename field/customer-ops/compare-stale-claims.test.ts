@@ -17,10 +17,10 @@ import {
 import { auditAccountClaims } from "./knowledge.ts";
 import { harnessStamp, requireRecorded } from "./version.ts";
 
-test("q-013 setup: harness version stays recorded (f9c1ba0b82e7) and Claim-hash detects stale vs clean notes", () => {
+test("q-013 setup: harness version stays recorded (3a1a11c89ef6) and Claim-hash detects stale vs clean notes", () => {
   const baseWorld = createCustomerOpsWorld();
   const stamp = harnessStamp(baseWorld, []);
-  assert.equal(stamp.id, "f9c1ba0b82e7");
+  assert.equal(stamp.id, "3a1a11c89ef6");
   assert.doesNotThrow(() => requireRecorded(stamp, "compare-stale-claims.ts"));
 
   const scenarios = buildStaleClaimScenarios();

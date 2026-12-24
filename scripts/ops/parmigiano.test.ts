@@ -51,6 +51,22 @@ describe("parmigiano failed-trace classifier", () => {
 
       const det = classifyAnomalyDeterministic(anomaly);
       assert.equal(det.category, "gate_denial");
+
+      // Varying tool inputs on the same meta-dispatcher name (`call_tool`) should NOT trigger repeated_tool_loop
+      const dispatchPath = join(dir, "trace-dispatch.jsonl");
+      const dispatchLines = [1, 2, 3, 4, 5].map((i) =>
+        JSON.stringify({
+          request: { model: "claude-haiku-5-5", messages: [] },
+          response: {
+            model: "claude-haiku-5-5",
+            stop_reason: "tool_use",
+            content: [{ type: "tool_use", name: "call_tool", input: { tool: `op_${i}`, id: i } }],
+          },
+        }),
+      );
+      writeFileSync(dispatchPath, `${dispatchLines.join("\n")}\n`, "utf8");
+      const dispatchAnomaly = await scanTraceFileForAnomaly(dispatchPath, "q-054", "q-054/trace-dispatch.jsonl");
+      assert.equal(dispatchAnomaly, null);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

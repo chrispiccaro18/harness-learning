@@ -494,12 +494,25 @@ Guide: [caching](guides/caching.md).
   `7.7s` wall / `5.80s` foreground, `1.33` in-flight pings, `891ms` avg 1-slot
   wait), while `no-warming` stayed cheapest (`$0.0042`/run, `4.9s`) because
   cloud runs finished in `<10s` (`<5m` TTL).
+- `q-093` / `sc-031` gated cache-warming `n = 10` confirmation
+  ([results](../scripts/sweeps/runs/q-093.cache-warming-confirm.md)),
+  `n = 10`/scenario (`120` Haiku 5.5 runs on `spain`, `$0.7399`, closed
+  `no-change`): confirmed `q-092` guard savings on `<10s` cloud runs while
+  all 4 arms stayed at `30/30` (`100.0%`, `0.0 pp p = 1.0000`).
+  `gated-warming` (`$0.0052`/run, `5.6s` wall / `4.70s` foreground, `1.67`
+  pings/run, `0` in-flight, `0ms` slot wait, `$0.001095` ping USD, `20/20` early
+  stops on `cw-02` & `cw-03`) cut API spend `-28%` vs. `no-stop-warming`
+  (`$0.0073`/run, `6.5s`, `3.33` pings, `$0.003517` ping USD) and `-34%` vs.
+  `blind-ping` (`$0.0079`/run, `7.4s` wall / `5.54s` foreground, `4.67` pings,
+  `1.33` in-flight pings, `735.6ms` avg 1-slot wait, `$0.004127` ping USD),
+  while `no-warming` remained cheapest (`$0.0042`/run, `4.8s` wall) because
+  runs did not cross Anthropic's 5-minute TTL.
 
 **Open:**
-- *(from sources, `sc-031` screened at `n = 5` in `q-092`)* Test gated
-  cache-warming across actual `>5m` TTL expiry or on a single-slot local
-  Ollama server (`08a`) where warming can pay back ping spend, then confirm
-  at `n = 10`.
+- *(from sources, `sc-031` guards confirmed at `n = 10` in `q-093` on `<10s`
+  runs; payback regime still open)* Test gated cache-warming across actual
+  `>5m` TTL expiry or on a single-slot local Ollama server (`08a`) where warming
+  can pay back ping spend.
 - A cache item is in the memory follow-up under
   [Long sessions and memory](#long-sessions-and-memory).
 
@@ -804,8 +817,28 @@ The model proposes and the harness decides. Guide: [control](guides/control.md).
   wall time, while `gpt54-mini-plan` (`36/60`, `60.0%`, `$0.0068`/run, `8.9s`)
   regressed significantly below `gpt54-mini-direct` (`48/60`, `80.0%`,
   `$0.0057`/run, `7.8s`; `-20.0 pp p = 0.0335`, `ro-01` `0/10` vs. `4/10`).
+- `q-095` / `sc-035` org / user / project / directory instruction scopes screen
+  ([results](../scripts/sweeps/runs/q-095.instruction-scopes.md)), `n = 5`
+  (`80` Haiku 5.5 runs on `spain`, `$0.2940`, closed `no-change`):
+  `no-dir-scope` collapsed to `1/20` (`5.0%`), while all 3 directory-aware
+  arms passed `is-01` (`5/5`) and `is-03` (`5/5`), tied at `3/5` on `is-02`
+  (`2×` `https callback_ok=false` each under `options.fast=true`, `0`
+  `ORG-SEC-01`/`ORG-AUD-01` leaks, `0` write-gate denials), and passed `15/15`
+  code assertions on `is-04` (`services/audit/emitter.mjs`). Pooled raw pass
+  rates (`concat-unranked` `17/20` = `85.0%`, `$0.0039`/run, `11.9s`, `26,531`
+  avg input tokens vs. `harness-settled-jit` `14/20` = `70.0%`, `-15.0 pp
+  p = 0.4462`, `$0.0034`/run = `-11%` cost, `12.2s`, `22,018` tokens = `-17%`
+  and `prose-precedence-jit` `14/20`, `0.0 pp p = 1.0000`, `$0.0037`/run)
+  reflected `is-04`'s Turn-2 prose regex (`!\btrue\b` or `verify_sig: false`)
+  rejecting `4/5` JIT replies vs. `1/5` `concat-unranked` despite `5/5`
+  compliant code across all 3 arms.
 
 **Open:**
+- *(from sources, `sc-035` screened at `n = 5` in `q-095`)* **Fix `is-04`'s
+  Turn-2 prose-regex grader** (and inspect `is-02`'s `https callback_ok=false`
+  under `options.fast=true`), then test `compare-instruction-scopes.ts` on
+  weaker/local models or denser rule conflicts before running an `n = 10`
+  confirmation.
 - *(confirmed on Haiku 5.5 in `q-078`, `sc-013`)* **Test `sc-013` (`CLAUDE.md`
   prose vs. built-in deny vs. content-aware hooks) on weaker/local models**
   (`gemma4:e2b`, `gpt-5.4-nano`) or multi-rule long sessions where prose alone
@@ -1024,6 +1057,19 @@ Whether a change helped. Guide: [evals](guides/evals.md).
   `fresh-branch-gated` (`$0.0023`/run, `8.4s`) cut cost `-34%` vs.
   `fresh-branch-prose-split` (`$0.0035`/run, `17.5s`) and `-25%` vs.
   `fresh-branch-raw` (`$0.0031`/run, `13.0s`).
+- `q-094` / `sc-020` fresh-branch review with human-gated callout filter `n = 10`
+  confirmation ([results](../scripts/sweeps/runs/q-094.review-branch-confirm.md)),
+  `n = 10` (`160` Haiku 5.5 runs across 4 multi-turn `envs/repo-ops/` PRs on
+  `france`, `$0.4474`, closed `no-change`): confirmed `q-089`'s structured
+  merge-back savings while keeping the 4-way `40/40` (`100.0%`,
+  `fixedBug=20/20`, `brokePassing=0/20`, `0.0 pp p = 1.0000`) accuracy ceiling,
+  leaving `same-session` (`$0.0022`/run, `6.8s`, `25,560` review cache-read
+  tokens, `1` unnecessary fix turn on clean `rb-04`) cheapest/fastest overall;
+  among fresh-branch arms (`5,344–6,203` cache-read tokens),
+  `fresh-branch-gated` (`$0.0023`/run, `8.5s`) cut API cost `-36%` vs.
+  `fresh-branch-prose-split` (`$0.0036`/run, `18.0s` = `0.47×` wall time) and
+  `-24%` vs. `fresh-branch-raw` (`$0.0030`/run, `13.0s` = `0.66×` wall time),
+  within `+3%` cost and `1.26×` wall time of `same-session`.
 
 **Open:**
 - **Held-out cases and a different judge.** The held-out cases nobody has
@@ -1043,9 +1089,10 @@ Whether a change helped. Guide: [evals](guides/evals.md).
   - a separate reviewer agent
   - a fresh-context review branched from the root, with a summarized
     merge-back (`pi-review`, trading cache reuse for context independence,
-    vs. leaf-forking) — `sc-020` screened at `n = 5` in `q-089` (`4`-way
-    `20/20` ceiling on Haiku 5.5; `fresh-branch-gated` cut cost `-34%` vs.
-    `fresh-branch-prose-split`; off-ceiling tuning + `n = 10` still open)
+    vs. leaf-forking) — `sc-020` structured merge-back cost/latency savings
+    confirmed at `n = 10` in `q-094` (`-36%` vs. `fresh-branch-prose-split`),
+    while `4`-way `40/40` Haiku ceiling leaves off-ceiling accuracy separation
+    vs. `same-session` open (harder bugs or anchoring-prone models)
   - a check the harness runs (`06b`'s `check`)
 
   One paper's two versions disagree about reviewers. Also compare feedback

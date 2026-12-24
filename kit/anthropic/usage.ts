@@ -21,6 +21,8 @@ const PRICES: Record<string, Price & { longPrompt?: Price & { over: number } }> 
   },
   "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.1 },
   "claude-opus-5-5": { input: 4, output: 20, cacheRead: 0.2 },
+  "claude-sonnet-5-6": { input: 2, output: 10, cacheRead: 0.1 },
+  "claude-opus-5-6": { input: 4, output: 20, cacheRead: 0.2 },
 };
 
 /** The token counts cost() needs. The beta API's per-iteration entries have the same fields. */
