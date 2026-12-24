@@ -252,5 +252,13 @@
     "claims": [
       "sc-050"
     ]
+  },
+  "scripts/sweeps/compare-step-horizon.ts": {
+    "harnessDir": "lab",
+    "description": "Source claim sc-060: single-long vs. single-checkpoint vs. split-prose-handoff vs. split-structured across 4 sequential change-control scenarios spanning 1 stage (~7 steps) to 5 stages (~31 steps).",
+    "estimatePerBatchUsd": 0.25,
+    "claims": [
+      "sc-060"
+    ]
   }
 }
