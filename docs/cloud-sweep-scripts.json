@@ -277,6 +277,14 @@
       "sc-050"
     ]
   },
+  "scripts/sweeps/compare-workflow-vs-agent.ts": {
+    "harnessDir": "lab",
+    "description": "Source claim sc-061: agent-loop vs. fixed-linear vs. fixed-routed across 3 well-defined tasks (1-hop release gate, 1-hop invoice reconciliation, 2-hop vendor exception routing) plus 1 out-of-scope 3-hop cascade boundary.",
+    "estimatePerBatchUsd": 0.025,
+    "claims": [
+      "sc-061"
+    ]
+  },
   "scripts/sweeps/compare-compat-mapping.ts": {
     "harnessDir": "lab",
     "description": "Source claim sc-055: raw-passthrough vs. strip-settings vs. silent-remap-medium vs. mapped-and-logged across 4 multi-turn envs/desk/ compatibility & effort-drift scenarios.",
