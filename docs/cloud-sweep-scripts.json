@@ -237,6 +237,14 @@
       "sc-046"
     ]
   },
+  "scripts/sweeps/compare-agents-md.ts": {
+    "harnessDir": "lab",
+    "description": "Source claim sc-058: no-agents-md vs. model-written-agents-md vs. human-concise-agents-md vs. human-bloated-agents-md across 4 multi-file coding scenarios in an 18-file Node/ESM repo.",
+    "estimatePerBatchUsd": 0.1,
+    "claims": [
+      "sc-058"
+    ]
+  },
   "scripts/sweeps/compare-handoff-compounding.ts": {
     "harnessDir": "lab",
     "description": "Source claim sc-049: single-generalist vs. few-generalists (3 coarse generalists) vs. many-specialists-prose vs. many-specialists-ledger (18 narrow specialists) across 4 multi-domain SRE incident scenarios (2-hop baseline + three 5-to-6-handoff cascades).",
@@ -253,12 +261,12 @@
       "sc-050"
     ]
   },
-  "scripts/sweeps/compare-agents-md.ts": {
+  "scripts/sweeps/compare-compat-mapping.ts": {
     "harnessDir": "lab",
-    "description": "Source claim sc-058: no-agents-md vs. model-written-agents-md vs. human-concise-agents-md vs. human-bloated-agents-md across 4 multi-file coding scenarios in an 18-file Node/ESM repo.",
-    "estimatePerBatchUsd": 0.1,
+    "description": "Source claim sc-055: raw-passthrough vs. strip-settings vs. silent-remap-medium vs. mapped-and-logged across 4 multi-turn envs/desk/ compatibility & effort-drift scenarios.",
+    "estimatePerBatchUsd": 0.06,
     "claims": [
-      "sc-058"
+      "sc-055"
     ]
   }
 }
