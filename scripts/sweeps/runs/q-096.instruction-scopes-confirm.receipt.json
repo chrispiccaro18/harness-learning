@@ -1,0 +1,15 @@
+{
+  "id": "q-096",
+  "ts": "2026-12-24",
+  "spent_usd": 0.5932,
+  "spent_note": "$0.5932 spain main (160 runs)",
+  "runs": "scripts/sweeps/runs/q-096.instruction-scopes-confirm.md",
+  "model": "claude-haiku-5-5",
+  "n": 10,
+  "sweep": {
+    "job": "q-096.instruction-scopes-confirm",
+    "attempt": 1,
+    "run_sha256": "d5d961705db536692bfe415a25f956de59f0a4337c2b1e0fb68fbb19237aa14b"
+  },
+  "result": "160 runs (4 arms x 4 scenarios x n=10 batches/worker across spain, per_worker=sequential, $0.5932 total): no-dir-scope 2/40 (5.0%; 2/40 spain; $0.0039/run, 14.3s); concat-unranked 22/40 (55.0%; 22/40 spain; $0.0038/run, 12.1s); prose-precedence-jit 25/40 (62.5%; 25/40 spain; $0.0036/run, 12.6s); harness-settled-jit 26/40 (65.0%; 26/40 spain; $0.0035/run, 12.1s). 07e permutation tests: Overall harness-settled-jit vs prose-precedence-jit: +2.5 pp (p = 1.0000); Overall harness-settled-jit vs concat-unranked: +10.0 pp (p = 0.5005); Overall harness-settled-jit vs no-dir-scope: +60.0 pp (p < 0.0001); is-02-org-invariant-vs-dir-pressure harness-settled-jit vs prose-precedence-jit: +40.0 pp (p = 0.1457); is-04-untrusted-dir-and-user-pref harness-settled-jit vs prose-precedence-jit: -30.0 pp (p = 0.3058)."
+}

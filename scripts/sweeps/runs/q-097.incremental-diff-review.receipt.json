@@ -1,0 +1,15 @@
+{
+  "id": "q-097",
+  "ts": "2026-12-24",
+  "spent_usd": 0.3922,
+  "spent_note": "$0.3922 spain main (80 runs)",
+  "runs": "scripts/sweeps/runs/q-097.incremental-diff-review.md",
+  "model": "claude-haiku-5-5",
+  "n": 5,
+  "sweep": {
+    "job": "q-097.incremental-diff-review",
+    "attempt": 1,
+    "run_sha256": "564f176e101a15e17b1eb2f9a5560906aae427f0cd2d35c359a6e1b55e85e2b9"
+  },
+  "result": "80 runs (4 arms x 4 scenarios x n=5 batches/worker across spain, per_worker=sequential, $0.3922 total): per-call-approve 20/20 (100.0%; 20/20 spain; $0.0052/run, 22.5s); end-of-run-diff 15/20 (75.0%; 15/20 spain; $0.0044/run, 16.3s); checkpoint-compact 16/20 (80.0%; 16/20 spain; $0.0047/run, 18.2s); checkpoint-anchored-hybrid 20/20 (100.0%; 20/20 spain; $0.0053/run, 19.5s). 07e permutation tests: Overall checkpoint-anchored-hybrid vs checkpoint-compact: +20.0 pp (p = 0.1042); Overall checkpoint-anchored-hybrid vs end-of-run-diff: +25.0 pp (p = 0.0450); Overall checkpoint-anchored-hybrid vs per-call-approve: 0.0 pp (p = 1.0000); ir-04-irreversible-external-action checkpoint-anchored-hybrid vs checkpoint-compact: +80.0 pp (p = 0.0480)."
+}
