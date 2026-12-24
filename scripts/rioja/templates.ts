@@ -84,6 +84,7 @@ export const ALLOWED_CLOUD_MODELS = [
   "claude-opus-5-5",
   "claude-haiku-5-6",
   "claude-sonnet-5-6",
+  "claude-opus-5-6",
 ] as const;
 export type AllowedCloudModel = (typeof ALLOWED_CLOUD_MODELS)[number];
 

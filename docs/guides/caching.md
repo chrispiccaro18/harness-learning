@@ -135,10 +135,23 @@ prompt practical ([vocabulary](vocabulary.md)). Use both markers, and the
   wait). Tradeoff: `no-warming` stayed cheapest (`$0.0042`/run, `4.9s` wall)
   because runs finished inside `<10s` (well under Anthropic's 5-minute TTL) and
   `cw-03` simulated eviction via `epoch += 1` without real TTL expiry.
+- [`q-093` · `sc-031` gated cache-warming `n = 10` confirmation (`spain`)](../../scripts/sweeps/runs/q-093.cache-warming-confirm.md) `[strength: cost + behavior: confirmed · n=10/scenario (30 runs/arm, 120 runs) · 1 fresh sweep on spain · claude-haiku-5-5]`:
+  confirmed `q-092`'s guard-rail savings at `n = 10` (`$0.7399` total) while
+  keeping the 4-way `30/30` (`100.0%`, `0.0 pp p = 1.0000`) accuracy ceiling on
+  `<10s` cloud runs: `gated-warming` (`$0.0052`/run, `5.6s` wall / `4.70s`
+  foreground, `1.67` pings/run, `0` in-flight pings, `0ms` slot wait,
+  `$0.001095` ping USD, `20/20` early stops across `cw-02` & `cw-03`) cut API
+  spend `-28%` vs. `no-stop-warming` (`$0.0073`/run, `6.5s`, `3.33` pings,
+  `$0.003517` ping USD) and `-34%` vs. `blind-ping` (`$0.0079`/run, `7.4s` wall /
+  `5.54s` foreground, `4.67` pings, `1.33` in-flight pings, `735.6ms` avg 1-slot
+  wait, `$0.004127` ping USD). Because `q-093` ran the unmodified `<10s` script,
+  `no-warming` remained cheapest (`$0.0042`/run, `4.8s` wall, `0` pings) and
+  positive payback under actual `>5m` TTL expiry or single-slot local Ollama
+  remains open.
 
 **Revisit when:** conversations get long (lesson 05's window-filling script),
 cache-warming is tested across real `>5m` TTL expiry or on a single-slot local
-Ollama server (`08a`) where warming can pay back ping spend (`q-092`),
+Ollama server (`08a`) where warming can pay back ping spend (`q-092`, `q-093`),
 or a second cloud provider with different caching semantics enters the picture.
 
 *Updated after 08:* local models through Ollama (`/v1/messages`) ignore

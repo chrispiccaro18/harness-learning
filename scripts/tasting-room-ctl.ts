@@ -30,6 +30,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runBrie } from "./ops/brie.ts";
+import { loadBurrataMatrix, runBurrata } from "./ops/burrata.ts";
 import { runCabrales } from "./ops/cabrales.ts";
 import { runManchego } from "./ops/manchego.ts";
 import { runParmigiano } from "./ops/parmigiano.ts";
@@ -138,6 +139,7 @@ export type TastingRoomCtlDeps = {
   refreshCabralesBrief?: (windowDays?: number) => Promise<unknown>;
   refreshParmigianoAudit?: () => Promise<unknown>;
   refreshBrieAudit?: () => Promise<unknown>;
+  triggerBurrataRun?: () => Promise<unknown>;
   retryJob: (job: string) => Promise<string>;
   cancelJob: (job: string) => Promise<string>;
   log?: (msg: string) => void;
@@ -178,6 +180,7 @@ export function readObservatorySummary(observatoryDir: string): {
   latestCabralesBrief: unknown | null;
   latestParmigianoAudit: unknown | null;
   latestBrieAudit: unknown | null;
+  latestBurrataMatrix: unknown | null;
 } {
   const newestJson = (sub: string): { file: string; data: unknown } | null => {
     const dir = join(observatoryDir, "scratch", sub);
@@ -205,6 +208,7 @@ export function readObservatorySummary(observatoryDir: string): {
   const cabrales = newestJson("cabrales");
   const parmigiano = newestJson("parmigiano");
   const brie = newestJson("brie");
+  const burrataMatrix = loadBurrataMatrix(observatoryDir);
   return {
     observatoryDir,
     latestMeta: meta ? { file: meta.file, ...(meta.data as Record<string, unknown>) } : null,
@@ -216,6 +220,7 @@ export function readObservatorySummary(observatoryDir: string): {
     latestCabralesBrief: cabrales ? { file: cabrales.file, ...(cabrales.data as Record<string, unknown>) } : null,
     latestParmigianoAudit: parmigiano ? { file: parmigiano.file, ...(parmigiano.data as Record<string, unknown>) } : null,
     latestBrieAudit: brie ? { file: brie.file, ...(brie.data as Record<string, unknown>) } : null,
+    latestBurrataMatrix: burrataMatrix,
   };
 }
 
@@ -594,6 +599,13 @@ const CTL_HTML = `<!doctype html>
       <div id="health-parmigiano">loading…</div>
     </section>
     <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <h2 style="margin:0">Burrata · Local-Model Portability Matrix (italy + france)</h2>
+        <button type="button" class="primary sm" id="burrata-run-btn" onclick="triggerBurrataRun()">Run Next Sweep</button>
+      </div>
+      <div id="health-burrata">loading…</div>
+    </section>
+    <section class="card">
       <h2>Drift &amp; Revisit Checks</h2>
       <div id="health-drift">loading…</div>
     </section>
@@ -762,6 +774,28 @@ window.refreshBrieAudit = async () => {
   } finally {
     btn.disabled = false;
     btn.textContent = "Refresh Audit";
+  }
+};
+
+window.triggerBurrataRun = async () => {
+  const btn = document.getElementById("burrata-run-btn");
+  btn.disabled = true;
+  btn.textContent = "Starting…";
+  try {
+    const res = await fetch("/api/burrata/run", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({}) });
+    const data = await res.json();
+    if (!res.ok) {
+      alert("Burrata run failed: " + (data.error || res.status));
+    } else {
+      btn.textContent = data.alreadyRunning ? "Already Running…" : "Running in bg…";
+      setTimeout(() => { btn.disabled = false; btn.textContent = "Run Next Sweep"; refreshObservatory(); }, 4000);
+      return;
+    }
+  } finally {
+    if (btn.textContent === "Starting…") {
+      btn.disabled = false;
+      btn.textContent = "Run Next Sweep";
+    }
   }
 };
 
@@ -1013,6 +1047,54 @@ function renderBrieCard(b) {
   el.innerHTML = hdr + kpis + filterBar + tbl;
 }
 
+function renderBurrataCard(m) {
+  const el = document.getElementById("health-burrata");
+  if (!el) return;
+  if (!m || !m.entries || Object.keys(m.entries).length === 0) {
+    el.innerHTML = '<p style="color:var(--muted);margin:0">No Burrata portability runs yet. Click <strong>Run Next Sweep</strong> or enable <code>burrata-portability.timer</code> on <code>spain</code> (see <code>docs/burrata.md</code>).</p>';
+    return;
+  }
+  const entries = Object.values(m.entries).sort((a, b) => (b.last_run_at || "").localeCompare(a.last_run_at || ""));
+  let portable = 0, degraded = 0, broken = 0, yielded = 0;
+  for (const e of entries) {
+    for (const w of Object.values(e.workers || {})) {
+      if (w.status === "portable") portable++;
+      else if (w.status === "degraded") degraded++;
+      else if (w.status === "broken") broken++;
+      else yielded++;
+    }
+  }
+  const kpis = '<div class="kpis" style="margin-bottom:10px">' +
+    '<div class="kpi"><div class="kpi-label">Scripts Covered</div><div class="kpi-val">' + esc(entries.length) + ' / ' + esc(m.total_scripts_catalog || entries.length) + '</div></div>' +
+    '<div class="kpi"><div class="kpi-label">Portable</div><div class="kpi-val" style="color:var(--ok)">' + esc(portable) + '</div></div>' +
+    '<div class="kpi"><div class="kpi-label">Degraded</div><div class="kpi-val" style="color:var(--warn)">' + esc(degraded) + '</div></div>' +
+    '<div class="kpi"><div class="kpi-label">Broken</div><div class="kpi-val" style="color:var(--bad)">' + esc(broken) + '</div></div>' +
+    '<div class="kpi"><div class="kpi-label">Yielded / Err</div><div class="kpi-val">' + esc(yielded) + '</div></div>' +
+    '</div>';
+
+  const fmtCell = (w) => {
+    if (!w) return '<span style="color:var(--muted)">—</span>';
+    const cls = w.status === "portable" ? "ok" : w.status === "degraded" || w.status === "yielded" ? "warn" : "bad";
+    const pct = w.best_pass_pct !== null && w.best_pass_pct !== undefined
+      ? ' <strong>' + esc(w.best_pass_pct) + '%</strong>' + (w.worst_pass_pct !== null && w.worst_pass_pct !== w.best_pass_pct ? ' <span style="color:var(--muted);font-size:0.76rem">(' + esc(w.worst_pass_pct) + '→' + esc(w.best_pass_pct) + '%)</span>' : '')
+      : '';
+    const sub = w.best_arm
+      ? '<div style="font-size:0.74rem;color:var(--muted);margin-top:2px">best: <code>' + esc(w.best_arm) + '</code> · ' + esc(w.wall_s) + 's</div>'
+      : (w.yielded_reason || w.error ? '<div style="font-size:0.74rem;color:var(--muted);margin-top:2px">' + esc((w.yielded_reason || w.error).slice(0, 80)) + '</div>' : '');
+    return '<span class="pill ' + cls + '">' + esc(w.status) + '</span>' + pct + sub;
+  };
+
+  const rows = entries.map((e) =>
+    '<tr><td><strong>' + esc(e.label) + '</strong><div style="font-size:0.74rem;color:var(--muted)"><code>' + esc(e.claim) + '</code></div></td>' +
+    '<td>' + fmtCell(e.workers && e.workers.italy) + '</td>' +
+    '<td>' + fmtCell(e.workers && e.workers.france) + '</td>' +
+    '<td style="font-size:0.78rem;color:var(--muted)">' + esc((e.last_run_at || "").slice(0, 16).replace("T", " ")) + '</td></tr>'
+  ).join("");
+
+  const hdr = '<div style="margin-bottom:10px;color:var(--muted);font-size:0.82rem">Updated ' + esc(m.updated_at) + (m.last_script ? ' · last: <code>' + esc(m.last_script.split("/").pop()) + '</code>' : '') + '</div>';
+  el.innerHTML = hdr + kpis + '<div class="table-wrap"><table><thead><tr><th>Sweep / Claim</th><th>italy (gemma4:e4b)</th><th>france (qwen3:14b)</th><th>Last Run</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+}
+
 async function refreshObservatory() {
   const data = await fetch("/api/observatory").then((r) => r.json());
   lastCabralesData = data.latestCabralesBrief || null;
@@ -1022,6 +1104,7 @@ async function refreshObservatory() {
   renderBrieCard(lastBrieData);
   lastParmigianoData = data.latestParmigianoAudit || null;
   renderParmigianoCard(lastParmigianoData);
+  renderBurrataCard(data.latestBurrataMatrix || null);
 
   // Meta Brief
   const metaEl = document.getElementById("obs-meta");
@@ -1657,6 +1740,7 @@ init();
 /** Create the private Tasting Room Control HTTP server (does not call `listen`). */
 export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
   const pendingLaunches = new Map<string, PendingLaunch>();
+  let burrataRunning = false;
   const requestedSweeps = new Map<string, RequestedSweep>();
   const repoFileExists = deps.repoFileExists ?? ((relPath: string) => existsSync(join(deps.repo, relPath)));
   const sendJson = (res: import("node:http").ServerResponse, code: number, data: unknown) => {
@@ -1777,6 +1861,7 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
         url === "/api/cabrales/refresh" ||
         url === "/api/parmigiano/refresh" ||
         url === "/api/brie/refresh" ||
+        url === "/api/burrata/run" ||
         url === "/api/retry" ||
         url === "/api/cancel")
     ) {
@@ -1855,6 +1940,28 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
         } catch (err) {
           sendJson(res, 500, { ok: false, error: (err as Error).message });
         }
+        return;
+      }
+
+      if (url === "/api/burrata/run") {
+        if (!deps.triggerBurrataRun) {
+          sendJson(res, 501, { ok: false, error: "burrata portability runner not configured" });
+          return;
+        }
+        if (burrataRunning) {
+          sendJson(res, 202, { ok: true, alreadyRunning: true });
+          return;
+        }
+        burrataRunning = true;
+        deps.log?.("started burrata local-model portability run (background)");
+        deps
+          .triggerBurrataRun()
+          .then(() => deps.log?.("completed burrata local-model portability run"))
+          .catch((err) => deps.log?.(`burrata run failed: ${(err as Error).message}`))
+          .finally(() => {
+            burrataRunning = false;
+          });
+        sendJson(res, 202, { ok: true, started: true });
         return;
       }
 
@@ -2269,6 +2376,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         workDir: observatoryDir,
         repoDir: repo,
       })).report,
+    triggerBurrataRun: async () =>
+      (await runBurrata({
+        workDir: observatoryDir,
+        repoDir: repo,
+        runs: 2,
+      })).matrix,
     retryJob: (job) => retry(riojaDeps, job),
     cancelJob: (job) => cancel(riojaDeps, job),
     log,
