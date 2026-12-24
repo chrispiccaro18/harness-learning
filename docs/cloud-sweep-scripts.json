@@ -253,6 +253,14 @@
       "sc-050"
     ]
   },
+  "scripts/sweeps/compare-compat-mapping.ts": {
+    "harnessDir": "lab",
+    "description": "Source claim sc-055: raw-passthrough vs. strip-settings vs. silent-remap-medium vs. mapped-and-logged across 4 multi-turn envs/desk/ compatibility & effort-drift scenarios.",
+    "estimatePerBatchUsd": 0.06,
+    "claims": [
+      "sc-055"
+    ]
+  },
   "scripts/sweeps/compare-checklist-format.ts": {
     "harnessDir": "lab",
     "description": "Source claim sc-062: markdown-unguarded vs. json-unguarded vs. markdown-gated vs. json-gated across 4 multi-turn Node.js coding & handoff scenarios testing checklist rewrites vs. status flips.",

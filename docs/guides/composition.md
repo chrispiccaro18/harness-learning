@@ -241,6 +241,18 @@ schema, `cannot_answer`, and a hard `maxDepth` cap in code.
   `-34%` vs. `fresh-branch-prose-split` (`$0.0023` vs. `$0.0035`/run, `0.48×`
   wall time `8.4s` vs. `17.5s`) and `-25%` vs. `fresh-branch-raw` (`$0.0031`/run,
   `0.64×` wall time `13.0s`).
+- [`q-094` · `sc-020` fresh-branch review with human-gated callout filter `n = 10` confirmation (`france`)](../../scripts/sweeps/runs/q-094.review-branch-confirm.md) `[strength: cost + behavior: confirmed · n=10/PR (40 runs/arm, 160 runs) · 1 fresh sweep on france · claude-haiku-5-5]`:
+  confirmed `q-089`'s structured merge-back cost & latency savings at `n = 10`
+  (`$0.4474` total) while keeping the 4-way `40/40` (`100.0%`) accuracy ceiling
+  (`fixedBug=20/20`, `brokePassing=0/20`, `0.0 pp p = 1.0000`), leaving
+  `same-session` (`$0.0022`/run, `6.8s`, `25,560` avg review cache-read tokens)
+  cheapest and fastest overall (`1` unnecessary fix turn on clean `rb-04`).
+  Among fresh-branch arms (`5,344–6,203` review cache-read tokens),
+  `fresh-branch-gated` (`$0.0023`/run, `8.5s`) cut API cost `-36%` vs.
+  `fresh-branch-prose-split` (`$0.0036`/run, `18.0s` = `0.47×` wall time) and
+  `-24%` vs. `fresh-branch-raw` (`$0.0030`/run, `13.0s` = `0.66×` wall time),
+  within `+3%` API cost and `1.26×` wall time of `same-session`; off-ceiling
+  context-independence accuracy remains untested.
 
 **Revisit when:** tasks exceed a single model's context window (making
 `readers-writer` outperform `single` on accuracy, not just context size),
@@ -248,8 +260,9 @@ another model family runs `compare-shapes.ts`, parallel writers are tested
 with worktree isolation + automated merge checks, `q-080` is re-run
 un-stitched in a single sweep (or reversed with a `claude-haiku-5-5` writer),
 `q-081` is paired with deterministic test-execution filtering, or
-`compare-review-branch.ts` is tuned off its `20/20` Haiku ceiling (harder
-author-rationalized bugs or anchoring-prone models like `gpt-5.4-mini`)
-before `n = 10`, or `q-091`'s `80` archived traces on `spain` are audited to
+`compare-review-branch.ts` is tuned off its `20/20` (`q-089`) / `40/40`
+(`q-094`) Haiku ceiling (harder author-rationalized bugs or anchoring-prone
+models like `gpt-5.4-mini`) to separate fresh-branch vs. `same-session`
+accuracy, or `q-091`'s `80` archived traces on `spain` are audited to
 separate real `game_bug` recall from per-step `always-monitor` noise (or
 Monitor cadence is tested on Surface C `vision-raw`).
