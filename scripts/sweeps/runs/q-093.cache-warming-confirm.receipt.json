@@ -1,0 +1,15 @@
+{
+  "id": "q-093",
+  "ts": "2026-12-23",
+  "spent_usd": 0.7399,
+  "spent_note": "$0.7399 spain main (120 runs)",
+  "runs": "scripts/sweeps/runs/q-093.cache-warming-confirm.md",
+  "model": "claude-haiku-5-5",
+  "n": 10,
+  "sweep": {
+    "job": "q-093.cache-warming-confirm",
+    "attempt": 1,
+    "run_sha256": "c20748841997588694c3a477cb9eca7cd6c41c0f87fb368976e72e90032a9595"
+  },
+  "result": "120 runs (4 arms x 3 scenarios x n=10 batches/worker across spain, per_worker=sequential, $0.7399 total): no-warming 30/30 (100.0%; 30/30 spain; $0.0042/run, 4.8s); blind-ping 30/30 (100.0%; 30/30 spain; $0.0079/run, 7.4s); no-stop-warming 30/30 (100.0%; 30/30 spain; $0.0073/run, 6.5s); gated-warming 30/30 (100.0%; 30/30 spain; $0.0052/run, 5.6s). 07e permutation tests: Overall gated-warming vs no-stop-warming: 0.0 pp (p = 1.0000); Overall gated-warming vs blind-ping: 0.0 pp (p = 1.0000); Overall gated-warming vs no-warming: 0.0 pp (p = 1.0000)."
+}

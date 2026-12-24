@@ -229,6 +229,14 @@
       "sc-039"
     ]
   },
+  "scripts/sweeps/compare-heldout-rerun-gate.ts": {
+    "harnessDir": "lab",
+    "description": "Source claim sc-052: static-baseline vs. dev-only-gate vs. heldout-single vs. heldout-rerun-gate across 3 multi-split (dev/held_out/test) harness-tuning scenarios.",
+    "estimatePerBatchUsd": 0.11,
+    "claims": [
+      "sc-052"
+    ]
+  },
   "scripts/sweeps/compare-arml-markup.ts": {
     "harnessDir": "lab",
     "description": "Source claim sc-046: native-tools vs. arml-minimal vs. arml-incident-strict vs. arml-incident-repair across 4 multi-turn tool-markup, closing-tag collision, and incident-rule scenarios.",
@@ -245,12 +253,20 @@
       "sc-049"
     ]
   },
-  "scripts/sweeps/compare-heldout-rerun-gate.ts": {
+  "scripts/sweeps/compare-harness-gap.ts": {
     "harnessDir": "lab",
-    "description": "Source claim sc-052: static-baseline vs. dev-only-gate vs. heldout-single vs. heldout-rerun-gate across 3 multi-split (dev/held_out/test) harness-tuning scenarios.",
-    "estimatePerBatchUsd": 0.11,
+    "description": "Source claim sc-050: static-editor vs. bash-minimal vs. react-edit-test vs. verified-harness on the same model (Haiku 5.5) across 4 multi-file coding scenarios in a 29-file repo.",
+    "estimatePerBatchUsd": 0.05,
     "claims": [
-      "sc-052"
+      "sc-050"
+    ]
+  },
+  "scripts/sweeps/compare-compat-mapping.ts": {
+    "harnessDir": "lab",
+    "description": "Source claim sc-055: raw-passthrough vs. strip-settings vs. silent-remap-medium vs. mapped-and-logged across 4 multi-turn envs/desk/ compatibility & effort-drift scenarios.",
+    "estimatePerBatchUsd": 0.06,
+    "claims": [
+      "sc-055"
     ]
   }
 }

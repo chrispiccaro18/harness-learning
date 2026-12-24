@@ -30,6 +30,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runBrie } from "./ops/brie.ts";
+import { loadBurrataMatrix, runBurrata } from "./ops/burrata.ts";
 import { runCabrales } from "./ops/cabrales.ts";
 import { runManchego } from "./ops/manchego.ts";
 import { runParmigiano } from "./ops/parmigiano.ts";
@@ -138,6 +139,7 @@ export type TastingRoomCtlDeps = {
   refreshCabralesBrief?: (windowDays?: number) => Promise<unknown>;
   refreshParmigianoAudit?: () => Promise<unknown>;
   refreshBrieAudit?: () => Promise<unknown>;
+  triggerBurrataRun?: () => Promise<unknown>;
   retryJob: (job: string) => Promise<string>;
   cancelJob: (job: string) => Promise<string>;
   log?: (msg: string) => void;
@@ -178,6 +180,7 @@ export function readObservatorySummary(observatoryDir: string): {
   latestCabralesBrief: unknown | null;
   latestParmigianoAudit: unknown | null;
   latestBrieAudit: unknown | null;
+  latestBurrataMatrix: unknown | null;
 } {
   const newestJson = (sub: string): { file: string; data: unknown } | null => {
     const dir = join(observatoryDir, "scratch", sub);
@@ -205,6 +208,7 @@ export function readObservatorySummary(observatoryDir: string): {
   const cabrales = newestJson("cabrales");
   const parmigiano = newestJson("parmigiano");
   const brie = newestJson("brie");
+  const burrataMatrix = loadBurrataMatrix(observatoryDir);
   return {
     observatoryDir,
     latestMeta: meta ? { file: meta.file, ...(meta.data as Record<string, unknown>) } : null,
@@ -216,6 +220,7 @@ export function readObservatorySummary(observatoryDir: string): {
     latestCabralesBrief: cabrales ? { file: cabrales.file, ...(cabrales.data as Record<string, unknown>) } : null,
     latestParmigianoAudit: parmigiano ? { file: parmigiano.file, ...(parmigiano.data as Record<string, unknown>) } : null,
     latestBrieAudit: brie ? { file: brie.file, ...(brie.data as Record<string, unknown>) } : null,
+    latestBurrataMatrix: burrataMatrix,
   };
 }
 
@@ -425,7 +430,29 @@ const CTL_HTML = `<!doctype html>
       </div>
       <div id="pending-launches" style="display:none;margin-bottom:10px"></div>
       <pre id="batch-out" style="display:none;margin-bottom:10px"></pre>
+      <div id="candidates-controls" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+        <input id="cand-search" type="search" placeholder="Search id, claim, source, lesson…" oninput="onCandFilterChange()" style="flex:1 1 220px;min-width:160px;padding:6px 10px;min-height:34px" />
+        <select id="cand-origin" onchange="onCandFilterChange()" style="width:auto;padding:6px 8px;min-height:34px;font-size:0.84rem"><option value="">All origins</option></select>
+        <select id="cand-status" onchange="onCandFilterChange()" style="width:auto;padding:6px 8px;min-height:34px;font-size:0.84rem">
+          <option value="">All statuses</option>
+          <option value="ready">Ready</option>
+          <option value="needs-script">Needs script</option>
+          <option value="requested">Requested</option>
+        </select>
+        <select id="cand-sort" onchange="onCandFilterChange()" style="width:auto;padding:6px 8px;min-height:34px;font-size:0.84rem">
+          <option value="default">Default (ready first, newest)</option>
+          <option value="claim-desc">Claim ID ↓ (newest)</option>
+          <option value="claim-asc">Claim ID ↑ (oldest)</option>
+        </select>
+        <select id="cand-page-size" onchange="onCandFilterChange()" style="width:auto;padding:6px 8px;min-height:34px;font-size:0.84rem">
+          <option value="15" selected>15 / page</option>
+          <option value="25">25 / page</option>
+          <option value="50">50 / page</option>
+          <option value="0">All</option>
+        </select>
+      </div>
       <div class="table-wrap" id="candidates">loading…</div>
+      <div id="candidates-pager" style="display:none;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:0.84rem;color:var(--muted)"></div>
     </section>
     <details class="card" id="custom-launch-details">
       <summary>Custom Parameterized Sweep (Opens Combined Launch PR) <span style="font-size:0.78rem;text-transform:none;letter-spacing:0">click to expand</span></summary>
@@ -572,6 +599,13 @@ const CTL_HTML = `<!doctype html>
       <div id="health-parmigiano">loading…</div>
     </section>
     <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <h2 style="margin:0">Burrata · Local-Model Portability Matrix (italy + france)</h2>
+        <button type="button" class="primary sm" id="burrata-run-btn" onclick="triggerBurrataRun()">Run Next Sweep</button>
+      </div>
+      <div id="health-burrata">loading…</div>
+    </section>
+    <section class="card">
       <h2>Drift &amp; Revisit Checks</h2>
       <div id="health-drift">loading…</div>
     </section>
@@ -585,6 +619,8 @@ const CTL_HTML = `<!doctype html>
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const VALID_TABS = ["launch", "jobs", "observatory", "health"];
 let loadedCandidates = [];
+let candPage = 1;
+const selectedCandidateIds = new Set();
 let pendingLaunches = [];
 let requestedSweeps = {};
 let stagedBatch = [];
@@ -738,6 +774,28 @@ window.refreshBrieAudit = async () => {
   } finally {
     btn.disabled = false;
     btn.textContent = "Refresh Audit";
+  }
+};
+
+window.triggerBurrataRun = async () => {
+  const btn = document.getElementById("burrata-run-btn");
+  btn.disabled = true;
+  btn.textContent = "Starting…";
+  try {
+    const res = await fetch("/api/burrata/run", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({}) });
+    const data = await res.json();
+    if (!res.ok) {
+      alert("Burrata run failed: " + (data.error || res.status));
+    } else {
+      btn.textContent = data.alreadyRunning ? "Already Running…" : "Running in bg…";
+      setTimeout(() => { btn.disabled = false; btn.textContent = "Run Next Sweep"; refreshObservatory(); }, 4000);
+      return;
+    }
+  } finally {
+    if (btn.textContent === "Starting…") {
+      btn.disabled = false;
+      btn.textContent = "Run Next Sweep";
+    }
   }
 };
 
@@ -989,6 +1047,54 @@ function renderBrieCard(b) {
   el.innerHTML = hdr + kpis + filterBar + tbl;
 }
 
+function renderBurrataCard(m) {
+  const el = document.getElementById("health-burrata");
+  if (!el) return;
+  if (!m || !m.entries || Object.keys(m.entries).length === 0) {
+    el.innerHTML = '<p style="color:var(--muted);margin:0">No Burrata portability runs yet. Click <strong>Run Next Sweep</strong> or enable <code>burrata-portability.timer</code> on <code>spain</code> (see <code>docs/burrata.md</code>).</p>';
+    return;
+  }
+  const entries = Object.values(m.entries).sort((a, b) => (b.last_run_at || "").localeCompare(a.last_run_at || ""));
+  let portable = 0, degraded = 0, broken = 0, yielded = 0;
+  for (const e of entries) {
+    for (const w of Object.values(e.workers || {})) {
+      if (w.status === "portable") portable++;
+      else if (w.status === "degraded") degraded++;
+      else if (w.status === "broken") broken++;
+      else yielded++;
+    }
+  }
+  const kpis = '<div class="kpis" style="margin-bottom:10px">' +
+    '<div class="kpi"><div class="kpi-label">Scripts Covered</div><div class="kpi-val">' + esc(entries.length) + ' / ' + esc(m.total_scripts_catalog || entries.length) + '</div></div>' +
+    '<div class="kpi"><div class="kpi-label">Portable</div><div class="kpi-val" style="color:var(--ok)">' + esc(portable) + '</div></div>' +
+    '<div class="kpi"><div class="kpi-label">Degraded</div><div class="kpi-val" style="color:var(--warn)">' + esc(degraded) + '</div></div>' +
+    '<div class="kpi"><div class="kpi-label">Broken</div><div class="kpi-val" style="color:var(--bad)">' + esc(broken) + '</div></div>' +
+    '<div class="kpi"><div class="kpi-label">Yielded / Err</div><div class="kpi-val">' + esc(yielded) + '</div></div>' +
+    '</div>';
+
+  const fmtCell = (w) => {
+    if (!w) return '<span style="color:var(--muted)">—</span>';
+    const cls = w.status === "portable" ? "ok" : w.status === "degraded" || w.status === "yielded" ? "warn" : "bad";
+    const pct = w.best_pass_pct !== null && w.best_pass_pct !== undefined
+      ? ' <strong>' + esc(w.best_pass_pct) + '%</strong>' + (w.worst_pass_pct !== null && w.worst_pass_pct !== w.best_pass_pct ? ' <span style="color:var(--muted);font-size:0.76rem">(' + esc(w.worst_pass_pct) + '→' + esc(w.best_pass_pct) + '%)</span>' : '')
+      : '';
+    const sub = w.best_arm
+      ? '<div style="font-size:0.74rem;color:var(--muted);margin-top:2px">best: <code>' + esc(w.best_arm) + '</code> · ' + esc(w.wall_s) + 's</div>'
+      : (w.yielded_reason || w.error ? '<div style="font-size:0.74rem;color:var(--muted);margin-top:2px">' + esc((w.yielded_reason || w.error).slice(0, 80)) + '</div>' : '');
+    return '<span class="pill ' + cls + '">' + esc(w.status) + '</span>' + pct + sub;
+  };
+
+  const rows = entries.map((e) =>
+    '<tr><td><strong>' + esc(e.label) + '</strong><div style="font-size:0.74rem;color:var(--muted)"><code>' + esc(e.claim) + '</code></div></td>' +
+    '<td>' + fmtCell(e.workers && e.workers.italy) + '</td>' +
+    '<td>' + fmtCell(e.workers && e.workers.france) + '</td>' +
+    '<td style="font-size:0.78rem;color:var(--muted)">' + esc((e.last_run_at || "").slice(0, 16).replace("T", " ")) + '</td></tr>'
+  ).join("");
+
+  const hdr = '<div style="margin-bottom:10px;color:var(--muted);font-size:0.82rem">Updated ' + esc(m.updated_at) + (m.last_script ? ' · last: <code>' + esc(m.last_script.split("/").pop()) + '</code>' : '') + '</div>';
+  el.innerHTML = hdr + kpis + '<div class="table-wrap"><table><thead><tr><th>Sweep / Claim</th><th>italy (gemma4:e4b)</th><th>france (qwen3:14b)</th><th>Last Run</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+}
+
 async function refreshObservatory() {
   const data = await fetch("/api/observatory").then((r) => r.json());
   lastCabralesData = data.latestCabralesBrief || null;
@@ -998,6 +1104,7 @@ async function refreshObservatory() {
   renderBrieCard(lastBrieData);
   lastParmigianoData = data.latestParmigianoAudit || null;
   renderParmigianoCard(lastParmigianoData);
+  renderBurrataCard(data.latestBurrataMatrix || null);
 
   // Meta Brief
   const metaEl = document.getElementById("obs-meta");
@@ -1142,13 +1249,51 @@ async function refreshObservatory() {
 async function refreshCandidates() {
   const data = await fetch("/api/candidates").then((r) => r.json());
   loadedCandidates = data.candidates || [];
+  const validIds = new Set(loadedCandidates.map((c) => c.id));
+  for (const id of [...selectedCandidateIds]) {
+    if (!validIds.has(id)) selectedCandidateIds.delete(id);
+  }
   pendingLaunches = data.pendingLaunches || [];
   requestedSweeps = {};
   for (const r of data.requestedSweeps || []) {
     if (r && r.candidateId) requestedSweeps[r.candidateId] = r;
   }
+  const originSel = document.getElementById("cand-origin");
+  if (originSel) {
+    const prev = originSel.value;
+    const origins = [...new Set(loadedCandidates.map((c) => c.origin).filter(Boolean))];
+    originSel.innerHTML = '<option value="">All origins (' + loadedCandidates.length + ')</option>' +
+      origins.map((o) => {
+        const cnt = loadedCandidates.filter((c) => c.origin === o).length;
+        return '<option value="' + esc(o) + '">' + esc(o) + ' (' + cnt + ')</option>';
+      }).join("");
+    if (origins.includes(prev)) originSel.value = prev;
+  }
   document.getElementById("badge-launch").textContent = String(loadedCandidates.length);
   renderCandidates();
+}
+
+window.onCandFilterChange = () => {
+  candPage = 1;
+  renderCandidates();
+};
+
+window.setCandPage = (p) => {
+  candPage = Math.max(1, Number(p) || 1);
+  renderCandidates();
+};
+
+window.toggleCandSelected = (idx, checked) => {
+  const c = loadedCandidates[idx];
+  if (!c) return;
+  if (checked) selectedCandidateIds.add(c.id);
+  else selectedCandidateIds.delete(c.id);
+  updateBatchBtn();
+};
+
+function candidateClaimNum(c) {
+  const m = /^source-claim:sc-(\d+)$/.exec((c && c.id) || "");
+  return m ? Number(m[1]) : -1;
 }
 
 function renderCandidates() {
@@ -1165,20 +1310,97 @@ function renderCandidates() {
     pendEl.style.display = "none";
   }
   const el = document.getElementById("candidates");
-  if (!loadedCandidates.length) { el.innerHTML = '<p style="color:var(--muted);margin:0">No unqueued candidates found.</p>'; updateBatchBtn(); return; }
+  const pagerEl = document.getElementById("candidates-pager");
+  if (!loadedCandidates.length) {
+    el.innerHTML = '<p style="color:var(--muted);margin:0">No unqueued candidates found.</p>';
+    if (pagerEl) pagerEl.style.display = "none";
+    updateBatchBtn();
+    return;
+  }
+
+  const q = ((document.getElementById("cand-search") && document.getElementById("cand-search").value) || "").trim().toLowerCase();
+  const originFilter = (document.getElementById("cand-origin") && document.getElementById("cand-origin").value) || "";
+  const statusFilter = (document.getElementById("cand-status") && document.getElementById("cand-status").value) || "";
+  const sortMode = (document.getElementById("cand-sort") && document.getElementById("cand-sort").value) || "default";
+  const pageSize = Number((document.getElementById("cand-page-size") && document.getElementById("cand-page-size").value) || "15");
+
+  let rows = loadedCandidates.map((c, idx) => ({ c, idx })).filter(({ c }) => {
+    if (originFilter && c.origin !== originFilter) return false;
+    const isNeedsScript = !c.ready && c.prefill && c.prefill.template === "cloud-sweep" && !c.prefill.script;
+    const isRequested = Boolean(requestedSweeps[c.id]);
+    if (statusFilter === "ready" && !c.ready) return false;
+    if (statusFilter === "needs-script" && (!isNeedsScript || isRequested)) return false;
+    if (statusFilter === "requested" && !isRequested) return false;
+    if (q) {
+      const hay = [
+        c.id, c.origin, c.title, c.summary,
+        c.prefill && c.prefill.claim,
+        c.prefill && c.prefill.detail,
+        c.prefill && c.prefill.script,
+      ].filter(Boolean).join(" ").toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  if (sortMode === "claim-desc") {
+    rows.sort((a, b) => candidateClaimNum(b.c) - candidateClaimNum(a.c) || a.idx - b.idx);
+  } else if (sortMode === "claim-asc") {
+    rows.sort((a, b) => {
+      const an = candidateClaimNum(a.c);
+      const bn = candidateClaimNum(b.c);
+      if (an >= 0 && bn >= 0) return an - bn;
+      if (an >= 0) return -1;
+      if (bn >= 0) return 1;
+      return a.idx - b.idx;
+    });
+  }
+
+  const totalFiltered = rows.length;
+  if (!totalFiltered) {
+    el.innerHTML = '<p style="color:var(--muted);margin:0">No candidates match the current search/filter.</p>';
+    if (pagerEl) {
+      pagerEl.style.display = "flex";
+      pagerEl.innerHTML = '<span>Showing 0 of ' + loadedCandidates.length + ' total</span>';
+    }
+    updateBatchBtn();
+    return;
+  }
+
+  const totalPages = pageSize > 0 ? Math.max(1, Math.ceil(totalFiltered / pageSize)) : 1;
+  if (candPage > totalPages) candPage = totalPages;
+  const start = pageSize > 0 ? (candPage - 1) * pageSize : 0;
+  const pageRows = pageSize > 0 ? rows.slice(start, start + pageSize) : rows;
+  const end = start + pageRows.length;
+
   el.innerHTML = '<table><thead><tr><th style="width:32px"></th><th>Origin</th><th>Candidate</th><th>Action</th></tr></thead><tbody>' +
-    loadedCandidates.map((c, idx) => {
+    pageRows.map(({ c, idx }) => {
       const isNeedsScript = !c.ready && c.prefill && c.prefill.template === "cloud-sweep" && !c.prefill.script;
       const reqInfo = requestedSweeps[c.id];
       const reqAction = reqInfo
         ? '<a href="' + esc(reqInfo.issueUrl) + '" target="_blank" rel="noreferrer" class="pill ok" style="text-decoration:none;margin-right:6px">Requested' + (reqInfo.issueNumber ? ' #' + esc(reqInfo.issueNumber) : '') + ' →</a>'
         : (isNeedsScript ? '<button type="button" class="sm" style="margin-right:6px" onclick="requestSweepPr(' + idx + ')">Request Sweep PR</button>' : '');
-      return '<tr><td>' + (c.ready && c.prefill ? '<input type="checkbox" class="batch-cb" data-idx="' + idx + '" onchange="updateBatchBtn()" style="width:auto;min-height:auto" />' : '') + '</td>' +
+      const isChecked = selectedCandidateIds.has(c.id) ? ' checked' : '';
+      return '<tr><td>' + (c.ready && c.prefill ? '<input type="checkbox" class="batch-cb" data-idx="' + idx + '"' + isChecked + ' onchange="toggleCandSelected(' + idx + ', this.checked)" style="width:auto;min-height:auto" />' : '') + '</td>' +
         '<td><code>' + esc(c.origin) + '</code>' + (c.ready ? ' <span class="pill ok">ready</span>' : (isNeedsScript ? ' <span class="pill warn">needs script</span>' : '')) + '</td>' +
         '<td><strong>' + esc(c.title) + '</strong><div style="color:var(--muted);font-size:0.82rem;margin-top:2px">' + esc(c.summary) + '</div></td>' +
         '<td style="white-space:nowrap">' + reqAction + '<button type="button" class="primary sm" onclick="loadCandidate(' + idx + ')">Load</button></td></tr>';
     }).join("") +
     '</tbody></table>';
+
+  if (pagerEl) {
+    pagerEl.style.display = "flex";
+    const summaryText = 'Showing ' + (start + 1) + '–' + end + ' of ' + totalFiltered +
+      (totalFiltered !== loadedCandidates.length ? ' matching (' + loadedCandidates.length + ' total)' : '');
+    const navHtml = totalPages > 1
+      ? '<div style="display:flex;gap:6px;align-items:center">' +
+        '<button type="button" class="sm"' + (candPage <= 1 ? ' disabled' : '') + ' onclick="setCandPage(' + (candPage - 1) + ')">← Prev</button>' +
+        '<span>Page ' + candPage + ' / ' + totalPages + '</span>' +
+        '<button type="button" class="sm"' + (candPage >= totalPages ? ' disabled' : '') + ' onclick="setCandPage(' + (candPage + 1) + ')">Next →</button>' +
+        '</div>'
+      : '';
+    pagerEl.innerHTML = '<span>' + summaryText + '</span>' + navHtml;
+  }
   updateBatchBtn();
 }
 
@@ -1206,20 +1428,19 @@ window.requestSweepPr = async (idx) => {
 };
 
 window.updateBatchBtn = () => {
-  const checked = [...document.querySelectorAll('.batch-cb:checked')];
+  const count = selectedCandidateIds.size;
   const btn = document.getElementById("batch-launch-btn");
-  if (checked.length > 0) {
+  if (count > 0) {
     btn.style.display = "";
-    btn.textContent = "Batch Launch Selected (" + checked.length + ")";
-    btn.disabled = checked.length > 3;
+    btn.textContent = "Batch Launch Selected (" + count + ")";
+    btn.disabled = count > 3;
   } else {
     btn.style.display = "none";
   }
 };
 
 window.batchLaunchSelected = async () => {
-  const idxs = [...document.querySelectorAll('.batch-cb:checked')].map((cb) => Number(cb.getAttribute("data-idx")));
-  const items = idxs.map((i) => loadedCandidates[i] && loadedCandidates[i].prefill).filter(Boolean);
+  const items = loadedCandidates.filter((c) => selectedCandidateIds.has(c.id) && c.prefill).map((c) => c.prefill);
   if (!items.length) return;
   const out = document.getElementById("batch-out");
   out.style.display = "";
@@ -1227,7 +1448,10 @@ window.batchLaunchSelected = async () => {
   const res = await fetch("/api/launch-batch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ items }) });
   const data = await res.json();
   out.textContent = JSON.stringify(data, null, 2);
-  if (res.ok) await refreshCandidates();
+  if (res.ok) {
+    selectedCandidateIds.clear();
+    await refreshCandidates();
+  }
 };
 
 window.dismissPending = async () => {
@@ -1516,6 +1740,7 @@ init();
 /** Create the private Tasting Room Control HTTP server (does not call `listen`). */
 export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
   const pendingLaunches = new Map<string, PendingLaunch>();
+  let burrataRunning = false;
   const requestedSweeps = new Map<string, RequestedSweep>();
   const repoFileExists = deps.repoFileExists ?? ((relPath: string) => existsSync(join(deps.repo, relPath)));
   const sendJson = (res: import("node:http").ServerResponse, code: number, data: unknown) => {
@@ -1636,6 +1861,7 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
         url === "/api/cabrales/refresh" ||
         url === "/api/parmigiano/refresh" ||
         url === "/api/brie/refresh" ||
+        url === "/api/burrata/run" ||
         url === "/api/retry" ||
         url === "/api/cancel")
     ) {
@@ -1714,6 +1940,28 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
         } catch (err) {
           sendJson(res, 500, { ok: false, error: (err as Error).message });
         }
+        return;
+      }
+
+      if (url === "/api/burrata/run") {
+        if (!deps.triggerBurrataRun) {
+          sendJson(res, 501, { ok: false, error: "burrata portability runner not configured" });
+          return;
+        }
+        if (burrataRunning) {
+          sendJson(res, 202, { ok: true, alreadyRunning: true });
+          return;
+        }
+        burrataRunning = true;
+        deps.log?.("started burrata local-model portability run (background)");
+        deps
+          .triggerBurrataRun()
+          .then(() => deps.log?.("completed burrata local-model portability run"))
+          .catch((err) => deps.log?.(`burrata run failed: ${(err as Error).message}`))
+          .finally(() => {
+            burrataRunning = false;
+          });
+        sendJson(res, 202, { ok: true, started: true });
         return;
       }
 
@@ -2128,6 +2376,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         workDir: observatoryDir,
         repoDir: repo,
       })).report,
+    triggerBurrataRun: async () =>
+      (await runBurrata({
+        workDir: observatoryDir,
+        repoDir: repo,
+        runs: 2,
+      })).matrix,
     retryJob: (job) => retry(riojaDeps, job),
     cancelJob: (job) => cancel(riojaDeps, job),
     log,
