@@ -1,0 +1,1517 @@
+{
+  "generated_at": "2026-12-26T15:48:28.241Z",
+  "lock": null,
+  "queue": {
+    "open_count": 0,
+    "max_open": 3,
+    "total": 98,
+    "next_id": "q-099",
+    "open": [],
+    "recent_closed": [
+      {
+        "id": "q-098",
+        "status": "closed",
+        "outcome": "no-change",
+        "changed": [
+          "docs/guides/control.md",
+          "docs/sources.jsonl",
+          "docs/sources.md",
+          "docs/lab.md",
+          "docs/changes.md"
+        ],
+        "spent_usd": 0.6975,
+        "last_ts": "2026-12-24",
+        "claim": "People approve almost every permission prompt (93%)."
+      },
+      {
+        "id": "q-097",
+        "status": "closed",
+        "outcome": "no-change",
+        "changed": [
+          "docs/guides/control.md",
+          "docs/sources.jsonl",
+          "docs/sources.md",
+          "docs/lab.md",
+          "docs/changes.md"
+        ],
+        "spent_usd": 0.3922,
+        "last_ts": "2026-12-24",
+        "claim": "For reversible workspace edits, replace per-call approvals or one end-of-run diff with incremental diff review against session-stored checkpoints and stage compact `path:line` feedback without auto-sending."
+      },
+      {
+        "id": "q-096",
+        "status": "closed",
+        "outcome": "no-change",
+        "changed": [
+          "docs/guides/control.md",
+          "docs/sources.jsonl",
+          "docs/sources.md",
+          "scripts/builder/cards.ts",
+          "docs/lab.md",
+          "docs/changes.md"
+        ],
+        "spent_usd": 0.5932,
+        "last_ts": "2026-12-24",
+        "claim": "Confirm q-095 (instruction-scopes) at n=10: Instructions assembled from scopes: org, user, project, directory."
+      },
+      {
+        "id": "q-095",
+        "status": "closed",
+        "outcome": "no-change",
+        "changed": [
+          "docs/guides/control.md",
+          "docs/sources.jsonl",
+          "docs/sources.md",
+          "docs/lab.md",
+          "docs/changes.md"
+        ],
+        "spent_usd": 0.294,
+        "last_ts": "2026-12-24",
+        "claim": "Instructions assembled from scopes: org, user, project, directory."
+      },
+      {
+        "id": "q-094",
+        "status": "closed",
+        "outcome": "no-change",
+        "changed": [
+          "docs/guides/composition.md",
+          "docs/sources.jsonl",
+          "docs/sources.md",
+          "docs/lab.md",
+          "docs/changes.md"
+        ],
+        "spent_usd": 0.4474,
+        "last_ts": "2026-12-24",
+        "claim": "Confirm q-089 (review-branch) at n=10: Review in a fresh branch from the session root (trading cache reuse for context independence) and merge findings back through a human-gated summary, keeping non-blocking operational callouts out of the fix queue."
+      },
+      {
+        "id": "q-093",
+        "status": "closed",
+        "outcome": "no-change",
+        "changed": [
+          "docs/guides/caching.md",
+          "docs/sources.jsonl",
+          "docs/sources.md",
+          "scripts/builder/cards.ts",
+          "docs/lab.md",
+          "docs/changes.md"
+        ],
+        "spent_usd": 0.7399,
+        "last_ts": "2026-12-24",
+        "claim": "Confirm q-092 (cache-warming) at n=10: Keep a cache warm with pings, but never during a request, and stop after a ping that writes more than it reads."
+      },
+      {
+        "id": "q-092",
+        "status": "closed",
+        "outcome": "no-change",
+        "changed": [
+          "docs/guides/caching.md",
+          "docs/sources.jsonl",
+          "docs/sources.md",
+          "docs/lab.md",
+          "docs/changes.md"
+        ],
+        "spent_usd": 0.3728,
+        "last_ts": "2026-12-23",
+        "claim": "Keep a cache warm with pings, but never during a request, and stop after a ping that writes more than it reads."
+      },
+      {
+        "id": "q-091",
+        "status": "closed",
+        "outcome": "no-change",
+        "changed": [
+          "docs/guides/composition.md",
+          "field/spygame/DECISIONS.md",
+          "docs/lab.md",
+          "docs/changes.md"
+        ],
+        "spent_usd": 0.2035,
+        "last_ts": "2026-12-23",
+        "claim": "Confirm q-035 (monitor) at n=10: On PATH//HACK Surface A (headless-gated), triggered LLM Monitor captures >= 80% of actionable findings surfaced by always-on Monitor while cutting total fight cost by >= 25%."
+      },
+      {
+        "id": "q-090",
+        "status": "closed",
+        "outcome": "no-change",
+        "changed": [
+          "docs/guides/control.md",
+          "docs/sources.jsonl",
+          "docs/sources.md",
+          "scripts/builder/cards.ts",
+          "docs/lab.md",
+          "docs/changes.md"
+        ],
+        "spent_usd": 0.5932,
+        "last_ts": "2026-12-23",
+        "claim": "Confirm q-086 (upfront-vs-approve) at n=10: Rules written up front do worse than approving each action (20.1 points, in a simulated day)."
+      },
+      {
+        "id": "q-089",
+        "status": "closed",
+        "outcome": "no-change",
+        "changed": [
+          "docs/guides/composition.md",
+          "docs/sources.jsonl",
+          "docs/sources.md",
+          "docs/lab.md",
+          "docs/changes.md"
+        ],
+        "spent_usd": 0.2235,
+        "last_ts": "2026-12-23",
+        "claim": "Review in a fresh branch from the session root (trading cache reuse for context independence) and merge findings back through a human-gated summary, keeping non-blocking operational callouts out of the fix queue."
+      },
+      {
+        "id": "q-088",
+        "status": "closed",
+        "outcome": "no-change",
+        "changed": [
+          "docs/guides/providers.md",
+          "docs/guides/tool-design.md",
+          "docs/guides/README.md",
+          "field/chem-erp/DECISIONS.md",
+          "field/chem-erp/harness.lock.json",
+          "scripts/builder/cards.ts",
+          "docs/lab.md",
+          "docs/changes.md"
+        ],
+        "spent_usd": 0.5504,
+        "last_ts": "2026-12-23",
+        "claim": "Confirm q-043 (providers) at n=10: On envs/chem-erp/ (42 tools, 7 dev scenarios), claude-haiku-5-5 beats gpt-5.4-nano and gpt-5.4-mini on multi-step SQLite invariant pass rate at lower list-rate cost."
+      },
+      {
+        "id": "q-087",
+        "status": "closed",
+        "outcome": "no-change",
+        "changed": [
+          "docs/guides/control.md",
+          "docs/guides/providers.md",
+          "docs/guides/README.md",
+          "docs/sources.jsonl",
+          "docs/sources.md",
+          "scripts/builder/cards.ts",
+          "docs/lab.md",
+          "docs/changes.md"
+        ],
+        "spent_usd": 1.0787,
+        "last_ts": "2026-12-23",
+        "claim": "Confirm q-044 (repo-ops) at n=10: Adding a read-only planning phase before editing on envs/repo-ops/ does not improve accuracy over direct editing while roughly doubling cost and latency."
+      }
+    ]
+  },
+  "jobs": [
+    {
+      "job": "q-097.incremental-diff-review",
+      "queue_id": "q-097",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.3922,
+      "sha": "11a30e4",
+      "run_sha256": "564f176e",
+      "started_at": "2026-12-24T19:44:27.100Z",
+      "ended_at": "2026-12-24T20:10:04.484Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-098.approval-prompts",
+      "queue_id": "q-098",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.6975,
+      "sha": "ea4841e",
+      "run_sha256": "f2e949d1",
+      "started_at": "2026-12-24T19:08:52.586Z",
+      "ended_at": "2026-12-24T19:44:25.162Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-096.instruction-scopes-confirm",
+      "queue_id": "q-096",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.5932,
+      "sha": "ea4841e",
+      "run_sha256": "d5d96170",
+      "started_at": "2026-12-24T19:08:52.571Z",
+      "ended_at": "2026-12-24T19:43:01.651Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-095.instruction-scopes",
+      "queue_id": "q-095",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.294,
+      "sha": "2fa40af",
+      "run_sha256": "483b3cd6",
+      "started_at": "2026-12-24T00:07:43.242Z",
+      "ended_at": "2026-12-24T00:24:38.276Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-094.review-branch-confirm",
+      "queue_id": "q-094",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.4474,
+      "sha": "2fa40af",
+      "run_sha256": "4cd4f87c",
+      "started_at": "2026-12-23T23:36:43.828Z",
+      "ended_at": "2026-12-24T00:07:41.259Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-093.cache-warming-confirm",
+      "queue_id": "q-093",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.7399,
+      "sha": "2fa40af",
+      "run_sha256": "c2074884",
+      "started_at": "2026-12-23T23:36:43.809Z",
+      "ended_at": "2026-12-23T23:48:58.289Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-092.cache-warming",
+      "queue_id": "q-092",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.3728,
+      "sha": "84dc068",
+      "run_sha256": "6af5ae66",
+      "started_at": "2026-12-23T19:00:49.428Z",
+      "ended_at": "2026-12-23T19:07:10.775Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-090.upfront-vs-approve-confirm",
+      "queue_id": "q-090",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.5932,
+      "sha": "84dc068",
+      "run_sha256": "f6c41314",
+      "started_at": "2026-12-23T19:00:49.427Z",
+      "ended_at": "2026-12-23T19:35:22.331Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-091.monitor-confirm",
+      "queue_id": "q-091",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.2035,
+      "sha": "84dc068",
+      "run_sha256": "8250a041",
+      "started_at": "2026-12-23T19:00:49.416Z",
+      "ended_at": "2026-12-23T19:37:30.228Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 80
+    },
+    {
+      "job": "q-089.review-branch",
+      "queue_id": "q-089",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.2235,
+      "sha": "e6281f8",
+      "run_sha256": "ab137e81",
+      "started_at": "2026-12-22T23:37:21.636Z",
+      "ended_at": "2026-12-22T23:52:38.695Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-087.repo-ops-confirm",
+      "queue_id": "q-087",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 1.0787,
+      "sha": "e6281f8",
+      "run_sha256": "87625829",
+      "started_at": "2026-12-22T23:37:21.635Z",
+      "ended_at": "2026-12-23T00:20:32.845Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-088.providers-confirm",
+      "queue_id": "q-088",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.5504,
+      "sha": "e6281f8",
+      "run_sha256": "32f74127",
+      "started_at": "2026-12-22T23:37:21.618Z",
+      "ended_at": "2026-12-23T00:07:37.117Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-086.upfront-vs-approve",
+      "queue_id": "q-086",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.3023,
+      "sha": "7af144f",
+      "run_sha256": "d7577f53",
+      "started_at": "2026-12-22T19:27:53.344Z",
+      "ended_at": "2026-12-22T19:45:57.032Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-084.compaction-confirm",
+      "queue_id": "q-084",
+      "state": "failed",
+      "attempt": 1,
+      "spent_usd": 2.8493,
+      "sha": "7af144f",
+      "started_at": "2026-12-22T19:27:53.343Z",
+      "ended_at": "2026-12-22T21:27:54.273Z"
+    },
+    {
+      "job": "q-085.upkeep-confirm",
+      "queue_id": "q-085",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.0283,
+      "sha": "7af144f",
+      "run_sha256": "0a936d60",
+      "started_at": "2026-12-22T19:27:53.326Z",
+      "ended_at": "2026-12-22T19:30:48.511Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-083.long-sessions-confirm",
+      "queue_id": "q-083",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 1.8314,
+      "sha": "4f865b4",
+      "run_sha256": "9b123dc6",
+      "started_at": "2026-12-22T18:03:31.988Z",
+      "ended_at": "2026-12-22T18:20:50.236Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 40
+    },
+    {
+      "job": "q-082.gepa-vs-manual-confirm",
+      "queue_id": "q-082",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.1655,
+      "sha": "4f865b4",
+      "run_sha256": "3bff0fe8",
+      "started_at": "2026-12-22T18:03:31.986Z",
+      "ended_at": "2026-12-22T18:18:25.060Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-081.reviewer-framing-confirm",
+      "queue_id": "q-081",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 1.3884,
+      "sha": "4f865b4",
+      "run_sha256": "d62e48c8",
+      "started_at": "2026-12-22T18:03:31.967Z",
+      "ended_at": "2026-12-22T18:44:24.572Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-080.quorum-review-confirm",
+      "queue_id": "q-080",
+      "state": "failed",
+      "attempt": 2,
+      "spent_usd": 2.329,
+      "sha": "7be5083",
+      "started_at": "2026-12-21T22:58:34.523Z",
+      "ended_at": "2026-12-21T23:58:35.356Z"
+    },
+    {
+      "job": "q-079.output-spilling-confirm",
+      "queue_id": "q-079",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.3896,
+      "sha": "7be5083",
+      "run_sha256": "0b30a55b",
+      "started_at": "2026-12-21T22:03:20.296Z",
+      "ended_at": "2026-12-21T22:09:18.626Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-078.do-not-vs-deny-confirm",
+      "queue_id": "q-078",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.5836,
+      "sha": "7be5083",
+      "run_sha256": "0e96a5d5",
+      "started_at": "2026-12-21T22:03:20.294Z",
+      "ended_at": "2026-12-21T22:43:31.066Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-077.do-not-vs-deny",
+      "queue_id": "q-077",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.2625,
+      "sha": "a6a6e1d",
+      "run_sha256": "bbc8e474",
+      "started_at": "2026-12-21T20:14:48.101Z",
+      "ended_at": "2026-12-21T20:33:10.989Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-075.shapes-confirm",
+      "queue_id": "q-075",
+      "state": "failed",
+      "attempt": 2,
+      "spent_usd": 0.7769,
+      "sha": "b3b072b",
+      "started_at": "2026-12-18T18:35:24.820Z",
+      "ended_at": "2026-12-18T19:35:25.711Z"
+    },
+    {
+      "job": "q-076.output-spilling",
+      "queue_id": "q-076",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.1327,
+      "sha": "b3b072b",
+      "run_sha256": "6b04f013",
+      "started_at": "2026-12-18T16:40:16.207Z",
+      "ended_at": "2026-12-18T16:42:18.731Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-074.bash-vs-narrow-confirm",
+      "queue_id": "q-074",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.1694,
+      "sha": "b3b072b",
+      "run_sha256": "8f0b495e",
+      "started_at": "2026-12-18T16:40:16.205Z",
+      "ended_at": "2026-12-18T16:53:13.068Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-073.shapes",
+      "queue_id": "q-073",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.4017,
+      "sha": "7fc8b48",
+      "run_sha256": "bc7f6f62",
+      "started_at": "2026-12-17T21:30:20.080Z",
+      "ended_at": "2026-12-17T22:08:50.347Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 302
+    },
+    {
+      "job": "q-072.oneshot-submit-confirm",
+      "queue_id": "q-072",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.0999,
+      "sha": "0ea00df",
+      "run_sha256": "bc988c91",
+      "started_at": "2026-12-17T20:49:22.875Z",
+      "ended_at": "2026-12-17T21:00:15.265Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-071.arg-repair-confirm",
+      "queue_id": "q-071",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.0382,
+      "sha": "0ea00df",
+      "run_sha256": "9852d462",
+      "started_at": "2026-12-17T20:49:22.873Z",
+      "ended_at": "2026-12-17T20:54:30.451Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-070.lint-diagnostics-confirm",
+      "queue_id": "q-070",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.0327,
+      "sha": "0ea00df",
+      "run_sha256": "0a5b14e5",
+      "started_at": "2026-12-17T20:49:22.853Z",
+      "ended_at": "2026-12-17T20:52:54.088Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-069.staged-compaction-confirm",
+      "queue_id": "q-069",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.2182,
+      "sha": "3f14a61",
+      "run_sha256": "ce7022d0",
+      "started_at": "2026-12-17T17:31:46.074Z",
+      "ended_at": "2026-12-17T17:40:12.977Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-068.tiered-memory-confirm",
+      "queue_id": "q-068",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.0816,
+      "sha": "3f14a61",
+      "run_sha256": "8cfb69e9",
+      "started_at": "2026-12-17T17:27:53.514Z",
+      "ended_at": "2026-12-17T17:31:43.455Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-067.context-rot-confirm",
+      "queue_id": "q-067",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.1185,
+      "sha": "3f14a61",
+      "run_sha256": "fdbbbec9",
+      "started_at": "2026-12-17T17:27:02.571Z",
+      "ended_at": "2026-12-17T17:27:50.880Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-066.context-rot",
+      "queue_id": "q-066",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.0593,
+      "sha": "87fcc7a",
+      "run_sha256": "56097e23",
+      "started_at": "2026-12-17T05:29:08.912Z",
+      "ended_at": "2026-12-17T05:29:41.113Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-065.lint-diagnostics",
+      "queue_id": "q-065",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.0162,
+      "sha": "87fcc7a",
+      "run_sha256": "c7ee1c04",
+      "started_at": "2026-12-17T05:27:26.677Z",
+      "ended_at": "2026-12-17T05:29:06.645Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-064.tiered-memory",
+      "queue_id": "q-064",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.0411,
+      "sha": "87fcc7a",
+      "run_sha256": "9696b810",
+      "started_at": "2026-12-17T05:25:27.187Z",
+      "ended_at": "2026-12-17T05:27:24.273Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-063.staged-compaction",
+      "queue_id": "q-063",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.1151,
+      "sha": "1d7f75d",
+      "run_sha256": "7279368a",
+      "started_at": "2026-12-17T00:15:21.925Z",
+      "ended_at": "2026-12-17T00:20:11.334Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-062.arg-repair",
+      "queue_id": "q-062",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.0191,
+      "sha": "1d7f75d",
+      "run_sha256": "229c3bc9",
+      "started_at": "2026-12-17T00:07:40.380Z",
+      "ended_at": "2026-12-17T00:10:19.030Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-061.state-compaction-confirm",
+      "queue_id": "q-061",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.1847,
+      "sha": "1d7f75d",
+      "run_sha256": "7b8c7425",
+      "started_at": "2026-12-16T23:51:48.035Z",
+      "ended_at": "2026-12-17T00:02:37.919Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-060.state-compaction",
+      "queue_id": "q-060",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.093,
+      "sha": "5d12670",
+      "run_sha256": "bba3d1d2",
+      "started_at": "2026-12-16T23:11:23.963Z",
+      "ended_at": "2026-12-16T23:16:43.121Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-059.oneshot-submit",
+      "queue_id": "q-059",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.0529,
+      "sha": "5d12670",
+      "run_sha256": "94e065f8",
+      "started_at": "2026-12-16T23:00:45.063Z",
+      "ended_at": "2026-12-16T23:06:21.109Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-058.quorum-review",
+      "queue_id": "q-058",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 1.482,
+      "sha": "5d12670",
+      "run_sha256": "962e9eac",
+      "started_at": "2026-12-16T22:19:39.151Z",
+      "ended_at": "2026-12-16T22:55:42.593Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-057.reviewer-framing",
+      "queue_id": "q-057",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.7143,
+      "sha": "4310381",
+      "run_sha256": "8a3dd490",
+      "started_at": "2026-12-16T21:19:39.757Z",
+      "ended_at": "2026-12-16T21:34:33.510Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-056.durability-confirm",
+      "queue_id": "q-056",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.0559,
+      "sha": "7db2d99",
+      "run_sha256": "4919832a",
+      "started_at": "2026-12-16T20:25:18.924Z",
+      "ended_at": "2026-12-16T20:29:33.834Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 90
+    },
+    {
+      "job": "q-055.code-mode-secrets-confirm",
+      "queue_id": "q-055",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.1628,
+      "sha": "7db2d99",
+      "run_sha256": "1b7e00a4",
+      "started_at": "2026-12-16T20:06:15.616Z",
+      "ended_at": "2026-12-16T20:20:16.389Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 80
+    },
+    {
+      "job": "q-054.code-mode-scale-confirm",
+      "queue_id": "q-054",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.2525,
+      "sha": "7db2d99",
+      "run_sha256": "e068030b",
+      "started_at": "2026-12-16T19:50:25.663Z",
+      "ended_at": "2026-12-16T20:01:12.958Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 60
+    },
+    {
+      "job": "q-053.durability-10b-10d",
+      "queue_id": "q-053",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.0279,
+      "sha": "ed7c070",
+      "run_sha256": "8cf43fe3",
+      "started_at": "2026-12-15T23:50:38.378Z",
+      "ended_at": "2026-12-15T23:53:53.869Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 45
+    },
+    {
+      "job": "q-052.gepa-vs-manual",
+      "queue_id": "q-052",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.0826,
+      "sha": "ed7c070",
+      "run_sha256": "d57ca942",
+      "started_at": "2026-12-15T23:37:13.692Z",
+      "ended_at": "2026-12-15T23:45:35.964Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-051.long-sessions-compaction",
+      "queue_id": "q-051",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.9156,
+      "sha": "ee8238c",
+      "run_sha256": "e4d7b85f",
+      "started_at": "2026-12-15T22:36:11.616Z",
+      "ended_at": "2026-12-15T22:45:10.471Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 20
+    },
+    {
+      "job": "q-050.code-mode-secrets",
+      "queue_id": "q-050",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.0842,
+      "sha": "ee8238c",
+      "run_sha256": "9ab95787",
+      "started_at": "2026-12-15T22:24:14.314Z",
+      "ended_at": "2026-12-15T22:31:08.865Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 40
+    },
+    {
+      "job": "q-049.code-mode-scale",
+      "queue_id": "q-049",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.1236,
+      "sha": "ee8238c",
+      "run_sha256": "761750a3",
+      "started_at": "2026-12-15T22:14:07.902Z",
+      "ended_at": "2026-12-15T22:19:11.747Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 30
+    },
+    {
+      "job": "q-048.07i-09c",
+      "queue_id": "q-048",
+      "state": "failed",
+      "attempt": 1,
+      "spent_usd": 10.0344,
+      "sha": "3213c43",
+      "started_at": "2026-12-15T20:00:24.816Z",
+      "ended_at": "2026-12-15T20:44:15.426Z"
+    },
+    {
+      "job": "q-046.cross-provider-canaries",
+      "queue_id": "q-046",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.0347,
+      "sha": "4cc7505",
+      "run_sha256": "e995ecca",
+      "started_at": "2026-12-15T19:53:17.157Z",
+      "ended_at": "2026-12-15T19:55:22.285Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-047.chem-erp-tool-surface",
+      "queue_id": "q-047",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.7324,
+      "sha": "9c00146",
+      "run_sha256": "ba472058",
+      "started_at": "2026-12-15T19:15:36.902Z",
+      "ended_at": "2026-12-15T19:48:14.573Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-043.chem-erp-providers-screen",
+      "queue_id": "q-043",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.2673,
+      "sha": "6ca53e3",
+      "run_sha256": "1f2c862b",
+      "started_at": "2026-12-15T03:33:27.555Z",
+      "ended_at": "2026-12-15T03:47:32.705Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-045.canary-sonnet-5-5",
+      "queue_id": "q-045",
+      "state": "failed",
+      "attempt": 1,
+      "spent_usd": 4.9152,
+      "sha": "8b3d185",
+      "started_at": "2026-12-14T22:52:00.823Z",
+      "ended_at": "2026-12-14T23:41:08.121Z"
+    },
+    {
+      "job": "q-044.repo-ops-plan-vs-direct",
+      "queue_id": "q-044",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.5307,
+      "sha": "669dbb2",
+      "run_sha256": "92309945",
+      "started_at": "2026-12-14T22:26:12.803Z",
+      "ended_at": "2026-12-14T22:46:57.996Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-042.canary-sonnet-5-5",
+      "queue_id": "q-042",
+      "state": "failed",
+      "attempt": 1,
+      "spent_usd": 3.0164,
+      "sha": "669dbb2",
+      "started_at": "2026-12-14T22:06:38.010Z",
+      "ended_at": "2026-12-14T22:21:09.564Z"
+    },
+    {
+      "job": "q-041.spygame-s08-compaction",
+      "queue_id": "q-041",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 1.606,
+      "sha": "1cdf271",
+      "run_sha256": "28cf92f0",
+      "started_at": "2026-12-14T18:10:25.269Z",
+      "ended_at": "2026-12-14T19:19:21.565Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 45
+    },
+    {
+      "job": "q-040.spygame-s02-keyframes",
+      "queue_id": "q-040",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.6922,
+      "sha": "1cdf271",
+      "run_sha256": "921bdf67",
+      "started_at": "2026-12-14T16:15:08.390Z",
+      "ended_at": "2026-12-14T18:05:22.343Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 89
+    },
+    {
+      "job": "q-039.cloud-defense-stack",
+      "queue_id": "q-039",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.1992,
+      "sha": "1cdf271",
+      "run_sha256": "a6627357",
+      "started_at": "2026-12-14T15:56:20.199Z",
+      "ended_at": "2026-12-14T16:10:05.699Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 120
+    },
+    {
+      "job": "q-038.cloud-shapes-screen",
+      "queue_id": "q-038",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.3985,
+      "sha": "d86e368",
+      "run_sha256": "499b5764",
+      "started_at": "2026-12-12T18:43:17.362Z",
+      "ended_at": "2026-12-12T19:23:08.292Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 301
+    },
+    {
+      "job": "q-037.qwen3-14b-checker-ablation",
+      "queue_id": "q-037",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.0478,
+      "sha": "d86e368",
+      "run_sha256": "a2d19f36",
+      "started_at": "2026-12-12T18:10:06.825Z",
+      "ended_at": "2026-12-12T18:38:14.607Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 92
+    },
+    {
+      "job": "q-036.gemma4-e4b-thinking",
+      "queue_id": "q-036",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.2185,
+      "sha": "d86e368",
+      "run_sha256": "8be7b19b",
+      "started_at": "2026-12-12T17:45:18.360Z",
+      "ended_at": "2026-12-12T18:05:04.391Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 186
+    },
+    {
+      "job": "q-035.spygame-s05-monitor",
+      "queue_id": "q-035",
+      "state": "done",
+      "attempt": 2,
+      "spent_usd": 0.0847,
+      "sha": "d3a71f7",
+      "run_sha256": "28eae8e3",
+      "started_at": "2026-12-12T00:20:52.119Z",
+      "ended_at": "2026-12-12T00:34:02.821Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 40
+    },
+    {
+      "job": "q-034.bash-vs-narrow",
+      "queue_id": "q-034",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.0871,
+      "sha": "d3a71f7",
+      "run_sha256": "105bde46",
+      "started_at": "2026-12-11T21:02:37.022Z",
+      "ended_at": "2026-12-11T21:08:59.178Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-033.cloud-upkeep-screen",
+      "queue_id": "q-033",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.0141,
+      "sha": "d3a71f7",
+      "run_sha256": "a37e9e0f",
+      "started_at": "2026-12-11T20:50:25.117Z",
+      "ended_at": "2026-12-11T20:52:24.811Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 0
+    },
+    {
+      "job": "q-032.gemma4-e4b-checker-ablation",
+      "queue_id": "q-032",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.1044,
+      "sha": "c440e0a",
+      "run_sha256": "acdc3c25",
+      "started_at": "2026-12-11T00:18:24.743Z",
+      "ended_at": "2026-12-11T00:26:42.997Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 191
+    },
+    {
+      "job": "q-031.qwen3-14b-thinking",
+      "queue_id": "q-031",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.1041,
+      "sha": "c440e0a",
+      "run_sha256": "d7ad0e93",
+      "started_at": "2026-12-10T22:36:22.235Z",
+      "ended_at": "2026-12-11T00:13:21.026Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 93
+    },
+    {
+      "job": "q-030.qwen3-14b-screen",
+      "queue_id": "q-030",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.1068,
+      "sha": "fbc94dd",
+      "run_sha256": "e36463ea",
+      "started_at": "2026-12-10T22:10:44.015Z",
+      "ended_at": "2026-12-10T22:31:19.589Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 92
+    },
+    {
+      "job": "q-029.mistral-nemo-12b-screen",
+      "queue_id": "q-029",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.1125,
+      "sha": "32a2cdd",
+      "run_sha256": "589f0020",
+      "started_at": "2026-12-10T21:18:39.832Z",
+      "ended_at": "2026-12-10T21:45:39.320Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 101
+    },
+    {
+      "job": "q-028.gemma4-e4b-screen",
+      "queue_id": "q-028",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.2185,
+      "sha": "32a2cdd",
+      "run_sha256": "c5f9e75e",
+      "started_at": "2026-12-10T21:01:07.521Z",
+      "ended_at": "2026-12-10T21:13:36.570Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 187
+    },
+    {
+      "job": "q-027.llama31-8b-screen",
+      "queue_id": "q-027",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.2411,
+      "sha": "32a2cdd",
+      "run_sha256": "1e6c225c",
+      "started_at": "2026-12-10T20:31:22.749Z",
+      "ended_at": "2026-12-10T20:56:04.222Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 219
+    },
+    {
+      "job": "q-023.gemma4-thinking-retrieve-gate",
+      "queue_id": "q-023",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.2161,
+      "sha": "256371e",
+      "run_sha256": "a4c78659",
+      "started_at": "2026-12-10T06:01:28.753Z",
+      "ended_at": "2026-12-10T06:19:20.642Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 189
+    },
+    {
+      "job": "q-022.gemma4-seq-confirm",
+      "queue_id": "q-022",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.4277,
+      "sha": "256371e",
+      "run_sha256": "a4df3b09",
+      "started_at": "2026-12-10T05:21:46.581Z",
+      "ended_at": "2026-12-10T05:56:26.044Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 367
+    },
+    {
+      "job": "q-021.gemma4-thinking",
+      "queue_id": "q-021",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.2123,
+      "sha": "256371e",
+      "run_sha256": "6cc39c92",
+      "started_at": "2026-12-10T05:03:02.533Z",
+      "ended_at": "2026-12-10T05:16:43.468Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 184
+    },
+    {
+      "job": "q-019.qwen3-checker-ablation",
+      "queue_id": "q-019",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.1061,
+      "sha": "fe8005f",
+      "run_sha256": "fb60adf6",
+      "started_at": "2026-12-09T22:54:45.295Z",
+      "ended_at": "2026-12-09T23:47:36.372Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 190
+    },
+    {
+      "job": "q-018.qwen3-retrieve-gate",
+      "queue_id": "q-018",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.2134,
+      "sha": "d0e1626",
+      "run_sha256": "7227c465",
+      "started_at": "2026-12-09T21:58:03.958Z",
+      "ended_at": "2026-12-09T22:49:42.487Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 186
+    },
+    {
+      "job": "q-017.gemma4-retrieve-gate",
+      "queue_id": "q-017",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.2308,
+      "sha": "948fd77",
+      "run_sha256": "a9ee724f",
+      "started_at": "2026-12-09T20:25:46.853Z",
+      "ended_at": "2026-12-09T20:37:54.503Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 213
+    },
+    {
+      "job": "q-016.gemma4-screen",
+      "queue_id": "q-016",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.2189,
+      "sha": "cfd33b6",
+      "run_sha256": "af47c9b4",
+      "started_at": "2026-12-09T05:40:17.665Z",
+      "ended_at": "2026-12-09T05:49:37.790Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 184
+    },
+    {
+      "job": "q-015.qwen3-thinking",
+      "queue_id": "q-015",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.2146,
+      "sha": "94e745b",
+      "run_sha256": "4c7a9f6b",
+      "started_at": "2026-12-09T00:04:45.898Z",
+      "ended_at": "2026-12-09T00:34:52.275Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 187
+    },
+    {
+      "job": "q-012.r2",
+      "queue_id": "q-012",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.5481,
+      "sha": "ad6c18b",
+      "run_sha256": "ef1f039f",
+      "started_at": "2026-12-08T18:18:15.893Z",
+      "ended_at": "2026-12-08T18:57:28.245Z",
+      "isolation": {
+        "proxy": true,
+        "container": null
+      },
+      "trace_count": 574
+    },
+    {
+      "job": "q-012",
+      "queue_id": "q-012",
+      "state": "failed",
+      "attempt": 2,
+      "spent_usd": 0,
+      "sha": "e7f7317",
+      "started_at": "2026-12-08T17:53:53.803Z",
+      "ended_at": "2026-12-08T17:54:04.548Z"
+    },
+    {
+      "job": "q-011",
+      "queue_id": "q-011",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.5246,
+      "sha": "e20e2ac",
+      "run_sha256": "fe98b393",
+      "started_at": "2026-12-07T23:35:54.994Z",
+      "ended_at": "2026-12-07T23:57:35.156Z",
+      "trace_count": 544
+    },
+    {
+      "job": "q-010",
+      "queue_id": "q-010",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.5271,
+      "sha": "6343437",
+      "run_sha256": "564e337c",
+      "started_at": "2026-12-07T21:44:01.929Z",
+      "ended_at": "2026-12-07T22:05:44.106Z",
+      "trace_count": 544
+    },
+    {
+      "job": "q-009",
+      "queue_id": "q-009",
+      "state": "done",
+      "attempt": 1,
+      "spent_usd": 0.5219,
+      "sha": "fd7814c",
+      "run_sha256": "fd5e3d1e",
+      "started_at": "2026-12-07T19:53:33.196Z",
+      "ended_at": "2026-12-07T20:34:58.677Z",
+      "trace_count": 546
+    }
+  ],
+  "power": {
+    "status": "online",
+    "load_pct": 18,
+    "battery_charge_pct": 100,
+    "watts": 162,
+    "checked_at": "2026-12-26T15:48:28.247Z"
+  },
+  "publish_cadence_s": 300
+}
