@@ -1989,7 +1989,7 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
       const excludeClaims = new Set(pendingLaunches.keys());
       const candidates = deps.loadCandidates
         ? deps.loadCandidates(excludeClaims)
-        : loadSweepCandidates(deps.repo, { excludeClaims });
+        : loadSweepCandidates(deps.repo, { excludeClaims, ...(deps.observatoryDir ? { observatoryDir: deps.observatoryDir } : {}) });
       const unscriptedIds = new Set(candidates.filter((c) => !c.ready).map((c) => c.id));
       for (const cid of [...requestedSweeps.keys()]) {
         if (!unscriptedIds.has(cid)) requestedSweeps.delete(cid);

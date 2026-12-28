@@ -3,7 +3,7 @@
   "name": "customer-ops",
   "created_at": "2026-12-10",
   "template": "templates/orchestrator",
-  "template_commit": "ac61392",
+  "template_commit": "8de3a9a",
   "template_dirty": false,
   "situation": {
     "name": "customer-ops",
@@ -77,6 +77,10 @@
     {
       "path": "kit/term.ts",
       "sha256": "9d921255454f"
+    },
+    {
+      "path": "kit/version.ts",
+      "sha256": "a830749c2c27"
     }
   ],
   "decisions": [

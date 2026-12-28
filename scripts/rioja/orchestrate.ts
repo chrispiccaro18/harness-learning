@@ -12,6 +12,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { computeDeterministicRuleFlags } from "../ops/brie.ts";
 import { type ClosedOutcome, deriveQueue, parseQueueText, type QueueReceipt } from "../queue.ts";
 import { parseMarker, type RiojaMarker } from "./github.ts";
 import { generateReport } from "./report.ts";
@@ -318,6 +319,17 @@ export function buildClosingPrBody(input: {
       ? "`ran` logged (awaiting Keeper Pass 2 `closed` decision)"
       : "receipt committed (awaiting Keeper Pass 2 `ran` + `closed` — `docs/queue.jsonl` untouched to keep batch Closing PRs conflict-free)";
 
+  const brieFlags = computeDeterministicRuleFlags({
+    outcome: outcome ?? receipt.proposed_close?.outcome ?? "open",
+    expect: "pre-registered",
+    falsified_if: "pre-registered",
+    n: receipt.n,
+    spent_usd: receipt.spent_usd,
+    budget_usd: Math.max(receipt.spent_usd, 1),
+    result_summary: receipt.result,
+    report_excerpt: "",
+  });
+
   const lines = [
     `## Closing PR for \`${marker.job}\` (\`${marker.queue_id}\`)`,
     "",
@@ -328,6 +340,9 @@ export function buildClosingPrBody(input: {
     "",
     "### Result Summary",
     receipt.result,
+    "",
+    "### Brie Skeptical Audit (Deterministic)",
+    ...(brieFlags.length > 0 ? brieFlags.map((f) => `- **Flag:** ${f}`) : ["- Clean (no deterministic overclaim, underpowered guide-change, or ceiling flags)."]),
     ...(failedInBatch.length > 0
       ? [
           "",
@@ -402,6 +417,28 @@ export function buildBatchedClosingPrBody(input: {
   lines.push("", "### Result Summaries", "");
   for (const e of input.entries) {
     lines.push(`- **\`${e.pending.marker.queue_id}\` (\`${e.pending.marker.job}\`):** ${e.receipt.result}`);
+  }
+
+  lines.push("", "### Brie Skeptical Audit (Deterministic)", "");
+  let totalFlags = 0;
+  for (const e of input.entries) {
+    const flags = computeDeterministicRuleFlags({
+      outcome: e.outcome ?? e.receipt.proposed_close?.outcome ?? "open",
+      expect: "pre-registered",
+      falsified_if: "pre-registered",
+      n: e.receipt.n,
+      spent_usd: e.receipt.spent_usd,
+      budget_usd: Math.max(e.receipt.spent_usd, 1),
+      result_summary: e.receipt.result,
+      report_excerpt: "",
+    });
+    for (const f of flags) {
+      totalFlags += 1;
+      lines.push(`- **\`${e.pending.marker.queue_id}\` flag:** ${f}`);
+    }
+  }
+  if (totalFlags === 0) {
+    lines.push("- Clean across all batched receipts (no deterministic overclaim, underpowered guide-change, or ceiling flags).");
   }
   if (input.failedInBatch && input.failedInBatch.length > 0) {
     lines.push("", "### Failed / Cancelled Jobs in Batch", "");

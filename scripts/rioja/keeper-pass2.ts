@@ -29,7 +29,7 @@ import {
   todayIso,
   validateClosedEvent,
 } from "../queue.ts";
-import { updateClaimStatusInRepo } from "../sources.ts";
+import { parseSourcesJsonl, updateClaimStatusInRepo } from "../sources.ts";
 
 const PROTECTED_CHANGE_PREFIXES = [
   "docs/guides/",
@@ -116,14 +116,27 @@ export function appendPass2ChangeLine(
   const changesPath = join(repoRoot, "docs", "changes.md");
   if (!existsSync(changesPath)) return false;
   const text = readFileSync(changesPath, "utf8");
-  if (text.includes(`\`${entry.id}\``) && text.includes("Headless Pass 2")) return false;
-  const bullet = `  - \`${entry.id}\` closed \`no-change\` via Headless Pass 2 (\`$${entry.spentUsd.toFixed(4)}\`, \`${entry.runsPath}\`): ${entry.result}`;
+  const dedupMarker = `- \`${entry.id}\` closed \`no-change\` via Headless Pass 2`;
+  if (text.includes(dedupMarker)) return false;
+  const bullet = `  ${dedupMarker} (\`$${entry.spentUsd.toFixed(4)}\`, \`${entry.runsPath}\`): ${entry.result}`;
   const heading = `## ${entry.today}`;
   const idx = text.indexOf(heading);
   if (idx >= 0) {
+    const nextHeadingIdx = text.indexOf("\n## ", idx + heading.length);
+    const sectionEnd = nextHeadingIdx >= 0 ? nextHeadingIdx : text.length;
+    const section = text.slice(idx, sectionEnd);
+    const pass2Subheading = "- **Queue (headless Pass 2):**";
+    const subIdx = section.indexOf(pass2Subheading);
+    if (subIdx >= 0) {
+      const subEnd = idx + subIdx + pass2Subheading.length;
+      const lineEnd = text.indexOf("\n", subEnd);
+      const insertAt = lineEnd >= 0 ? lineEnd + 1 : text.length;
+      writeFileSync(changesPath, `${text.slice(0, insertAt)}${bullet}\n${text.slice(insertAt)}`, "utf8");
+      return true;
+    }
     const lineEnd = text.indexOf("\n", idx);
     const insertAt = lineEnd >= 0 ? lineEnd + 1 : text.length;
-    const updated = `${text.slice(0, insertAt)}\n- **Queue (headless Pass 2):**\n${bullet}\n${text.slice(insertAt)}`;
+    const updated = `${text.slice(0, insertAt)}\n${pass2Subheading}\n${bullet}\n${text.slice(insertAt)}`;
     writeFileSync(changesPath, updated, "utf8");
     return true;
   }
@@ -166,11 +179,26 @@ export function runHeadlessPass2(opts: {
     const item = deriveQueue(parseQueueText(queueText).events, today).byId.get(receipt.id);
     const refMatch = item?.opened.source.ref.match(/docs\/sources\.jsonl#(sc-\d+)/);
     if (refMatch) {
-      updateClaimStatusInRepo(
-        opts.repoRoot,
-        refMatch[1]!,
-        `**screened** (\`${receipt.id}\`, \`${receipt.model}\`, \`n = ${receipt.n}\`): ${receipt.result} *Revisit when* confirmed at \`n = 10\` or run on another model.`,
-      );
+      const claimId = refMatch[1]!;
+      const sourcesPath = join(opts.repoRoot, "docs", "sources.jsonl");
+      const existingStatus = existsSync(sourcesPath)
+        ? (parseSourcesJsonl(readFileSync(sourcesPath, "utf8")).claims.find((c) => c.id === claimId)?.status ?? "")
+        : "";
+      const alreadyConfirmed = /\*\*confirmed\*\*/i.test(existingStatus);
+      const modelLabel = Array.isArray(receipt.model) ? receipt.model.join(" + ") : receipt.model;
+      if (receipt.n >= 10) {
+        updateClaimStatusInRepo(
+          opts.repoRoot,
+          claimId,
+          `**confirmed** (\`${receipt.id}\`, \`${modelLabel}\`, \`n = ${receipt.n}\`): ${receipt.result} *Revisit when* run on another model or harder scenario.`,
+        );
+      } else if (!alreadyConfirmed) {
+        updateClaimStatusInRepo(
+          opts.repoRoot,
+          claimId,
+          `**screened** (\`${receipt.id}\`, \`${modelLabel}\`, \`n = ${receipt.n}\`): ${receipt.result} *Revisit when* confirmed at \`n = 10\` or run on another model.`,
+        );
+      }
     }
   }
   return decision;
