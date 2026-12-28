@@ -14,7 +14,7 @@ import {
   type EffectBudgetSpec,
   turnWarningRemind,
 } from "./budgets.ts";
-import { chainBefore, compileBefore, compileCheck, pipeAfter, renderRules, type RuleSpec } from "./rules.ts";
+import { chainBefore, compileBefore, compileCheck, pipeAfter, renderRules, type RuleOutcomeEvent, type RuleSpec } from "./rules.ts";
 
 export type GatedLoop = typeof runGated;
 export type GatedOutcome = Outcome & { checks: number; denials: number };
@@ -49,6 +49,8 @@ export type GatedAgentConfig<Ctx = void> = {
   signal?: AbortSignal;
   stopWhen?: (response: Anthropic.Message) => string | undefined;
   onTurn?: (turn: GatedTurn) => void;
+  /** Optional telemetry hook fired for every named RuleSpec gate/check outcome (for episodes.jsonl dead-rule tracking). */
+  onRuleOutcome?: (ev: RuleOutcomeEvent) => void;
 };
 
 export type GatedAsk = (prompt: string, history?: Anthropic.MessageParam[]) => Promise<GatedOutcome>;
@@ -56,8 +58,8 @@ export type GatedAsk = (prompt: string, history?: Anthropic.MessageParam[]) => P
 export function createGatedAgent<Ctx = void>(config: GatedAgentConfig<Ctx>): GatedAsk {
   const rulesText = config.rules?.length ? renderRules(config.rules, "Rules:") : "";
   const fullSystem = rulesText ? `${config.system}\n\n${rulesText}` : config.system;
-  const rulesBefore = config.rules?.length ? compileBefore(config.rules, config.context) : undefined;
-  const rulesCheck = config.rules?.length ? compileCheck(config.rules, config.context) : undefined;
+  const rulesBefore = config.rules?.length ? compileBefore(config.rules, config.context, config.onRuleOutcome) : undefined;
+  const rulesCheck = config.rules?.length ? compileCheck(config.rules, config.context, config.onRuleOutcome) : undefined;
   const warnRemind = turnWarningRemind(config.maxTurns, config.warnBeforeLimit ?? 1);
 
   return (prompt, history) => {

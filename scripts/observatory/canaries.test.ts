@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -14,14 +14,22 @@ import {
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
 describe("Stage 2 Canary Suite", () => {
-  it("validates every canary script and guarded guide exists on disk", () => {
-    assert.equal(CANARY_SUITE.length, 4);
+  it("validates every canary script and guarded guide exists on disk and covers all 13 topic guides", () => {
+    assert.equal(CANARY_SUITE.length, 8);
+    const guarded = new Set<string>();
     for (const c of CANARY_SUITE) {
       assert.ok(existsSync(join(ROOT, c.script)), `missing canary script ${c.script}`);
       assert.ok(c.guards_guides.length >= 1);
       for (const g of c.guards_guides) {
         assert.ok(existsSync(join(ROOT, g)), `missing guarded guide ${g}`);
+        guarded.add(g);
       }
+    }
+    const topicGuides = readdirSync(join(ROOT, "docs", "guides"))
+      .filter((f) => f.endsWith(".md") && f !== "README.md")
+      .map((f) => `docs/guides/${f}`);
+    for (const g of topicGuides) {
+      assert.ok(guarded.has(g), `guide ${g} has no canary in CANARY_SUITE`);
     }
   });
 
@@ -48,10 +56,10 @@ describe("Stage 2 Canary Suite", () => {
 
   it("builds a complete sweep plan with estimated cost under $10", () => {
     const plan = planCanarySweep("claude-haiku-5-6", "claude-haiku-5-5");
-    assert.equal(plan.canaries.length, 4);
-    assert.equal(plan.est_total_usd, 0.9);
+    assert.equal(plan.canaries.length, 8);
+    assert.equal(plan.est_total_usd, 1.5);
     const md = renderCanaryPlanMarkdown(plan);
     assert.match(md, /claude-haiku-5-6/);
-    assert.match(md, /\$0\.90/);
+    assert.match(md, /\$1\.50/);
   });
 });
