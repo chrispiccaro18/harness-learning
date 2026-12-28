@@ -132,10 +132,21 @@ type RawTraceLine = {
   };
 };
 
-function inferHarnessName(line: RawTraceLine, defaultHarness: string): string {
+function discoverFieldHarnesses(repoRoot: string): string[] {
+  const fieldDir = join(repoRoot, "field");
+  if (!existsSync(fieldDir)) return ["spygame", "customer-ops"];
+  const found = readdirSync(fieldDir, { withFileTypes: true })
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name)
+    .sort();
+  return found.length > 0 ? found : ["spygame", "customer-ops"];
+}
+
+function inferHarnessName(line: RawTraceLine, defaultHarness: string, knownHarnesses: readonly string[] = ["spygame", "customer-ops", "chem-erp"]): string {
   const kind = line.env?.kind ?? "";
-  if (kind.startsWith("spygame")) return "spygame";
-  if (kind.startsWith("customer-ops")) return "customer-ops";
+  for (const h of knownHarnesses) {
+    if (kind.startsWith(h)) return h;
+  }
   return defaultHarness;
 }
 
@@ -487,21 +498,30 @@ export async function runFieldCounters(opts: {
       }
     }
 
-    // 2. Spygame trace files under `<tracesRoot>/spygame/` or `<tracesRoot>/raw/spygame-*.jsonl`.
-    const spyFiles: string[] = [];
-    walkJsonlFiles(join(opts.tracesRoot, "spygame"), spyFiles);
-    const rawDir = join(opts.tracesRoot, "raw");
-    if (existsSync(rawDir)) {
-      for (const entry of readdirSync(rawDir, { withFileTypes: true })) {
-        if (entry.isFile() && entry.name.startsWith("spygame-") && entry.name.endsWith(".jsonl")) {
-          spyFiles.push(join(rawDir, entry.name));
-        }
+    // 2. Per-harness trace directories (`<tracesRoot>/<harness>/` or `<tracesRoot>/raw/<harness>-*.jsonl`).
+    const discovered = new Set(discoverFieldHarnesses(opts.repoRoot));
+    discovered.add("spygame");
+    for (const entry of readdirSync(opts.tracesRoot, { withFileTypes: true })) {
+      if (entry.isDirectory() && entry.name !== "raw" && !/^q-\d+/.test(entry.name)) {
+        discovered.add(entry.name);
       }
     }
-    if (spyFiles.length > 0) {
-      jobsScanned.push("spygame");
-      for (const f of spyFiles) {
-        await processTraceFile(f, "spygame", "spygame", totals, byHarness, byVersion, byModel, byJob);
+    const fieldHarnesses = [...discovered].sort();
+    const rawDir = join(opts.tracesRoot, "raw");
+    const rawEntries = existsSync(rawDir) ? readdirSync(rawDir, { withFileTypes: true }) : [];
+    for (const hName of fieldHarnesses) {
+      const hFiles: string[] = [];
+      walkJsonlFiles(join(opts.tracesRoot, hName), hFiles);
+      for (const entry of rawEntries) {
+        if (entry.isFile() && entry.name.startsWith(`${hName}-`) && entry.name.endsWith(".jsonl")) {
+          hFiles.push(join(rawDir, entry.name));
+        }
+      }
+      if (hFiles.length > 0) {
+        jobsScanned.push(hName);
+        for (const f of hFiles) {
+          await processTraceFile(f, hName, hName, totals, byHarness, byVersion, byModel, byJob);
+        }
       }
     }
   }
