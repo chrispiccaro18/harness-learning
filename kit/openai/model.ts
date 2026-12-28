@@ -1,5 +1,5 @@
 // origin: none (OpenAI adapter behind the Model seam; CLAUDE.md allows kit/<provider>/ once a second provider is in use)
-// users: kit/openai/openai.test.ts
+// users: field/chem-erp/compare-providers.ts, scripts/rioja/proxy.ts
 //
 // OpenAI Chat Completions behind the `Model` seam (kit/anthropic/fakes.ts).
 //

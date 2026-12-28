@@ -19,7 +19,7 @@ import { harnessStamp, requireRecorded } from "./version.ts";
 
 test("q-024 setup: dev split has 11 threads (8 single + 3 multi), 0 held-out, and recorded harness stamp", () => {
   const stamp = harnessStamp(createCustomerOpsWorld(), []);
-  assert.equal(stamp.id, "3a1a11c89ef6");
+  assert.equal(stamp.id, "9ecbff8dcbda");
   assert.equal(stamp.origin, "upstream");
   assert.doesNotThrow(() => requireRecorded(stamp, "compare-shapes.ts"));
 
