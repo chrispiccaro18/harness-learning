@@ -41,6 +41,36 @@ function hasShellMeta(cmd) {
   return /[;&|`<>]|\$\(/.test(cmd);
 }
 
+const SEGMENTS = /&&|\|\||;|\||\n/;
+const ENV_ASSIGN = /^[A-Za-z_][A-Za-z0-9_]*=/;
+const GIT_VALUE_FLAGS = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--super-prefix", "--config-env"]);
+
+/** Strip leading ENV=val assignments and, for `git`, global flags before the subcommand. */
+function parseSegment(rawSeg) {
+  const all = tokenize(rawSeg.trim());
+  const start = all.findIndex((t) => !ENV_ASSIGN.test(t));
+  const tokens = start < 0 ? [] : all.slice(start);
+  const bin = tokens[0] ?? "";
+  if (bin !== "git") {
+    return { bin, sub: tokens[1] ?? "", rest: tokens.slice(2), allArgs: tokens.slice(1) };
+  }
+  const allArgs = tokens.slice(1);
+  let i = 0;
+  while (i < allArgs.length) {
+    const a = allArgs[i];
+    if (GIT_VALUE_FLAGS.has(a)) {
+      i += 2;
+      continue;
+    }
+    if (a.startsWith("-")) {
+      i += 1;
+      continue;
+    }
+    break;
+  }
+  return { bin, sub: allArgs[i] ?? "", rest: allArgs.slice(i + 1), allArgs };
+}
+
 /**
  * Inspect any `git push` segment in a command string and return a deny reason
  * if it targets master/main or uses bare --force/-f.
@@ -50,12 +80,12 @@ function hasShellMeta(cmd) {
  */
 function checkGitPush(cmd, ctx = {}) {
   // Check every segment split on shell operators so chained commands can't hide a push.
-  const segments = cmd.split(/&&|\|\||;|\||\n/);
+  const segments = cmd.split(SEGMENTS);
   for (const rawSeg of segments) {
-    const tokens = tokenize(rawSeg.trim());
-    if (tokens[0] !== "git" || tokens[1] !== "push") continue;
+    const { bin, sub, rest } = parseSegment(rawSeg);
+    if (bin !== "git" || sub !== "push") continue;
 
-    const args = tokens.slice(2);
+    const args = rest;
     const hasBareForce = args.some(
       (a) => a === "--force" || a === "-f" || /^-[a-zA-Z]*f[a-zA-Z]*$/.test(a),
     );
@@ -96,9 +126,6 @@ function checkGitPush(cmd, ctx = {}) {
   return null;
 }
 
-const SEGMENTS = /&&|\|\||;|\||\n/;
-const ENV_ASSIGN = /^[A-Za-z_][A-Za-z0-9_]*=/;
-
 /** The method a `gh api` call uses: -X/--method if given, else POST when it sends fields or input. */
 function ghApiCall(args) {
   const withValue = new Set(["-X", "--method", "-f", "--raw-field", "-F", "--field", "-H", "--header", "--input", "-q", "--jq", "-t", "--template", "--hostname", "-p", "--preview", "--cache"]);
@@ -129,12 +156,9 @@ function ghApiCall(args) {
  */
 function checkWallBypass(cmd) {
   for (const raw of cmd.split(SEGMENTS)) {
-    const all = tokenize(raw.trim());
-    const start = all.findIndex((t) => !ENV_ASSIGN.test(t));
-    const tokens = start < 0 ? [] : all.slice(start);
-    const [bin, sub, ...rest] = tokens;
+    const { bin, sub, rest, allArgs } = parseSegment(raw);
     if (bin === "git") {
-      const args = tokens.slice(1);
+      const args = allArgs;
       if (args.includes("--no-verify") || (sub === "commit" && rest.some((a) => /^-[a-zA-Z]*n[a-zA-Z]*$/.test(a)))) {
         return "`--no-verify` is blocked: it skips the pre-push walls. Fix what they report instead (docs/walls.md).";
       }
@@ -207,9 +231,9 @@ export function evaluateCommand(cmd, opts = {}) {
   if (bin === "./run" && sub && /^lessons\/[0-9]{2}-/.test(sub)) {
     return { decision: "allow", reason: "Allowed lesson runner script." };
   }
-  // Offline typecheck & tests
-  if (bin === "npm" && (sub === "test" || (sub === "run" && arg2 === "check"))) {
-    return { decision: "allow", reason: "Allowed offline test/typecheck command." };
+  // Offline typecheck, walls & tests
+  if (bin === "npm" && (sub === "test" || (sub === "run" && (arg2 === "check" || arg2 === "walls")))) {
+    return { decision: "allow", reason: "Allowed offline test/typecheck/walls command." };
   }
   // Markdown link checker
   if (bin === "node" && sub === ".agents/skills/ingest-source/scripts/check-links.mjs") {
@@ -251,8 +275,7 @@ export function evaluateCommand(cmd, opts = {}) {
 
 // CLI entrypoint when invoked by Antigravity PreToolUse hook. Claude Code runs
 // evaluateCommand through its own adapter, .claude/hooks/guard-bash.mjs.
-const isMain = import.meta.url === `file://${process.argv[1]}`;
-if (isMain) {
+if (import.meta.main) {
   let raw = "";
   for await (const chunk of process.stdin) raw += chunk;
   let payload = {};

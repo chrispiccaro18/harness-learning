@@ -10,6 +10,8 @@ test("denies direct pushes to master or main", () => {
     "git push origin +HEAD:refs/heads/master",
     "git push origin :master",
     "npm test && git push origin master",
+    "GIT_SSH_COMMAND=ssh git push origin master",
+    "git -C . push origin master",
   ]) {
     const res = evaluateCommand(cmd, { branch: "lesson-09" });
     assert.equal(res.decision, "deny", `expected deny for: ${cmd}`);
@@ -43,6 +45,7 @@ test("allows standard lesson, test, git feature-branch, and gh pr create command
     "./run lessons/09-composition/a-subagent.ts",
     "npm test",
     "npm run check",
+    "npm run walls",
     "ollama list",
     "git add docs/sources.md",
     'git commit -m "lesson 09: initial scaffold"',
@@ -61,6 +64,8 @@ test("denies ways around the walls: skipped hooks, labels, rulesets and branch p
     "git push --no-verify origin lesson-09",
     "git commit --no-verify -m wip",
     "git commit -nm wip",
+    "git -C . commit -nm wip",
+    "git -C . config core.hooksPath /dev/null",
     "npm test && git push --no-verify",
     "git config core.hooksPath /dev/null",
     "git config --local core.hooksPath .githooks",
