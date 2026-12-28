@@ -117,6 +117,16 @@ test("W5 allows type-only kit imports and SDK types in tools.ts, and nothing els
     "envs/d/world.ts -> ../../kit/anthropic/fakes.ts",
     "envs/d/tools.ts -> @anthropic-ai/sdk",
   ]);
+  // Also catches kit/openai/, dynamic import(), cross-env, and env->field imports
+  const extra = fake({
+    "envs/a/world.ts": 'import { x } from "../../kit/openai/model.ts";\nimport { y } from "../b/world.ts";\nconst f = await import("../../field/a/run.ts");',
+    "envs/b/world.ts": "export const y = 1;",
+  });
+  assert.deepEqual(keys(c.w5EnvImports(extra)), [
+    "envs/a/world.ts -> ../../kit/openai/model.ts",
+    "envs/a/world.ts -> ../b/world.ts",
+    "envs/a/world.ts -> ../../field/a/run.ts",
+  ]);
 });
 
 test("string literals skip comments and regex literals with quotes in them", () => {

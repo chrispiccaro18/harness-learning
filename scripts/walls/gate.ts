@@ -24,6 +24,9 @@ export const QUEUE_FILE = "docs/queue.jsonl";
 export const WALL_FILES = [
   ".github/",
   "scripts/walls/",
+  "scripts/queue.ts",
+  "scripts/retire-guard.ts",
+  "scripts/rioja/job.ts",
   "kit/kit.test.ts",
   "tsconfig.json",
   ".agents/hooks.json",

@@ -65,6 +65,7 @@ export function importsOf(src: string): { spec: string; typeOnly: boolean }[] {
     out.push({ spec: m[2] ?? "", typeOnly: Boolean(m[1]) });
   }
   for (const m of src.matchAll(/\bimport\s*["']([^"']+)["']/g)) out.push({ spec: m[1] ?? "", typeOnly: false });
+  for (const m of src.matchAll(/\bimport\s*\(\s*["']([^"']+)["']\s*\)/g)) out.push({ spec: m[1] ?? "", typeOnly: false });
   return out;
 }
 
@@ -240,10 +241,25 @@ const SDK = /^@anthropic-ai\/sdk(\/|$)/;
 export function w5EnvImports(repo: Repo): Violation[] {
   const out: Violation[] = [];
   for (const file of repo.files.filter((f) => f.startsWith("envs/") && isTs(f))) {
+    const ownEnv = file.split("/")[1] ?? "";
     for (const { spec, typeOnly } of importsOf(repo.read(file))) {
       const target = resolveSpec(file, spec);
-      const provider = /^kit\/(anthropic|ollama)\//.test(target);
+      const provider = /^kit\/[^/]+\//.test(target);
       const sdk = SDK.test(spec);
+      const targetEnv = target.split("/")[1] ?? "";
+      const otherEnv =
+        target.startsWith("envs/") &&
+        targetEnv !== ownEnv &&
+        repo.files.some((f) => f.startsWith(`envs/${targetEnv}/`));
+      const forbiddenLayer = /^(field|lessons|experiments)\//.test(target);
+      if (otherEnv || forbiddenLayer) {
+        out.push({
+          wall: "W5",
+          key: `${file} -> ${spec}`,
+          message: `${file} imports ${spec}. envs/ may import the kit, never another env, field harness, lesson, or experiment.`,
+        });
+        continue;
+      }
       if (!(provider || sdk) || (typeOnly && (!sdk || basename(file) === "tools.ts"))) continue;
       out.push({
         wall: "W5",

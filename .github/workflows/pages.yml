@@ -8,6 +8,8 @@ on:
       - "docs/changes.md"
       - "scripts/tasting-room.ts"
       - "scripts/tasting-room-export.ts"
+      - "scripts/builder/cards.ts"
+      - "scripts/nut.ts"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -26,11 +28,13 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
       - name: Export sanitized static snapshot
