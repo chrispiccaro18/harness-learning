@@ -18,9 +18,9 @@ import { parseArgs } from "node:util";
 import { MODEL } from "../../kit/anthropic/client.ts";
 import { checkHarnessUpgrade, type UpgradeReport } from "../builder/upgrade.ts";
 import { ALLOWED_OLLAMA_MODELS, OLLAMA_MODEL_WORKERS } from "../rioja/templates.ts";
-import { extractRevisitWhenTriggers } from "../watch/meta.ts";
+import { loadSourcesTriggers } from "../watch/meta.ts";
 
-export type RevisitTrigger = ReturnType<typeof extractRevisitWhenTriggers>[number];
+export type RevisitTrigger = ReturnType<typeof loadSourcesTriggers>[number];
 
 export type DriftSeverity = "warn" | "info";
 
@@ -346,10 +346,7 @@ export async function runDriftCheck(opts: {
   const ollama = await Promise.all(
     opts.workers.map((w) => probeWorkerOllama(w.name, w.url, opts.fetchFn)),
   );
-  const sourcesPath = join(opts.repoRoot, "docs", "sources.md");
-  const revisitTriggers = existsSync(sourcesPath)
-    ? extractRevisitWhenTriggers(readFileSync(sourcesPath, "utf8"))
-    : [];
+  const revisitTriggers = loadSourcesTriggers(opts.repoRoot);
   const decisionGaps = collectDecisionGapsFromDisk(opts.repoRoot);
   const fieldUpgrades = collectFieldUpgradesFromDisk(opts.repoRoot);
 

@@ -9,6 +9,7 @@ import { textOf } from "../../kit/anthropic/blocks.ts";
 import { MODEL } from "../../kit/anthropic/client.ts";
 import type { Model } from "../../kit/anthropic/fakes.ts";
 import { cost } from "../../kit/anthropic/usage.ts";
+import { parseSourcesJsonl } from "../sources.ts";
 import { truncateText } from "./filter.ts";
 import { summarizePatternsIndex } from "./triage.ts";
 import type { AgentHandoffPacket } from "./types.ts";
@@ -290,15 +291,32 @@ export function extractKnownPatternSlugs(patternsMarkdown: string): Set<string> 
   return slugs;
 }
 
-export function extractRevisitWhenTriggers(sourcesMarkdown: string, maxItems = 25): string[] {
+export function extractRevisitWhenTriggersFromJsonl(sourcesJsonl: string, maxItems = Infinity): string[] {
+  const { claims } = parseSourcesJsonl(sourcesJsonl);
+  const out: string[] = [];
+  for (const c of claims) {
+    const match = /\*?Revisit when\*?:?\s+(.+)$/i.exec(c.status);
+    if (!match) continue;
+    const trigger = match[1]!.replace(/\.?\s*$/, "").trim();
+    if (!c.claim || !trigger) continue;
+    const where = c.where_to_test ? `${c.id} | ${c.where_to_test}` : c.id;
+    out.push(`- [${where}] ${truncateText(c.claim, 120)} -> Revisit when: ${truncateText(trigger, 180)}`);
+    if (out.length >= maxItems) break;
+  }
+  return out;
+}
+
+export function extractRevisitWhenTriggers(sourcesMarkdown: string, maxItems = Infinity): string[] {
   const out: string[] = [];
   for (const line of sourcesMarkdown.split(/\r?\n/)) {
     if (!line.startsWith("|")) continue;
-    const match = /\*Revisit when\*\s+(.+?)\s*\|?\s*$/i.exec(line);
+    const match = /\*?Revisit when\*?:?\s+(.+?)\s*\|?\s*$/i.exec(line);
     if (!match) continue;
     const cols = line.split("|").map((c) => c.trim());
-    const claim = cols[1] ?? "";
-    const where = cols[4] ?? "";
+    // Support both 6-column (`| id | claim | from | evidence | where | status |`) and legacy 5-column tables
+    const hasIdCol = /^`?sc-\d+`?$/i.test(cols[1] ?? "");
+    const claim = (hasIdCol ? cols[2] : cols[1]) ?? "";
+    const where = (hasIdCol ? cols[5] : cols[4]) ?? "";
     const trigger = match[1]!.replace(/\|$/, "").trim();
     if (claim && trigger) {
       out.push(`- [${where}] ${truncateText(claim, 120)} -> Revisit when: ${truncateText(trigger, 180)}`);
@@ -626,8 +644,12 @@ export function loadPatternsContext(rootDir: string): {
   };
 }
 
-export function loadSourcesTriggers(rootDir: string): string[] {
-  const path = join(rootDir, "docs", "sources.md");
-  if (!existsSync(path)) return [];
-  return extractRevisitWhenTriggers(readFileSync(path, "utf8"));
+export function loadSourcesTriggers(rootDir: string, maxItems = Infinity): string[] {
+  const jsonlPath = join(rootDir, "docs", "sources.jsonl");
+  if (existsSync(jsonlPath)) {
+    return extractRevisitWhenTriggersFromJsonl(readFileSync(jsonlPath, "utf8"), maxItems);
+  }
+  const mdPath = join(rootDir, "docs", "sources.md");
+  if (!existsSync(mdPath)) return [];
+  return extractRevisitWhenTriggers(readFileSync(mdPath, "utf8"), maxItems);
 }

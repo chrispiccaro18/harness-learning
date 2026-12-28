@@ -208,4 +208,17 @@ describe("rioja budget-capped Anthropic proxy", () => {
       await new Promise<void>((r) => openaiUpstream.close(() => r()));
     }
   });
+
+  it("parses OpenAI SSE streaming usage chunks so stream: true cannot bypass max_usd", async () => {
+    const { estimateOpenAICallUsd } = await import("./proxy.ts");
+    const sseBody = [
+      'data: {"id":"chatcmpl_sse","model":"gpt-5.4-nano","choices":[{"delta":{"content":"hi"}}]}',
+      "",
+      'data: {"id":"chatcmpl_sse","model":"gpt-5.4-nano","choices":[],"usage":{"prompt_tokens":100000,"completion_tokens":8000,"prompt_tokens_details":{"cached_tokens":0}}}',
+      "",
+      "data: [DONE]",
+      "",
+    ].join("\n");
+    assert.equal(estimateOpenAICallUsd(sseBody, "gpt-5.4-nano"), 0.03);
+  });
 });

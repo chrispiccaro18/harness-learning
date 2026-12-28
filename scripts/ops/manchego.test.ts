@@ -73,6 +73,12 @@ describe("manchego cluster ops summary agent", () => {
     };
     assert.equal(computeOverallStatus(staleBackup), "amber");
 
+    const inactiveSvc: ClusterOpsSnapshot = {
+      ...base,
+      hosts: [{ ...base.hosts[0]!, services: { "rioja.service": "inactive" } }],
+    };
+    assert.equal(computeOverallStatus(inactiveSvc), "amber");
+
     const redRaid: ClusterOpsSnapshot = {
       ...base,
       hosts: [{ ...base.hosts[0]!, raid_status: "[U_]" }],
@@ -118,5 +124,19 @@ describe("manchego cluster ops summary agent", () => {
     assert.equal(fallbackBrief.model, null);
     assert.match(fallbackBrief.llm_error ?? "", /ollama offline/);
     assert.match(fallbackBrief.summary_markdown, /Cluster status \(GREEN\)/);
+
+    let calledOnBattery = false;
+    const batteryBrief = await generateManchegoBrief({
+      snapshot: { ...snap, ups: { ...snap.ups, status: "OB", on_battery: true } },
+      model: async () => {
+        calledOnBattery = true;
+        throw new Error("should not call model on battery");
+      },
+      modelName: "gemma4:e2b-lab16k",
+    });
+    assert.equal(calledOnBattery, false);
+    assert.equal(batteryBrief.overall_status, "red");
+    assert.equal(batteryBrief.model, null);
+    assert.match(batteryBrief.llm_error ?? "", /UPS on battery/);
   });
 });

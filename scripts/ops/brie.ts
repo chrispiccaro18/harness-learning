@@ -147,7 +147,7 @@ export function collectBrieAuditTargets(opts: {
         const out = x.terminal?.event === "closed" ? x.terminal.outcome : "";
         return out === "guide-changed" ? 2 : out === "inconclusive" ? 1 : 0;
       };
-      return b.last_ts.localeCompare(a.last_ts) || prio(b) - prio(a);
+      return prio(b) - prio(a) || b.last_ts.localeCompare(a.last_ts);
     })
     .slice(0, maxItems);
 

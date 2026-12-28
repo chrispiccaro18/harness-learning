@@ -276,6 +276,9 @@ export function renderTastingRoomHtml(opts: { mode?: "live" | "static" } = {}): 
       <div><label for="ex-model">Primary Model</label><select id="ex-model">
         <option value="claude-haiku-5-5">claude-haiku-5-5</option>
         <option value="claude-sonnet-5-5">claude-sonnet-5-5</option>
+        <option value="claude-opus-5-5">claude-opus-5-5</option>
+        <option value="claude-sonnet-5-6">claude-sonnet-5-6</option>
+        <option value="claude-opus-5-6">claude-opus-5-6</option>
         <option value="gpt-5.4-mini">gpt-5.4-mini</option>
         <option value="gpt-5.4-nano">gpt-5.4-nano</option>
       </select></div>
@@ -428,13 +431,16 @@ function pickOptionId(cardId, s) {
 function checkFit(opt, s) {
   const env = opt.tested_envelope || {};
   const reasons = [];
-  if (env.models && !env.models.includes(s.model)) reasons.push("model " + s.model + " not in tested envelope");
-  if (s.worker_model && env.models && !env.models.includes(s.worker_model)) reasons.push("worker " + s.worker_model + " not tested");
+  if (opt.strength !== "mechanism") {
+    if (env.models && !env.models.includes(s.model)) reasons.push("model " + s.model + " not in tested envelope");
+    if (s.worker_model && env.models && !env.models.includes(s.worker_model)) reasons.push("worker " + s.worker_model + " not tested");
+  }
   if (env.modalities && !env.modalities.includes(s.modality)) reasons.push("modality " + s.modality + " not tested");
   if (env.max_tools != null && s.tool_count > env.max_tools) reasons.push("tool_count " + s.tool_count + " > max " + env.max_tools);
   if (env.max_turns != null && s.max_turns > env.max_turns) reasons.push("max_turns " + s.max_turns + " > max " + env.max_turns);
   if (env.max_terms != null && s.glossary_terms > env.max_terms) reasons.push("glossary_terms " + s.glossary_terms + " > max " + env.max_terms);
   if (env.trust_scopes && !env.trust_scopes.includes(s.trust_scope)) reasons.push("trust_scope " + s.trust_scope + " not tested");
+  if (env.world_lifetimes && !env.world_lifetimes.includes(s.world_lifetime)) reasons.push("world_lifetime " + s.world_lifetime + " not tested");
   if (reasons.length > 0) return { fit: "outside", reason: reasons.join("; ") };
   if (opt.strength === "preliminary") return { fit: "partial", reason: "preliminary evidence (n < 5); screen/confirm before locking in" };
   return { fit: "inside", reason: "within tested envelope" };

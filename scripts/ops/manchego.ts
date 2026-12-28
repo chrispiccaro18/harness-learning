@@ -15,15 +15,17 @@
 //   npm run ops:manchego
 //   npm run ops:manchego -- --work-dir /srv/observatory --no-llm
 
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseArgs } from "node:util";
+import { parseArgs, promisify } from "node:util";
 import { textOf } from "../../kit/anthropic/blocks.ts";
 import type { Model } from "../../kit/anthropic/fakes.ts";
 import { ollamaModel } from "../../kit/ollama/model.ts";
 import { queryNutPower } from "../nut.ts";
+
+const execFileAsync = promisify(execFile);
 
 export type HostOpsSnapshot = {
   host: string;
@@ -94,8 +96,12 @@ export function computeOverallStatus(snapshot: ClusterOpsSnapshot): "green" | "a
     if (h.failed_units.length > 0) return "amber";
     if ((h.root_disk_pct ?? 0) >= 80 || (h.archive_disk_pct ?? 0) >= 80) return "amber";
     if (h.backup_age_hours !== undefined && h.backup_age_hours > 36) return "amber";
-    for (const st of Object.values(h.services)) {
-      if (st !== "active" && st !== "inactive" && st !== "unknown") return "amber";
+    for (const [unit, st] of Object.entries(h.services)) {
+      if (unit.endsWith(".service")) {
+        if (st !== "active") return "amber";
+      } else if (st !== "active" && st !== "inactive" && st !== "unknown") {
+        return "amber";
+      }
     }
     if (h.recent_errors.length > 0) return "amber";
   }
@@ -223,19 +229,21 @@ function buildProbeCommand(services: readonly string[], checkRaid: boolean): str
     .join("; ");
 }
 
-function probeHost(host: string, localHost: string, sshOpts: { user: string; key?: string; knownHosts?: string }): HostOpsSnapshot {
+async function probeHost(host: string, localHost: string, sshOpts: { user: string; key?: string; knownHosts?: string }): Promise<HostOpsSnapshot> {
   const services = HOST_SERVICES[host] ?? [];
   const cmd = buildProbeCommand(services, host === "spain");
   try {
     let out: string;
     if (host === localHost) {
-      out = execFileSync("bash", ["-c", cmd], { encoding: "utf8", timeout: 10_000, stdio: ["ignore", "pipe", "pipe"] });
+      const res = await execFileAsync("bash", ["-c", cmd], { encoding: "utf8", timeout: 10_000 });
+      out = res.stdout;
     } else {
       const args = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=5", "-o", "ServerAliveInterval=5"];
       if (sshOpts.key && existsSync(sshOpts.key)) args.push("-i", sshOpts.key, "-o", "IdentitiesOnly=yes");
       if (sshOpts.knownHosts && existsSync(sshOpts.knownHosts)) args.push("-o", `UserKnownHostsFile=${sshOpts.knownHosts}`);
       args.push(`${sshOpts.user}@${host}`, cmd);
-      out = execFileSync("ssh", args, { encoding: "utf8", timeout: 15_000, stdio: ["ignore", "pipe", "pipe"] });
+      const res = await execFileAsync("ssh", args, { encoding: "utf8", timeout: 15_000 });
+      out = res.stdout;
     }
     return parseHostProbeOutput(host, out, services);
   } catch (err) {
@@ -286,7 +294,7 @@ export async function collectClusterSnapshot(opts: {
         };
   }
 
-  const hostSnaps = hosts.map((h) => probeHost(h, localHost, sshOpts));
+  const hostSnaps = await Promise.all(hosts.map((h) => probeHost(h, localHost, sshOpts)));
   return {
     collected_at: (opts.now ?? new Date()).toISOString(),
     ups,
@@ -314,7 +322,9 @@ export async function generateManchegoBrief(opts: {
   let usedModel: string | null = null;
   let llmError: string | undefined;
 
-  if (opts.model && opts.modelName) {
+  if (opts.snapshot.ups.on_battery) {
+    llmError = "skipped LLM synthesis: UPS on battery (OB)";
+  } else if (opts.model && opts.modelName) {
     try {
       const res = await opts.model({
         model: opts.modelName,
