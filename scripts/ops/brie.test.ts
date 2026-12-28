@@ -111,12 +111,13 @@ describe("brie skeptical receipt & guide auditor", () => {
 
       const targets = collectBrieAuditTargets({ repoDir: dir, queueText: queueLines, gitShow: () => null });
       assert.equal(targets.length, 2);
-      assert.equal(targets[0]!.id, "q-089");
+      assert.equal(targets[0]!.id, "q-088");
+      assert.equal(targets[1]!.id, "q-089");
 
       let calls = 0;
       const fakeModel = scripted([
-        reply({ text: '{"verdict":"caveat","findings":["Ceiling effect: all arms scored 100% at n=5."],"revisit_suggestion":"Add harder multi-bug PRs."}' }),
         reply({ text: '{"verdict":"clean","findings":["n=10 confirmation supports guide update."]}' }),
+        reply({ text: '{"verdict":"caveat","findings":["Ceiling effect: all arms scored 100% at n=5."],"revisit_suggestion":"Add harder multi-bug PRs."}' }),
       ]);
       const wrappedModel: Model = async (req) => {
         calls++;
@@ -145,8 +146,11 @@ describe("brie skeptical receipt & guide auditor", () => {
       assert.equal(report.items_audited, 2);
       assert.equal(report.audited_llm, 1);
       assert.equal(report.audited_deterministic, 1);
-      assert.equal(report.by_verdict.caveat, 1);
-      assert.equal(report.by_verdict.clean, 1);
+      assert.equal(report.by_verdict.clean, 2);
+      assert.equal(report.items[0]!.id, "q-088");
+      assert.equal(report.items[0]!.audited_by, "llm");
+      assert.equal(report.items[1]!.id, "q-089");
+      assert.equal(report.items[1]!.audited_by, "deterministic");
       assert.match(report.yielded ?? "", /sweep_lock/);
       assert.match(outPath, /scratch\/brie\/2026-12-23\.json$/);
     } finally {

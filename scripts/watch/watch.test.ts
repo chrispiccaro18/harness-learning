@@ -26,6 +26,7 @@ import {
   clusterFindingsByTheme,
   extractKnownPatternSlugs,
   extractRevisitWhenTriggers,
+  extractRevisitWhenTriggersFromJsonl,
   loadLatestHandoffPackets,
   renderMetaMarkdown,
   synthesizeCrossRepoMeta,
@@ -757,6 +758,26 @@ test("meta.ts loads newest packet per repo, extracts triggers/orphans, and synth
     );
     assert.equal(triggers.length, 1);
     assert.match(triggers[0]!, /\[04\] One bash tool is enough -> Revisit when: a stronger model runs 04c\./);
+
+    const sixColTriggers = extractRevisitWhenTriggers(
+      "| `sc-001` | One bash tool is enough | [pi](#pi) | measured | 04 | **partly** *Revisit when* a stronger model runs 04c. |",
+    );
+    assert.equal(sixColTriggers.length, 1);
+    assert.match(sixColTriggers[0]!, /\[04\] One bash tool is enough -> Revisit when: a stronger model runs 04c\./);
+
+    const jsonlTriggers = extractRevisitWhenTriggersFromJsonl(
+      JSON.stringify({
+        kind: "claim",
+        id: "sc-001",
+        claim: "One bash tool is enough",
+        from: "[pi](#pi)",
+        evidence: "measured",
+        where_to_test: "04",
+        status: "**partly** *Revisit when*: a stronger model runs 04c.",
+      }),
+    );
+    assert.equal(jsonlTriggers.length, 1);
+    assert.match(jsonlTriggers[0]!, /\[sc-001 \| 04\] One bash tool is enough -> Revisit when: a stronger model runs 04c/);
 
     const fakeModel = scripted([
       reply({

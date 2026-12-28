@@ -21,11 +21,12 @@
 //   npm run ops:burrata -- --work-dir /srv/observatory --runs 2 --workers italy,france
 //   npm run ops:burrata -- --script scripts/sweeps/compare-do-not-vs-deny.ts --runs 2
 
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { createCachedNutReader } from "../nut.ts";
 import { checkCheeseGuard, type CheeseGuardOptions } from "./cheese-guard.ts";
 
 export type BurrataScriptSpec = {
@@ -51,6 +52,39 @@ export const BURRATA_SWEEP_SCRIPTS: readonly BurrataScriptSpec[] = [
   { script: "scripts/sweeps/compare-lint-diagnostics.ts", claim: "sc-008", label: "lint-diagnostics" },
   { script: "scripts/sweeps/compare-tiered-memory.ts", claim: "sc-032", label: "tiered-memory" },
 ];
+
+/** Dynamically load eligible single-model lab sweep scripts from `docs/cloud-sweep-scripts.json`, falling back to `BURRATA_SWEEP_SCRIPTS`. */
+export function loadBurrataCatalog(repoDir: string): BurrataScriptSpec[] {
+  let raw: string | null = null;
+  try {
+    raw = execFileSync("git", ["-C", repoDir, "show", "origin/master:docs/cloud-sweep-scripts.json"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      timeout: 5_000,
+    });
+  } catch {
+    const localPath = join(repoDir, "docs", "cloud-sweep-scripts.json");
+    if (existsSync(localPath)) {
+      raw = readFileSync(localPath, "utf8");
+    }
+  }
+  if (!raw) return [...BURRATA_SWEEP_SCRIPTS];
+  try {
+    const parsed = JSON.parse(raw) as Record<string, { harnessDir?: string; claims?: string[] }>;
+    const claimByScript = new Map(BURRATA_SWEEP_SCRIPTS.map((s) => [s.script, s.claim]));
+    const out: BurrataScriptSpec[] = [];
+    for (const [script, meta] of Object.entries(parsed)) {
+      if (meta?.harnessDir !== "lab") continue;
+      if (!/^scripts\/sweeps\/compare-[a-z0-9-]+\.ts$/.test(script)) continue;
+      const label = basename(script, ".ts").replace(/^compare-/, "");
+      const claim = meta.claims?.[0] ?? claimByScript.get(script) ?? "lab";
+      out.push({ script, claim, label });
+    }
+    return out.length > 0 ? out : [...BURRATA_SWEEP_SCRIPTS];
+  } catch {
+    return [...BURRATA_SWEEP_SCRIPTS];
+  }
+}
 
 export type BurrataWorkerName = "italy" | "france";
 
@@ -286,17 +320,40 @@ export async function executeLocalSweepSubprocess(opts: {
       stderrTail = (stderrTail + chunk.toString("utf8")).slice(-600);
     });
 
+    let killTimer: ReturnType<typeof setTimeout> | undefined;
+    const terminateChild = () => {
+      child.kill("SIGTERM");
+      if (!killTimer) {
+        killTimer = setTimeout(() => {
+          try {
+            child.kill("SIGKILL");
+          } catch {
+            // already exited
+          }
+        }, 5_000);
+      }
+    };
+
     const timeout = setTimeout(() => {
       timedOut = true;
-      child.kill("SIGTERM");
+      terminateChild();
     }, opts.timeoutMs);
 
+    const nutTarget = opts.guardOpts.nutUps !== undefined ? opts.guardOpts.nutUps : process.env.NUT_UPS?.trim();
+    const cachedPollGuardOpts: CheeseGuardOptions =
+      opts.guardOpts.readPower || !nutTarget
+        ? opts.guardOpts
+        : {
+            ...opts.guardOpts,
+            readPower: createCachedNutReader(nutTarget, { ttlMs: 20_000, timeoutMs: opts.guardOpts.nutTimeoutMs ?? 2_000 }),
+          };
+
     const guardPoll = setInterval(() => {
-      checkCheeseGuard(opts.guardOpts)
+      checkCheeseGuard(cachedPollGuardOpts)
         .then((g) => {
           if (!g.ok && !yieldedReason) {
             yieldedReason = `${g.reason}: ${g.detail}`;
-            child.kill("SIGTERM");
+            terminateChild();
           }
         })
         .catch(() => {});
@@ -304,6 +361,7 @@ export async function executeLocalSweepSubprocess(opts: {
 
     child.on("close", (code) => {
       clearTimeout(timeout);
+      if (killTimer) clearTimeout(killTimer);
       clearInterval(guardPoll);
       if (yieldedReason) {
         resolveDone({ stdout, exitCode: code, yieldedReason });
@@ -318,6 +376,7 @@ export async function executeLocalSweepSubprocess(opts: {
 
     child.on("error", (err) => {
       clearTimeout(timeout);
+      if (killTimer) clearTimeout(killTimer);
       clearInterval(guardPoll);
       resolveDone({ stdout, exitCode: 1, error: err.message });
     });
@@ -355,18 +414,20 @@ export async function runBurrata(opts: {
   const now = opts.now ?? new Date();
 
   const existing = loadBurrataMatrix(opts.workDir);
-  const available = BURRATA_SWEEP_SCRIPTS.filter((s) => opts.executor !== undefined || existsSync(join(repoDir, s.script)));
+  const catalog = loadBurrataCatalog(repoDir);
+  const available = catalog.filter((s) => opts.executor !== undefined || existsSync(join(repoDir, s.script)));
   if (available.length === 0) {
     throw new Error(`No portable sweep scripts found under ${repoDir}`);
   }
   const selected = pickNextBurrataScript(existing, available, opts.script);
 
   const prevEntry = existing?.entries[selected.script];
+  let collectedAnyRows = false;
   const entry: BurrataMatrixEntry = {
     script: selected.script,
     claim: selected.claim,
     label: selected.label,
-    last_run_at: now.toISOString(),
+    last_run_at: prevEntry?.last_run_at ?? "",
     workers: { ...(prevEntry?.workers ?? {}) },
   };
 
@@ -409,6 +470,7 @@ export async function runBurrata(opts: {
     });
     const wallS = Math.round((Date.now() - t0) / 100) / 10;
     const rows = parseRiojaRows(execRes.stdout);
+    if (rows.length > 0) collectedAnyRows = true;
     const summary = summarizeBurrataRows(rows);
 
     if (execRes.yieldedReason) {
@@ -457,6 +519,10 @@ export async function runBurrata(opts: {
         ...(execRes.error ? { error: execRes.error.slice(0, 240) } : {}),
       };
     }
+  }
+
+  if (collectedAnyRows) {
+    entry.last_run_at = now.toISOString();
   }
 
   const matrix: BurrataMatrix = {

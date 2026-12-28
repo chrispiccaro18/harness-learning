@@ -6,6 +6,7 @@ import { describe, it } from "node:test";
 import {
   buildLocalSweepEnv,
   BURRATA_SWEEP_SCRIPTS,
+  loadBurrataCatalog,
   loadBurrataMatrix,
   parseRiojaRows,
   pickNextBurrataScript,
@@ -93,6 +94,46 @@ describe("burrata round-robin local-model portability runner", () => {
       const reloaded = loadBurrataMatrix(dir);
       const next = pickNextBurrataScript(reloaded, BURRATA_SWEEP_SCRIPTS);
       assert.equal(next.script, BURRATA_SWEEP_SCRIPTS[1]!.script);
+
+      // A fully yielded run with 0 rows should not advance last_run_at
+      writeFileSync(
+        join(riojaHome, "lock", "owner.json"),
+        JSON.stringify({ job: "q-096.sweep", pid: 43, started_at: "2026-12-25T02:00:00Z", workers: ["italy", "france"] }),
+        "utf8",
+      );
+      const yielded = await runBurrata({
+        workDir: dir,
+        repoDir: dir,
+        runs: 1,
+        workers: ["italy", "france"],
+        executor: fakeExec,
+        guardOpts: { checkLock: false, riojaHome, nutUps: "" },
+        now: new Date("2026-12-25T02:00:00Z"),
+      });
+      assert.equal(yielded.selected.script, BURRATA_SWEEP_SCRIPTS[1]!.script);
+      assert.equal(yielded.matrix.entries[yielded.selected.script]!.last_run_at, "");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("loads eligible lab scripts dynamically from docs/cloud-sweep-scripts.json", () => {
+    const dir = mkdtempSync(join(tmpdir(), "burrata-cat-"));
+    try {
+      mkdirSync(join(dir, "docs"), { recursive: true });
+      writeFileSync(
+        join(dir, "docs", "cloud-sweep-scripts.json"),
+        JSON.stringify({
+          "field/customer-ops/compare-shapes.ts": { harnessDir: "customer-ops" },
+          "scripts/sweeps/compare-alpha.ts": { harnessDir: "lab", claims: ["sc-099"] },
+        }),
+        "utf8",
+      );
+      const cat = loadBurrataCatalog(dir);
+      assert.equal(cat.length, 1);
+      assert.equal(cat[0]!.script, "scripts/sweeps/compare-alpha.ts");
+      assert.equal(cat[0]!.claim, "sc-099");
+      assert.equal(cat[0]!.label, "alpha");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

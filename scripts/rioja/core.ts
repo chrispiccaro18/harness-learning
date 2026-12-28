@@ -75,6 +75,8 @@ export type RiojaDeps = {
   workerUrl(name: string): string | undefined;
   /** null when the worker answers, otherwise why it doesn't. */
   checkWorker(url: string): Promise<string | null>;
+  /** Optional: auto-requeue attempt 1 once when a worker fails preflight health check. */
+  autoRetryPreflight?: boolean;
   /** Optional power preflight (e.g. NUT UPS on portugal). Returns a pause reason, or null to proceed. */
   checkPower?(): Promise<string | null>;
   /** Optional NUT target label for startup logging (e.g. "ups@100.79.55.68"). */
@@ -323,7 +325,13 @@ export async function runJob(deps: RiojaDeps, c: Candidate, opts: { skipLock?: b
     const url = deps.workerUrl(w);
     const why = url ? await deps.checkWorker(url) : `no OLLAMA_${w.toUpperCase().replaceAll("-", "_")}_URL in .env`;
     if (why || !url) {
-      status = { ...status, state: "failed", ended_at: deps.now(), error: `worker ${w}: ${why}` };
+      const canAutoRetry = Boolean(deps.autoRetryPreflight && url && attempt === 1);
+      status = {
+        ...status,
+        state: canAutoRetry ? "queued" : "failed",
+        ended_at: deps.now(),
+        error: canAutoRetry ? `transient preflight retry pending (worker ${w}: ${why})` : `worker ${w}: ${why}`,
+      };
       await setStatus(deps, status);
       return status;
     }

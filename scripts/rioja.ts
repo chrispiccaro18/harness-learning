@@ -438,6 +438,7 @@ export function realDeps(): RiojaDeps {
         return `${url} didn't answer (${(err as Error).message})`;
       }
     },
+    autoRetryPreflight: true,
     ...(nutUps ? { checkPower: () => checkNutPower(nutUps, { failClosed: nutFailClosed, log }), nutTarget: nutUps } : { nutTarget: null }),
     workerLock: sshWorkerLock(workerLockPath, {
       ...(process.env.RIOJA_SSH_KEY ? { key: process.env.RIOJA_SSH_KEY } : {}),
@@ -597,10 +598,17 @@ function realOrchestrateDeps(opts: { host: string; remoteHome: string; keeperCmd
       return jobs;
     },
     async listRepoComments(): Promise<IssueComment[]> {
-      if (token) {
-        return ghFetch<IssueComment[]>(`/repos/${ghRepo}/issues/comments?sort=updated&direction=desc&per_page=100`);
+      const all: IssueComment[] = [];
+      const maxPages = 5;
+      for (let page = 1; page <= maxPages; page += 1) {
+        const path = `/repos/${ghRepo}/issues/comments?sort=updated&direction=desc&per_page=100&page=${page}`;
+        const chunk = token
+          ? await ghFetch<IssueComment[]>(path)
+          : (JSON.parse(gh(["api", path])) as IssueComment[]);
+        all.push(...chunk);
+        if (chunk.length < 100) break;
       }
-      return JSON.parse(gh(["api", `/repos/${ghRepo}/issues/comments?sort=updated&direction=desc&per_page=100`])) as IssueComment[];
+      return all;
     },
     async listOpenPulls(): Promise<OpenPull[]> {
       type RawPull = { number: number; head: { ref: string }; body: string | null; html_url: string };
@@ -660,11 +668,13 @@ function realOrchestrateDeps(opts: { host: string; remoteHome: string; keeperCmd
     },
     async commitAndPush(worktree, branch, message) {
       git(worktree, ["add", "-A"]);
+      const isRiojaCloseBranch = branch.startsWith("rioja/close-");
       if (token) {
         git(worktree, ["-c", "user.name=rioja-close-done", "-c", "user.email=rioja-close-done@users.noreply.github.com", "commit", "-m", message]);
         const cleanUrl = `https://github.com/${ghRepo}.git`;
+        const pushArgs = ["push", ...(isRiojaCloseBranch ? ["--force-with-lease"] : []), cleanUrl, `HEAD:refs/heads/${branch}`];
         try {
-          execFileSync("git", ["push", cleanUrl, `HEAD:refs/heads/${branch}`], {
+          execFileSync("git", pushArgs, {
             cwd: worktree,
             encoding: "utf8",
             env: gitAuthEnv(token, process.env),
@@ -674,7 +684,7 @@ function realOrchestrateDeps(opts: { host: string; remoteHome: string; keeperCmd
         }
       } else {
         git(worktree, ["commit", "-m", message]);
-        git(worktree, ["push", "-u", "origin", branch]);
+        git(worktree, ["push", ...(isRiojaCloseBranch ? ["--force-with-lease"] : []), "-u", "origin", branch]);
       }
     },
     async createPull(input) {

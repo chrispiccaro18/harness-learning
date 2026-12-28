@@ -39,6 +39,8 @@ export type BudgetProxyOpts = {
   advertiseHost?: string;
   onSpend?(spentUsd: number): void;
   onBudgetExceeded?(spentUsd: number): void;
+  /** Upstream fetch timeout in ms (default: 120_000). */
+  upstreamTimeoutMs?: number;
   fetch?: typeof fetch;
 };
 
@@ -121,18 +123,14 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.end(text);
 }
 
-/** Compute USD cost from an OpenAI `/v1/chat/completions` JSON response body. */
+/** Compute USD cost from an OpenAI `/v1/chat/completions` JSON or SSE response body. */
 export function estimateOpenAICallUsd(bodyText: string, fallbackModel: string | undefined): number {
-  try {
-    const parsed = JSON.parse(bodyText) as {
-      model?: string;
-      usage?: {
-        prompt_tokens?: number;
-        completion_tokens?: number;
-        prompt_tokens_details?: { cached_tokens?: number };
-      };
-    };
-    const u = parsed.usage;
+  type OpenAIUsage = {
+    prompt_tokens?: number;
+    completion_tokens?: number;
+    prompt_tokens_details?: { cached_tokens?: number };
+  };
+  const compute = (u: OpenAIUsage | undefined, model: string | undefined): number => {
     if (!u) return 0;
     const totalPrompt = u.prompt_tokens ?? 0;
     const cached = u.prompt_tokens_details?.cached_tokens ?? 0;
@@ -140,12 +138,33 @@ export function estimateOpenAICallUsd(bodyText: string, fallbackModel: string | 
     const out = u.completion_tokens ?? 0;
     const known = openaiCost(
       { input_tokens: uncached, output_tokens: out, cache_read_input_tokens: cached },
-      parsed.model ?? fallbackModel,
+      model ?? fallbackModel,
     );
     if (known !== undefined) return known;
     return (uncached * FALLBACK_PRICE_PER_M.input + cached * FALLBACK_PRICE_PER_M.cacheRead + out * FALLBACK_PRICE_PER_M.output) / 1e6;
+  };
+
+  try {
+    const parsed = JSON.parse(bodyText) as { model?: string; usage?: OpenAIUsage };
+    return compute(parsed.usage, parsed.model);
   } catch {
-    return 0;
+    // OpenAI SSE streaming (`stream: true` with `stream_options.include_usage: true`)
+    let sseModel: string | undefined;
+    let sseUsage: OpenAIUsage | undefined;
+    for (const rawLine of bodyText.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line.startsWith("data:")) continue;
+      const payload = line.slice(5).trim();
+      if (!payload || payload === "[DONE]") continue;
+      try {
+        const chunk = JSON.parse(payload) as { model?: string; usage?: OpenAIUsage };
+        if (chunk.model) sseModel = chunk.model;
+        if (chunk.usage) sseUsage = chunk.usage;
+      } catch {
+        // ignore malformed SSE chunk
+      }
+    }
+    return compute(sseUsage, sseModel);
   }
 }
 
@@ -228,10 +247,12 @@ export async function startBudgetProxy(opts: BudgetProxyOpts): Promise<BudgetPro
         }
       }
 
+      const upstreamTimeoutMs = opts.upstreamTimeoutMs ?? 120_000;
       const upstreamRes = await httpFetch(targetUrl, {
         method: "POST",
         headers: forwardHeaders,
         body: new Uint8Array(body),
+        signal: AbortSignal.timeout(upstreamTimeoutMs),
       });
       const resBuf = Buffer.from(await upstreamRes.arrayBuffer());
       const contentType = upstreamRes.headers.get("content-type") ?? "application/json";
