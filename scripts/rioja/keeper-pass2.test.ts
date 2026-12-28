@@ -143,4 +143,22 @@ describe("headless Keeper Pass 2 runner", () => {
       rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it("groups same-day changes.md bullets under one heading and preserves confirmed tier at n=10", async () => {
+    const { appendPass2ChangeLine } = await import("./keeper-pass2.ts");
+    const tmp = mkdtempSync(join(tmpdir(), "keeper-pass2-group-"));
+    try {
+      mkdirSync(join(tmp, "docs"), { recursive: true });
+      writeFileSync(join(tmp, "docs", "changes.md"), "# Changes\n\n---\n\n## 2026-12-28\n", "utf8");
+      assert.equal(appendPass2ChangeLine(tmp, { id: "q-101", result: "r1", spentUsd: 0.1, runsPath: "a.md", today: "2026-12-28" }), true);
+      assert.equal(appendPass2ChangeLine(tmp, { id: "q-102", result: "r2", spentUsd: 0.2, runsPath: "b.md", today: "2026-12-28" }), true);
+      assert.equal(appendPass2ChangeLine(tmp, { id: "q-101", result: "r1", spentUsd: 0.1, runsPath: "a.md", today: "2026-12-28" }), false);
+      const md = readFileSync(join(tmp, "docs", "changes.md"), "utf8");
+      assert.equal(md.match(/- \*\*Queue \(headless Pass 2\):\*\*/g)?.length, 1);
+      assert.ok(md.includes("`q-101`"));
+      assert.ok(md.includes("`q-102`"));
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });

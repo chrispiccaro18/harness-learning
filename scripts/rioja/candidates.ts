@@ -9,7 +9,7 @@
 //    pre-fill `source`, `claim`, `detail`, `data`, and `lands_in`.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   classifyFieldClaims,
@@ -31,7 +31,7 @@ import {
   parseCloudSweepScripts,
 } from "./templates.ts";
 
-export type SweepCandidateOrigin = "preset" | "confirm-n10" | "field-claim" | "field-plan" | "watch" | "source-claim";
+export type SweepCandidateOrigin = "preset" | "confirm-n10" | "drift-canary" | "field-claim" | "field-plan" | "watch" | "source-claim";
 
 export type SweepCandidate = {
   id: string;
@@ -55,6 +55,8 @@ export type LoadCandidatesOpts = {
   gitShow?: (relPath: string) => string | null;
   /** Claims currently in open/pending Launch PRs, excluded so they cannot be queued twice. */
   excludeClaims?: ReadonlySet<string>;
+  /** Optional Observatory state directory (e.g. `/srv/observatory`) for drift canary & watch meta picks. */
+  observatoryDir?: string;
 };
 
 function defaultGitShow(repoRoot: string): (relPath: string) => string | null {
@@ -318,6 +320,80 @@ export function loadSweepCandidates(repoRoot: string, opts: LoadCandidatesOpts =
         });
       }
     }
+  }
+
+  // 6. Drift-triggered canary sweep & latest Watch Meta Top-3 Track B picks from Observatory scratch.
+  const obsDir = opts.observatoryDir ?? process.env.OBSERVATORY_DIR?.trim() ?? repoRoot;
+  const readLatestScratchJson = (subdir: string): Record<string, unknown> | null => {
+    const dir = join(obsDir, "scratch", subdir);
+    if (!existsSync(dir)) return null;
+    const files = readdirSync(dir).filter((f) => f.endsWith(".json")).sort();
+    const latest = files.at(-1);
+    if (!latest) return null;
+    try {
+      return JSON.parse(readFileSync(join(dir, latest), "utf8")) as Record<string, unknown>;
+    } catch {
+      return null;
+    }
+  };
+
+  const driftJson = readLatestScratchJson("drift");
+  const driftAlerts = Array.isArray(driftJson?.alerts)
+    ? (driftJson.alerts as { kind?: string; detail?: string }[])
+    : [];
+  const modelOrSdkAlerts = driftAlerts.filter((a) => a.kind === "model-drift" || a.kind === "sdk-drift");
+  if (modelOrSdkAlerts.length > 0) {
+    const summaryDetail = modelOrSdkAlerts.map((a) => `${a.kind}: ${a.detail ?? ""}`).join("; ");
+    const claim = `Canary suite holds after Observatory drift (${summaryDetail}).`;
+    if (!existingClaims.has(claim)) {
+      candidates.unshift({
+        id: `drift-canary:${String(driftJson?.generated_at ?? "latest").slice(0, 10)}`,
+        origin: "drift-canary",
+        title: "Canary sweep triggered by Observatory model/SDK drift",
+        summary: summaryDetail,
+        ready: true,
+        prefill: {
+          template: "canary-sweep",
+          candidate_model: "claude-sonnet-5-6",
+          control_model: "claude-haiku-5-5",
+          runs: 5,
+          max_usd: 4,
+          timeout_min: 60,
+          source: { kind: "lab", ref: "scripts/observatory/drift.ts" },
+          claim,
+          control: "Previous baseline model/SDK canary scores in docs/guides/",
+          expect: "All 4 pinned canary scripts pass within 10 pp of baseline after model/SDK drift.",
+          falsified_if: "Any canary script drops >= 15 pp (p < 0.05) or breaks mechanism invariants.",
+          detail: `Auto-surfaced by Observatory drift alert: ${summaryDetail}`,
+          data: "scripts/sweeps/run-canaries.ts",
+          lands_in: ["docs/guides/control.md", "docs/guides/tool-design.md", "docs/guides/evals.md", "docs/guides/composition.md"],
+        },
+      });
+    }
+  }
+
+  const metaJson = readLatestScratchJson("meta");
+  const topTrackB = Array.isArray(metaJson?.top_track_b_candidates)
+    ? (metaJson.top_track_b_candidates as { repo?: string; id?: string; title?: string; promotion_reason?: string }[])
+    : [];
+  for (const pick of topTrackB) {
+    const claim = `${pick.repo ?? "watch"}:${pick.id ?? ""} — ${pick.title ?? ""}`.trim();
+    if (!pick.title || existingClaims.has(claim)) continue;
+    candidates.push({
+      id: `watch-meta:${pick.repo ?? "watch"}:${pick.id ?? pick.title.slice(0, 24)}`,
+      origin: "watch",
+      title: `Watch Meta pick: ${pick.title}`,
+      summary: `${pick.repo ?? "watch"} (${pick.id ?? "?"}): ${pick.promotion_reason ?? ""}`.trim(),
+      ready: false,
+      prefill: {
+        template: "cloud-sweep",
+        source: { kind: "watch", ref: `${pick.repo ?? "watch"}:${pick.id ?? ""}` },
+        claim,
+        detail: pick.promotion_reason ?? claim,
+        data: "watch/patterns.md",
+        lands_in: ["docs/sources.jsonl", "docs/sources.md", "docs/lab.md"],
+      },
+    });
   }
 
   return candidates;

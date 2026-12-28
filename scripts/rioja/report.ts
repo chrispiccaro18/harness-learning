@@ -1004,6 +1004,13 @@ export function buildReceipt(input: {
     .filter(Boolean)
     .join(" ");
 
+  const n = Math.max(1, summary.batchesPerWorker);
+  const hasSignificantWin =
+    summary.comparisons.length > 0 &&
+    summary.comparisons.some((c) => c.pooled.diffPp > 0 && c.pooled.p < 0.05);
+  const proposeNoChange =
+    n < 10 || (summary.comparisons.length > 0 && !hasSignificantWin);
+
   return {
     id: run.queue_id,
     ts: date,
@@ -1012,13 +1019,14 @@ export function buildReceipt(input: {
     runs: posix.join(outputDir, `${run.job}.md`),
     model: modelField,
     ...(outputDir.startsWith("experiments/") || outputDir.startsWith("scripts/sweeps/") ? {} : { harness: run.harness }),
-    n: Math.max(1, summary.batchesPerWorker),
+    n,
     sweep: {
       job: run.job,
       attempt: run.attempt,
       run_sha256: runSha256,
     },
     result,
+    ...(proposeNoChange ? { proposed_close: { outcome: "no-change" as const, changed: [] } } : {}),
   };
 }
 

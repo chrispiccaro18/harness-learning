@@ -319,4 +319,43 @@ describe("rioja sweep candidates loader", () => {
       rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it("surfaces drift-triggered canary-sweep and Watch Meta top_track_b_candidates from observatoryDir", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "rioja-cand-obs-"));
+    try {
+      mkdirSync(join(tmp, "scratch", "drift"), { recursive: true });
+      mkdirSync(join(tmp, "scratch", "meta"), { recursive: true });
+      writeFileSync(
+        join(tmp, "scratch", "drift", "2026-12-28.json"),
+        JSON.stringify({
+          generated_at: "2026-12-28T06:00:00Z",
+          alerts: [{ kind: "model-drift", severity: "warn", detail: "claude-sonnet-5-6 added" }],
+        }),
+        "utf8",
+      );
+      writeFileSync(
+        join(tmp, "scratch", "meta", "2026-12-28.json"),
+        JSON.stringify({
+          top_track_b_candidates: [
+            { repo: "codex", id: "pr:#700", title: "Subagent stop-hook", promotion_reason: "Tests mid-run stop." },
+          ],
+        }),
+        "utf8",
+      );
+      const cands = loadSweepCandidates(tmp, {
+        gitShow: () => null,
+        observatoryDir: tmp,
+      });
+      const canary = cands.find((c) => c.origin === "drift-canary");
+      assert.ok(canary, "expected drift-canary candidate");
+      assert.equal(canary.ready, true);
+      assert.equal(canary.prefill.template, "canary-sweep");
+
+      const watchMeta = cands.find((c) => c.id.startsWith("watch-meta:codex:"));
+      assert.ok(watchMeta, "expected watch-meta candidate");
+      assert.equal(watchMeta.origin, "watch");
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });
