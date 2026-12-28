@@ -5,7 +5,7 @@
 // (`check` > `tool` > `prompt`, Thread 4) with `incidentId` provenance (`07i`),
 // verifies them between sessions on an eval suite (`07` + `09e` tool stability),
 // and requires `HumanReviewer` approval before installing into `policy-patches.json`.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import {
   type CustomerOpsWorld,
@@ -19,6 +19,7 @@ import type { TraceRecord } from "../../kit/anthropic/trace.ts";
 import type { ProposalPatch } from "./agents.ts";
 import { autoApproveHuman, type HumanCorrection, type HumanReviewer } from "./human.ts";
 import { runCustomerOpsThread } from "./orchestrator.ts";
+import { harnessStamp, readVersions, type VersionLine } from "./version.ts";
 
 const KIND_PRIORITY: Record<ProposalPatch["kind"], number> = {
   check: 0,
@@ -283,6 +284,9 @@ export async function evaluateAndGateProposal(opts: {
   human?: HumanReviewer;
   tracker?: EvalGateTracker;
   patchesFile?: string;
+  /** Optional `versions.jsonl` path: appends a `field-fix` (`by: "reviewer"`) line when installed. */
+  versionsFile?: string;
+  date?: string;
   record?: boolean;
 }): Promise<PatchGateReport> {
   const split = opts.split ?? "dev";
@@ -337,6 +341,28 @@ export async function evaluateAndGateProposal(opts: {
     if (opts.patchesFile) {
       mkdirSync(dirname(opts.patchesFile), { recursive: true });
       writeFileSync(opts.patchesFile, JSON.stringify(opts.activePatches, null, 2) + "\n");
+    }
+    if (opts.versionsFile) {
+      const versions = readVersions(opts.versionsFile);
+      const stamp = harnessStamp(opts.world, opts.activePatches, { versions });
+      if (stamp.origin === "unrecorded") {
+        const line: VersionLine = {
+          ts: opts.date ?? new Date().toISOString().slice(0, 10),
+          id: stamp.id,
+          parent: versions.at(-1)?.id ?? null,
+          origin: "field-fix",
+          by: "reviewer",
+          use_case: "all",
+          what: `Installed ${opts.patch.kind} patch ${opts.patch.id}: ${opts.patch.title}`,
+          why: opts.patch.rationale,
+          eval: `${split} eval gate: ${baseline.passed}/${baseline.total} (${baseline.errors} err) -> ${candidate.passed}/${candidate.total} (${candidate.errors} err), toolsStable=${candidate.toolsStable}`,
+          claim: "domain only",
+          lab: null,
+          commit: null,
+        };
+        mkdirSync(dirname(opts.versionsFile), { recursive: true });
+        appendFileSync(opts.versionsFile, `${JSON.stringify(line)}\n`, "utf8");
+      }
     }
   }
 

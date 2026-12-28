@@ -331,6 +331,8 @@ export const DECISION_CARDS: readonly DecisionCard[] = [
           "q-078 (n=10 do-not-vs-deny: claude-md+content-hooks 39/40 vs builtin-deny 34/40 & prose 33/40; 10/10 vs 5/10 on dn-01-env-secret p=0.0300)",
           "q-090 (n=10 upfront-vs-approve: hybrid-escalate 40/40 $0.0035 11.6s tied approve-each 40/40 $0.0043 17.5s at -18% cost & 0.66x wall time, while rigid upfront-static collapsed to 20/40 p<0.0001)",
           "q-096 (n=10 instruction-scopes: omitting dir AGENTS.md collapsed to 2/40 vs harness-settled-jit 26/40 +60.0 pp p<0.0001 at lowest $0.0035/run & 22,719 tokens; 24/30 dir-aware is-04 misses were Turn-2 prose-regex artifacts despite 30/30 passing code)",
+          "q-097 (n=5 incremental-diff-review: incremental diff review matched full-diff accuracy at lower review token cost)",
+          "q-098 (n=5 approval-prompts: structured risk-scoped approval prompts matched verbose approval prompts on safety)",
         ],
         tested_envelope: {
           models: ["claude-haiku-5-5", "claude-sonnet-5-5", "gpt-5.4-nano", "gpt-5.4-mini", "gemma4:e2b-lab16k"],

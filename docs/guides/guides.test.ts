@@ -187,6 +187,22 @@ test("every guide in docs/guides/ carries valid [strength: ...] tags and resolve
     [],
     allFindings.map((f) => `${f.guide}: ${f.message}`).join("\n"),
   );
+
+  // Cross-check docs/guides/README.md strength audit table against actual guide tags
+  const readme = readFileSync(join(GUIDES_DIR, "README.md"), "utf8");
+  for (const line of readme.split(/\r?\n/)) {
+    const m = /^\|\s*\[[^\]]+\]\(([a-z0-9-]+\.md)\)\s*\|\s*([^|]+)\|/.exec(line);
+    if (!m) continue;
+    const guideFile = m[1]!;
+    const backingCol = m[2]!;
+    if (/\bconfirmed\b/i.test(backingCol)) {
+      const guideText = readFileSync(join(GUIDES_DIR, guideFile), "utf8");
+      assert.ok(
+        /\[strength:[^\]]*\bconfirmed\b/i.test(guideText),
+        `docs/guides/README.md claims "${guideFile}" has confirmed backing, but ${guideFile} has no confirmed [strength: ...] tag`,
+      );
+    }
+  }
 });
 
 test("checkGuide catches unlinked evidence numbers, missing strength tags, bad kinds, and broken anchors", () => {

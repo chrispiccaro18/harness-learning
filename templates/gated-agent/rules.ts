@@ -39,17 +39,52 @@ export function pipeAfter(...hooks: (After | undefined)[]): After {
   return (call, result) => hooks.reduce((acc, hook) => (hook ? hook(call, acc) : acc), result);
 }
 
-export function compileBefore<Ctx>(rules: readonly RuleSpec<Ctx>[], ctx: Ctx): Before {
-  return chainBefore(...rules.map((r) => r.gate?.(ctx)));
+export type RuleOutcomeEvent = {
+  rule_id: string;
+  outcome: "allowed" | "denied" | "warned";
+  tool?: string;
+};
+
+export function compileBefore<Ctx>(
+  rules: readonly RuleSpec<Ctx>[],
+  ctx: Ctx,
+  onRuleOutcome?: (ev: RuleOutcomeEvent) => void,
+): Before {
+  const hooks = rules.flatMap((r) => {
+    const fn = r.gate?.(ctx);
+    if (!fn) return [];
+    if (!onRuleOutcome) return [fn];
+    const wrapped: Before = async (call) => {
+      const decision = await fn(call);
+      onRuleOutcome({
+        rule_id: r.id,
+        outcome: decision.allow ? "allowed" : "denied",
+        tool: call.name,
+      });
+      return decision;
+    };
+    return [wrapped];
+  });
+  return chainBefore(...hooks);
 }
 
-export function compileCheck<Ctx>(rules: readonly RuleSpec<Ctx>[], ctx: Ctx): Check {
-  const fns = rules.flatMap((r) => (r.check ? [r.check(ctx)] : []));
+export function compileCheck<Ctx>(
+  rules: readonly RuleSpec<Ctx>[],
+  ctx: Ctx,
+  onRuleOutcome?: (ev: RuleOutcomeEvent) => void,
+): Check {
+  const entries = rules.flatMap((r) => (r.check ? [{ id: r.id, fn: r.check(ctx) }] : []));
   return () => {
-    const msgs = fns.flatMap((fn) => {
+    const msgs: string[] = [];
+    for (const { id, fn } of entries) {
       const m = fn();
-      return m ? [m] : [];
-    });
+      if (m) {
+        onRuleOutcome?.({ rule_id: id, outcome: "warned" });
+        msgs.push(m);
+      } else {
+        onRuleOutcome?.({ rule_id: id, outcome: "allowed" });
+      }
+    }
     return msgs.length > 0 ? msgs.join("\n") : undefined;
   };
 }
