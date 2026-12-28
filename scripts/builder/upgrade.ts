@@ -13,8 +13,9 @@
 // Zero LLM calls, 100% deterministic.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join, posix, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type KitHash, templateKitHashes } from "../new.ts";
 import { buildRecommendations } from "./builder.ts";
@@ -40,7 +41,7 @@ export type DecisionDriftItem = {
   current_fit: string;
   locked_strength: string;
   current_strength: string;
-  changes: ("picked" | "fit" | "strength")[];
+  changes: ("picked" | "fit" | "strength" | "added")[];
 };
 
 export type EpisodeRecordLike = {
@@ -216,12 +217,68 @@ export function analyzeEpisodesForAblation(opts: {
   };
 }
 
+const REL_IMPORT_RE = /(?:import|export)\s+(?:type\s+)?(?:[^'";]+?\s+from\s+)?["'](\.\.?\/[^"']+)["']/g;
+
+function shortSha(text: string): string {
+  return createHash("sha256").update(text).digest("hex").slice(0, 12);
+}
+
+/**
+ * Compute transitive `kit/` file hashes for both `templateRel` and any direct
+ * non-test `.ts` files inside `harnessDir`, so field harnesses importing extra
+ * `kit/` modules (e.g. `kit/anthropic/usage.ts`, `kit/ollama/model.ts`) are
+ * tracked for upstream drift.
+ */
+export function harnessKitHashes(harnessDir: string, templateRel: string, repoRoot: string): KitHash[] {
+  const byPath = new Map<string, string>();
+  for (const h of templateKitHashes(templateRel, repoRoot)) {
+    byPath.set(h.path, h.sha256);
+  }
+  if (!existsSync(harnessDir)) {
+    return [...byPath.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([path, sha256]) => ({ path, sha256 }));
+  }
+
+  const stack: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name === "node_modules" || entry.name === "runs" || entry.name === "state") continue;
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.endsWith(".ts") && !entry.name.endsWith(".test.ts")) {
+        const rel = relative(repoRoot, full).replaceAll("\\", "/");
+        if (!rel.startsWith("..")) stack.push(rel);
+      }
+    }
+  };
+  walk(harnessDir);
+
+  const seen = new Set<string>();
+  while (stack.length > 0) {
+    const file = stack.pop()!;
+    if (seen.has(file)) continue;
+    seen.add(file);
+    const abs = join(repoRoot, file);
+    if (!existsSync(abs)) continue;
+    const src = readFileSync(abs, "utf8");
+    if (file.startsWith("kit/") && !byPath.has(file)) {
+      byPath.set(file, shortSha(src));
+    }
+    for (const m of src.matchAll(REL_IMPORT_RE)) {
+      const target = posix.normalize(posix.join(posix.dirname(file), m[1]!));
+      if (!seen.has(target) && !target.startsWith("..")) stack.push(target);
+    }
+  }
+
+  return [...byPath.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([path, sha256]) => ({ path, sha256 }));
+}
+
 /** Check a scaffolded harness directory for kit/template/decision drift and dead-rule ablations. */
 export function checkHarnessUpgrade(opts: {
   harnessDir: string;
   repoRoot?: string;
   episodesPath?: string;
   minEpisodes?: number;
+  registeredRuleIds?: readonly string[];
   cards?: readonly DecisionCard[];
   currentKitHashes?: readonly KitHash[];
   templateCommits?: readonly string[];
@@ -238,7 +295,7 @@ export function checkHarnessUpgrade(opts: {
     throw new Error(`Unsupported harness.lock.json schema_version: ${String(lock.schema_version)}`);
   }
 
-  const currentKit = opts.currentKitHashes ?? templateKitHashes(lock.template, repoRoot);
+  const currentKit = opts.currentKitHashes ?? harnessKitHashes(harnessDir, lock.template, repoRoot);
   const kitDrift = diffKitHashes(lock.kit_files, currentKit);
   const templateCommits = opts.templateCommits
     ? [...opts.templateCommits]
@@ -250,8 +307,22 @@ export function checkHarnessUpgrade(opts: {
 
   for (const p of liveReport.picks) {
     const prev = lockedDecMap.get(p.card_id);
-    if (!prev) continue;
-    const changes: ("picked" | "fit" | "strength")[] = [];
+    if (!prev) {
+      decisionDrift.push({
+        card_id: p.card_id,
+        category: p.category,
+        guide: p.guide,
+        locked_picked: "(none)",
+        current_picked: p.picked.id,
+        locked_fit: "none",
+        current_fit: p.fit,
+        locked_strength: "none",
+        current_strength: p.picked.strength,
+        changes: ["added"],
+      });
+      continue;
+    }
+    const changes: ("picked" | "fit" | "strength" | "added")[] = [];
     if (prev.picked !== p.picked.id) changes.push("picked");
     if (prev.fit !== p.fit) changes.push("fit");
     if (prev.strength !== p.picked.strength) changes.push("strength");
@@ -282,6 +353,7 @@ export function checkHarnessUpgrade(opts: {
   const ablation = analyzeEpisodesForAblation({
     episodesPath: resolvedEpisodes,
     ...(opts.minEpisodes !== undefined ? { minEpisodes: opts.minEpisodes } : {}),
+    ...(opts.registeredRuleIds !== undefined ? { registeredRuleIds: opts.registeredRuleIds } : {}),
   });
 
   const hasUpgrade = kitDrift.length > 0 || templateCommits.length > 0 || decisionDrift.length > 0;
@@ -357,7 +429,7 @@ export function refreshHarnessLockfile(opts: {
     ...lock,
     template_commit: currentGitHead(repoRoot),
     template_dirty: false,
-    kit_files: templateKitHashes(lock.template, repoRoot),
+    kit_files: harnessKitHashes(harnessDir, lock.template, repoRoot),
     decisions: liveReport.picks.map((p) => ({
       card_id: p.card_id,
       category: p.category,

@@ -29,6 +29,9 @@ import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { buildRecommendations, draftQueueEnvelopeForGap } from "./builder/builder.ts";
+import { DECISION_CARDS, type HarnessSituation } from "./builder/cards.ts";
+import { checkHarnessUpgrade, type UpgradeReport } from "./builder/upgrade.ts";
 import { runBrie } from "./ops/brie.ts";
 import { loadBurrataMatrix, runBurrata } from "./ops/burrata.ts";
 import { runCabrales } from "./ops/cabrales.ts";
@@ -418,6 +421,7 @@ const CTL_HTML = `<!doctype html>
     <button type="button" class="tab-btn" data-tab="jobs" onclick="switchTab('jobs')">Jobs &amp; Logs <span class="badge" id="badge-jobs">0</span></button>
     <button type="button" class="tab-btn" data-tab="observatory" onclick="switchTab('observatory')">Observatory <span class="badge" id="badge-observatory">0</span></button>
     <button type="button" class="tab-btn" data-tab="health" onclick="switchTab('health')">Health &amp; Telemetry <span class="badge" id="badge-health">0</span></button>
+    <button type="button" class="tab-btn" data-tab="studio" onclick="switchTab('studio')">Harness Studio <span class="badge" id="badge-studio">0</span></button>
   </nav>
 </div>
 <main>
@@ -614,10 +618,52 @@ const CTL_HTML = `<!doctype html>
       <div id="health-counters">loading…</div>
     </section>
   </div>
+
+  <!-- TAB 5: HARNESS STUDIO -->
+  <div class="tab-panel" id="panel-studio">
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <h2 style="margin:0">Field Harness Fleet · Lockfile Drift, Dead Rules &amp; Versions</h2>
+        <button type="button" class="ghost sm" onclick="refreshStudio()">Refresh Fleet</button>
+      </div>
+      <div id="studio-fleet">loading…</div>
+    </section>
+    <section class="card">
+      <h2>Builder Situation Evaluator &amp; Gap → Launch</h2>
+      <div class="sub" style="margin-bottom:10px">Runs deterministic <code>builder.ts</code> evaluation across all Decision Cards and turns any <code>outside</code>/<code>partial</code> gap directly into a Launch form draft.</div>
+      <div class="row" style="margin-bottom:10px">
+        <label>Primary Model<select id="st-model">
+          <option value="claude-haiku-5-5">claude-haiku-5-5</option>
+          <option value="claude-sonnet-5-5">claude-sonnet-5-5</option>
+          <option value="claude-opus-5-5">claude-opus-5-5</option>
+          <option value="claude-sonnet-5-6">claude-sonnet-5-6</option>
+          <option value="claude-opus-5-6">claude-opus-5-6</option>
+          <option value="gpt-5.4-mini">gpt-5.4-mini</option>
+          <option value="gpt-5.4-nano">gpt-5.4-nano</option>
+        </select></label>
+        <label>Local Worker<select id="st-worker">
+          <option value="">None (cloud-only)</option>
+          <option value="gemma4:e2b-lab16k">gemma4:e2b-lab16k</option>
+          <option value="gemma4:e4b-lab16k">gemma4:e4b-lab16k</option>
+          <option value="qwen3:8b-lab16k">qwen3:8b-lab16k</option>
+          <option value="qwen3:14b-lab16k">qwen3:14b-lab16k</option>
+        </select></label>
+        <label>Modality<select id="st-modality"><option value="text">text</option><option value="vision">vision</option></select></label>
+        <label>Tool Count<input id="st-tools" type="number" min="1" max="200" value="12" /></label>
+        <label>Max Turns<input id="st-turns" type="number" min="1" max="100" value="12" /></label>
+        <label>Glossary Terms<input id="st-terms" type="number" min="0" max="500" value="30" /></label>
+        <label>Trust<select id="st-trust"><option value="untrusted">untrusted</option><option value="trusted">trusted</option></select></label>
+        <label>World<select id="st-world"><option value="in-memory">in-memory</option><option value="external-process">external-process</option></select></label>
+        <label>Side Effects<select id="st-effects"><option value="true">yes</option><option value="false">no</option></select></label>
+      </div>
+      <button type="button" class="primary sm" onclick="evaluateStudioSituation()">Evaluate Situation</button>
+      <div id="studio-eval" style="margin-top:12px"></div>
+    </section>
+  </div>
 </main>
 <script>
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const VALID_TABS = ["launch", "jobs", "observatory", "health"];
+const VALID_TABS = ["launch", "jobs", "observatory", "health", "studio"];
 let loadedCandidates = [];
 let candPage = 1;
 const selectedCandidateIds = new Set();
@@ -641,7 +687,100 @@ window.switchTab = (name) => {
 };
 
 window.refreshAll = async () => {
-  await Promise.all([refreshTemplates(), refreshCandidates(), refreshObservatory(), refreshJobs()]);
+  await Promise.all([refreshTemplates(), refreshCandidates(), refreshObservatory(), refreshJobs(), refreshStudio()]);
+};
+
+let lastStudioDrafts = {};
+window.refreshStudio = async () => {
+  const el = document.getElementById("studio-fleet");
+  try {
+    const data = await (await fetch("/api/studio")).json();
+    const list = data.harnesses || [];
+    const drifted = list.filter((h) => h.upgrade && h.upgrade.status !== "up-to-date").length;
+    const badge = document.getElementById("badge-studio");
+    if (badge) badge.textContent = String(drifted || list.length);
+    if (list.length === 0) {
+      el.innerHTML = '<div class="muted">No field harnesses found under <code>field/</code>.</div>';
+      return;
+    }
+    el.innerHTML = list.map((h) => {
+      const up = h.upgrade;
+      const st = up ? up.status : "no-lockfile";
+      const cls = st === "up-to-date" ? "ok" : st === "no-lockfile" ? "warn" : "warn";
+      const kitD = up ? up.kit_drift.length : 0;
+      const decD = up ? up.decision_drift.length : 0;
+      const deadR = up ? up.ablation.dead_rules.length : 0;
+      const eps = up ? up.ablation.total_episodes : 0;
+      const vers = (h.recent_versions || []).map((v) =>
+        '<li><code>' + esc(v.id) + '</code> (' + esc(v.origin) + ', ' + esc(v.ts) + '): ' + esc(v.summary) + '</li>'
+      ).join("");
+      return '<div class="cand-card" style="margin-bottom:10px">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
+        '<strong>field/' + esc(h.name) + '</strong>' +
+        '<span class="pill ' + cls + '">' + esc(st) + '</span></div>' +
+        '<div class="muted" style="margin-top:4px">' +
+        (up ? 'template: <code>' + esc(up.template) + '</code> @ <code>' + esc(up.locked_commit) + '</code> · kit drift: <strong>' + kitD + '</strong> · card drift: <strong>' + decD + '</strong> · episodes: <strong>' + eps + '</strong> · dead rules: <strong>' + deadR + '</strong>' : 'Missing harness.lock.json') +
+        '</div>' +
+        (vers ? '<ul style="margin:6px 0 0 18px;font-size:0.82rem">' + vers + '</ul>' : '') +
+        '</div>';
+    }).join("");
+  } catch (err) {
+    el.innerHTML = '<div class="muted">Failed to load studio fleet: ' + esc(err.message || err) + '</div>';
+  }
+};
+
+window.evaluateStudioSituation = async () => {
+  const out = document.getElementById("studio-eval");
+  out.innerHTML = '<div class="muted">Evaluating…</div>';
+  const payload = {
+    model: document.getElementById("st-model").value,
+    worker_model: document.getElementById("st-worker").value || undefined,
+    modality: document.getElementById("st-modality").value,
+    tool_count: Math.max(1, Number(document.getElementById("st-tools").value) || 1),
+    max_turns: Math.max(1, Number(document.getElementById("st-turns").value) || 1),
+    glossary_terms: Math.max(0, Number(document.getElementById("st-terms").value) || 0),
+    trust_scope: document.getElementById("st-trust").value,
+    world_lifetime: document.getElementById("st-world").value,
+    has_side_effects: document.getElementById("st-effects").value === "true",
+  };
+  const res = await fetch("/api/studio/evaluate", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    out.innerHTML = '<div class="muted">Error: ' + esc(data.error || res.status) + '</div>';
+    return;
+  }
+  const rep = data.report;
+  lastStudioDrafts = data.queue_drafts || {};
+  const gapsHtml = (rep.gaps || []).length === 0
+    ? '<div class="pill ok">0 gaps — all ' + rep.picks.length + ' cards inside tested envelope</div>'
+    : rep.gaps.map((g) =>
+        '<div class="cand-card" style="margin-top:8px">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
+        '<span><code>' + esc(g.card_id) + '</code> · <strong>' + esc(g.category) + '</strong> (' + esc(g.fit) + ' / ' + esc(g.kind) + ')</span>' +
+        '<button type="button" class="primary sm" data-card="' + esc(g.card_id) + '" onclick="loadStudioGapIntoForm(this.dataset.card)">Load Gap into Launch Form</button>' +
+        '</div>' +
+        '<div class="muted" style="margin-top:4px">' + esc(g.summary) + '</div>' +
+        '</div>'
+      ).join("");
+  out.innerHTML = '<div><strong>Recommended template:</strong> <code>' + esc(rep.template) + '</code> · <strong>Picks:</strong> ' + rep.picks.length + ' · <strong>Gaps:</strong> ' + rep.gaps.length + '</div>' + gapsHtml;
+};
+
+window.loadStudioGapIntoForm = (cardId) => {
+  const draft = lastStudioDrafts[cardId];
+  if (!draft) return;
+  const setVal = (id, v) => { const n = document.getElementById(id); if (n) n.value = v; };
+  setVal("claim", draft.claim || "");
+  setVal("expect", draft.expect || "");
+  setVal("falsified_if", draft.falsified_if || "");
+  setVal("control", draft.control || "");
+  setVal("lands_in", Array.isArray(draft.lands_in) ? draft.lands_in.join(", ") : "");
+  setVal("detail", draft.detail || "");
+  if (draft.source) selectedSource = draft.source;
+  switchTab("launch");
 };
 
 window.refreshOpsBrief = async () => {
@@ -1737,6 +1876,65 @@ init();
 </html>
 `;
 
+/** Summarize all `field/*` harnesses (lockfile upgrade drift, dead rules, and recent versions.jsonl entries). */
+export function readStudioSummary(repoRoot: string): {
+  card_count: number;
+  harnesses: {
+    name: string;
+    upgrade: UpgradeReport | null;
+    upgrade_error?: string;
+    recent_versions: { id: string; ts: string; origin: string; summary: string }[];
+  }[];
+} {
+  const fieldDir = join(repoRoot, "field");
+  const harnesses: {
+    name: string;
+    upgrade: UpgradeReport | null;
+    upgrade_error?: string;
+    recent_versions: { id: string; ts: string; origin: string; summary: string }[];
+  }[] = [];
+  if (existsSync(fieldDir)) {
+    for (const entry of readdirSync(fieldDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      if (!entry.isDirectory()) continue;
+      const hDir = join(fieldDir, entry.name);
+      let upgrade: UpgradeReport | null = null;
+      let upgradeError: string | undefined;
+      if (existsSync(join(hDir, "harness.lock.json"))) {
+        try {
+          upgrade = checkHarnessUpgrade({ harnessDir: hDir, repoRoot });
+        } catch (err) {
+          upgradeError = err instanceof Error ? err.message : String(err);
+        }
+      }
+      const recentVersions: { id: string; ts: string; origin: string; summary: string }[] = [];
+      const vPath = join(hDir, "versions.jsonl");
+      if (existsSync(vPath)) {
+        const lines = readFileSync(vPath, "utf8").split(/\r?\n/).filter((l) => l.trim());
+        for (const raw of lines.slice(-5).reverse()) {
+          try {
+            const obj = JSON.parse(raw) as Record<string, unknown>;
+            recentVersions.push({
+              id: String(obj.id ?? obj.version ?? "?"),
+              ts: String(obj.ts ?? obj.date ?? ""),
+              origin: String(obj.origin ?? "unknown"),
+              summary: String(obj.what ?? obj.change ?? obj.why ?? "").slice(0, 140),
+            });
+          } catch {
+            // skip malformed version line
+          }
+        }
+      }
+      harnesses.push({
+        name: entry.name,
+        upgrade,
+        ...(upgradeError ? { upgrade_error: upgradeError } : {}),
+        recent_versions: recentVersions,
+      });
+    }
+  }
+  return { card_count: DECISION_CARDS.length, harnesses };
+}
+
 /** Create the private Tasting Room Control HTTP server (does not call `listen`). */
 export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
   const pendingLaunches = new Map<string, PendingLaunch>();
@@ -1808,6 +2006,10 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
       sendJson(res, 200, { ...readObservatorySummary(obsDir), ghRepo: deps.ghRepo ?? null });
       return;
     }
+    if (method === "GET" && url === "/api/studio") {
+      sendJson(res, 200, readStudioSummary(deps.repo));
+      return;
+    }
     if (method === "GET" && url === "/api/status") {
       const qNum = (s: { queue_id?: string; job: string }) => {
         const m = /^q-(\d+)/i.exec(s.queue_id ?? s.job);
@@ -1862,6 +2064,7 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
         url === "/api/parmigiano/refresh" ||
         url === "/api/brie/refresh" ||
         url === "/api/burrata/run" ||
+        url === "/api/studio/evaluate" ||
         url === "/api/retry" ||
         url === "/api/cancel")
     ) {
@@ -1876,6 +2079,30 @@ export function createTastingRoomCtlServer(deps: TastingRoomCtlDeps): Server {
       } catch (err) {
         const code = (err as { statusCode?: number }).statusCode ?? 400;
         sendJson(res, code, { ok: false, error: (err as Error).message });
+        return;
+      }
+
+      if (url === "/api/studio/evaluate") {
+        const b = (body ?? {}) as Record<string, unknown>;
+        const model = typeof b.model === "string" && b.model.trim() ? b.model.trim() : "claude-haiku-5-5";
+        const situation: HarnessSituation = {
+          ...(typeof b.name === "string" && b.name.trim() ? { name: b.name.trim() } : {}),
+          model,
+          ...(typeof b.worker_model === "string" && b.worker_model.trim() ? { worker_model: b.worker_model.trim() } : {}),
+          modality: b.modality === "vision" ? "vision" : "text",
+          tool_count: typeof b.tool_count === "number" && Number.isFinite(b.tool_count) ? Math.max(1, Math.round(b.tool_count)) : 12,
+          max_turns: typeof b.max_turns === "number" && Number.isFinite(b.max_turns) ? Math.max(1, Math.round(b.max_turns)) : 12,
+          glossary_terms: typeof b.glossary_terms === "number" && Number.isFinite(b.glossary_terms) ? Math.max(0, Math.round(b.glossary_terms)) : 30,
+          trust_scope: b.trust_scope === "trusted" ? "trusted" : "untrusted",
+          world_lifetime: b.world_lifetime === "external-process" ? "external-process" : "in-memory",
+          has_side_effects: b.has_side_effects !== false,
+        };
+        const report = buildRecommendations(situation);
+        const queueDrafts: Record<string, ReturnType<typeof draftQueueEnvelopeForGap>> = {};
+        for (const gap of report.gaps) {
+          queueDrafts[gap.card_id] = draftQueueEnvelopeForGap(report, gap.card_id);
+        }
+        sendJson(res, 200, { ok: true, report, queue_drafts: queueDrafts });
         return;
       }
 

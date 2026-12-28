@@ -610,15 +610,19 @@ export function scaffoldHarness(
   writeFileSync(join(targetDir, "episodes.ts"), renderEpisodesHelper(), "utf8");
   written.push("episodes.ts");
 
-  // 5. Generate initial `versions.jsonl`.
+  // 5. Generate initial `versions.jsonl` (canonical field harness schema).
   const initialVersion = {
     id: shortSha256(JSON.stringify({ name, template: report.template, commit, kitHashes })),
     ts: date,
     parent: null,
+    by: "builder-v1",
     origin: "built",
-    change: `Initial scaffold from ${report.template}@${commit} via Builder v1`,
+    use_case: name,
+    what: `Initial scaffold from ${report.template}@${commit} via Builder v1`,
+    why: `Scaffolded from ${report.template} with ${kitHashes.length} pinned kit file(s)`,
     eval: "offline harness.test.ts",
-    claim: "domain only",
+    lab: "domain only",
+    commit,
   };
   writeFileSync(join(targetDir, "versions.jsonl"), `${JSON.stringify(initialVersion)}\n`, "utf8");
   written.push("versions.jsonl");

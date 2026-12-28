@@ -401,9 +401,41 @@ describe("tasting-room-ctl private HTTP control plane", () => {
 
       // Dashboard HTML includes candidate search, filter, sort, and pagination controls
       const html = await fetch(`${base}/`).then((r) => r.text());
-      for (const id of ["cand-search", "cand-origin", "cand-status", "cand-sort", "cand-page-size", "candidates-pager"]) {
+      for (const id of ["cand-search", "cand-origin", "cand-status", "cand-sort", "cand-page-size", "candidates-pager", "panel-studio", "studio-fleet"]) {
         assert.ok(html.includes(`id="${id}"`), `expected UI control #${id} in dashboard HTML`);
       }
+
+      // Harness Studio endpoints: GET /api/studio & POST /api/studio/evaluate
+      const studioRes = await fetch(`${base}/api/studio`);
+      assert.equal(studioRes.status, 200);
+      const studioJson = (await studioRes.json()) as { card_count: number; harnesses: unknown[] };
+      assert.ok(studioJson.card_count >= 13);
+      assert.ok(Array.isArray(studioJson.harnesses));
+
+      const evalRes = await fetch(`${base}/api/studio/evaluate`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: base, "sec-fetch-site": "same-origin" },
+        body: JSON.stringify({
+          model: "claude-sonnet-5-6",
+          modality: "text",
+          tool_count: 12,
+          max_turns: 12,
+          glossary_terms: 30,
+          trust_scope: "untrusted",
+          world_lifetime: "in-memory",
+          has_side_effects: true,
+        }),
+      });
+      assert.equal(evalRes.status, 200);
+      const evalJson = (await evalRes.json()) as {
+        ok: boolean;
+        report: { template: string; gaps: { card_id: string }[] };
+        queue_drafts: Record<string, { claim: string }>;
+      };
+      assert.equal(evalJson.ok, true);
+      assert.equal(evalJson.report.template, "templates/gated-agent");
+      assert.ok(evalJson.report.gaps.length > 0);
+      assert.ok(evalJson.queue_drafts[evalJson.report.gaps[0]!.card_id]?.claim);
     } finally {
       server.close();
       rmSync(tmp, { recursive: true, force: true });

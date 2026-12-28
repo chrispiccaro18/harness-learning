@@ -3,7 +3,7 @@
   "name": "chem-erp",
   "created_at": "2026-12-14",
   "template": "templates/gated-agent",
-  "template_commit": "d8fd291",
+  "template_commit": "ac61392",
   "template_dirty": false,
   "situation": {
     "name": "chem-erp",
@@ -42,12 +42,20 @@
       "sha256": "e397b964492c"
     },
     {
+      "path": "kit/anthropic/usage.ts",
+      "sha256": "e6d66460cdf3"
+    },
+    {
       "path": "kit/diff.ts",
       "sha256": "c8c2f75f50a5"
     },
     {
       "path": "kit/jsonl.ts",
       "sha256": "54fa10c3287d"
+    },
+    {
+      "path": "kit/openai/model.ts",
+      "sha256": "7010336d26de"
     },
     {
       "path": "kit/term.ts",
