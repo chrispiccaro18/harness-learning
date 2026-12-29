@@ -1,0 +1,19 @@
+{
+  "id": "q-100",
+  "ts": "2026-12-28",
+  "spent_usd": 0.0549,
+  "spent_note": "$0.0549 france main (60 runs)",
+  "runs": "scripts/sweeps/runs/q-100.workflow-vs-agent.md",
+  "model": "claude-haiku-5-5",
+  "n": 5,
+  "sweep": {
+    "job": "q-100.workflow-vs-agent",
+    "attempt": 1,
+    "run_sha256": "2f69b3d7cce9f66636ce2d314d01093efc9dd147c3b68796c8a0d94fb1b3c6f8"
+  },
+  "result": "60 runs (3 arms x 4 scenarios x n=5 batches/worker across france, per_worker=sequential, $0.0549 total): agent-loop 20/20 (100.0%; 20/20 france; $0.0011/run, 5.9s); fixed-linear 10/20 (50.0%; 10/20 france; $0.0008/run, 5.2s); fixed-routed 15/20 (75.0%; 15/20 france; $0.0008/run, 5.2s). 07e permutation tests: Overall fixed-routed vs fixed-linear: +25.0 pp (p = 0.2028); Overall fixed-routed vs agent-loop: -25.0 pp (p = 0.0498); wf-03-vendor-exception fixed-routed vs fixed-linear: +100.0 pp (p = 0.0075); wf-04-cascade-triage fixed-routed vs fixed-linear: 0.0 pp (p = 1.0000).",
+  "proposed_close": {
+    "outcome": "no-change",
+    "changed": []
+  }
+}

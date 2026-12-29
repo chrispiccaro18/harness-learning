@@ -1,0 +1,19 @@
+{
+  "id": "q-099",
+  "ts": "2026-12-28",
+  "spent_usd": 0.8077,
+  "spent_note": "$0.8077 spain main (80 runs)",
+  "runs": "scripts/sweeps/runs/q-099.checklist-format.md",
+  "model": "claude-haiku-5-5",
+  "n": 5,
+  "sweep": {
+    "job": "q-099.checklist-format",
+    "attempt": 1,
+    "run_sha256": "d8ddc4b1d91f42ebaa75faf1bf35b1ba63dc48c764acb693b403e371bad4a0fe"
+  },
+  "result": "80 runs (4 arms x 4 scenarios x n=5 batches/worker across spain, per_worker=sequential, $0.8077 total): markdown-unguarded 15/20 (75.0%; 15/20 spain; $0.0090/run, 26.1s); json-unguarded 16/20 (80.0%; 16/20 spain; $0.0110/run, 31.1s); markdown-gated 16/20 (80.0%; 16/20 spain; $0.0096/run, 26.8s); json-gated 17/20 (85.0%; 17/20 spain; $0.0107/run, 28.1s). 07e permutation tests: Overall json-gated vs markdown-gated: +5.0 pp (p = 1.0000); Overall json-gated vs json-unguarded: +5.0 pp (p = 1.0000); Overall json-gated vs markdown-unguarded: +10.0 pp (p = 0.6940); cf-03-partial-criteria-split json-gated vs markdown-gated: +40.0 pp (p = 0.5178); cf-04-scope-cleanup-reformat json-gated vs markdown-gated: -20.0 pp (p = 1.0000).",
+  "proposed_close": {
+    "outcome": "no-change",
+    "changed": []
+  }
+}
