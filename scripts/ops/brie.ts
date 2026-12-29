@@ -122,6 +122,18 @@ export function computeDeterministicRuleFlags(target: {
   if (m) {
     flags.push(`banned_certainty_wording: contains "${m[1]}" (frame as tradeoffs per AGENTS.md)`);
   }
+  const armScores = [...target.result_summary.matchAll(/\b(\d+)\/(\d+)\s+(?:wins\s+)?\((\d+(?:\.\d+)?)%/g)].map(
+    (x) => ({ passed: Number(x[1]), total: Number(x[2]) }),
+  );
+  if (armScores.length >= 2 && armScores.every((a) => a.total > 0 && a.passed === a.total)) {
+    flags.push(
+      `ceiling_effect: all ${armScores.length} arms scored 100% (scenarios may be too easy to separate arms; consider harder traps or a smaller model)`,
+    );
+  } else if (armScores.length >= 2 && armScores.every((a) => a.total > 0 && a.passed === 0)) {
+    flags.push(
+      `floor_effect: all ${armScores.length} arms scored 0% (scenarios may be unsolvable or mis-graded)`,
+    );
+  }
   return flags;
 }
 
