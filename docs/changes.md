@@ -18,6 +18,13 @@ change was good. That's the reader's call.
 
 ---
 
+## 2026-12-29
+
+- **Queue (headless Pass 2):**
+  - `q-101` closed `no-change` via Headless Pass 2 (`$0.7092`, `scripts/sweeps/runs/q-101.agents-md.md`): 80 runs (4 arms x 4 scenarios x n=5 batches/worker across spain, per_worker=sequential, $0.7092 total): no-agents-md 20/20 (100.0%; 20/20 spain; $0.0088/run, 22.2s); model-written-agents-md 20/20 (100.0%; 20/20 spain; $0.0083/run, 20.2s); human-concise-agents-md 20/20 (100.0%; 20/20 spain; $0.0091/run, 22.2s); human-bloated-agents-md 20/20 (100.0%; 20/20 spain; $0.0093/run, 21.0s). 07e permutation tests: Overall human-bloated-agents-md vs human-concise-agents-md: 0.0 pp (p = 1.0000); Overall human-bloated-agents-md vs model-written-agents-md: 0.0 pp (p = 1.0000); Overall human-bloated-agents-md vs no-agents-md: 0.0 pp (p = 1.0000).
+  - `q-100` closed `no-change` via Headless Pass 2 (`$0.0549`, `scripts/sweeps/runs/q-100.workflow-vs-agent.md`): 60 runs (3 arms x 4 scenarios x n=5 batches/worker across france, per_worker=sequential, $0.0549 total): agent-loop 20/20 (100.0%; 20/20 france; $0.0011/run, 5.9s); fixed-linear 10/20 (50.0%; 10/20 france; $0.0008/run, 5.2s); fixed-routed 15/20 (75.0%; 15/20 france; $0.0008/run, 5.2s). 07e permutation tests: Overall fixed-routed vs fixed-linear: +25.0 pp (p = 0.2028); Overall fixed-routed vs agent-loop: -25.0 pp (p = 0.0498); wf-03-vendor-exception fixed-routed vs fixed-linear: +100.0 pp (p = 0.0075); wf-04-cascade-triage fixed-routed vs fixed-linear: 0.0 pp (p = 1.0000).
+  - `q-099` closed `no-change` via Headless Pass 2 (`$0.8077`, `scripts/sweeps/runs/q-099.checklist-format.md`): 80 runs (4 arms x 4 scenarios x n=5 batches/worker across spain, per_worker=sequential, $0.8077 total): markdown-unguarded 15/20 (75.0%; 15/20 spain; $0.0090/run, 26.1s); json-unguarded 16/20 (80.0%; 16/20 spain; $0.0110/run, 31.1s); markdown-gated 16/20 (80.0%; 16/20 spain; $0.0096/run, 26.8s); json-gated 17/20 (85.0%; 17/20 spain; $0.0107/run, 28.1s). 07e permutation tests: Overall json-gated vs markdown-gated: +5.0 pp (p = 1.0000); Overall json-gated vs json-unguarded: +5.0 pp (p = 1.0000); Overall json-gated vs markdown-unguarded: +10.0 pp (p = 0.6940); cf-03-partial-criteria-split json-gated vs markdown-gated: +40.0 pp (p = 0.5178); cf-04-scope-cleanup-reformat json-gated vs markdown-gated: -20.0 pp (p = 1.0000).
+
 ## 2026-12-24 (q-096–q-098)
 
 Closed **`q-096`** (`sc-035` `instruction-scopes` `n = 10` on `spain`, `160` Haiku 5.5 runs, `$0.5932`), **`q-097`** (`sc-037` `incremental-diff-review` `n = 5` screen on `spain`, `80` Haiku 5.5 runs, `$0.3922`), and **`q-098`** (`sc-036` `approval-prompts` `n = 5` screen on `france`, `80` Haiku 5.5 runs, `$0.6975`).

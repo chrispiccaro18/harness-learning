@@ -1,0 +1,19 @@
+{
+  "id": "q-101",
+  "ts": "2026-12-29",
+  "spent_usd": 0.7092,
+  "spent_note": "$0.7092 spain main (80 runs)",
+  "runs": "scripts/sweeps/runs/q-101.agents-md.md",
+  "model": "claude-haiku-5-5",
+  "n": 5,
+  "sweep": {
+    "job": "q-101.agents-md",
+    "attempt": 1,
+    "run_sha256": "25ea4efef2448149e415df88e77fb772d3dc3539105f340353e56f5feaa753ef"
+  },
+  "result": "80 runs (4 arms x 4 scenarios x n=5 batches/worker across spain, per_worker=sequential, $0.7092 total): no-agents-md 20/20 (100.0%; 20/20 spain; $0.0088/run, 22.2s); model-written-agents-md 20/20 (100.0%; 20/20 spain; $0.0083/run, 20.2s); human-concise-agents-md 20/20 (100.0%; 20/20 spain; $0.0091/run, 22.2s); human-bloated-agents-md 20/20 (100.0%; 20/20 spain; $0.0093/run, 21.0s). 07e permutation tests: Overall human-bloated-agents-md vs human-concise-agents-md: 0.0 pp (p = 1.0000); Overall human-bloated-agents-md vs model-written-agents-md: 0.0 pp (p = 1.0000); Overall human-bloated-agents-md vs no-agents-md: 0.0 pp (p = 1.0000).",
+  "proposed_close": {
+    "outcome": "no-change",
+    "changed": []
+  }
+}
