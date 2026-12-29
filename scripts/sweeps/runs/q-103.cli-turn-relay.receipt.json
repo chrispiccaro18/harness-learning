@@ -1,0 +1,19 @@
+{
+  "id": "q-103",
+  "ts": "2026-12-29",
+  "spent_usd": 0.281,
+  "spent_note": "$0.2810 spain main (80 runs)",
+  "runs": "scripts/sweeps/runs/q-103.cli-turn-relay.md",
+  "model": "claude-haiku-5-5",
+  "n": 5,
+  "sweep": {
+    "job": "q-103.cli-turn-relay",
+    "attempt": 1,
+    "run_sha256": "6f460127427a4519faf9aa05f013b9de5400160499a10000fdac882591e064ae"
+  },
+  "result": "80 runs (4 arms x 4 scenarios x n=5 batches/worker across spain, per_worker=sequential, $0.2810 total): direct-sdk 20/20 (100.0%; 20/20 spain; $0.0024/run, 4.4s); cli-raw-passthrough 20/20 (100.0%; 20/20 spain; $0.0064/run, 6.5s); cli-relay-unstripped 20/20 (100.0%; 20/20 spain; $0.0030/run, 6.6s); cli-relay-canonical 20/20 (100.0%; 20/20 spain; $0.0023/run, 4.5s). 07e permutation tests: Overall cli-relay-canonical vs cli-relay-unstripped: 0.0 pp (p = 1.0000); Overall cli-relay-canonical vs cli-raw-passthrough: 0.0 pp (p = 1.0000); Overall cli-relay-canonical vs direct-sdk: 0.0 pp (p = 1.0000).",
+  "proposed_close": {
+    "outcome": "no-change",
+    "changed": []
+  }
+}

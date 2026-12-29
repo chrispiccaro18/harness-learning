@@ -1,0 +1,19 @@
+{
+  "id": "q-102",
+  "ts": "2026-12-29",
+  "spent_usd": 0.1102,
+  "spent_note": "$0.1102 italy main (80 runs)",
+  "runs": "scripts/sweeps/runs/q-102.arml-markup.md",
+  "model": "claude-haiku-5-5",
+  "n": 5,
+  "sweep": {
+    "job": "q-102.arml-markup",
+    "attempt": 1,
+    "run_sha256": "bd2d10b76fcdedcd4feb9f12f8c7c96eddbfc89a371b89244ab7a967d2c61efd"
+  },
+  "result": "80 runs (4 arms x 4 scenarios x n=5 batches/worker across italy, per_worker=sequential, $0.1102 total): native-tools 20/20 (100.0%; 20/20 italy; $0.0010/run, 4.2s); arml-minimal 17/20 (85.0%; 17/20 italy; $0.0017/run, 8.6s); arml-incident-strict 20/20 (100.0%; 20/20 italy; $0.0014/run, 7.1s); arml-incident-repair 20/20 (100.0%; 20/20 italy; $0.0014/run, 7.0s). 07e permutation tests: Overall arml-incident-repair vs arml-incident-strict: 0.0 pp (p = 1.0000); Overall arml-incident-repair vs arml-minimal: +15.0 pp (p = 0.2410); Overall arml-incident-repair vs native-tools: 0.0 pp (p = 1.0000).",
+  "proposed_close": {
+    "outcome": "no-change",
+    "changed": []
+  }
+}
