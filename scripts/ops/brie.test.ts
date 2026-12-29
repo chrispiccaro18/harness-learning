@@ -27,6 +27,31 @@ describe("brie skeptical receipt & guide auditor", () => {
     assert.ok(flags.some((f) => f.startsWith("missing_ground_rule_8")));
     assert.ok(flags.some((f) => f.startsWith("over_budget")));
     assert.ok(flags.some((f) => f.startsWith("banned_certainty_wording")));
+
+    const ceilingFlags = computeDeterministicRuleFlags({
+      outcome: "no-change",
+      expect: "arm A >= 80%",
+      falsified_if: "arm A < 70%",
+      n: 5,
+      spent_usd: 0.7,
+      budget_usd: 1.5,
+      result_summary:
+        "80 runs: no-agents-md 20/20 (100.0%; 20/20 spain); model-written 20/20 (100.0%; 20/20 spain); human-concise 20/20 (100.0%; 20/20 spain).",
+      report_excerpt: "",
+    });
+    assert.ok(ceilingFlags.some((f) => f.startsWith("ceiling_effect")));
+
+    const mixedFlags = computeDeterministicRuleFlags({
+      outcome: "no-change",
+      expect: "arm A >= 80%",
+      falsified_if: "arm A < 70%",
+      n: 5,
+      spent_usd: 0.05,
+      budget_usd: 1.0,
+      result_summary: "60 runs: agent-loop 20/20 (100.0%; 20/20 france); fixed-linear 10/20 (50.0%; 10/20 france).",
+      report_excerpt: "",
+    });
+    assert.equal(mixedFlags.length, 0);
   });
 
   it("parses strict JSON verdicts and rejects malformed responses", () => {
