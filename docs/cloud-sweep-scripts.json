@@ -300,5 +300,13 @@
     "claims": [
       "sc-062"
     ]
+  },
+  "scripts/sweeps/compare-behavior-rules-skill.ts": {
+    "harnessDir": "lab",
+    "description": "Source claim sc-070: minimal-1k-control vs. yagni-oneliner vs. agents-md-handbook vs. behavior-rules-skill (~40-line Ponytail ruleset) with bash off across 2 open-ended reuse/trust-boundary tasks and 2 small surgical hidden-check tasks.",
+    "estimatePerBatchUsd": 0.06,
+    "claims": [
+      "sc-070"
+    ]
   }
 }
