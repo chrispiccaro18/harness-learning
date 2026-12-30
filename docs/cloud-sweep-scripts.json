@@ -300,5 +300,13 @@
     "claims": [
       "sc-062"
     ]
+  },
+  "scripts/sweeps/compare-todo-recitation.ts": {
+    "harnessDir": "lab",
+    "description": "Source claim sc-066: upfront-only vs. todo-silent-patch vs. todo-rewrite vs. harness-recite across 4 multi-phase brownfield engineering & canary-burst scenarios testing end-of-context goal attention.",
+    "estimatePerBatchUsd": 0.3,
+    "claims": [
+      "sc-066"
+    ]
   }
 }
