@@ -300,5 +300,13 @@
     "claims": [
       "sc-062"
     ]
+  },
+  "scripts/sweeps/compare-stateless-game-memory.ts": {
+    "harnessDir": "lab",
+    "description": "Source claim sc-067: transcript-full vs. transcript-summary vs. stateless-last10 vs. stateless-notes across 3 multi-sector CipherRun card-heist games (20-28 moves) testing Markov play, early Boss recon, and shifting protocol rules.",
+    "estimatePerBatchUsd": 0.08,
+    "claims": [
+      "sc-067"
+    ]
   }
 }
