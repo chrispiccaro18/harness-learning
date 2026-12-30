@@ -300,5 +300,13 @@
     "claims": [
       "sc-062"
     ]
+  },
+  "scripts/sweeps/compare-feature-map-verify.ts": {
+    "harnessDir": "lab",
+    "description": "Source claim sc-063: unit-loop-solo vs. parallel-unverified vs. cli-no-map vs. feature-map-cli across 4 multi-surface full-stack bug scenarios.",
+    "estimatePerBatchUsd": 0.15,
+    "claims": [
+      "sc-063"
+    ]
   }
 }
