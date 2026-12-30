@@ -300,5 +300,13 @@
     "claims": [
       "sc-062"
     ]
+  },
+  "scripts/sweeps/compare-code-phases.ts": {
+    "harnessDir": "lab",
+    "description": "Source claim sc-068: all-llm vs. code-overreach (always select blinds) vs. code-mechanical (single-move phases in code) across 4 multi-phase BlindVault roguelike runs.",
+    "estimatePerBatchUsd": 0.035,
+    "claims": [
+      "sc-068"
+    ]
   }
 }
