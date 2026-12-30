@@ -300,5 +300,13 @@
     "claims": [
       "sc-062"
     ]
+  },
+  "scripts/sweeps/compare-evaluator-contract.ts": {
+    "harnessDir": "lab",
+    "description": "Source claim sc-075: solo-live vs. eval-static-contract vs. eval-uncalibrated-live vs. eval-calibrated-contract across 3 full-stack pulseboard web-app scenarios with live DOM/HTTP reload probing.",
+    "estimatePerBatchUsd": 0.15,
+    "claims": [
+      "sc-075"
+    ]
   }
 }
