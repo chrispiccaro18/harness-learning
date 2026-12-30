@@ -18,6 +18,12 @@ change was good. That's the reader's call.
 
 ---
 
+## 2026-12-30
+
+- **Queue (headless Pass 2):**
+  - `q-106` closed `no-change` via Headless Pass 2 (`$0.6236`, `scripts/sweeps/runs/q-106.harness-gap.md`): 80 runs (4 arms x 4 scenarios x n=5 batches/worker across spain, per_worker=sequential, $0.6236 total): static-editor 19/20 (95.0%; 19/20 spain; $0.0073/run, 21.8s); bash-minimal 18/20 (90.0%; 18/20 spain; $0.0099/run, 26.5s); react-edit-test 20/20 (100.0%; 20/20 spain; $0.0070/run, 18.6s); verified-harness 20/20 (100.0%; 20/20 spain; $0.0070/run, 18.9s). 07e permutation tests: Overall verified-harness vs react-edit-test: 0.0 pp (p = 1.0000); Overall verified-harness vs bash-minimal: +10.0 pp (p = 0.4910); Overall verified-harness vs static-editor: +5.0 pp (p = 1.0000).
+  - `q-105` closed `no-change` via Headless Pass 2 (`$0.4845`, `scripts/sweeps/runs/q-105.heldout-rerun-gate.md`): 60 runs (4 arms x 3 scenarios x n=5 batches/worker across italy, per_worker=sequential, $0.4845 total): static-baseline 13/15 (86.7%; 13/15 italy; $0.0033/run, 6.2s); dev-only-gate 14/15 (93.3%; 14/15 italy; $0.0059/run, 11.1s); heldout-single 14/15 (93.3%; 14/15 italy; $0.0099/run, 22.2s); heldout-rerun-gate 14/15 (93.3%; 14/15 italy; $0.0131/run, 27.3s). 07e permutation tests: Overall heldout-rerun-gate vs heldout-single: 0.0 pp (p = 1.0000); Overall heldout-rerun-gate vs dev-only-gate: 0.0 pp (p = 1.0000); Overall heldout-rerun-gate vs static-baseline: +6.7 pp (p = 1.0000); hr-02-policy-audit heldout-rerun-gate vs heldout-single: 0.0 pp (p = 1.0000).
+
 ## 2026-12-29
 
 - **Queue (headless Pass 2):**

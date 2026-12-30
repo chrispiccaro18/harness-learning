@@ -1,0 +1,19 @@
+{
+  "id": "q-106",
+  "ts": "2026-12-30",
+  "spent_usd": 0.6236,
+  "spent_note": "$0.6236 spain main (80 runs)",
+  "runs": "scripts/sweeps/runs/q-106.harness-gap.md",
+  "model": "claude-haiku-5-5",
+  "n": 5,
+  "sweep": {
+    "job": "q-106.harness-gap",
+    "attempt": 1,
+    "run_sha256": "89d97f2cd792386af4dd8244fda7758f531d6a6b1aa99a1b8a8d7eaa88fe8689"
+  },
+  "result": "80 runs (4 arms x 4 scenarios x n=5 batches/worker across spain, per_worker=sequential, $0.6236 total): static-editor 19/20 (95.0%; 19/20 spain; $0.0073/run, 21.8s); bash-minimal 18/20 (90.0%; 18/20 spain; $0.0099/run, 26.5s); react-edit-test 20/20 (100.0%; 20/20 spain; $0.0070/run, 18.6s); verified-harness 20/20 (100.0%; 20/20 spain; $0.0070/run, 18.9s). 07e permutation tests: Overall verified-harness vs react-edit-test: 0.0 pp (p = 1.0000); Overall verified-harness vs bash-minimal: +10.0 pp (p = 0.4910); Overall verified-harness vs static-editor: +5.0 pp (p = 1.0000).",
+  "proposed_close": {
+    "outcome": "no-change",
+    "changed": []
+  }
+}

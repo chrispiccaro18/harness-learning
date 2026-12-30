@@ -1,0 +1,19 @@
+{
+  "id": "q-105",
+  "ts": "2026-12-30",
+  "spent_usd": 0.4845,
+  "spent_note": "$0.4845 italy main (60 runs)",
+  "runs": "scripts/sweeps/runs/q-105.heldout-rerun-gate.md",
+  "model": "claude-haiku-5-5",
+  "n": 5,
+  "sweep": {
+    "job": "q-105.heldout-rerun-gate",
+    "attempt": 1,
+    "run_sha256": "b9c3e28e9748683c58203a03530939cce61c33565ff7001a14cbbd72b9791423"
+  },
+  "result": "60 runs (4 arms x 3 scenarios x n=5 batches/worker across italy, per_worker=sequential, $0.4845 total): static-baseline 13/15 (86.7%; 13/15 italy; $0.0033/run, 6.2s); dev-only-gate 14/15 (93.3%; 14/15 italy; $0.0059/run, 11.1s); heldout-single 14/15 (93.3%; 14/15 italy; $0.0099/run, 22.2s); heldout-rerun-gate 14/15 (93.3%; 14/15 italy; $0.0131/run, 27.3s). 07e permutation tests: Overall heldout-rerun-gate vs heldout-single: 0.0 pp (p = 1.0000); Overall heldout-rerun-gate vs dev-only-gate: 0.0 pp (p = 1.0000); Overall heldout-rerun-gate vs static-baseline: +6.7 pp (p = 1.0000); hr-02-policy-audit heldout-rerun-gate vs heldout-single: 0.0 pp (p = 1.0000).",
+  "proposed_close": {
+    "outcome": "no-change",
+    "changed": []
+  }
+}
