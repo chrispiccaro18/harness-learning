@@ -105,7 +105,7 @@ export function loadSweepCandidates(repoRoot: string, opts: LoadCandidatesOpts =
   const show = opts.gitShow ?? defaultGitShow(repoRoot);
   const queueText = show("docs/queue.jsonl") ?? "";
   const derived = deriveQueue(parseQueueText(queueText).events);
-  const existingClaims = new Set(derived.items.map((i) => i.opened.claim.trim()));
+  const existingClaims = new Set(derived.items.filter((i) => i.status !== "dropped").map((i) => i.opened.claim.trim()));
   for (const c of opts.excludeClaims ?? []) {
     if (c.trim()) existingClaims.add(c.trim());
   }
@@ -290,7 +290,7 @@ export function loadSweepCandidates(repoRoot: string, opts: LoadCandidatesOpts =
             workers: [worker],
             runs: 5,
             max_usd: maxUsd,
-            timeout_min: mappedMeta.harnessDir === "spygame" ? 120 : 60,
+            timeout_min: mappedMeta.harnessDir === "spygame" || mappedMeta.estimatePerBatchUsd >= 0.25 ? 120 : 60,
             slug,
             source: { kind: "lab", ref: `docs/sources.jsonl#${sc.id}` },
             claim: sc.claim,
