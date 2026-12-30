@@ -300,5 +300,13 @@
     "claims": [
       "sc-062"
     ]
+  },
+  "scripts/sweeps/compare-tool-ergonomics.ts": {
+    "harnessDir": "lab",
+    "description": "Source claim sc-076: raw-crud-uuid vs. semantic-concise-crud vs. workflow-prefix vs. workflow-suffix across 4 multi-turn 5-service NexusOps scenarios testing workflow consolidation, semantic/0-indexed IDs, concise/detailed response_format, and prefix/suffix namespacing.",
+    "estimatePerBatchUsd": 0.16,
+    "claims": [
+      "sc-076"
+    ]
   }
 }
