@@ -300,5 +300,13 @@
     "claims": [
       "sc-062"
     ]
+  },
+  "scripts/sweeps/compare-how-triage.ts": {
+    "harnessDir": "lab",
+    "description": "Source claim sc-065: single-direct vs. always-fanout-blind vs. gated-code-synth-vote vs. how-pragmatic (complexity-gated parallel explorers, code-reading synthesizer, and pragmatic lead triage of explain-first 3-model critiques across Haiku 5.5, gpt-5.4-mini, and gpt-5.4-nano).",
+    "estimatePerBatchUsd": 0.22,
+    "claims": [
+      "sc-065"
+    ]
   }
 }
